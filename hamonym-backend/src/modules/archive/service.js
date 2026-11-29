@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHash } = require('node:crypto');
+const pilotReview = require('./pilot-preview-review.json');
 const { approvedMetrics, categories, clean, document, fail, locale, metric, slug, uuid } = require('./model');
 
 function createArchiveService(pool) {
@@ -192,6 +193,24 @@ function createArchiveService(pool) {
       if(!draft?.sealed_at)fail(404,'Not found');
       const dto=publicDto(campaign,{...draft,media:[]});
       dto.canonical=null;
+      if (campaign.status === 'draft' && !campaign.published_revision_id &&
+          draft.id === campaign.draft_revision_id && Object.hasOwn(pilotReview, id)) {
+        const review = pilotReview[id];
+        const states = new Map(draft.metrics.map(row => [row.metric_key, row.review_state]));
+        const proposed = review.metrics.values.filter(value => !states.has(value.key) || states.get(value.key) === 'pending');
+        const previewMetrics = approvedMetrics([
+          ...draft.metrics,
+          ...proposed.map(value => ({
+            metric_key: value.key, unit: value.unit, currency: value.currency,
+            approved_value: value.value, review_state: 'approved',
+          })),
+        ]);
+        dto.localReview = {
+          ...review,
+          metrics: { ...previewMetrics, animate: dto.approvedMetrics.animate || (proposed.length > 0 && review.metrics.animate) },
+          metricsPending: proposed.length > 0,
+        };
+      }
       dto.presentation.privateMedia=draft.media.filter(a=>a.rights_status !== 'rejected' && validAsset(a.asset_ref)).map(a=>({
         role:a.role, ordinal:a.ordinal, alt:a.alt_text, organizationId:a.organization_id,
         url:'/api/platform/archive/campaigns/'+id+'/preview/'+draft.id+'/media/'+a.role+'/'+a.ordinal
