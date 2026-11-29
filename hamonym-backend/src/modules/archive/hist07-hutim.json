@@ -1,0 +1,904 @@
+{
+  "archiveId": "d50b10b3-6cc4-4abc-922c-d0ef7a2fefc1",
+  "document": {
+    "content": {
+      "hero": {
+        "tag": "",
+        "image": "hamonymmedia:preview-dba35a7da0e8268b9ddd953620ea23b9b98b74207db0e1ef1a6d09ec07a35506",
+        "title": "חוטים של טוב",
+        "video": "",
+        "height": 300,
+        "slides": [],
+        "orgLogo": "",
+        "position": "center",
+        "showText": false,
+        "subtitle": "",
+        "logoShape": "square",
+        "logoWidth": 64,
+        "mediaType": "image",
+        "textAlign": "right",
+        "textColor": "#ffffff",
+        "logoAnchor": "bottom-right",
+        "logoRadius": 12,
+        "textAnchor": "middle-right",
+        "titleAlign": "right",
+        "titleColor": "#ffffff",
+        "showOrgLogo": false,
+        "titleEffect": "none",
+        "titleWeight": 900,
+        "videoPoster": "",
+        "subtitleWrap": "nowrap",
+        "logoBelowText": false,
+        "subtitleAlign": "right",
+        "subtitleColor": "#ffffff",
+        "titleFontSize": 34,
+        "logoResponsive": true,
+        "showTextMobile": false,
+        "subtitleEffect": "none",
+        "subtitleWeight": 500,
+        "logoBorderColor": "#ffffff",
+        "logoBorderStyle": "none",
+        "logoBorderWidth": 2,
+        "logoWidthMobile": 48,
+        "mobileTextAnchor": "middle-center",
+        "subtitleFontSize": 14,
+        "titleLetterSpacing": -1,
+        "subtitleLetterSpacing": 0
+      },
+      "story": {
+        "heading": "סיפור הקמפיין",
+        "blocks": [
+          {
+            "id": "hist07-context",
+            "type": "text",
+            "value": "<p><em>תוכן היסטורי מתוך הקמפיין המקורי. התיאורים והטענות מובאים כפי שהוצגו באותה תקופה ואינם מידע רפואי או הזמנה לפעילות כיום.</em></p>",
+            "style": {
+              "desktop": {
+                "fontSize": 14,
+                "color": "#655e56"
+              },
+              "mobile": {
+                "fontSize": 14,
+                "color": "#655e56"
+              }
+            }
+          },
+          {
+            "id": "block-78ab14c43df7ee9767febd53",
+            "type": "text",
+            "value": "<p><strong>חברים יקרים,</strong></p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-9ca2604e6423def72ad49812",
+            "type": "text",
+            "value": "<p>לאחר עשר שנות פעילות בהן הגענו לעשרות אלפי תלמידים, וסייענו להם לשפר את חייהם, הגיע הזמן להרחיב את מעגל הנתינה, ולפעול למען אוכלוסיות שעדיין אינן חלק מהקהילה. לצורך זה הקמנו את העמותה לפיתוח התודעה – ששמה לה למטרה לסייע לאנשים רבים ככל הניתן באוכלוסייה, לחיות חיים של מימוש עצמי, בריאות והגשמה, באמצעות יישום המתודולוגיה והמודלים בשיטה.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-1abbaf64cdf91b5e1630e50c",
+            "type": "text",
+            "value": "<p>בשנה הקרובה, בחרנו להתמקד בשני מיזמי דגל בתחום החינוך ובתחום הרפואה, שדות בהם אנו מאמינות שיישום השיטה יכול להביא ברכה מרובה.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-6f80fa643d4e4461d874c5d6",
+            "type": "text",
+            "value": "<h3>פיתוח התודעה בקרב חולות סרטן – כלים לריפוי עצמי ושיפור איכות החיים</h3>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-6812e4862a51ee58b342cccb",
+            "type": "text",
+            "value": "<h4>שיתוף פעולה עם יחידת הנשים במחלקה האונקולוגית בביה”ח איכילוב</h4>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-ee20600b63533cf154f904aa",
+            "imageFit": "contain",
+            "type": "image",
+            "value": "hamonymmedia:asset-52902ce63c7ff4b22e108729"
+          },
+          {
+            "id": "block-d94f7d36e55a3e1fde8f6770",
+            "type": "text",
+            "value": "<p>ביה&quot;ח איכילוב המוביל בתחום הטיפול בסרטן האשה, בהנהלת מנהלת יחידת הנשים במחלקה האונקולוגית יצא לדרך עם מחקר אינטגרטיבי בשיתוף העמותה לפיתוח התודעה. מטרתו של המחקר החדשני להוכיח באופן אמפירי את כוחה של התודעה בריפוי עצמי ובשיפור איכות החיים, דבר שיאפשר לעשרות אלפי חולות להיטיב עם עצמן ועם בריאותן.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-76710a3896406e22960e5694",
+            "type": "text",
+            "value": "<p>התהליכים בשיטת ה&quot;מטאיזם&quot; – מאפשרים לכל אדם ללמוד להכיר ולנהל את התודעה בכוחות עצמו. זוהי פילוסופיית חיים מעשית, מתודלוגיה שיטתית להתבוננות ולפענוח עצמאי של המציאות, תוך הקניית טכניקות לעבודה פנימית, וכלים לעבודה עצמית המתבטאת ומשתקפת במציאות החיצונית. לאחר ניסיון רב שצברנו בטיפולים אונקולוגיים משולבים בעבודת תודעה, אנו מוצאות את ההזדמנות להשפיע בשדה הרפואה הקונבנציונאלית, ולסייע בשילובה עם הרפואה התודעתית, כבשורה של ממש. שלב א&#x27; של המחקר יצא לדרך!</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-3096e01898c4ff4e5510553b",
+            "type": "text",
+            "value": "<h3>פיתוח תודעה בקרב ילדים</h3>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-d29b590630e19ce7dc57c7d4",
+            "type": "text",
+            "value": "<h4>המשחק – תוכנית חינוכית לילדים לגילוי הכוחות הפנימיים</h4>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-8e472b4e001a0d1fd5819ef1",
+            "imageFit": "contain",
+            "type": "image",
+            "value": "hamonymmedia:asset-50dc3fd71aa84813e47f7dbb"
+          },
+          {
+            "id": "block-a5eeffeb2c9ef611688bdde6",
+            "type": "text",
+            "value": "<p>תוכנית הדגל של העמותה הינה תוכנית ילדים עתידנית וראשונה מסוגה בישראל, אשר פותחה בליווי צמוד של אגף מחקר ופיתוח במשרד החינוך. התכנית פועלת בהצלחה במספר בתי ספר וזוכה למשוב מעולה בקרב הורים, ילדים ואנשי חינוך. 92% מהילדים שהשתתפו בתוכנית מצביעים על שינוי מהותי ברמת הביטחון העצמי ו- 89% מהילדים מעידים על שדרוג כללי בחייהם.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-bc1ef3fa46b34d27134f2298",
+            "type": "text",
+            "value": "<p>בשל התקופה המאתגרת העוברת על ילדי ישראל, שמנו לעצמנו חזון שאפתני להכניס את תוכנית “המשחק” פנימה אל תוך מספר גדול של בתי ספר יסודיים, ולהכשיר את צוותי החינוך בהוראת הכלים. אנחנו מקווים להשפיע בשנת הלימודים הקרובה על לפחות כ 10,000 ילדים וכ 500 מורים שיכירו לעומק את הכוח הטמון בתודעתם.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-29022dbbe3fe315f3f97d3a8",
+            "type": "text",
+            "value": "<p><strong>שימו לב: על כל סכום שנצליח לגייס עבור הפצת התוכנית והעברת הכשרות למורים, משרד החינוך יוסיף סכום זהה, ובכך יכפיל את תמיכתנו, באמצעות מימון שעות הוראה למורים.</strong></p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-12987f8cda6c5854ee2a5020",
+            "type": "text",
+            "value": "<h3>חברים יקרים,</h3>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-bb3dc7376c8b53be9cbb390b",
+            "type": "text",
+            "value": "<p>מטרת העמותה שהקמנו, הינה הרחבת מעגל הנתינה והשפעת הטוב. לאחר יותר מעשור של פעילות ענפה והשפעה על עשרות אלפי תלמידים שהולכים איתנו בדרך מופלאה של צמיחה, ניסים וקסמים, הגיעה העת להרחיב את מעגל ההשפעה ולהגיע לעוד המונים בארץ ובעולם. <strong>תארו לכם עולם שבו מיליוני אנשים יכירו בכח התודעה שלהם, ישדרגו את אורח חייהם, וישפיעו טוב על כל המעגלים הסובבים אותם?!</strong> לשם אנחנו הולכות.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-080920555eb88543b380efdb",
+            "type": "text",
+            "value": "<p>ספר הביכורים &quot;גן עדן זה כאן&quot; – מתודולוגיית הדגל והבסיס לשיטה . הספר רואה אור בהוצאת ידיעות אחרונות, ומתעתד להגיע לחנויות הספרים לפני ראש השנה הקרוב. חשוב לציין שאת הספר תרמנו לעמותה, על כל זכויותיו והכנסותיו.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-4f4247ccab7be931758adcad",
+            "type": "text",
+            "value": "<h3>תודה על היותכם שותפים לדרך, להגשמה ולחזון!</h3>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-7d14757083467908fbdb34c5",
+            "imageFit": "contain",
+            "type": "image",
+            "value": "hamonymmedia:asset-48c503f16b76dd6f6950e133"
+          },
+          {
+            "id": "section-503090b4b9bf2efc93dcdcdd",
+            "type": "text",
+            "value": "<h2>אודות הספר</h2>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-81b314bdab4926788a8be77b",
+            "type": "text",
+            "value": "<p>הספר מציג את תפיסת המטאיזם כדרך לחקור את התודעה וללמוד עליה.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-56455ae183e92d0406f4005e",
+            "type": "text",
+            "value": "<p>תפיסת המטאיזם מבוססת על תורות עתיקות יומין, בהן החסידות, הקבלה והיהדות, ונתמכת בתיאוריות פיזיקליות בנות זמננו. היא משלבת ידע וכלים פרקטיים המאפשרים לכל אדם לחקור עצמאית את עצמו ולהכיר את נבכי תודעתו.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "block-a73e937cbee37e41c58a8d6d",
+            "type": "text",
+            "value": "<p>הספר גן עדן זה כאן מנגיש את תפיסת המטאיזם, המלמדת כיצד למשוך בחוטים כאורח חיים וליצור עבור עצמנו את המציאות שלה אנחנו ראויים. רבבות אנשים כבר מיישמים את התפיסה בחייהם ויוצרים לעצמם בהתמדה גן עדן פרטי משלהם. הספר הזה הוא הזמנה עבורכם להצטרף ולגלות עולם שלם של אפשרויות חדשות והזדמנויות שעומדות לפתחכם.</p>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7,
+                "padding": 0
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65,
+                "padding": 0
+              }
+            }
+          },
+          {
+            "id": "section-f30fd722867726b162768a63",
+            "type": "text",
+            "value": "<h2>שאלות ותשובות</h2>",
+            "style": {
+              "desktop": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 12
+              },
+              "mobile": {
+                "color": "#624b2e",
+                "padding": 0,
+                "margin": 8
+              }
+            }
+          },
+          {
+            "id": "block-18aa53b2fe3be040d19ad59b",
+            "type": "text",
+            "value": "<ol><li><strong>מתי יגיע הספר?</strong> הספר יורד לדפוס במהלך יולי וישלח אליכם במהלך אוגוסט הקרוב. למדפי החנויות הוא יגיע ב01.09, היישר למתנות ראש השנה לחברים ומשפחה.</li><li><strong>בחרתי איסוף עצמי – מהיכן אוכל לאסוף את הספר?</strong> במהלך חודש אוגוסט תקבלו הודעה שהספר מחכה לכם, ותתבקשו להגיע למספר נקודות איסוף באיזור כפ&quot;ס-הוד השרון.</li><li><strong>האם אפשר לתמוך בתוכנית &quot;המשחק&quot; ולהזמין אותה לבית ספר ספציפי?</strong> בשמחה רבה. ובלבד שזה מקובל על מנהל.ת בית הספר. הצוות החינוכי כולו עובר הכשרה בדרך להטמעת הכלים אצל הילדים.</li><li><strong>מהו תהליך המחקר המתנהל בבית החולים איכילוב?</strong> תפיסת המטאיזם מאמינה כי &quot;מי שקלקל הוא שיתקן&quot;. דהיינו, המפתח לריפוי עצמי נמצא במנגנונים האישיותיים המנהלים אותנו מאחורי הקלעים. במשך עשור, אלפי חולים, ומאות חולי סרטן עבדו עם השיטה, הכוללת ארגז כלים לעבודה עצמית, ואט אט חוללו שינויים מכוננים בתודעתם ובגופם. במהלך המחקר נעביר מספר רב של א.נשים את התהליך בשיטה, ונמדוד את ההשפעה על מצב בריאותם, מצב רוחם, ושדרוג ה-WELL BEING הכללי שלהם. את התהליך מעבירה מנחת קבוצות ומומחית לריפוי עצמי בתפישת המטאיזם. עשרה מפגשים קבוצתיים המתקיימים במחלקה האונקולוגית באיכילוב, בניהולה של מנהלת יחידת הנשים. מדי 3 חודשים מתחילה קבוצה נוספת, כך שבמהלך שנתיים, ועד לתום תקופת המחקר, שאיפתנו להצליח למדוד כמה שיותר מקרים ולהסיק מכך מסקנות פורצות דרך.</li><li><strong>האם ניתן להצטרף למחקר?</strong> בהחלט. כל מי שמטופל.ת באיכילוב זכאי להשתתף במחקר ולהינות מתהליך העומק במסגרת הטיפול. מטופלים בבתי חולים אחרים יכולים לבקש להוסיף לווי במחלקה האונקולוגית באיכילוב, ומתוקף כך להצטרף למחקר.</li></ol>",
+            "style": {
+              "desktop": {
+                "fontSize": 17,
+                "lineHeight": 1.7
+              },
+              "mobile": {
+                "fontSize": 16,
+                "lineHeight": 1.65
+              }
+            }
+          },
+          {
+            "id": "hist07-rewards-title",
+            "type": "text",
+            "value": "<h2>התשורות שהוצעו בקמפיין</h2>"
+          },
+          {
+            "id": "hist07-rewards-note",
+            "type": "text",
+            "value": "<p>קטלוג היסטורי ומחירי המקור בלבד. הקמפיין הסתיים ואין אפשרות לרכוש את התשורות כיום.</p>"
+          },
+          {
+            "id": "hist07-rewards-list",
+            "type": "text",
+            "value": "<ul><li><strong>הספר \"גן עדן זה כאן\" באיסוף עצמי</strong> — 88 ₪</li><li><strong>הספר \"גן עדן זה כאן\" במשלוח</strong> — 120 ₪</li><li><strong>הספר \"גן עדן זה כאן\" + שלט</strong> — 150 ₪</li><li><strong>זוג ספרי \"גן עדן זה כאן\"</strong> — 200 ₪</li><li><strong>חמישה ספרים במשלוח אליכם הביתה</strong> — 490 ₪</li><li><strong>מפגש אינטימי עם פריידי - כרטיס השתתפות בודד</strong> — 550 ₪</li><li><strong>מימון שיעורי \"המשחק\" לכיתה שלמה</strong> — 1,000 ₪</li><li><strong>השתתפות במימון טיפול לחולת סרטן</strong> — 1,000 ₪</li><li><strong>ח\"י מציל חיים</strong> — 1,800 ₪</li><li><strong>מפגש אינטימי עם פריידי - לחברים וקבוצות</strong> — 5,000 ₪</li><li><strong>\"THAT'S THE SPIRIT\" - הרצאה לארגונים וחברות</strong> — 10,000 ₪</li><li><strong>סמינר הדגל למשוך בחוטים - באקדמיה הוירטואלית + הספר \"גן עדן זה כאן\"</strong> — 1,167 ₪</li><li><strong>מדיטציה אישית מוקלטת עבורכם ע\"י פריידי+הספר \"גן עדן זה כאן\"</strong> — 500 ₪</li><li><strong>שרשרת ומדיטצית \"גאבא\" - הורמון השלווה</strong> — 288 ₪</li><li><strong>צמיד אהבת אמת</strong> — 248 ₪</li><li><strong>סדנת עירום עם אלימור</strong> — 389 ₪</li><li><strong>\"השער למטבח בריא\"</strong> — 249 ₪</li><li><strong>סדנת בריאות עם נורית</strong> — 389 ₪</li><li><strong>סדנת \"המשחק\" עם מאיה</strong> — 389 ₪</li><li><strong>איתי SOLD OUT</strong> — 1,000 ₪</li><li><strong>פגישת פרוז'קטור</strong> — 1,000 ₪</li><li><strong>יוצאים לאור!</strong> — 1,000 ₪</li><li><strong>מארז מתנות לעובדים</strong> — 3,500 ₪</li><li><strong>\"ובחרת בחיים\"</strong> — 199 ₪</li><li><strong>הספר \"הנולה\"</strong> — 199 ₪</li><li><strong>דולה בראי המטאיזם</strong> — 2,500 ₪</li><li><strong>אירוח בתוכנית \"מומחים פלוס\"</strong> — 5,500 ₪</li><li><strong>אירוח בתוכנית \"שיחות בגן עדן\" ברדיו 103FM</strong> — 3,500 ₪</li><li><strong>מרחב הכ\"ח</strong> — 9,995 ₪</li><li><strong>רבעון שופע בחדר כושר לתודעה</strong> — 999 ₪</li><li><strong>10 מארזי בסט סלרס של אוטופי</strong> — 270 ₪</li></ul>",
+            "style": {
+              "desktop": {
+                "fontSize": 16,
+                "lineHeight": 1.7
+              },
+              "mobile": {
+                "fontSize": 15,
+                "lineHeight": 1.65
+              }
+            }
+          }
+        ]
+      },
+      "title": {
+        "title": "חוטים של טוב",
+        "subtitle": "העמותה לפיתוח התודעה · הקמפיין הסתיים",
+        "textAlign": "right",
+        "titleAlign": "right",
+        "titleColor": "#302c28",
+        "description": "לאחר עשר שנות פעילות ועבודה בתוך הקהילה, החלטנו להרחיב את מעגל הנתינה, לפעול ולהשפיע גם מחוץ לקהילה. לשם כך הקמנו את העמותה לפיתוח התודעה – ששמה לה למטרה להנגיש את כוחה של התודעה, ולסייע לחלקים רבים ככל הניתן באוכלוסייה לחיות חיים של הגשמה, מימוש ובריאות. בשנה הקרובה, בחרנו להתמקד בשני מיזמי דגל בתחום החינוך ובתחום הרפואה, שדות בהם אנו מאמינות שיישום השיטה יכול להביא ברכה מרובה.",
+        "titleEffect": "none",
+        "titleWeight": 800,
+        "subtitleAlign": "right",
+        "subtitleColor": "#85683e",
+        "titleFontSize": 34,
+        "subtitleEffect": "none",
+        "subtitleWeight": 500,
+        "descriptionAlign": "right",
+        "descriptionColor": "#403b36",
+        "subtitleFontSize": 16,
+        "descriptionEffect": "none",
+        "descriptionWeight": 400,
+        "showSubtitleMobile": true,
+        "titleLetterSpacing": 0,
+        "descriptionFontSize": 17,
+        "subtitleLetterSpacing": 0,
+        "descriptionLetterSpacing": 0
+      },
+      "header": {
+        "logo": "המונים",
+        "menuItems": "",
+        "mode": "menu",
+        "desktopNavStyle": "links",
+        "bg": "#ffffff",
+        "textColor": "#302c28",
+        "fontSize": 20,
+        "height": 60,
+        "brandWidth": 140,
+        "navGap": 12,
+        "navFontSize": 13,
+        "desktopMenuAlign": "right"
+      },
+      "stats": {
+        "showRaised": true,
+        "showGoal": true,
+        "showProgress": true,
+        "showDonors": true,
+        "showDays": false,
+        "presentation": {
+          "shared": {
+            "meter": "horizontal",
+            "meterPosition": "below",
+            "percentPosition": "meter",
+            "metricLayout": "horizontal",
+            "icons": false,
+            "tiles": false,
+            "animated": false,
+            "padding": 20,
+            "gap": 12,
+            "radius": 12,
+            "amountSize": 32,
+            "metricSize": 17,
+            "bg": "#ffffff",
+            "accent": "#85683e",
+            "text": "#302c28",
+            "borderEnabled": true,
+            "border": "#e3d9ce",
+            "borderWidth": 1
+          },
+          "mobile": {
+            "amountSize": 28,
+            "padding": 16,
+            "gap": 10
+          }
+        },
+        "presetSelections": {
+          "shared": "custom",
+          "mobile": "custom"
+        }
+      }
+    },
+    "template": "panorama",
+    "theme": {
+      "font": "Heebo",
+      "ink": "#302c28",
+      "primary": "#85683e",
+      "secondary": "#b33d69",
+      "surface": "#fffaf5"
+    },
+    "version": 1,
+    "visible": {
+      "ambassadors": false,
+      "campaignInfo": false,
+      "comments": false,
+      "donate": false,
+      "donors": false,
+      "footer": false,
+      "header": true,
+      "hero": true,
+      "nav": false,
+      "races": false,
+      "rewards": false,
+      "share": false,
+      "sponsors": true,
+      "stats": true,
+      "story": true,
+      "title": true,
+      "updates": false
+    },
+    "deviceVisibility": {
+      "ambassadors": "none",
+      "campaignInfo": "none",
+      "comments": "none",
+      "donate": "none",
+      "donors": "none",
+      "footer": "none",
+      "header": "both",
+      "hero": "both",
+      "nav": "none",
+      "races": "none",
+      "rewards": "none",
+      "share": "none",
+      "sponsors": "both",
+      "stats": "both",
+      "story": "both",
+      "title": "both",
+      "updates": "none"
+    },
+    "sectionOrder": {
+      "desktop": [
+        "header",
+        "hero",
+        "title",
+        "stats",
+        "story",
+        "sponsors"
+      ],
+      "mobile": [
+        "header",
+        "hero",
+        "title",
+        "stats",
+        "story",
+        "sponsors"
+      ]
+    }
+  },
+  "bindings": {
+    "hamonymmedia:asset-95842840e88de1bd255d41ad": {
+      "sha256": "dba35a7da0e8268b9ddd953620ea23b9b98b74207db0e1ef1a6d09ec07a35506",
+      "role": "hero",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-52902ce63c7ff4b22e108729": {
+      "sha256": "c25da80744c7d355bd845efca37d2a3d8949b3531f5a5a66b13bc41fb857e7e7",
+      "role": "gallery",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-50dc3fd71aa84813e47f7dbb": {
+      "sha256": "c2d699666a9dfa8ce710cd0381550de93c2371cd28800bd3c25c4d302bf6b635",
+      "role": "gallery",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-48c503f16b76dd6f6950e133": {
+      "sha256": "4d347416b4d0aada61857bf77cd8760a60a2eef9d5d5ee6aa55b3179d7971e40",
+      "role": "gallery",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-2fd9b4872d3f20278d9e392e": {
+      "sha256": "ab39e8d69be8a8b74b1689bee15d423cdd7a5bba896e5fbc28b7017fdf34e627",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-4bb3a723b0c3e06481604a31": {
+      "sha256": "c551f88dc8a6574aab954f922b8caa35416f547013e588829126e9ed16251001",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-9be3e410ff12d01aa7e77c06": {
+      "sha256": "a13883ed3795081c14057c58bd1781a861048c56f02b54fbaeea875da03f20b4",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-2d363c690f68ebd0bd0298ee": {
+      "sha256": "3fba2a5e1f88e5f1fb33b4749bdbd33194e49d908c4bfa8773ca1adce939e902",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-733c929eb6742a7b0448d954": {
+      "sha256": "0757c5e96f2c80281cf9ab2ccfcf83743eba9388e37aa9b9efc4f789448103b6",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-ce8dd8da7f47b4a49593c0dd": {
+      "sha256": "0b62fc5638328a778a7b51a9feea52a96544f1f39372a113c0b099af701a3f24",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-dc8b1b5dfb99178730ba17c5": {
+      "sha256": "cb8c006bff4dcf87a5ee3f49b94873733b42426beefb114fe12da02a2b37f46e",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-ca079b0ccea7d5a7b2696fb5": {
+      "sha256": "7da6fb0d397253a4c2c611775b8398b90e14de0048eeda0f8fa30a56485a8c90",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-eda65b2cd7cc4202f3b8ff85": {
+      "sha256": "0f670826a0fd5ef1e61b497906e7a01048b87ba2aff8bcd4c2a74a5ed30b1b31",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-5fe38f20d99f5c94a231413e": {
+      "sha256": "d77aebf5345ad0c15e78709cd5115eb52d486dabbd2d834baf2b59724da5ef59",
+      "role": "partner_logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:asset-821e96099b7f99b4c390643f": {
+      "sha256": "ed9c174dce480386aa40a93f78298b4bd0bb98a022b9fe5668c13badd192c05f",
+      "role": "logo",
+      "rights": "pending"
+    },
+    "hamonymmedia:preview-dba35a7da0e8268b9ddd953620ea23b9b98b74207db0e1ef1a6d09ec07a35506": {
+      "sha256": "dba35a7da0e8268b9ddd953620ea23b9b98b74207db0e1ef1a6d09ec07a35506",
+      "role": "hero",
+      "rights": "pending"
+    }
+  },
+  "reviewedPreviewImages": [
+    "hamonymmedia:preview-dba35a7da0e8268b9ddd953620ea23b9b98b74207db0e1ef1a6d09ec07a35506",
+    "hamonymmedia:asset-52902ce63c7ff4b22e108729",
+    "hamonymmedia:asset-50dc3fd71aa84813e47f7dbb",
+    "hamonymmedia:asset-48c503f16b76dd6f6950e133"
+  ],
+  "documentedMetrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "554634"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "500000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "1567"
+      }
+    ],
+    "progress": 111,
+    "progressExact": "110.9268",
+    "fill": 100
+  },
+  "rewardPresentation": {
+    "items": [
+      {
+        "id": "reward-d05377193d4b9412f5d4725f",
+        "name": "הספר \"גן עדן זה כאן\" באיסוף עצמי",
+        "amount": 88.0
+      },
+      {
+        "id": "reward-a1a200b9e69d4e4a706fed42",
+        "name": "הספר \"גן עדן זה כאן\" במשלוח",
+        "amount": 120.0
+      },
+      {
+        "id": "reward-597b413684c8d3d52180285c",
+        "name": "הספר \"גן עדן זה כאן\" + שלט",
+        "amount": 150.0
+      },
+      {
+        "id": "reward-880c7a792caa804a388ae66c",
+        "name": "זוג ספרי \"גן עדן זה כאן\"",
+        "amount": 200.0
+      },
+      {
+        "id": "reward-b9e10ba559d3a773408b489b",
+        "name": "חמישה ספרים במשלוח אליכם הביתה",
+        "amount": 490.0
+      },
+      {
+        "id": "reward-3c88d70e27ebbe435466e888",
+        "name": "מפגש אינטימי עם פריידי - כרטיס השתתפות בודד",
+        "amount": 550.0
+      },
+      {
+        "id": "reward-43b461e52a97ef625e34c601",
+        "name": "מימון שיעורי \"המשחק\" לכיתה שלמה",
+        "amount": 1000.0
+      },
+      {
+        "id": "reward-92eaf2f1ddf0f42268453a74",
+        "name": "השתתפות במימון טיפול לחולת סרטן",
+        "amount": 1000.0
+      },
+      {
+        "id": "reward-d5dc1472596d15038f327ff0",
+        "name": "ח\"י מציל חיים",
+        "amount": 1800.0
+      },
+      {
+        "id": "reward-219daf7f2e448baad6a29c23",
+        "name": "מפגש אינטימי עם פריידי - לחברים וקבוצות",
+        "amount": 5000.0
+      },
+      {
+        "id": "reward-595a49232693e4cdaf507663",
+        "name": "\"THAT'S THE SPIRIT\" - הרצאה לארגונים וחברות",
+        "amount": 10000.0
+      },
+      {
+        "id": "reward-9635dbed2efade1c672b8a73",
+        "name": "סמינר הדגל למשוך בחוטים - באקדמיה הוירטואלית + הספר \"גן עדן זה כאן\"",
+        "amount": 1167.0
+      },
+      {
+        "id": "reward-3dc1f3275a42c3ca97e84f88",
+        "name": "מדיטציה אישית מוקלטת עבורכם ע\"י פריידי+הספר \"גן עדן זה כאן\"",
+        "amount": 500.0
+      },
+      {
+        "id": "reward-64e83707e80385e7d8d84d20",
+        "name": "שרשרת ומדיטצית \"גאבא\" - הורמון השלווה",
+        "amount": 288.0
+      },
+      {
+        "id": "reward-0e5e29e6b41b233e3c29d3ea",
+        "name": "צמיד אהבת אמת",
+        "amount": 248.0
+      },
+      {
+        "id": "reward-8063360e7af5b7c8116ade20",
+        "name": "סדנת עירום עם אלימור",
+        "amount": 389.0
+      },
+      {
+        "id": "reward-63d8fd10255f35c5338411d2",
+        "name": "\"השער למטבח בריא\"",
+        "amount": 249.0
+      },
+      {
+        "id": "reward-f86f7b351e86031137af5680",
+        "name": "סדנת בריאות עם נורית",
+        "amount": 389.0
+      },
+      {
+        "id": "reward-b3b21f5eaa2899935dec82bd",
+        "name": "סדנת \"המשחק\" עם מאיה",
+        "amount": 389.0
+      },
+      {
+        "id": "reward-60cfb783fb3c06f12d27ab9b",
+        "name": "איתי SOLD OUT",
+        "amount": 1000.0
+      },
+      {
+        "id": "reward-4f399b163e7385de83619240",
+        "name": "פגישת פרוז'קטור",
+        "amount": 1000.0
+      },
+      {
+        "id": "reward-4d23ba268f7d763f429b88b6",
+        "name": "יוצאים לאור!",
+        "amount": 1000.0
+      },
+      {
+        "id": "reward-50366658b802b953beaf6697",
+        "name": "מארז מתנות לעובדים",
+        "amount": 3500.0
+      },
+      {
+        "id": "reward-881048b67bfd0ffb83c5f775",
+        "name": "\"ובחרת בחיים\"",
+        "amount": 199.0
+      },
+      {
+        "id": "reward-c246740583c4324ec7bd680e",
+        "name": "הספר \"הנולה\"",
+        "amount": 199.0
+      },
+      {
+        "id": "reward-21ee236db883c080caa76ac2",
+        "name": "דולה בראי המטאיזם",
+        "amount": 2500.0
+      },
+      {
+        "id": "reward-86ae22f879feb354e9fc16fd",
+        "name": "אירוח בתוכנית \"מומחים פלוס\"",
+        "amount": 5500.0
+      },
+      {
+        "id": "reward-09edc0d74e76a7e32863d2f3",
+        "name": "אירוח בתוכנית \"שיחות בגן עדן\" ברדיו 103FM",
+        "amount": 3500.0
+      },
+      {
+        "id": "reward-aa06a6de7d798af1c01a73b9",
+        "name": "מרחב הכ\"ח",
+        "amount": 9995.0
+      },
+      {
+        "id": "reward-d09995e9406af2685a352915",
+        "name": "רבעון שופע בחדר כושר לתודעה",
+        "amount": 999.0
+      },
+      {
+        "id": "reward-9e08b8b39f6b71c1dc79ba76",
+        "name": "10 מארזי בסט סלרס של אוטופי",
+        "amount": 270.0
+      }
+    ],
+    "replacesStoryBlockIds": [
+      "hist07-rewards-title",
+      "hist07-rewards-list"
+    ]
+  }
+}

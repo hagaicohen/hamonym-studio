@@ -7,6 +7,7 @@ const requireAuth = require('../../middleware/require-auth');
 const requireSuperAdmin = require('../../middleware/require-super-admin');
 const { createArchiveService } = require('./service');
 const { openArchiveAsset } = require('./media');
+const { readHist07Preview } = require('./hist07-preview.cjs');
 
 function createArchivePreviewRouter(env) {
   const storage = new URL(env.SUPABASE_URL);
@@ -43,6 +44,9 @@ function createArchivePreviewRouter(env) {
     }
   }];
   router.get('/campaigns/:id/preview', ...protect(async (request, response) => {
+    if (request.query.variant === 'hist07') {
+      return response.json(await readHist07Preview(archive,request.params.id));
+    }
     response.json(await archive.preview(request.params.id, undefined, { draftOnly: true }));
   }));
   router.get('/campaigns/:id/preview/:revision/media/:role/:ordinal', ...protect(async (request, response) => {

@@ -133,6 +133,8 @@ app.use(
   mediaRoutes
 );
 
+app.use('/api', require('./modules/archive/archive-mutation-guard.cjs').preventArchiveBusinessActions);
+
 app.use(
   '/api/donations',
   donationsRoutes
