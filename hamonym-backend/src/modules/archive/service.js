@@ -2,6 +2,7 @@
 
 const { createHash } = require('node:crypto');
 const pilotReview = require('./pilot-preview-review.json');
+const { convertedPreview } = require('./converted-preview.cjs');
 const { approvedMetrics, categories, clean, document, fail, locale, metric, slug, uuid } = require('./model');
 
 function createArchiveService(pool) {
@@ -215,6 +216,10 @@ function createArchiveService(pool) {
         role:a.role, ordinal:a.ordinal, alt:a.alt_text, organizationId:a.organization_id,
         url:'/api/platform/archive/campaigns/'+id+'/preview/'+draft.id+'/media/'+a.role+'/'+a.ordinal
       }));
+      if (draftOnly) {
+        const converted = convertedPreview(id,draft.media,dto.presentation.privateMedia);
+        if (converted) dto.convertedPreview = converted;
+      }
       return dto;
     });
   }
