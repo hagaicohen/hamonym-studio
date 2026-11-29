@@ -163,6 +163,11 @@ app.use(
   reportsRoutes
 );
 
+if (process.env.HAM_ARCHIVE_PREVIEW_ENABLED === 'true') {
+  const { createArchivePreviewRouter } = require('./modules/archive/render-preview.cjs');
+  app.use('/api/platform/archive', createArchivePreviewRouter(process.env));
+}
+
 app.use(
   '/api/platform',
   platformRoutes
