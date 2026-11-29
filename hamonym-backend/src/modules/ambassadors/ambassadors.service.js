@@ -1,4 +1,5 @@
 const db = require('../../db/db');
+const { PUBLIC_AMBASSADOR } = require('./public-ambassador-sql');
 const { isEntityMember } = require('../../middleware/entity-permission.middleware');
 
 // ─── Slug helpers ────────────────────────────────────────────────────────────
@@ -392,7 +393,7 @@ exports.listPublic = async (campaignSlug) => {
      JOIN campaigns c ON c.id = a.campaign_id
      JOIN entities  e ON e.id = c.entity_id
      LEFT JOIN users u ON u.id::text = a.user_id::text
-     WHERE c.slug = $1 AND a.status = 'active'
+     WHERE c.slug = $1 AND ${PUBLIC_AMBASSADOR}
        AND c.status = 'published' AND e.status = 'active'
        AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
      ORDER BY raised_total DESC`,

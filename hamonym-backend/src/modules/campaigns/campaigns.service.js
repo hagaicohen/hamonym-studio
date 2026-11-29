@@ -1,3 +1,4 @@
+const { AMBASSADOR_COUNT, HAS_AMBASSADOR_MODULE, SHOW_PUBLIC_AMBASSADOR_COUNT } = require('../ambassadors/public-ambassador-sql');
 function validateCampaignSlug(value) {
   if (typeof value !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}-]{1,68}[\p{L}\p{N}]$/u.test(value) || value.includes('--')) throw new Error('Invalid campaign slug');
   return value;
@@ -722,7 +723,8 @@ exports.getCampaignById =
         // defaults automatically to the entity's" only ever worked once a
         // campaign was actually published and fetched via the public route.
         `
-        SELECT c.*, e.logo_url AS entity_logo, e.display_name AS entity_name
+        SELECT c.*, e.logo_url AS entity_logo, e.display_name AS entity_name,
+            CASE WHEN ${HAS_AMBASSADOR_MODULE} THEN ${AMBASSADOR_COUNT} END AS ambassador_count
 
         FROM campaigns c
 
@@ -747,6 +749,7 @@ exports.getCampaignById =
 
     const campaign = result.rows[0] || null;
     if (campaign) {
+      if (campaign.ambassador_count == null) delete campaign.ambassador_count;
       campaign.registration_options = await getRegistrationOptions(campaign.id);
     }
     return campaign;
@@ -1073,7 +1076,8 @@ exports.getCampaignBySlug =
 exports.getCampaignBySlugPublic = async (slug) => {
   const result = await db.query(
     `SELECT c.*, e.display_name AS entity_name, e.logo_url AS entity_logo,
-            e.ga_measurement_id AS entity_ga_measurement_id
+            e.ga_measurement_id AS entity_ga_measurement_id,
+            CASE WHEN ${SHOW_PUBLIC_AMBASSADOR_COUNT} THEN ${AMBASSADOR_COUNT} END AS ambassador_count
      FROM campaigns c
      JOIN entities e ON e.id = c.entity_id
      WHERE c.slug = $1 AND c.status = 'published' AND e.status = 'active' AND c.deleted_at IS NULL
@@ -1092,6 +1096,7 @@ exports.getCampaignBySlugPublic = async (slug) => {
     delete campaign.hidden_by_entity_cascade;
     // An English version that is not published never leaves the server.
     if ('content_i18n' in campaign) campaign.content_i18n = publicContentI18n(campaign.content_i18n);
+    if (campaign.ambassador_count == null) delete campaign.ambassador_count;
     campaign.registration_options = await getRegistrationOptions(campaign.id);
   }
   return campaign;
