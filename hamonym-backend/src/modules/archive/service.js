@@ -4,13 +4,14 @@ const { serializeDraft, loadDraft } = require('./v2/archive-document.cjs');
 const { requireSuperAdmin: requireV2Admin } = require('./v2/principal.cjs');
 const { invalid } = require('./v2/errors.cjs');
 const { projectPrivateV2 } = require('./v2/private-preview.cjs');
+const { validateMediaUpdates, mergeMedia } = require('./v2/private-media.cjs');
 const { isVersioned } = require('./v2/format.cjs');
 const { createHash } = require('node:crypto');
 const pilotReview = require('./pilot-preview-review.json');
 const { convertedPreview } = require('./converted-preview.cjs');
 const { approvedMetrics, categories, clean, document, fail, locale, metric, slug, uuid } = require('./model');
 
-function createArchiveService(pool) {
+function createArchiveService(pool, {verifyPrivateObject} = {}) {
   const tables = {
     media: 'archived_revision_media', categories: 'archived_revision_categories',
     organizations: 'archived_revision_organizations', metrics: 'archived_revision_metrics',
@@ -230,7 +231,7 @@ function createArchiveService(pool) {
       return dto;
     });
   }
-  async function previewV2(id, requestedRevision, principal) {
+  async function previewV2(id, requestedRevision, principal, mediaLookup) {
     requireV2Admin(principal);
     return transaction('writer',async c=>{
       const campaign=await queryCampaign(c,id);
@@ -238,9 +239,12 @@ function createArchiveService(pool) {
         (requestedRevision && campaign.draft_revision_id !== identifier(requestedRevision))) fail(404,'Not found');
       const draft=await revision(c,id,campaign.draft_revision_id,false);
       if(!draft?.sealed_at || !isVersioned(draft.document)) fail(404,'Not found');
-      const {document: design}=loadDraft({principal,storedDocument:draft.document});
-      return projectPrivateV2({archiveId:campaign.id, revisionId:draft.id, design, media:draft.media,
-        approvedMetrics:approvedMetrics(draft.metrics)});
+      const {document: design, privateMedia}=loadDraft({principal,storedDocument:draft.document});
+      const view=projectPrivateV2({archiveId:campaign.id, revisionId:draft.id, design, media:draft.media,
+        approvedMetrics:approvedMetrics(draft.metrics), decisions:privateMedia, mediaLookup});
+      if (!mediaLookup) return view;
+      if (!mediaLookup.assetRef) fail(404,'Not found');
+      return mediaLookup.assetRef;
     });
   }
   async function previewMedia(id,rev,role,ordinal, { draftOnly = false } = {}) {
@@ -250,6 +254,13 @@ function createArchiveService(pool) {
         const campaign = await queryCampaign(c,id);
         if (!campaign || campaign.status !== 'draft' || campaign.published_revision_id ||
           campaign.draft_revision_id !== identifier(rev)) fail(404,'Not found');
+        const draft=await revision(c,id,rev,false);
+        if (isVersioned(draft?.document)) {
+          const view=projectPrivateV2({archiveId:id,revisionId:rev,design:draft.document.document,
+            media:draft.media,decisions:draft.document.privateMedia,approvedMetrics:{}});
+          if (!view.presentation.privateMedia.some(asset => !asset.url.includes('/v2-media/') &&
+              asset.role === role && asset.ordinal === Number(ordinal))) fail(404,'Not found');
+        }
       }
       const a=await one(c,`SELECT m.asset_ref FROM archive.archived_revision_media m
         JOIN archive.archived_campaign_revisions r ON r.id=m.revision_id
@@ -312,26 +323,28 @@ function createArchiveService(pool) {
       const draft=await draftRow(c,campaign);
       if(!draft?.sealed_at)fail(404,'Revision not found');
       if(campaign.status !== 'draft' || campaign.published_revision_id) fail(404,'Not found');
-      return {id,draftRevisionId:draft.id,version:String(campaign.version),
+      return {id,title:draft.title,draftRevisionId:draft.id,version:String(campaign.version),
         ...loadDraft({principal,storedDocument:draft.document})};
     });
   }
 
-  async function saveV2Draft(id, body, principal, requestId, key) {
+  async function saveV2Draft(id, body, principal, requestId, key, mediaOnly = false) {
     requireV2Admin(principal);
     if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('/','expected-object');
-    const {expectedVersion,baseRevisionId,documentFormatVersion,document:design,reason:editReason}=body;
+    const {expectedVersion,baseRevisionId,documentFormatVersion,document:design,reason:editReason,media}=body;
+    const keys=mediaOnly ? ['expectedVersion','baseRevisionId','reason','media'] :
+      ['expectedVersion','baseRevisionId','documentFormatVersion','document','reason','media'];
     for (const name of Object.keys(body)) {
-      if (!['expectedVersion','baseRevisionId','documentFormatVersion','document','reason'].includes(name)) {
+      if (!keys.includes(name)) {
         invalid('/'+name.replaceAll('~','~0').replaceAll('/','~1'),'unsupported-field');
       }
     }
     if (typeof expectedVersion !== 'string' || !/^[1-9]\d{0,18}$/.test(expectedVersion)) invalid('/expectedVersion','invalid-version');
     if (typeof baseRevisionId !== 'string' || !uuid.test(baseRevisionId)) invalid('/baseRevisionId','invalid-revision-id');
-    const stored=serializeDraft({principal,input:{documentFormatVersion,document:design}});
+    const stored=mediaOnly ? null : serializeDraft({principal,input:{documentFormatVersion,document:design}});
     const why=reason({reason:editReason});
     const actor=principal.id;
-    return transaction('writer',c=>idempotent(c,actor,key,[id,'save-v2'],body,async()=>{
+    return transaction('writer',c=>idempotent(c,actor,key,[id,mediaOnly?'media-v2':'save-v2'],body,async()=>{
       const campaign=await queryCampaign(c,id,true);
       if(!campaign)fail(404,'Not found');
       if(campaign.status !== 'draft' || campaign.published_revision_id) fail(409,'Private archive draft required');
@@ -340,10 +353,25 @@ function createArchiveService(pool) {
       }
       const previous=await draftRow(c,campaign);
       if(!previous?.sealed_at)fail(404,'Revision not found');
-      if(isVersioned(previous.document) && previous.document.archiveDocumentFormat!==2) {
-        fail(409,'Unsupported archive draft format');
+      const old=loadDraft({principal,storedDocument:previous.document});
+      if (mediaOnly && old.archiveDocumentFormat !== 2) fail(409,'Archive V2 draft required');
+      if (!mediaOnly && media !== undefined && old.archiveDocumentFormat === 2) fail(409,'Archive V2 already imported');
+      const document=stored ?? {...previous.document};
+      const existing=old.privateMedia ?? [];
+      const submitted=mediaOnly || media !== undefined ? validateMediaUpdates(media,campaign.id,document.document) : [];
+      if (mediaOnly && !submitted.length) invalid('/media','no-media-updates');
+      if (submitted.some(item => item.assetRef) && !verifyPrivateObject) fail(503,'Archive storage verification unavailable');
+      const refs=[...new Set(submitted.map(item=>item.assetRef).filter(Boolean))];
+      for (let offset=0; offset<refs.length; offset+=8) {
+        await Promise.all(refs.slice(offset,offset+8).map(verifyPrivateObject));
       }
-      const rev=await newRevision(c,campaign,{...previous,document:stored},actor,why);
+      const decisions=mergeMedia(existing,submitted);
+      if (decisions.length > 100) invalid('/media','too-many-media-decisions');
+      if (decisions.length) document.privateMedia=decisions;
+      if (mediaOnly && JSON.stringify(existing) === JSON.stringify(decisions)) {
+        return {id,draftRevisionId:previous.id,version:String(campaign.version),archiveDocumentFormat:2};
+      }
+      const rev=await newRevision(c,campaign,{...previous,document},actor,why);
       const next=await one(c,`UPDATE archive.archived_campaigns SET draft_revision_id=$2,
         version=version+1,updated_at=now() WHERE id=$1 RETURNING version`,[id,rev]);
       await audit(c,id,rev,actor,'save',why,requestId);

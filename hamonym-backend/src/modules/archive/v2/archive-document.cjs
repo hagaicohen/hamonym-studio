@@ -38,7 +38,12 @@ function loadDraft({principal, storedDocument}) {
     // Preserve old stored values. The V1 renderer and V1 API retain their existing validator.
     return {archiveDocumentFormat:1,document:stored,capabilities:CAPABILITIES};
   }
-  envelope(stored,['archiveDocumentFormat','documentFormatVersion','document']);
+  envelope(stored,Object.hasOwn(stored,'privateMedia')
+    ? ['archiveDocumentFormat','documentFormatVersion','document','privateMedia']
+    : ['archiveDocumentFormat','documentFormatVersion','document']);
+  if (Object.hasOwn(stored,'privateMedia') && (!Array.isArray(stored.privateMedia) || stored.privateMedia.length > 100)) {
+    invalid('/privateMedia','invalid-stored-private-media');
+  }
   if (stored.archiveDocumentFormat !== 2) invalid('/archiveDocumentFormat','unsupported-archive-format');
   validateFormat(stored.documentFormatVersion,stored.document);
   return {...stored,capabilities:CAPABILITIES};

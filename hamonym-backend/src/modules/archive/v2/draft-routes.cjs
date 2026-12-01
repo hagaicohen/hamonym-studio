@@ -31,6 +31,8 @@ function registerDraftRoutes(router, archive, requireAuth, requireSuperAdmin, js
   router.get(path,...guard,handle(req=>archive.readV2Draft(req.params.id,req.user),200));
   router.put(path,...guard,parseDraft,handle(req=>archive.saveV2Draft(
     req.params.id,req.body,req.user,randomUUID(),req.get('Idempotency-Key')),201));
+  router.patch(path+'/media',...guard,parseDraft,handle(req=>archive.saveV2Draft(
+    req.params.id,req.body,req.user,randomUUID(),req.get('Idempotency-Key'),true),200));
 }
 
 module.exports = { registerDraftRoutes };

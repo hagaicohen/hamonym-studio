@@ -2,7 +2,7 @@
 
 const {createHash} = require('node:crypto');
 
-function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics}) {
+function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics, decisions = [], mediaLookup}) {
   const handles = new Set(JSON.stringify(design).match(/hamonymmedia:[a-z0-9-]+/g) ?? []);
   const bindings = {};
   const approvedEmbeds = {};
@@ -41,10 +41,30 @@ function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics
       privateMedia.push({role, ordinal, url: `/api/platform/archive/campaigns/${archiveId}/preview/${revisionId}/media/${role}/${ordinal}`});
     }
   }
+  // Separate namespace for new private-only approvals. Existing public approvals retain their original URLs.
+  for (const [index, item] of decisions.entries()) {
+    if (!handles.has(item.handle)) continue;
+    delete bindings[item.handle];
+    delete approvedEmbeds[item.handle];
+    if (item.decision !== 'approved') continue;
+    if (item.assetRef == null) {
+      approvedEmbeds[item.handle] = item.source;
+      continue;
+    }
+    const role = /\.(mp4|webm)$/.test(item.assetRef) ? 'video' : 'gallery';
+    const ordinal = 99000 + index;
+    bindings[item.handle] = {role, ordinal, reviewStatus:'approved', reviewedForPrivatePreview:true};
+    privateMedia.push({role, ordinal,
+      url:`/api/platform/archive/campaigns/${archiveId}/preview/${revisionId}/v2-media/${role}/${ordinal}`});
+    if (mediaLookup && mediaLookup.role === role && mediaLookup.ordinal === ordinal) mediaLookup.assetRef = item.assetRef;
+  }
+  const allowedAssets = privateMedia.filter(asset => Object.values(bindings).some(binding =>
+    binding.role === asset.role && binding.ordinal === asset.ordinal &&
+    Boolean(binding.reviewedForPrivatePreview) === asset.url.includes('/v2-media/')));
   return {
     kind: 'archive', id: 'archive:' + archiveId, status: 'ended', canonical: null,
     title: design.content.hero.title, excerpt: null, organizations: [], approvedMetrics,
-    presentation: {template: design.template, content: {hero: {subtitle: ''}, story: {blocks: []}}, media: [], privateMedia},
+    presentation: {template: design.template, content: {hero: {subtitle: ''}, story: {blocks: []}}, media: [], privateMedia:allowedAssets},
     convertedPreview: {unified: true, reviewStatus: 'approved', bindings, approvedEmbeds, document: design,
       rewards: design.content.rewards?.items ?? []},
   };
