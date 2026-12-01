@@ -377,6 +377,21 @@ router.post(
   }
 );
 
+/* Refresh a profile picture missing from an existing browser session. */
+router.get('/me/picture', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT picture FROM users WHERE id = $1 AND is_active AND deleted_at IS NULL',
+      [req.user.id]
+    );
+    if (!rows.length) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store').json({ picture: rows[0].picture ?? null });
+  } catch (err) {
+    console.error(err);
+    res.sendStatus(500);
+  }
+});
+
 /* UPDATE MY PROFILE (full name) */
 router.patch('/me', requireAuth, async (req, res) => {
   try {
@@ -476,7 +491,9 @@ router.post(
         payload.sub;
 
       const picture =
-        payload.picture ?? null;
+        typeof payload.picture === 'string' && /^https:\/\//i.test(payload.picture.trim())
+          ? payload.picture.trim()
+          : null;
 
       let userResult =
         await pool.query(
@@ -560,12 +577,13 @@ router.post(
 
       /* UPDATE LAST LOGIN + sync picture, and CHECK ENTITIES — independent, run together */
 
-      const [, entities] = await Promise.all([
+      const [profile, entities] = await Promise.all([
         pool.query(
           `UPDATE users
            SET last_login_at = NOW(),
-               picture = COALESCE($2, picture)
-           WHERE id = $1`,
+               picture = CASE WHEN NULLIF(BTRIM(picture), '') IS NULL THEN $2 ELSE picture END
+           WHERE id = $1
+           RETURNING picture`,
           [user.id, picture]
         ),
         pool.query(
@@ -630,7 +648,7 @@ router.post(
             user.role_id,
 
           picture:
-            user.picture ?? null,
+            profile.rows[0].picture ?? null,
 
           is_super_admin:
             user.is_super_admin,

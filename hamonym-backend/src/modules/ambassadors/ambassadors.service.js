@@ -1,3 +1,4 @@
+const { AMBASSADOR_PHOTOS } = require('./ambassador-photo-sql');
 const db = require('../../db/db');
 const { PUBLIC_AMBASSADOR } = require('./public-ambassador-sql');
 const { isEntityMember } = require('../../middleware/entity-permission.middleware');
@@ -132,7 +133,8 @@ function mapRow(r) {
     email:            r.email        ?? null,
     goal_amount:      r.goal_amount  != null ? Number(r.goal_amount) : null,
     status:           r.status,
-    photo_url:        r.photo_url ?? null,
+    photo_url:        r.ambassador_photo_url ?? r.photo_url ?? null,
+    account_photo_url: r.account_photo_url ?? null,
     personal_message: r.personal_message ?? '',
     personal_title:   r.personal_title   ?? '',
     slug:             r.slug,
@@ -175,7 +177,7 @@ async function verifyAmbassadorOwnership(userId, ambassadorId) {
 
 async function editableRecord(userId, id) {
   const { rows } = await db.query(
-    `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug,
+    `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug, ${AMBASSADOR_PHOTOS},
             c.target_amount AS campaign_target_amount, ${STATS_SQL},
             EXISTS(SELECT 1 FROM user_entities ue WHERE ue.entity_id=c.entity_id AND ue.user_id=$2) AS can_manage
      FROM campaign_ambassadors a JOIN campaigns c ON c.id=a.campaign_id
@@ -228,7 +230,7 @@ const STATS_SQL = `
 exports.list = async (userId, campaignId) => {
   await verifyCampaignOwnership(userId, campaignId);
   const { rows } = await db.query(
-    `SELECT a.*, ${STATS_SQL}
+    `SELECT a.*, ${AMBASSADOR_PHOTOS}, ${STATS_SQL}
      FROM campaign_ambassadors a
      WHERE a.campaign_id = $1 AND a.deleted_at IS NULL
      ORDER BY a.created_at DESC`,
@@ -308,7 +310,7 @@ exports.update = async (userId, id, data) => {
   if (rows.length === 0) throw new Error('Ambassador not found');
 
   const { rows: withStats } = await db.query(
-    `SELECT a.*, ${STATS_SQL} FROM campaign_ambassadors a WHERE a.id = $1`,
+    `SELECT a.*, ${AMBASSADOR_PHOTOS}, ${STATS_SQL} FROM campaign_ambassadors a WHERE a.id = $1`,
     [id]
   );
   return mapRow(withStats[0]);
@@ -387,21 +389,18 @@ exports.listPublic = async (campaignSlug) => {
   // transient one.
   const { rows } = await db.query(
     `SELECT a.id, a.full_name, a.slug, a.goal_amount, a.personal_message,
-            to_jsonb(a)->>'photo_url' AS photo_url, u.picture AS account_photo_url,
+            ${AMBASSADOR_PHOTOS},
             ${STATS_SQL}
      FROM campaign_ambassadors a
      JOIN campaigns c ON c.id = a.campaign_id
      JOIN entities  e ON e.id = c.entity_id
-     LEFT JOIN users u ON u.id::text = a.user_id::text
      WHERE c.slug = $1 AND ${PUBLIC_AMBASSADOR}
        AND c.status = 'published' AND e.status = 'active'
        AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
      ORDER BY raised_total DESC`,
     [campaignSlug]
   );
-  return rows.map(row => ({
-    ...mapRow(row), photo_url: row.photo_url, account_photo_url: row.account_photo_url,
-  }));
+  return rows.map(mapRow);
 };
 
 exports.selfRegister = async (campaignSlug, { goal_amount, personal_message, photo_url, slug: requestedSlug }, userId) => {
@@ -495,7 +494,7 @@ exports.getEntityAmbassadors = async (entityId, { search, status, campaignId, so
 
   const [listRes, kpiRes, campaignsRes] = await Promise.all([
     db.query(
-      `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug, ${STATS_SQL}
+      `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug, ${AMBASSADOR_PHOTOS}, ${STATS_SQL}
        FROM campaign_ambassadors a
        JOIN campaigns c ON c.id = a.campaign_id
        WHERE ${whereStr}
@@ -549,7 +548,7 @@ exports.getEntityAmbassadors = async (entityId, { search, status, campaignId, so
 // render the table itself.
 exports.getEntityAmbassadorsList = async (entityId, { limit = 25, page = 0 } = {}) => {
   const { rows } = await db.query(
-    `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug, ${STATS_SQL}
+    `SELECT a.*, c.title AS campaign_title, c.slug AS campaign_slug, ${AMBASSADOR_PHOTOS}, ${STATS_SQL}
      FROM campaign_ambassadors a
      JOIN campaigns c ON c.id = a.campaign_id
      WHERE c.entity_id = $1 AND a.deleted_at IS NULL
@@ -567,11 +566,10 @@ exports.getEntityAmbassadorsList = async (entityId, { limit = 25, page = 0 } = {
 
 exports.getBySlug = async (campaignSlug, ambassadorSlug) => {
   const { rows } = await db.query(
-    `SELECT a.*, to_jsonb(a)->>'photo_url' AS photo_url, u.picture AS account_photo_url, ${STATS_SQL}
+    `SELECT a.*, ${AMBASSADOR_PHOTOS}, ${STATS_SQL}
      FROM campaign_ambassadors a
      JOIN campaigns c ON c.id = a.campaign_id
      JOIN entities  e ON e.id = c.entity_id
-     LEFT JOIN users u ON u.id::text = a.user_id::text
      WHERE c.slug = $1 AND a.slug = $2 AND a.deleted_at IS NULL
        AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
      LIMIT 1`,
@@ -581,7 +579,5 @@ exports.getBySlug = async (campaignSlug, ambassadorSlug) => {
   const row = rows[0];
   return {
     ...mapRow({ ...row, email: null, phone: null, deactivated_by: null }),
-    photo_url: row.photo_url,
-    account_photo_url: row.account_photo_url,
   };
 };
