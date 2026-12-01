@@ -13,9 +13,11 @@ function approvedEmbed(source) {
      (['www.youtube.com','www.youtube-nocookie.com'].includes(source.hostname) && /^\/embed\/[\w-]{11}$/.test(source.pathname)));
 }
 
-function validateMediaUpdates(value, archiveId, document) {
+function validateMediaUpdates(value, archiveId, document, partners = []) {
   if (!Array.isArray(value) || value.length > 100) invalid('/media','invalid-media-updates');
   const handles = new Set(JSON.stringify(document).match(/hamonymmedia:[a-z0-9-]+/g) ?? []);
+  const partnerHandles = new Set(partners.map(partner=>partner.handle));
+  for (const handle of partnerHandles) handles.add(handle);
   const seen = new Set();
   return value.map((item,index) => {
     const path = '/media/' + index;
@@ -32,6 +34,9 @@ function validateMediaUpdates(value, archiveId, document) {
       invalid(path + '/source','media-source-handle-mismatch');
     }
     if (item.decision === 'approved') {
+      if (partnerHandles.has(item.handle) && !/\.(?:jpe?g|png|webp|avif)$/.test(item.assetRef ?? '')) {
+        invalid(path + '/assetRef','partner-logo-must-be-image');
+      }
       if (item.assetRef == null) {
         if (!approvedEmbed(source)) invalid(path + '/assetRef','missing-private-object');
       } else if (typeof item.assetRef !== 'string' || !item.assetRef.startsWith('archive/' + archiveId + '/') ||

@@ -5,6 +5,7 @@ const { requireSuperAdmin: requireV2Admin } = require('./v2/principal.cjs');
 const { invalid } = require('./v2/errors.cjs');
 const { projectPrivateV2 } = require('./v2/private-preview.cjs');
 const { validateMediaUpdates, mergeMedia } = require('./v2/private-media.cjs');
+const { validateHistorical, historicalMetrics } = require('./v2/historical-preview.cjs');
 const { isVersioned } = require('./v2/format.cjs');
 const { createHash } = require('node:crypto');
 const pilotReview = require('./pilot-preview-review.json');
@@ -239,9 +240,10 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
         (requestedRevision && campaign.draft_revision_id !== identifier(requestedRevision))) fail(404,'Not found');
       const draft=await revision(c,id,campaign.draft_revision_id,false);
       if(!draft?.sealed_at || !isVersioned(draft.document)) fail(404,'Not found');
-      const {document: design, privateMedia}=loadDraft({principal,storedDocument:draft.document});
+      const {document: design, privateMedia, historical}=loadDraft({principal,storedDocument:draft.document});
       const view=projectPrivateV2({archiveId:campaign.id, revisionId:draft.id, design, media:draft.media,
-        approvedMetrics:approvedMetrics(draft.metrics), decisions:privateMedia, mediaLookup});
+        approvedMetrics:historicalMetrics(draft.metrics,historical,approvedMetrics),
+        decisions:privateMedia, mediaLookup, partners:historical?.partners});
       if (!mediaLookup) return view;
       if (!mediaLookup.assetRef) fail(404,'Not found');
       return mediaLookup.assetRef;
@@ -257,7 +259,7 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
         const draft=await revision(c,id,rev,false);
         if (isVersioned(draft?.document)) {
           const view=projectPrivateV2({archiveId:id,revisionId:rev,design:draft.document.document,
-            media:draft.media,decisions:draft.document.privateMedia,approvedMetrics:{}});
+            media:draft.media,decisions:draft.document.privateMedia,approvedMetrics:{},partners:draft.document.historical?.partners});
           if (!view.presentation.privateMedia.some(asset => !asset.url.includes('/v2-media/') &&
               asset.role === role && asset.ordinal === Number(ordinal))) fail(404,'Not found');
         }
@@ -331,9 +333,9 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
   async function saveV2Draft(id, body, principal, requestId, key, mediaOnly = false) {
     requireV2Admin(principal);
     if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('/','expected-object');
-    const {expectedVersion,baseRevisionId,documentFormatVersion,document:design,reason:editReason,media}=body;
-    const keys=mediaOnly ? ['expectedVersion','baseRevisionId','reason','media'] :
-      ['expectedVersion','baseRevisionId','documentFormatVersion','document','reason','media'];
+    const {expectedVersion,baseRevisionId,documentFormatVersion,document:design,reason:editReason,media,historical}=body;
+    const keys=mediaOnly ? ['expectedVersion','baseRevisionId','reason','media','historical'] :
+      ['expectedVersion','baseRevisionId','documentFormatVersion','document','reason','media','historical'];
     for (const name of Object.keys(body)) {
       if (!keys.includes(name)) {
         invalid('/'+name.replaceAll('~','~0').replaceAll('/','~1'),'unsupported-field');
@@ -358,8 +360,10 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       if (!mediaOnly && media !== undefined && old.archiveDocumentFormat === 2) fail(409,'Archive V2 already imported');
       const document=stored ?? {...previous.document};
       const existing=old.privateMedia ?? [];
-      const submitted=mediaOnly || media !== undefined ? validateMediaUpdates(media,campaign.id,document.document) : [];
-      if (mediaOnly && !submitted.length) invalid('/media','no-media-updates');
+      const facts=historical === undefined ? old.historical : validateHistorical(historical);
+      if (facts) document.historical=facts;
+      const submitted=media !== undefined ? validateMediaUpdates(media,campaign.id,document.document,facts?.partners) : [];
+      if (mediaOnly && !submitted.length && historical === undefined) invalid('/media','no-preview-updates');
       if (submitted.some(item => item.assetRef) && !verifyPrivateObject) fail(503,'Archive storage verification unavailable');
       const refs=[...new Set(submitted.map(item=>item.assetRef).filter(Boolean))];
       for (let offset=0; offset<refs.length; offset+=8) {
@@ -368,7 +372,8 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       const decisions=mergeMedia(existing,submitted);
       if (decisions.length > 100) invalid('/media','too-many-media-decisions');
       if (decisions.length) document.privateMedia=decisions;
-      if (mediaOnly && JSON.stringify(existing) === JSON.stringify(decisions)) {
+      if (mediaOnly && JSON.stringify(existing) === JSON.stringify(decisions) &&
+          JSON.stringify(old.historical) === JSON.stringify(facts)) {
         return {id,draftRevisionId:previous.id,version:String(campaign.version),archiveDocumentFormat:2};
       }
       const rev=await newRevision(c,campaign,{...previous,document},actor,why);

@@ -2,7 +2,9 @@
 
 const { readFileSync } = require('node:fs');
 const { registerDraftRoutes } = require('./v2/draft-routes.cjs');
-const { Router, json } = require('express');
+const { Router, json, raw } = require('express');
+const { createHash } = require('node:crypto');
+const { validateMediaUpdates } = require('./v2/private-media.cjs');
 const { Pool } = require('pg');
 const requireAuth = require('../../middleware/require-auth');
 const requireSuperAdmin = require('../../middleware/require-super-admin');
@@ -59,6 +61,33 @@ function createArchivePreviewRouter(env) {
     };
     const {saveV2Draft} = createArchiveService(pool,{verifyPrivateObject});
     registerDraftRoutes(router, {readV2Draft: archive.readV2Draft, saveV2Draft}, requireAuth, requireSuperAdmin, json);
+    router.post('/v2/campaigns/:id/draft/media-object', requireAuth, requireSuperAdmin,
+      raw({type:'application/octet-stream',limit:25*1024*1024}), ...protect(async (request,response) => {
+        const draft=await archive.readV2Draft(request.params.id,request.user);
+        if (draft.archiveDocumentFormat!==2 || draft.draftRevisionId!==request.query.revisionId) return response.sendStatus(409);
+        const bytes=request.body;
+        if (!Buffer.isBuffer(bytes) || bytes.length<12) return response.sendStatus(422);
+        const digest=createHash('sha256').update(bytes).digest('hex');
+        const format=bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')) ? ['png','image/png'] :
+          bytes.subarray(0,3).equals(Buffer.from('ffd8ff','hex')) ? ['jpg','image/jpeg'] :
+          bytes.toString('ascii',4,8)==='ftyp' ? ['mp4','video/mp4'] :
+          bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WEBP' ? ['webp','image/webp'] : null;
+        if (!format || request.query.sha256!==digest) return response.sendStatus(422);
+        const [extension,mime]=format;
+        const ref='archive/'+draft.id+'/'+digest+'.'+extension;
+        let evidence;
+        try { evidence=decodeURIComponent(request.get('X-Archive-Rights-Evidence') ?? ''); }
+        catch { return response.sendStatus(422); }
+        validateMediaUpdates([{handle:request.query.handle,source:request.query.source,
+          assetRef:ref,decision:'approved',evidence}],draft.id,draft.document,draft.historical?.partners);
+        const url=new URL('/storage/v1/object/campaign-archive-media/'+ref,storage);
+        const key=env.SUPABASE_SERVICE_ROLE_KEY;
+        await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),
+          headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':mime,'x-upsert':'false'},body:bytes});
+        // A retry can encounter the same content-addressed object. The private HEAD validates either outcome.
+        await verifyPrivateObject(ref);
+        response.status(201).json({assetRef:ref});
+      }));
   }
   router.get('/campaigns/:id/preview', ...protect(async (request, response) => {
     if (request.query.variant === 'hist10a') {
