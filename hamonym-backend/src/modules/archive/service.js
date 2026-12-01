@@ -243,7 +243,7 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       const {document: design, privateMedia, historical}=loadDraft({principal,storedDocument:draft.document});
       const view=projectPrivateV2({archiveId:campaign.id, revisionId:draft.id, design, media:draft.media,
         approvedMetrics:historicalMetrics(draft.metrics,historical,approvedMetrics),
-        decisions:privateMedia, mediaLookup, partners:historical?.partners});
+        decisions:privateMedia, mediaLookup, partners:historical?.partners, donors:historical?.donors});
       if (!mediaLookup) return view;
       if (!mediaLookup.assetRef) fail(404,'Not found');
       return mediaLookup.assetRef;
@@ -361,6 +361,9 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       const document=stored ?? {...previous.document};
       const existing=old.privateMedia ?? [];
       const facts=historical === undefined ? old.historical : validateHistorical(historical);
+      if (facts && old.historical?.donors && !Object.hasOwn(facts, 'donors')) {
+        facts.donors = old.historical.donors;
+      }
       if (facts) document.historical=facts;
       const submitted=media !== undefined ? validateMediaUpdates(media,campaign.id,document.document,facts?.partners) : [];
       if (mediaOnly && !submitted.length && historical === undefined) invalid('/media','no-preview-updates');

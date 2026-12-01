@@ -2,7 +2,7 @@
 
 const {createHash} = require('node:crypto');
 
-function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics, decisions = [], mediaLookup, partners = []}) {
+function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics, decisions = [], mediaLookup, partners = [], donors = []}) {
   const handles = new Set(JSON.stringify(design).match(/hamonymmedia:[a-z0-9-]+/g) ?? []);
   for (const partner of partners) handles.add(partner.handle);
   const bindings = {};
@@ -67,7 +67,9 @@ function projectPrivateV2({archiveId, revisionId, design, media, approvedMetrics
     title: design.content.hero.title, excerpt: null, organizations: [], approvedMetrics,
     presentation: {template: design.template, content: {hero: {subtitle: ''}, story: {blocks: []}}, media: [], privateMedia:allowedAssets},
     convertedPreview: {unified: true, reviewStatus: 'approved', bindings, approvedEmbeds, document: design,
-      rewards: design.content.rewards?.items ?? [], partners:partners.filter(item=>Object.hasOwn(bindings,item.handle))},
+      rewards: design.content.rewards?.items ?? [],
+      historicalDonors: mediaLookup ? [] : donors.map(({displayName,amount,currency})=>({displayName,amount,currency})),
+      partners:partners.filter(item=>Object.hasOwn(bindings,item.handle))},
   };
 }
 

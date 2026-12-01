@@ -3,7 +3,7 @@ const {invalid} = require('./errors.cjs');
 
 function validateHistorical(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key=>!['metrics','partners'].includes(key)) ||
+      Object.keys(input).some(key=>!['metrics','partners','donors'].includes(key)) ||
       !Array.isArray(input.metrics) || input.metrics.length>4 ||
       !Array.isArray(input.partners) || input.partners.length>50) invalid('/historical','invalid-historical-content');
   const keys=new Set();
@@ -27,7 +27,21 @@ function validateHistorical(input) {
     handles.add(row.handle);
     return {handle:row.handle,name:row.name.trim()};
   });
-  return {metrics,partners};
+  if (!Object.hasOwn(input, 'donors')) return {metrics,partners};
+  if (!Array.isArray(input.donors) || input.donors.length > 100) invalid('/historical/donors','invalid-historical-donors');
+  const donors = input.donors.map((row, index) => {
+    if (!row || typeof row !== 'object' || Array.isArray(row) ||
+        Object.keys(row).some(key => !['displayName','amount','currency'].includes(key)) ||
+        typeof row.displayName !== 'string' || !row.displayName.trim() || row.displayName.length > 160 ||
+        /[<>@]/.test(row.displayName) ||
+        (row.amount == null ? row.currency != null :
+          typeof row.amount !== 'string' || !/^\d{1,12}(?:\.\d{1,2})?$/.test(row.amount) ||
+          !/^[A-Z]{3}$/.test(row.currency ?? ''))) {
+      invalid('/historical/donors/' + index, 'invalid-historical-donor');
+    }
+    return {displayName:row.displayName.trim(), amount:row.amount ?? null, currency:row.currency ?? null};
+  });
+  return {metrics,partners,donors};
 }
 
 function historicalMetrics(rows,historical,approve) {
