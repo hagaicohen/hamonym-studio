@@ -1,7 +1,8 @@
 'use strict';
 
 const { readFileSync } = require('node:fs');
-const { Router } = require('express');
+const { registerDraftRoutes } = require('./v2/draft-routes.cjs');
+const { Router, json } = require('express');
 const { Pool } = require('pg');
 const requireAuth = require('../../middleware/require-auth');
 const requireSuperAdmin = require('../../middleware/require-super-admin');
@@ -43,7 +44,15 @@ function createArchivePreviewRouter(env) {
       next(error);
     }
   }];
+  if (env.HAM_ARCHIVE_V2_DRAFTS_ENABLED === 'true') {
+    const {saveV2Draft} = createArchiveService(pool);
+    registerDraftRoutes(router, {readV2Draft: archive.readV2Draft, saveV2Draft}, requireAuth, requireSuperAdmin, json);
+  }
   router.get('/campaigns/:id/preview', ...protect(async (request, response) => {
+    if (request.query.variant === 'hist10a') {
+      if (env.HAM_ARCHIVE_V2_DRAFTS_ENABLED !== 'true') return response.sendStatus(404);
+      return response.json(await archive.previewV2(request.params.id,request.query.revisionId,request.user));
+    }
     if (request.query.variant === 'hist07') {
       return response.json(await readHist07Preview(archive,request.params.id));
     }
