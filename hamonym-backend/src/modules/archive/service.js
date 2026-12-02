@@ -386,6 +386,66 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       return {id,draftRevisionId:rev,version:String(next.version),archiveDocumentFormat:2};
     }));
   }
+  async function createV2Draft(body, principal, requestId) {
+    requireV2Admin(principal);
+    const fields = ['source','locale','title','excerpt','reason','documentFormatVersion','document'];
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).some(field => !fields.includes(field))) invalid('/', 'invalid-create-draft');
+    const {source, title, excerpt, documentFormatVersion, document: design} = body;
+    if (!source || typeof source !== 'object' || Array.isArray(source) ||
+        Object.keys(source).some(field => !['id','originalUrl'].includes(field)) ||
+        typeof source.id !== 'string' || !/^[1-9]\d{0,19}$/.test(source.id) ||
+        typeof source.originalUrl !== 'string' || source.originalUrl.length > 2048) invalid('/source','invalid-wordpress-source');
+    let original, originalName;
+    try {
+      original = new URL(source.originalUrl);
+      originalName = decodeURIComponent(original.pathname.split('/')[2] || '');
+    } catch { invalid('/source/originalUrl','invalid-source-url'); }
+    if (original.origin !== 'https://hamonym.com' || original.username || original.password ||
+        original.search || original.hash || !/^\/campaign\/[^/]+\/?$/.test(original.pathname) ||
+        /[/\\\u0000-\u001f]/.test(originalName)) invalid('/source/originalUrl','invalid-source-url');
+    if (typeof title !== 'string' || title.length > 250 || !clean(title,250)) invalid('/title','invalid-title');
+    if (excerpt != null && (typeof excerpt !== 'string' || excerpt.length > 2000)) invalid('/excerpt','invalid-excerpt');
+    const language = locale(body.locale);
+    const why = reason(body);
+    const stored = serializeDraft({principal, input:{documentFormatVersion,document:design}});
+    const host = 'hamonym.com', type = 'wp_posts.campaign';
+    let archiveSlug;
+    try { archiveSlug = slug(originalName); } catch { archiveSlug = 'wp-' + source.id; }
+
+    return transaction('writer', async c => {
+      // Use the same identity and lock as the original pilot importer.
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [['archive',host,type,source.id].join('|')]);
+      const existing = await one(c, 'SELECT campaign_id FROM archive.archived_campaign_source_keys WHERE source_host=$1 AND source_type=$2 AND source_id=$3',
+        [host,type,source.id]);
+      if (existing) {
+        const campaign = await queryCampaign(c,existing.campaign_id,true);
+        if (!campaign || campaign.status !== 'draft' || campaign.published_revision_id) fail(409,'Existing archive is not a private draft');
+        const draft = await draftRow(c,campaign);
+        if (!draft?.sealed_at) fail(409,'Existing archive draft requires review');
+        return {id:campaign.id,draftRevisionId:draft.id,version:String(campaign.version),
+          archiveDocumentFormat:isVersioned(draft.document) ? 2 : 1,status:'draft',created:false};
+      }
+      const payload = {originalUrl:original.href,language,title:clean(title,250)};
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',
+        ['archive-source-url|' + originalName.normalize('NFC')]);
+      if (await one(c, "SELECT id FROM archive.archived_campaign_sources WHERE payload->>'originalUrl' IN ($1,$2) LIMIT 1",
+        [original.href,original.href.endsWith('/') ? original.href.slice(0,-1) : original.href + '/'])) {
+        fail(409,'Archive source URL belongs to a different source key');
+      }
+      const campaign = await one(c,"INSERT INTO archive.archived_campaigns (locale,slug,status) VALUES ($1,$2,'draft') RETURNING id",
+        [language,archiveSlug]);
+      const sourceKey = await one(c, 'INSERT INTO archive.archived_campaign_source_keys (campaign_id,source_host,source_type,source_id) VALUES ($1,$2,$3,$4) RETURNING id',
+        [campaign.id,host,type,source.id]);
+      const snapshot = await one(c, 'INSERT INTO archive.archived_campaign_sources (campaign_id,source_key_id,fingerprint,extractor_version,payload) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+        [campaign.id,sourceKey.id,fingerprint(payload),'HIST-11:1',payload]);
+      const rev = await newRevision(c,campaign,{title:payload.title,excerpt:clean(excerpt,2000),
+        based_on_source_id:snapshot.id,document:stored},principal.id,why);
+      await c.query('UPDATE archive.archived_campaigns SET draft_revision_id=$2,version=1 WHERE id=$1',[campaign.id,rev]);
+      await audit(c,campaign.id,rev,principal.id,'import',why,requestId);
+      return {id:campaign.id,draftRevisionId:rev,version:'1',archiveDocumentFormat:2,status:'draft',created:true};
+    });
+  }
   async function create(body,actor,requestId,key) {
     return transaction('writer',c=>idempotent(c,actor,key,'create',body,async()=>{
       const why=reason(body);
@@ -541,6 +601,6 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       return {action:'create_hidden_draft',campaignId:campaign.id,sourceId:snapshot.id,draftRevisionId:draft};
     });
   }
-  return { list, readPublic, readMedia, readAdmin, preview, previewMedia, resolveAlias, create, change, stagePackage, readV2Draft, saveV2Draft, previewV2 };
+  return { list, readPublic, readMedia, readAdmin, preview, previewMedia, resolveAlias, create, change, stagePackage, createV2Draft, readV2Draft, saveV2Draft, previewV2 };
 }
 module.exports = { createArchiveService };

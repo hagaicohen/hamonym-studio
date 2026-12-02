@@ -59,8 +59,8 @@ function createArchivePreviewRouter(env) {
       if (!response.ok || !Number.isSafeInteger(size) || size <= 0 || size > 25*1024*1024 ||
           response.headers.get('content-type') !== types[ref.split('.').at(-1)]) fail(422,'Private archive media unavailable');
     };
-    const {saveV2Draft} = createArchiveService(pool,{verifyPrivateObject});
-    registerDraftRoutes(router, {readV2Draft: archive.readV2Draft, saveV2Draft}, requireAuth, requireSuperAdmin, json);
+    const {saveV2Draft, createV2Draft} = createArchiveService(pool,{verifyPrivateObject});
+    registerDraftRoutes(router, {readV2Draft: archive.readV2Draft, saveV2Draft, createV2Draft}, requireAuth, requireSuperAdmin, json);
     router.post('/v2/campaigns/:id/draft/media-object', requireAuth, requireSuperAdmin,
       raw({type:'application/octet-stream',limit:25*1024*1024}), ...protect(async (request,response) => {
         const draft=await archive.readV2Draft(request.params.id,request.user);
