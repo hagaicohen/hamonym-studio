@@ -54,7 +54,13 @@ const titleFields = {
   ...group('titleEffect subtitleEffect descriptionEffect',word),
   ...group('textAlign titleAlign subtitleAlign descriptionAlign',align),
 };
+const donationAppearance = {
+  amountStyle:oneOf('default','soft'),
+  rewardsPlacement:oneOf('default','integrated'),
+  accentColor:str(7,/^#[0-9a-f]{6}$/i),
+};
 const stageSpecs = {
+  donatePresentation:fields({...donationAppearance,desktop:fields(donationAppearance),mobile:fields(donationAppearance)}),
   hero:fields({
     ...titleFields,...group('image video videoPoster orgLogo',media),slides:array(media,50),
     mediaType:oneOf('image','video'),position:anchorPosition,

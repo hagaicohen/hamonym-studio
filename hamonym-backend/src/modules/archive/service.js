@@ -244,7 +244,17 @@ function createArchiveService(pool, {verifyPrivateObject} = {}) {
       const view=projectPrivateV2({archiveId:campaign.id, revisionId:draft.id, design, media:draft.media,
         approvedMetrics:historicalMetrics(draft.metrics,historical,approvedMetrics),
         decisions:privateMedia, mediaLookup, partners:historical?.partners, donors:historical?.donors});
-      if (!mediaLookup) return view;
+      if (!mediaLookup) {
+        if (historical?.privateReview) {
+          const {supportAmounts,displayMetrics}=historical.privateReview;
+          view.approvedMetrics=historicalMetrics([],{metrics:displayMetrics},approvedMetrics);
+          Object.assign(view.convertedPreview,{
+            historicalSupportAmounts:supportAmounts,sharedHistoricalPresentation:true,
+            useSharedRewardsShortcut:true,compactHistoricalControls:true,attachCatalogToHero:true,
+          });
+        }
+        return view;
+      }
       if (!mediaLookup.assetRef) fail(404,'Not found');
       return mediaLookup.assetRef;
     });

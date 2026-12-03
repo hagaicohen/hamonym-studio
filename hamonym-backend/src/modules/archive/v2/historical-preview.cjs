@@ -3,7 +3,7 @@ const {invalid} = require('./errors.cjs');
 
 function validateHistorical(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key=>!['metrics','partners','donors'].includes(key)) ||
+      Object.keys(input).some(key=>!['metrics','partners','donors','privateReview'].includes(key)) ||
       !Array.isArray(input.metrics) || input.metrics.length>4 ||
       !Array.isArray(input.partners) || input.partners.length>50) invalid('/historical','invalid-historical-content');
   const keys=new Set();
@@ -27,7 +27,9 @@ function validateHistorical(input) {
     handles.add(row.handle);
     return {handle:row.handle,name:row.name.trim()};
   });
-  if (!Object.hasOwn(input, 'donors')) return {metrics,partners};
+  const facts = {metrics,partners};
+  if (Object.hasOwn(input, 'privateReview')) facts.privateReview = privateReview(input.privateReview);
+  if (!Object.hasOwn(input, 'donors')) return facts;
   if (!Array.isArray(input.donors) || input.donors.length > 100) invalid('/historical/donors','invalid-historical-donors');
   const donors = input.donors.map((row, index) => {
     if (!row || typeof row !== 'object' || Array.isArray(row) ||
@@ -41,7 +43,22 @@ function validateHistorical(input) {
     }
     return {displayName:row.displayName.trim(), amount:row.amount ?? null, currency:row.currency ?? null};
   });
-  return {metrics,partners,donors};
+  return {...facts,donors};
+}
+
+function privateReview(value) {
+  const path = '/historical/privateReview';
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(key=>!['supportAmounts','displayMetrics','catalogRaised'].includes(key)) ||
+      !Array.isArray(value.supportAmounts) || value.supportAmounts.length > 30 ||
+      value.supportAmounts.some(amount=>!Number.isSafeInteger(amount) || amount <= 0 || amount >= 1e9) ||
+      !Array.isArray(value.displayMetrics) || !value.catalogRaised) invalid(path,'invalid-private-review');
+  const displayMetrics = validateHistorical({metrics:value.displayMetrics,partners:[]}).metrics;
+  const [catalogRaised] = validateHistorical({metrics:[value.catalogRaised],partners:[]}).metrics;
+  if (catalogRaised.key !== 'raised' || !displayMetrics.some(row=>row.key==='raised')) {
+    invalid(path,'invalid-private-review');
+  }
+  return {supportAmounts:value.supportAmounts,displayMetrics,catalogRaised};
 }
 
 function historicalMetrics(rows,historical,approve) {
