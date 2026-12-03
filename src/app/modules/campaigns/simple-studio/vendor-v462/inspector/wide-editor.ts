@@ -39,18 +39,24 @@ export class WideEditorService implements OnDestroy {
   private ref: ComponentRef<WideEditorComponent> | null = null;
   private home: HTMLElement | null = null;
   private lastFocus: HTMLElement | null = null;
+  readonly statsOpen = signal(false);
   readonly category = signal('all');
   readonly empty = signal(false);
   /** The selected component (the rewards placement is moved to the top for `rewards`). */
   selected: () => string = () => '';
+  openAdvancedStory: () => void = () => {};
 
   get panel(): HTMLElement | null { const el = this.ref?.location.nativeElement as HTMLElement | undefined; return el?.isConnected ? el : null; }
-  get isOpen(): boolean { return !!this.panel; }
+  get isOpen(): boolean { return this.statsOpen() || !!this.panel; }
 
   open(): void {
     if (this.isOpen) return;
+    if (this.selected() === 'stats') {
+      this.statsOpen.set(true);
+      return;
+    }
     const fields = document.getElementById('fields');
-    if (!fields || !fields.isConnected) return;
+    if (!fields?.isConnected) return;
     this.home = fields.parentElement;
     this.lastFocus = document.activeElement as HTMLElement | null;
     const host = this.r.createElement('div') as HTMLElement;
@@ -61,14 +67,17 @@ export class WideEditorService implements OnDestroy {
     host.removeAttribute('ng-version');
     this.appRef.attachView(this.ref.hostView);
     this.ref.changeDetectorRef.detectChanges();
-    const body = host.querySelector('[data-ham-wide-body]');
-    if (body) this.r.appendChild(body, fields);
+    if (fields) {
+      const body = host.querySelector('[data-ham-wide-body]');
+      if (body) this.r.appendChild(body, fields);
+    }
     this.r.addClass(document.body, 'ham-wide-open');
     this.refresh();
     host.querySelector<HTMLElement>('.ham-wide-close')?.focus();
   }
 
   close(): void {
+    if (this.statsOpen()) { this.statsOpen.set(false); return; }
     const panel = this.panel;
     if (!panel || !this.ref) return;
     const fields = document.getElementById('fields');
@@ -98,9 +107,10 @@ export class WideEditorService implements OnDestroy {
 
   /** `hamWideRefresh`: which parts of `#fields` the chosen category shows. */
   refresh(): void {
-    if (!this.isOpen) return;
+    if (!this.panel) return;
     const root = document.getElementById('fields');
     if (!root) return;
+    if (this.selected() === 'title') return;
     const r = this.r, cat = this.category(), all = cat === 'all', contentOnly = cat === 'content';
     const hide = (el: Element, on: boolean) => on ? r.addClass(el, 'ham-wide-hidden') : r.removeClass(el, 'ham-wide-hidden');
     const display = (el: Element, value: string | null, important = true) =>
@@ -176,7 +186,8 @@ export class WideEditorService implements OnDestroy {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.Default,
   host: { '[attr.data-ham-wide-active-category]': 'wide.category()', '(click)': 'click($event)', '(keydown)': 'key($event)' },
-  template: `<section class="ham-wide-panel inspector" role="dialog" aria-modal="true" aria-labelledby="hamWideTitle" dir="rtl"><header class="ham-wide-head"><div><span class="ham-wide-eyebrow">HAMONYM · חלון עריכה גדול</span><h2 id="hamWideTitle" data-ham-wide-title>{{ title() }}</h2><p>כל האפשרויות באותו מקום, מסודרות לפי נושאים. השינויים מופיעים מיד בקמפיין.</p></div><button type="button" class="ham-wide-close" data-ham-wide-close aria-label="סגירת חלון העיצוב">✕ <span>חזרה לפאנל</span></button></header><div class="ham-wide-workspace"><nav class="ham-wide-categories" role="tablist" aria-orientation="horizontal" aria-label="קטגוריות עריכה" data-ham-wide-categories>@for (c of categories; track c[0]) {<button type="button" role="tab" [attr.data-wide-category]="c[0]" [attr.aria-selected]="(c[0] === wide.category()) + ''" [class.is-active]="c[0] === wide.category()" [attr.tabindex]="c[0] === wide.category() ? 0 : -1">{{ c[1] }}</button>}</nav><div class="ham-wide-main"><div class="ham-wide-body" data-ham-wide-body></div><div class="ham-wide-empty" [hidden]="!wide.empty()" data-ham-wide-empty>אין אפשרויות בקטגוריה הזאת לרכיב שנבחר. אפשר לעבור ל״כל האפשרויות״.</div></div></div><footer class="ham-wide-foot"><span>✓ כל השינויים נשמרים באותו מסמך קמפיין</span><button type="button" data-ham-wide-close>סיום עריכה</button></footer></section>`
+  styles: [".ham-wide-menu-row{display:contents}\n.ham-wide-story-menu{display:flex;align-items:center;gap:9px;min-width:0;grid-column:1/-1;padding:13px 26px;background:#f8fbf9;border-bottom:1px solid #dfe9e3}\n.ham-wide-story-menu>.ham-wide-categories{flex:1!important;min-width:0!important;padding:0!important;border:0!important;background:transparent!important}\n.ham-wide-story-menu>.ham-wide-story-action{flex:0 0 auto;align-self:center;white-space:nowrap;background:#e2f0e9;color:#225f4d;border:1px solid #a9cbb9;border-radius:11px;padding:10px 17px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}\n.ham-wide-story-menu>.ham-wide-story-action:is(:hover,:focus-visible){background:#d0e8da;outline-color:#287451}\n.ham-wide-story-menu+.ham-wide-main{grid-column:1/-1}\n@media(max-width:760px){.ham-wide-story-menu{padding:10px;gap:6px}.ham-wide-story-menu>.ham-wide-story-action{padding:9px 12px;font-size:12px}}"],
+  template: `<section class="ham-wide-panel inspector" role="dialog" aria-modal="true" aria-labelledby="hamWideTitle" dir="rtl"><header class="ham-wide-head"><div><span class="ham-wide-eyebrow">HAMONYM · חלון עריכה גדול</span><h2 id="hamWideTitle" data-ham-wide-title>{{ title() }}</h2><p>כל האפשרויות באותו מקום, מסודרות לפי נושאים. השינויים מופיעים מיד בקמפיין.</p></div><button type="button" class="ham-wide-close" data-ham-wide-close aria-label="סגירת חלון העיצוב">✕ <span>חזרה לפאנל</span></button></header><div class="ham-wide-workspace"><div class="ham-wide-menu-row" [class.ham-wide-story-menu]="wide.selected() === 'story'">@if (wide.selected() === "story") {<button type="button" class="ham-wide-story-action" (click)="wide.openAdvancedStory()"><span aria-hidden="true">✎</span> עריכת סיפור מתקדמת</button>}@if (wide.selected() !== "title") {<nav class="ham-wide-categories" role="tablist" aria-orientation="horizontal" aria-label="קטגוריות עריכה" data-ham-wide-categories>@for (c of categories; track c[0]) {<button type="button" role="tab" [attr.data-wide-category]="c[0]" [attr.aria-selected]="(c[0] === wide.category()) + ''" [class.is-active]="c[0] === wide.category()" [attr.tabindex]="c[0] === wide.category() ? 0 : -1">{{ c[1] }}</button>}</nav>}</div><div class="ham-wide-main"><div class="ham-wide-body" data-ham-wide-body></div><div class="ham-wide-empty" [hidden]="!wide.empty()" data-ham-wide-empty>אין אפשרויות בקטגוריה הזאת לרכיב שנבחר. אפשר לעבור ל״כל האפשרויות״.</div></div></div><footer class="ham-wide-foot"><span>✓ כל השינויים נשמרים באותו מסמך קמפיין</span><button type="button" data-ham-wide-close>סיום עריכה</button></footer></section>`
 })
 export class WideEditorComponent {
   readonly wide = inject(WideEditorService);

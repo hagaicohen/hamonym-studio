@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "preferred-design v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "rulesVersion": {
+      "type": "string"
+    },
+    "profileFingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "template": {
+      "enum": [
+        "nature",
+        "panorama",
+        "slider"
+      ]
+    },
+    "templateRule": {
+      "type": "string"
+    },
+    "heroSeries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+      }
+    },
+    "primaryMetric": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "unit",
+            "scope",
+            "currency"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "palette": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string"
+        },
+        "secondary": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "ink": {
+          "type": "string"
+        },
+        "font": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "secondary",
+        "surface",
+        "ink",
+        "font"
+      ],
+      "additionalProperties": false
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "decisionId": {
+            "type": "string"
+          },
+          "device": {
+            "enum": [
+              "desktop",
+              "mobile"
+            ]
+          },
+          "component": {
+            "enum": [
+              "layout",
+              "hero",
+              "logo",
+              "summary",
+              "metrics",
+              "story",
+              "rewards",
+              "sponsors",
+              "theme"
+            ]
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "video",
+                      "slider",
+                      "none"
+                    ]
+                  },
+                  "assetId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "assetId",
+                  "provider"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "decisionId",
+          "device",
+          "component",
+          "requirement",
+          "target",
+          "evidenceIds",
+          "rationale",
+          "alternatives"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "rulesVersion",
+    "profileFingerprint",
+    "template",
+    "templateRule",
+    "heroSeries",
+    "primaryMetric",
+    "palette",
+    "decisions"
+  ],
+  "additionalProperties": false
+}

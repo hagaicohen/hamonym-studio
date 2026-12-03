@@ -12,6 +12,13 @@ const str = (max, pattern) => (value, path) => {
     invalid(path, 'unsupported-string');
   }
 };
+const storyLink = (value, path) => {
+  str(2048, /^https:\/\/[^\s\\\u0000-\u001f\u007f]+$/iu)(value, path);
+  let parsed;
+  try { parsed = new URL(value); }
+  catch { invalid(path, 'invalid-story-link'); }
+  if (!parsed.hostname || parsed.username || parsed.password || parsed.port) invalid(path, 'invalid-story-link');
+};
 const plain = str(10000, /^[^<>]*$/u);
 const id = str(128, /^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
 const media = str(150, /^(?:hamonymmedia:[a-z0-9][a-z0-9-]{0,119})?$/);
@@ -143,14 +150,14 @@ function storyBlocks(blocks,path) {
       };
       if (insideSection && block.type === 'sections') invalid(pointer(q,'type'),'nested-story-sections');
       const variants = {
-        text:{value:(v,k)=>{str(20000)(v,k);validateRichText(v,k);}},
+        text:{value:(v,k)=>{str(20000)(v,k);validateRichText(v,k);},presentation:oneOf('default','badge'),linkUrl:storyLink},
         image:{value:media,imageFit:oneOf('contain','cover','fill')},
         video:{value:media},
         gallery:{images:array(media,100),galleryStyle:oneOf('grid','slideshow','carousel'),slideSeconds:num(0.5,60)},
         sections:{sections,displayMode:modes,mobileDisplayMode:modes},
         divider:{},
         spacer:{height:num(0,1000)},
-        container:{children:(v,k)=>visit(v,k,depth+1,insideSection),layout:oneOf('2','3',2,3),mobileLayout:oneOf('stack','columns')},
+        container:{children:(v,k)=>visit(v,k,depth+1,insideSection),layout:oneOf('1','2','3',1,2,3),mobileLayout:oneOf('stack','columns')},
       };
       if (typeof block.type !== 'string' || !Object.hasOwn(variants,block.type)) invalid(pointer(q,'type'),'unsupported-block-type');
       const required = {text:['value'],image:['value'],video:['value'],gallery:['images'],container:['children'],sections:['sections','displayMode']};

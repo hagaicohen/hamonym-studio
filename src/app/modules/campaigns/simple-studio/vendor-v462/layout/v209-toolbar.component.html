@@ -18,9 +18,11 @@
   <div class="ham-v209-menu" role="group" aria-label="בחירת פריסת קמפיין">
     <div class="ham-v298-picker-heading"><strong>בחר פריסת דף</strong><small>סוג הקמפיין נשאר ללא שינוי, וכל הנתונים נשמרים.</small></div>
     <div class="ham-v298-picker-choices">
+      <div class="ham-layout-menu-entry"><button type="button" class="ham-layout-parent-option" [attr.aria-pressed]="selected==='split'" (click)="chooseLayout('split')"><span class="ham-layout-menu-icon" aria-hidden="true">▥</span><span class="ham-v298-choice-text"><strong>HERO מפוצל</strong><small>מדיה לצד תקציר הקמפיין</small></span></button></div>
       <div class="ham-layout-menu-entry"><button type="button" class="ham-layout-parent-option" data-ham-v209-layout="panorama" [attr.aria-checked]="selected==='panorama'" (click)="chooseLayout('panorama')"><span class="ham-layout-menu-icon" aria-hidden="true">▤</span><span class="ham-v298-choice-text"><strong>פריסה רגילה</strong><small>נתוני הגיוס בסיידבר</small></span></button></div>
       <div class="ham-layout-menu-entry"><button type="button" class="ham-layout-parent-option" data-ham-v209-layout="heroCard" [attr.aria-checked]="selected==='heroCard'" (click)="chooseLayout('heroCard')"><span class="ham-layout-menu-icon" aria-hidden="true">▣</span><span class="ham-v298-choice-text"><strong>כרטיס על ה־Hero</strong><small>נתוני הגיוס על תמונת ה־Hero</small></span></button></div>
     </div>
   </div>
 </details>
 <button type="button" class="ham-v209-open" title="פתח קמפיין בדפדפן" (click)="openPublic()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7M20 4l-9 9M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg><span>פתח בדפדפן</span></button>
+<button type="button" class="ham-icon-tool" data-ham-mobile-preview title="פתיחה במובייל" aria-label="פתיחה במובייל" (click)="openPublic(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg></button>

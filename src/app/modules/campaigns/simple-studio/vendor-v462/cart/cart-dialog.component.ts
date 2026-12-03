@@ -1,3 +1,4 @@
+import { donationAmountValue } from '../public-page/cards/donation-box-selection';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
 import { CardData, safeLink } from '../public-page/cards/card-format';
 import { StudioEmbeddedPaymentComponent } from '../../studio-embedded-payment.component';
@@ -269,11 +270,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!button || !box) return;
     const key = button.hasAttribute('data-donation-other') ? 'other' : button.dataset['donationChoice'];
     if (!key) return;
-    if (box.selected === key) {
+    if (key !== 'other' && box.selected === key) {
       box.clear();
     } else {
       box.choose(key);
-      box.showEntry(key === 'other');
     }
     this.updateAmount();
   }
@@ -282,9 +282,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const key = this.donationBox()?.selected;
     const element: HTMLElement | undefined = this.donationElement()?.nativeElement;
     const input = element?.querySelector<HTMLInputElement>('[data-donation-custom-input]');
-    const value = key === 'other' ? Number((input?.value ?? '').replace(/[₪,\s]/g, ''))
-      : key == null ? 0 : Number(this.amountSettings['boxAmounts']?.[Number(key)]?.amount);
-    this.amountValid = Number.isFinite(value) && value > 0;
+    this.amountValid = donationAmountValue(key ?? null, input?.value ?? '', this.amountSettings['boxAmounts']) > 0;
   }
 
   continueDonation(): void {

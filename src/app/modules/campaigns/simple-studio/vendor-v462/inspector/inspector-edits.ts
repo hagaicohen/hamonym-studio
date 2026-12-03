@@ -36,7 +36,7 @@ export function applyTypographyPreset(doc: Doc, scope: string, id: string): void
 }
 
 /** The donation box's per-device style keys: "both" writes the base value and clears the device overrides. */
-export const DB_STYLE_KEYS = ['boxCardPresentation', 'boxDistribution', 'boxLayout', 'boxShape', 'boxCardBg', 'boxCardBorder', 'boxCardBorderWidth', 'boxCardRadius', 'boxCardHeight', 'boxCardFontSize', 'boxColumns', 'boxGap', 'boxBg', 'boxText', 'boxAccent'];
+export const DB_STYLE_KEYS = ['boxAmountStyle', 'boxRewardsPlacement', 'boxCardPresentation', 'boxDistribution', 'boxLayout', 'boxShape', 'boxCardBg', 'boxCardBorder', 'boxCardBorderWidth', 'boxCardRadius', 'boxCardHeight', 'boxCardFontSize', 'boxColumns', 'boxGap', 'boxBg', 'boxText', 'boxAccent'];
 export function dbUpdateStyle(d: Doc, key: string, value: unknown, scope: string): void {
   if (!d.boxResponsive) d.boxResponsive = {};
   if (scope === 'both') {

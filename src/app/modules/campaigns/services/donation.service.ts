@@ -23,6 +23,7 @@ export interface TopDonor {
 export type DonorPeriod = 'all' | 'today' | 'week';
 
 export interface DonationToastItem {
+  id?: string;
   name: string;
   amount: number;
   currency?: 'ILS' | 'USD' | 'EUR';
@@ -177,6 +178,7 @@ export class DonationService {
     return this.http.get<{ donations: any[] }>(`${this.apiUrl}/campaign/${slug}/live`, {
       params: new HttpParams().set('since', since),
     }).pipe(map(r => (r.donations ?? []).map((d: any) => ({
+      id: d.id == null ? undefined : String(d.id),
       name: d.name,
       amount: parseFloat(d.amount),
       currency: d.currency || 'ILS',

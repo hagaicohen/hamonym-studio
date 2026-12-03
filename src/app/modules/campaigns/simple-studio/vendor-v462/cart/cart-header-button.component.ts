@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, output, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { CartStoreService } from './cart-store.service';
 import { CartIconComponent } from './cart-icon.component';
 
@@ -15,11 +15,12 @@ import { CartIconComponent } from './cart-icon.component';
   styles: [':host{display:contents}'],
   template: `
     <button type="button" class="ham-cart-header-button" data-ham-cart-trigger
-      [class.has-items]="cart.count() > 0" [attr.aria-label]="label()" [attr.title]="title()" (click)="openCart.emit()">
+      [disabled]="readOnly()" [class.has-items]="cart.count() > 0" [attr.aria-label]="label()" [attr.title]="title()" (click)="openCart.emit()">
       <ham-cart-icon /><span class="ham-cart-count" aria-live="polite">{{ cart.count() }}</span>
     </button>`
 })
 export class CartHeaderButtonComponent {
+  readonly readOnly = input(false);
   readonly cart = inject(CartStoreService);
   readonly openCart = output<void>();
   readonly label = computed(() => 'סל קניות, ' + this.cart.count() + ' פריטים');

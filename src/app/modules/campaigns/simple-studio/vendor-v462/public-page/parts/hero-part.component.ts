@@ -1,3 +1,6 @@
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
+import {summaryDesign, summaryTextStyle} from './summary-design';
+import {resolveVideoSource} from '../../media/video-source';
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, Input, OnDestroy, ViewEncapsulation, inject, Renderer2 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -5,7 +8,6 @@ import { CardData } from '../cards/card-format';
 import { heroSubtitleStyle, heroTitleStyle } from './part-format';
 import { PagePart } from './page-part';
 
-const YOUTUBE = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
 const BORDER_STYLES = ['solid', 'dashed', 'dotted', 'double'];
 /** Inline handlers of the media elements, kept as attributes: the exported page clones the DOM. */
 const POSTER_ONERROR = "if(!this.dataset.retry){this.dataset.retry=1;this.src=this.src.replace('img.youtube.com','i.ytimg.com').replace('hqdefault.jpg','mqdefault.jpg')}else{this.hidden=true}";
@@ -40,9 +42,9 @@ interface Slider { photos: { src: string; loading: string }[]; position: number;
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.class]': 'parts.partClass("hero", cls)', 'data-part': 'hero' },
+  host: { '[attr.class]': 'parts.partClass("hero", cls)', 'data-part': 'hero', '[attr.data-hero-media]': 'h?.mediaType === "video" ? "video" : "image"', '[style.--ham-hero-media-ratio]': 'mediaRatio' },
   imports: [NgTemplateOutlet, InlineHandlersDirective],
-  template: `<ng-template #logoTpl><div [attr.class]="'hero-logo hero-anchor-' + text(h['logoAnchor']) + (logoBelow ? ' ham-logo-following-text' : '')"><div class="hero-logo-frame" [attr.style]="logo!.style"><img [attr.src]="logo!.src" alt="לוגו הקמפיין"></div></div></ng-template><div [attr.class]="hideName ? 'hero hu-hide-hero-name' : 'hero'" [attr.style]="heroStyle">@if (slider) {<div class="ham-hero-slider-photos" aria-hidden="true">@for (photo of slider.photos; track $index) {<img [attr.class]="$index === slider.position ? 'ham-hero-slide is-active' : 'ham-hero-slide'" [attr.src]="photo.src" alt="" [attr.loading]="photo.loading">}</div>}@if (video) {<div [attr.class]="playing ? 'hero-media-player playing' : 'hero-media-player'" [attr.data-hero-player]="video.youtube ? 'youtube' : 'file'">@if (video.youtube) {@for (k of [posterKey]; track k) {<img class="hero-video-poster" [attr.src]="video.poster" alt="תמונה מקדימה של הסרטון" [hamInlineHandlers]="posterHandlers">}} @else {@for (k of [videoKey]; track k) {<video class="hero-video hero-video-click" [attr.src]="video.src" playsinline preload="auto" muted [controls]="controls" [hamInlineHandlers]="videoHandlers"></video>}}<button type="button" class="hero-play-button" data-hero-play aria-label="הפעל סרטון" title="הפעל סרטון" (click)="play($event)"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>@if (embed) {<iframe class="hero-embed" title="סרטון Hero" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen [src]="embed"></iframe>}</div>}@if (logo && !logoBelow) {<ng-container *ngTemplateOutlet="logoTpl" />}@if (showText) {<div [attr.class]="'hero-content hero-anchor-' + anchor" [attr.style]="'color:' + text(h['textColor']) + ';text-align:' + align('title', 'center')">@if (h['tag']) {<span class="hero-tag">{{ text(h['tag']) }}</span>}<div class="ham-hero-heading-group" [attr.style]="'--ham-hero-title-align:' + align('title', 'right') + ';--ham-hero-subtitle-align:' + align('subtitle', 'right')"><h1 [attr.style]="titleStyle + ';text-align:' + align('title', 'center')">{{ text(h['title']) }}</h1><p [attr.style]="subtitleStyle + ';text-align:' + align('subtitle', 'center') + (fitted ? ';font-size:' + fitted + ' !important' : '')">{{ text(h['subtitle']) }}</p></div>@if (logo && logoBelow) {<ng-container *ngTemplateOutlet="logoTpl" />}</div>}@if (slider && slider.photos.length > 1) {<div class="ham-hero-slider-controls"><button type="button" data-ham-slide-nav="prev" aria-label="תמונה קודמת">‹</button><span class="ham-hero-slide-count" dir="ltr">{{ slider.position + 1 }} / {{ slider.photos.length }}</span><button type="button" data-ham-slide-nav="next" aria-label="תמונה הבאה">›</button></div><div class="ham-hero-slider-dots" aria-label="תמונות הקמפיין">@for (photo of slider.photos; track $index) {<button type="button" [attr.data-ham-slide-dot]="$index" [attr.class]="$index === slider.position ? 'is-active' : ''" [attr.aria-label]="'מעבר לתמונה ' + ($index + 1)"></button>}</div>}</div><ng-content />`
+  template: `<ng-template #logoTpl><div [attr.class]="'hero-logo hero-anchor-' + text(h['logoAnchor']) + (logoBelow ? ' ham-logo-following-text' : '')"><div class="hero-logo-frame" [attr.style]="logo!.style"><img [attr.src]="logo!.src" alt="לוגו הקמפיין"></div></div></ng-template><div [attr.class]="hideName ? 'hero hu-hide-hero-name' : 'hero'" [attr.style]="heroStyle">@if (splitImage) {<img class="ham-split-cover" [src]="splitImage" [style.object-position]="h['position'] || 'center'" alt="">}@if (slider) {<div class="ham-hero-slider-photos" aria-hidden="true">@for (photo of slider.photos; track $index) {<img [attr.class]="$index === slider.position ? 'ham-hero-slide is-active' : 'ham-hero-slide'" [attr.src]="photo.src" alt="" [attr.loading]="photo.loading">}</div>}@if (video) {<div [attr.class]="playing ? 'hero-media-player playing' : 'hero-media-player'" [attr.data-hero-player]="video.embedUrl ? 'youtube' : 'file'">@if (video.embedUrl) {@for (k of [posterKey]; track k) {<img [hidden]="!video.poster" class="hero-video-poster" [attr.src]="video.poster || null" alt="תמונה מקדימה של הסרטון" [hamInlineHandlers]="posterHandlers">}} @else {@for (k of [videoKey]; track k) {<video class="hero-video hero-video-click" [attr.src]="video.src" playsinline preload="auto" muted [controls]="controls" [hamInlineHandlers]="videoHandlers" (loadedmetadata)="setMediaRatio($event)"></video>}}<button type="button" class="hero-play-button" data-hero-play aria-label="הפעל סרטון" title="הפעל סרטון" (click)="play($event)"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>@if (embed) {<iframe class="hero-embed" title="סרטון Hero" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen [src]="embed"></iframe>}</div>}@if (logo && !logoBelow) {<ng-container *ngTemplateOutlet="logoTpl" />}@if (showText) {<div [attr.class]="'hero-content hero-anchor-' + anchor" [attr.style]="'color:' + text(h['textColor']) + ';text-align:' + align('title', 'center')">@if (h['tag']) {<span class="hero-tag">{{ text(h['tag']) }}</span>}<div class="ham-hero-heading-group" [attr.style]="'--ham-hero-title-align:' + align('title', 'right') + ';--ham-hero-subtitle-align:' + align('subtitle', 'right')"><h1 [attr.style]="titleStyle + ';text-align:' + align('title', 'center')">{{ text(h['title']) }}</h1><p [attr.style]="subtitleStyle + ';text-align:' + align('subtitle', 'center') + (fitted ? ';font-size:' + fitted + ' !important' : '')">{{ text(h['subtitle']) }}</p></div>@if (logo && logoBelow) {<ng-container *ngTemplateOutlet="logoTpl" />}</div>}@if (slider && slider.photos.length > 1) {<div class="ham-hero-slider-controls"><button type="button" data-ham-slide-nav="prev" aria-label="תמונה קודמת">‹</button><span class="ham-hero-slide-count" dir="ltr">{{ slider.position + 1 }} / {{ slider.photos.length }}</span><button type="button" data-ham-slide-nav="next" aria-label="תמונה הבאה">›</button></div><div class="ham-hero-slider-dots" aria-label="תמונות הקמפיין">@for (photo of slider.photos; track $index) {<button type="button" [attr.data-ham-slide-dot]="$index" [attr.class]="$index === slider.position ? 'is-active' : ''" [attr.aria-label]="'מעבר לתמונה ' + ($index + 1)"></button>}</div>}</div><ng-content />`
 })
 export class HeroPartComponent extends PagePart implements OnDestroy {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
@@ -59,7 +61,7 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
   subtitleStyle = '';
   anchor = '';
   showText = false;
-  video: { youtube: boolean; src: string; poster: string } | null = null;
+  video: { embedUrl?: string; src: string; poster: string } | null = null;
   logo: { src: string; style: string } | null = null;
   slider: Slider | null = null;
   /** Desktop panorama, "logo below the text" (v4.47; old `hamApplyCampaignLayout` moved it): the logo ends the text block. */
@@ -69,7 +71,9 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
   /** v4.53: the subtitle's fitted font size (`fitSubtitle`), or null while it has its own. */
   fitted: string | null = null;
   /** v4.53 (the play button changed the DOM): the player plays, the video file shows its controls, the YouTube player. */
+  private readonly archive = inject(ARCHIVE_READ_ONLY, {optional: true});
   playing = false;
+  private archivePlayerStarted = false;
   controls = false;
   embed: SafeResourceUrl | null = null;
   /** A new video element after it was played (a render showed a new, paused one). */
@@ -90,17 +94,37 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
     this.titleStyle = heroTitleStyle(h);
     this.subtitleStyle = heroSubtitleStyle(h);
     this.anchor = this.text(this.mobilePanorama ? (h['mobileTextAnchor'] || 'middle-center') : h['textAnchor']);
-    this.showText = h['showText'] !== false && (!this.mobile || h['showTextMobile'] === true);
-    this.video = this.videoFor();
-    this.logo = this.logoFor();
+    const showIdentity = !this.parts.layout.splitHero || !this.parts.layout.splitIdentity;
+    const video = this.videoFor();
+    const archiveOverlay = !!this.archive?.sharedPublicHost && (!video || !!video.poster);
+    this.showText = (showIdentity || archiveOverlay) && h['showText'] !== false && (!this.mobile || h['showTextMobile'] === true);
+    const sameVideo = !!video && this.video?.src === video.src;
+    if (!sameVideo) this.mediaRatio = null;
+    this.video = video;
+    const logoPosition = summaryDesign(campaign, this.parts.device())['logoPosition'];
+    const overlay = logoPosition === 'overlay' && h['mediaType'] !== 'video' && !(this.parts.layout.splitHero && this.mobile);
+    this.logo = logoPosition !== 'hidden' && (showIdentity || overlay) ? this.logoFor() : null;
+    if (showIdentity) {
+      this.titleStyle += ';' + summaryTextStyle(summaryDesign(campaign, this.parts.device()), 'title');
+      this.subtitleStyle += ';' + summaryTextStyle(summaryDesign(campaign, this.parts.device()), 'subtitle');
+    }
     this.slider = this.sliderFor();
     this.logoBelow = this.parts.layout.logoBelowText;
     this.hideName = this.parts.heroNameHidden;
     this.fitted = null;
+    if (this.archive?.sharedPublicHost && sameVideo && this.playing && this.archivePlayerStarted) return;
     if (this.playing || this.controls) this.videoKey++;
     this.posterKey++;
     this.playing = this.controls = false;
     this.embed = null;
+    this.archivePlayerStarted = false;
+    if (this.archive?.sharedPublicHost && video?.embedUrl && !video.poster) {
+      // The approved provider supplies the idle preview when the archive has no separate poster.
+      const idle = new URL(video.embedUrl);
+      idle.searchParams.set('autoplay', '0');
+      this.embed = this.sanitizer.bypassSecurityTrustResourceUrl(idle.href);
+      this.playing = true;
+    }
   }
 
   /**
@@ -125,9 +149,21 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
     this.cdr.detectChanges();
   }
 
+  mediaRatio: string | null = null;
+  setMediaRatio(event: Event): void {
+    const video = event.target as HTMLVideoElement;
+    this.mediaRatio = video.videoWidth && video.videoHeight ? video.videoWidth + '/' + video.videoHeight : null;
+    this.cdr.markForCheck();
+  }
+
+  get splitImage(): string {
+    return this.parts.layout.splitHero && this.h['mediaType'] !== 'video' && !this.slider
+      ? this.parts.safe(this.h['image']) : '';
+  }
+
   get heroStyle(): string {
     const h = this.h, isVideo = h['mediaType'] === 'video';
-    const image = this.slider ? 'none' : `url('${this.parts.safe(isVideo ? (h['videoPoster'] || h['image']) : h['image'])}')`;
+    const image = this.slider || this.splitImage ? 'none' : `url('${this.parts.safe(isVideo ? (h['videoPoster'] || h['image']) : h['image'])}')`;
     return `height:${Number(h['height']) || 340}px;background-image:${image};background-position:${isVideo ? 'center' : this.text(h['position'])}`;
   }
 
@@ -153,16 +189,10 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
     e.stopPropagation();
     const player = (e.currentTarget as Element).closest('[data-hero-player]');
     if (!player) return;
-    const url = String(this.parts.campaign['content'].hero.video || '').trim();
-    const match = url.match(YOUTUBE);
-    if (match) {
-      if (location.protocol === 'file:') {
-        window.open('https://www.youtube.com/watch?v=' + match[1], '_blank', 'noopener,noreferrer');
-        this.parts.toast('בקובץ מקומי הסרטון נפתח ב־YouTube כדי למנוע שגיאת נגן');
-        return;
-      }
-      this.embed = this.sanitizer.bypassSecurityTrustResourceUrl('https://www.youtube.com/embed/' + match[1] + '?autoplay=1&playsinline=1&rel=0&controls=1');
+    if (this.video?.embedUrl) {
+      this.embed = this.sanitizer.bypassSecurityTrustResourceUrl(this.video.embedUrl);
       this.playing = true;
+      this.archivePlayerStarted = true;
       this.cdr.detectChanges();
       return;
     }
@@ -170,18 +200,19 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
     if (!video) return;
     this.controls = true;
     this.cdr.detectChanges();
-    try { await video.play(); this.playing = true; this.cdr.detectChanges(); }
+    try { await video.play(); this.playing = true; this.archivePlayerStarted = true; this.cdr.detectChanges(); }
     catch { this.parts.toast('לא ניתן לנגן את הסרטון. יש לבדוק שהכתובת מובילה לקובץ וידאו תקין.'); }
   }
 
   text(v: unknown): string { return String(v ?? ''); }
 
-  private videoFor(): { youtube: boolean; src: string; poster: string } | null {
-    const h = this.h, url = String(h['video'] || '').trim();
-    if (h['mediaType'] !== 'video' || !url) return null;
-    const yt = url.match(YOUTUBE);
-    const poster = String(h['videoPoster'] || '').trim();
-    return { youtube: !!yt, src: this.parts.safe(url), poster: yt ? this.parts.safe(poster || `https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg`) : '' };
+  private videoFor(): { embedUrl?: string; src: string; poster: string } | null {
+    if (this.h['mediaType'] !== 'video') return null;
+    const video = resolveVideoSource(this.parts.safe(this.h['video']));
+    if (!video) return null;
+    if (video.kind === 'file') return {src: video.url, poster: ''};
+    const poster = this.h['videoPoster'] || (video.kind === 'youtube' ? 'https://img.youtube.com/vi/' + video.id + '/hqdefault.jpg' : '');
+    return {embedUrl: video.embedUrl, src: video.url, poster: this.parts.safe(poster)};
   }
 
   private logoFor(): { src: string; style: string } | null {

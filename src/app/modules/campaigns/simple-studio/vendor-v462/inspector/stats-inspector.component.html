@@ -1,0 +1,218 @@
+<div class="layout" [class.compact]="!wide()" dir="rtl">
+  <div class="controls">
+    @if (!wide()) {
+      <nav class="tabs" aria-label="קטגוריות עריכה">
+        @for (item of categories; track item[0]) {
+          <button type="button" [attr.aria-pressed]="ui.statsCategory() === item[0]" (click)="ui.statsCategory.set(item[0])">{{ item[1] }}</button>
+        }
+      </nav>
+    }
+    <div class="scope">
+      <div><b>תחום עריכה</b><small>הגדרות משותפות או התאמה למכשיר</small></div>
+      <div class="segments" aria-label="תחום עריכה">
+        @for (device of devices; track device[0]) {
+          <button type="button" [attr.aria-pressed]="scope() === device[0]" (click)="scope.set(device[0])">{{ device[1] }}</button>
+        }
+      </div>
+      @if (scope() !== 'shared') {
+        <button type="button" (click)="clearScope()">ירושה מהגדרות משותפות</button>
+      }
+    </div>
+    @for (group of groups; track group.title) {
+      <section class="group">
+        <header class="grouphead" [class.animation-head]="group.block === 'animation'">
+          <h3>@if (group.block === 'animation') {
+            <svg class="animation-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2 4 13h7l-.5 9L20 11h-7z"/></svg>
+          }{{ group.title }}</h3>@if (group.description) { <small>{{ group.description }}</small> }</header>
+        <div class="groupbody">
+          @switch (group.block) {
+            @case ('presets') {
+              <div class="grid" aria-label="שילובי פתיחה">
+                @for (preset of presets; track preset.id) {
+                  @let design = presetDesign(preset.id);
+                  @let selected = ui.statsPresetSelection(scope()) === preset.id;
+                  <button type="button" class="choice" [attr.aria-pressed]="selected" (click)="ui.applyStatsPreset(scope(), preset.id)">
+                    <span class="mini-real" aria-hidden="true">
+                      @if (design.meterPosition === 'side') {
+                        <span class="tiny-side">
+                          <ng-container *ngTemplateOutlet="miniMeter; context: { $implicit: design }" />
+                          <span><ng-container *ngTemplateOutlet="miniSum" />
+                            @if (design.metricLayout === 'vertical') {
+                              <ng-container *ngTemplateOutlet="miniMetrics; context: { $implicit: design }" />
+                            }
+                          </span>
+                        </span>
+                        @if (design.metricLayout !== 'vertical') {
+                          <ng-container *ngTemplateOutlet="miniMetrics; context: { $implicit: design }" />
+                        }
+                      } @else {
+                        @if (design.meterPosition === 'above') { <ng-container *ngTemplateOutlet="miniMeter; context: { $implicit: design }" /> }
+                        <ng-container *ngTemplateOutlet="miniSum" />
+                        @if (design.meterPosition !== 'above') { <ng-container *ngTemplateOutlet="miniMeter; context: { $implicit: design }" /> }
+                        <ng-container *ngTemplateOutlet="miniMetrics; context: { $implicit: design }" />
+                      }
+                    </span>
+                    <span class="choice-label">{{ preset.label }}<span class="selectmark" aria-hidden="true">{{ selected ? '✓' : '' }}</span></span>
+                  </button>
+                }
+              </div>
+              @if (ui.statsPresetSelection(scope()) === 'custom') { <small>התאמה אישית</small> }
+            }
+            @case ('palette') {
+              <div class="palettes">
+                @for (palette of palettes; track palette[0]; let index = $index) {
+                  <button type="button" [attr.aria-label]="'פלטה ' + (index + 1)" (click)="applyPalette(palette)">
+                    @for (color of palette; track color) { <i [style.background]="color"></i> }
+                  </button>
+                }
+              </div>
+            }
+            @case ('readout') {
+              <dl class="readout">
+                <dt>סכום שגויס</dt><dd>{{ ($any((readout?.['showRaised'] === false ? null : readout?.['raised'])) | currency:currency:'symbol':'1.0-0') ?? '—' }}</dd>
+                <dt>יעד הגיוס</dt><dd>{{ ($any((readout?.['showGoal'] === false ? null : readout?.['goal'])) | currency:currency:'symbol':'1.0-0') ?? '—' }}</dd>
+                <dt>תורמים</dt><dd>{{ ($any((readout?.['showDonors'] === false ? null : readout?.['donors'])) | number) ?? '—' }}</dd>
+                <dt>ימים שנותרו</dt><dd>{{ (readout?.['showDays'] === false ? null : readout?.['days']) ?? '—' }}</dd>
+              </dl>
+            }
+          }
+          @for (control of group.controls; track control.key) {
+            @let reason = disabledReason(control);
+            @switch (control.kind) {
+              @case ('select') {
+                @if (segmented.includes(control.key)) {
+                  <div class="field"><span>{{ control.label }}</span>
+                    <div class="segments" [attr.aria-label]="control.label">
+                      @for (option of control.choices; track option[0]) {
+                        <button type="button" [attr.aria-pressed]="value(control) === option[0]"
+                          (click)="ui.updateStatsSetting(control.key, option[0], scope())">{{ option[1] }}</button>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <label class="field"><span>{{ control.label }}</span>
+                    <select [value]="value(control)" [disabled]="!!reason" (change)="change(control, $event)">
+                      @for (option of control.choices; track option[0]) {
+                        @if (control.key !== 'location' || option[0] !== 'hero' || ui.statsLocationAvailable()) {
+                          <option [value]="option[0]" [selected]="value(control) === option[0]"
+                            [disabled]="control.key === 'meterPosition' && option[0] === 'side' && ui.statsSetting('meter', scope()) !== 'circular'">{{ option[1] }}</option>
+                        }
+                      }
+                    </select>
+                  </label>
+                }
+              }
+              @case ('checkbox') {
+                <div class="switchrow">
+                  <b>{{ control.key === 'animated' ? 'הפעלת אנימציה' : control.label }}</b>
+                  <button type="button" class="toggle" role="switch" [attr.aria-label]="control.label"
+                    [attr.aria-checked]="value(control) === true" [disabled]="!!reason"
+                    (click)="ui.updateStatsSetting(control.key, value(control) !== true, scope())">
+                    <span class="toggle-thumb" aria-hidden="true"></span>
+                  </button>
+                </div>
+              }
+              @case ('range') {
+                <label class="rangefield"><span>{{ control.label }}</span>
+                  <input type="range" #range [min]="control.min" [max]="control.max" [value]="value(control)" [disabled]="!!reason"
+                    (input)="draftRange.set({ key: control.key, value: range.valueAsNumber })" (change)="change(control, $event)" (blur)="draftRange.set(null)">
+                  <output dir="ltr">{{ rangeValue(control) }}{{ control.key === 'opacity' ? '%' : 'px' }}</output>
+                </label>
+              }
+              @case ('color') {
+                <div class="colorrow">
+                  <span>{{ control.label }}</span>
+                  <label class="swatch" [style.--swatch]="colorValue(control)">
+                    <input type="color" #swatch [value]="colorValue(control)" [disabled]="!!reason"
+                      [attr.aria-label]="control.label" (change)="setColor(control, swatch)">
+                  </label>
+                  <input class="hex" dir="ltr" #hex [value]="colorValue(control)" [disabled]="!!reason"
+                    [attr.aria-label]="control.label + ' HEX'" maxlength="7" (change)="setColor(control, hex)" (keydown.enter)="setColor(control, hex)">
+                  <button type="button" class="inherit" [disabled]="!!reason" [attr.aria-label]="'צבע בירושה · ' + control.label"
+                    (click)="ui.clearStatsColor(scope(), control.key)">↺</button>
+                </div>
+              }
+            }
+            @if (reason) { <small class="reason">{{ reason }}</small> }
+          }
+          @if (group.block === 'palette') { <small>↺ איפוס לצבע בירושה</small> }
+          @if (group.block === 'visibility') { <small>הסתרת סכום או יעד מסתירה גם מד ואחוז. הסתרה משותפת גוברת על מכשיר.</small> }
+        </div>
+      </section>
+    }
+  </div>
+
+  <aside class="preview" aria-label="תצוגה מקדימה">
+    <div class="row preview-heading">
+      <h2>תצוגה מקדימה</h2>
+      <div class="segments" aria-label="מכשיר בתצוגה המקדימה">
+        @for (device of devices.slice(1); track device[0]) {
+          <button type="button" [attr.aria-pressed]="previewDevice() === device[0]"
+            (click)="setPreviewDevice(device[0])">{{ device[1] }}</button>
+        }
+      </div>
+    </div>
+    <div class="segments" aria-label="מקור הנתונים">
+      <button type="button" [attr.aria-pressed]="source() === 'demo'" (click)="setSource('demo')">נתוני הדגמה</button>
+      <button type="button" [attr.aria-pressed]="source() === 'real'" (click)="setSource('real')">נתוני אמת</button>
+    </div>
+    <small class="sample-note">{{ source() === 'demo' ? 'נתוני המחשה בלבד · אינם נשמרים' : 'נתוני הקמפיין · לקריאה בלבד' }}</small>
+    <label class="row"><span>הקשר תצוגה</span>
+      <select #contextInput [value]="context()" (change)="chooseContext(contextInput.value)">
+        <option value="normal">תיבה רגילה</option>
+        <option value="hero">על ה־HERO</option>
+        <option value="sidebar">סיידבר</option>
+        <option value="ambassador">תיבת שגריר אישית</option>
+      </select>
+    </label>
+    <div class="stage" [class.hero]="context() === 'hero'" [class.sidebar]="context() === 'sidebar'">
+      @if (previewData; as stats) {
+        <app-fundraising-box class="stats" [class.mobile]="previewDevice() === 'mobile'" [stats]="stats"
+          [design]="previewDesign" [currency]="currency"
+          [goalLabel]="context() === 'ambassador' ? 'יעד אישי' : 'מתוך יעד של'"
+          [animationKey]="(wide() ? 'inspector-wide:' : 'inspector-compact:') + source() + (context() === 'ambassador' ? ':ambassador' : ':campaign')"
+          [replay]="replay()" [style.--fundraising-accent]="ui.statsAccent()" />
+      } @else {
+        <small>{{ personalLoading() ? 'טוען נתוני שגריר…' : 'אין נתוני שגריר ציבוריים להצגה' }}</small>
+      }
+    </div>
+    <div class="row">
+      <button type="button" [disabled]="!previewDesign.animated || !previewData" (click)="replayPreview()">↻ הפעלה מחדש</button>
+      <button type="button" [disabled]="source() !== 'demo'" (click)="updateDemo()">עדכון להמחשה</button>
+    </div>
+    <small>תצוגה מקדימה בלבד. פעולות ההדגמה אינן נשמרות.</small>
+  </aside>
+</div>
+
+<ng-template #miniSum>
+  @if (thumbnailData['showRaised'] !== false) { <span class="tiny-sum"><small>גויסו עד כה</small><strong>{{ ($any(thumbnailData['raised']) | currency:currency:'symbol':'1.0-0') }}</strong></span> }
+</ng-template>
+
+<ng-template #miniMeter let-design>
+  @if (thumbnailProgress && design.meter === 'circular') {
+    <span class="tiny-ring"><span>{{ design.percentPosition === 'meter' ? '74%' : '' }}</span></span>
+  } @else if (thumbnailProgress && design.meter === 'horizontal') {
+    <span class="tiny-bar"><i></i></span>
+  }
+</ng-template>
+
+<ng-template #miniMetrics let-design>
+  <span class="tiny-metrics" [class.tiled]="design.tiles" [class.vertical]="design.metricLayout === 'vertical'">
+    @if (thumbnailProgress && design.percentPosition === 'metric') {
+      <span><b>74%</b><small>מהיעד</small></span>
+    }
+    @for (metric of presetsMetricList; track metric.key) {
+      @if (thumbnailData[metric.key === 'donors' ? 'showDonors' : 'showDays'] !== false) {
+      <span>
+        @if (design.icons) {
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            @if (metric.key === 'donors') { <circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/> }
+            @else { <circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/> }
+          </svg>
+        }
+        <b>{{ ($any(thumbnailData[metric.key]) | number) }}</b><small>{{ metric.label }}</small>
+      </span>
+      }
+    }
+  </span>
+</ng-template>

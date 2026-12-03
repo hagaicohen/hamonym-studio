@@ -1,6 +1,7 @@
 // app.routes.ts
 
-import { Routes, UrlSegment, UrlMatchResult, CanDeactivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { Routes, UrlSegment, UrlMatchResult, CanDeactivateFn, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { AppLayoutComponent } from './core/layout/app-layout/app-layout.component';
 import { AuthLayoutComponent } from './modules/auth/layouts/auth-layout/auth-layout.component';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from './core/services/analytics-range.service';
@@ -515,6 +516,53 @@ export const routes: Routes = [
   ======================================== */
 
   {
+    path: 'archive-preview/d50b10b3-6cc4-4abc-922c-d0ef7a2fefc1',
+    canActivate: [superAdminGuard],
+    data: { sharedArchivePreviewId: 'd50b10b3-6cc4-4abc-922c-d0ef7a2fefc1' },
+    loadComponent: () => import('./modules/campaigns/pages/campaign-public-page/campaign-public-page.component').then(m => m.CampaignPublicPageComponent),
+  },
+  {
+    path: 'historical-launch',
+    canMatch: [() => globalThis.location?.origin === 'http://localhost:4200'],
+    canActivate: [superAdminGuard],
+    data: { historicalLaunch: true },
+    loadComponent: () => import('./modules/campaigns/simple-studio/historical-sample-index.component')
+      .then(module => module.HistoricalSampleIndexComponent),
+  },
+  {
+    path: 'historical-studio/:id',
+    canMatch: [() => globalThis.location?.origin === 'http://localhost:4200'],
+    canActivate: [superAdminGuard],
+    canDeactivate: [simpleStudioLeaveGuard],
+    data: { historicalEditor: true, sharedHeader: true, studioWorkspace: true },
+    loadComponent: () => import('./modules/campaigns/simple-studio/simple-studio-page.component')
+      .then(module => module.SimpleStudioPageComponent),
+  },
+  {
+    path: 'historical-sample',
+    canMatch: [() => globalThis.location?.origin === 'http://localhost:4200'],
+    canActivate: [superAdminGuard],
+    loadComponent: () => import('./modules/campaigns/simple-studio/historical-sample-index.component')
+      .then(module => module.HistoricalSampleIndexComponent),
+  },
+  {
+    path: 'archive-preview/:id/v2',
+    canActivate: [superAdminGuard],
+    data: {archivePreviewVariant: 'hist10a'},
+    loadComponent: () => import('./modules/campaigns/pages/campaign-public-page/campaign-public-page.component')
+      .then(module => module.CampaignPublicPageComponent),
+  },
+  {
+    path: 'archive-preview/:id',
+    canActivate: [superAdminGuard],
+    data: { archivePreview: true },
+    loadComponent: () => import('./modules/campaigns/simple-studio/archive-public-page.component').then(m => m.ArchivePublicPageComponent),
+  },
+  {
+    path: 'archive/:locale/:slug',
+    loadComponent: () => import('./modules/campaigns/simple-studio/archive-public-page.component').then(m => m.ArchivePublicPageComponent),
+  },
+  {
     path: '',
     component: AppLayoutComponent,
     data: { sharedHeader: true },
@@ -655,7 +703,10 @@ export const routes: Routes = [
       },
       {
         path: 'platform/campaigns',
-        canActivate: [platformSectionGuard('campaigns')],
+        canActivate: [platformSectionGuard('campaigns'), (route: ActivatedRouteSnapshot) => route.queryParamMap.get('view') === 'historical'
+          ? inject(Router).createUrlTree(['/platform/portal/historical-campaigns'])
+          : true],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         loadComponent: () =>
           import('./modules/platform/pages/platform-campaigns-page/platform-campaigns-page.component').then(
             (m) => m.PlatformCampaignsPageComponent,
@@ -755,6 +806,17 @@ export const routes: Routes = [
         canActivate: [superAdminGuard],
         data: { screen: 'audit' },
         loadComponent: () => import('./modules/platform/pages/platform-v1-tools/platform-v1-tools.component').then(m => m.PlatformV1ToolsComponent),
+      },
+      {
+        path: 'platform/portal/historical-campaigns',
+        canActivate: [superAdminGuard],
+        loadComponent: () => import('./modules/platform/pages/platform-campaigns-page/historical-campaigns.component').then(m => m.HistoricalCampaignsComponent),
+      },
+      {
+        path: 'platform/portal/template-sample',
+        canActivate: [superAdminGuard],
+        data: { historicalTemplateSample: true },
+        loadComponent: () => import('./modules/platform/pages/platform-campaigns-page/historical-campaigns.component').then(m => m.HistoricalCampaignsComponent),
       },
       {
         path: 'platform/portal',

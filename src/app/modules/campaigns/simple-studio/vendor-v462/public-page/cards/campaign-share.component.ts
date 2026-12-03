@@ -1,3 +1,4 @@
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ChangeDetectionStrategy, Component, ElementRef, Input, ViewEncapsulation, inject } from '@angular/core';
 import { PagePart } from '../parts/page-part';
@@ -26,7 +27,47 @@ const ACTIONS: (ShareAction & { setting: string })[] = [
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'campaign-share', '[attr.style]': 'vars' },
-  template: `<ng-template #actionList>@for (a of actions; track a.id) {<button type="button" [attr.style]="'--share-action-icon-color:' + (cfg['iconColorMode'] === 'custom' ? text(cfg['color']) : a.color)" class="share-action" (click)="share(a.id)" [class.share-icon-only]="mode === 'icons'" [attr.data-share-whatsapp]="a.attr === 'share-whatsapp' ? 'true' : null" [attr.data-share-facebook]="a.attr === 'share-facebook' ? 'true' : null" [attr.data-share-telegram]="a.attr === 'share-telegram' ? 'true' : null" [attr.data-copy]="a.attr === 'copy' ? 'true' : null" [attr.data-share-native]="a.attr === 'share-native' ? 'true' : null" [attr.title]="a.label" [attr.aria-label]="a.label">@switch (a.id) {
+  styles: [`
+    #preview.preview[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+      padding-inline: 12px !important;
+    }
+    #preview.preview.mobile[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+      padding-inline: 10px !important;
+    }
+    @media (max-width: 767px) {
+      #preview.preview[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+        padding-inline: 10px !important;
+      }
+    }
+
+    #preview.preview > .ham-archive-content > .ham-panorama-share-strip {
+      background:#e7f2ee!important;border-radius:12px!important;
+    }
+    #preview.preview > .ham-archive-content > .ham-panorama-share-strip .campaign-share {
+      box-sizing:border-box;display:flex!important;direction:rtl;align-items:center;
+      gap:8px;min-height:40px!important;padding:4px clamp(8px,2.4vw,24px)!important;
+    }
+    #preview.preview > .ham-archive-content .ham-share-strip-title {
+      font-size:13px!important;color:#08614f;white-space:nowrap;
+    }
+    #preview.preview > .ham-archive-content .ham-share-strip-icon {
+      width:19px!important;height:19px!important;flex:none;color:#246f65;
+    }
+    #preview.preview > .ham-archive-content .ham-panorama-share-strip .share-actions {
+      display:flex!important;flex-wrap:wrap!important;justify-content:flex-end;gap:7px!important;margin-inline-start:auto!important;padding:0!important;
+    }
+    #preview.preview > .ham-archive-content .ham-panorama-share-strip .share-action {
+      width:37px!important;height:31px!important;min-height:31px!important;min-width:0!important;padding:5px!important;
+      border:1px solid #d5e3dd!important;border-radius:8px!important;background:#fff!important;
+      box-shadow:0 1px 3px #123b2914;opacity:1;cursor:default;
+    }
+    #preview.preview > .ham-archive-content .ham-panorama-share-strip .share-action svg {width:17px;height:17px}
+    @media (max-width:480px) {
+      #preview.preview > .ham-archive-content > .ham-panorama-share-strip .campaign-share {flex-wrap:wrap!important}
+      #preview.preview > .ham-archive-content .ham-panorama-share-strip .share-action {width:31px!important}
+    }
+  `],
+  template: `<ng-template #actionList>@for (a of actions; track a.id) {<button type="button" [attr.style]="'--share-action-icon-color:' + (cfg['iconColorMode'] === 'custom' ? text(cfg['color']) : a.color)" class="share-action" [disabled]="archive?.sharedPublicHost === true" (click)="share(a.id)" [class.share-icon-only]="mode === 'icons'" [attr.data-share-whatsapp]="a.attr === 'share-whatsapp' ? 'true' : null" [attr.data-share-facebook]="a.attr === 'share-facebook' ? 'true' : null" [attr.data-share-telegram]="a.attr === 'share-telegram' ? 'true' : null" [attr.data-copy]="a.attr === 'copy' ? 'true' : null" [attr.data-share-native]="a.attr === 'share-native' ? 'true' : null" [attr.title]="a.label" [attr.aria-label]="a.label">@switch (a.id) {
   @case ('whatsapp') {<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 11.7a8.4 8.4 0 0 1-12.5 7.4L3 20.5l1.4-4.7A8.4 8.4 0 1 1 20.4 11.7Z"/><path d="M8.5 8.5c.2 3 3.4 6.2 6.5 6.8l1.2-1.5-2.1-1.1-1 1c-1.4-.5-2.7-1.8-3.2-3.2l1-1-1.1-2.1z"/></svg>}
   @case ('facebook') {<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.1 21v-8h2.7l.4-3.2h-3.1V7.7c0-.9.3-1.5 1.6-1.5h1.7V3.3c-.3 0-1.3-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.2v2.5H8V13h2.8v8z"/></svg>}
   @case ('telegram') {<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m21 3-3.7 17-5.5-4-3 2.8.6-4.2L3 12z"/><path d="m9.4 14.6 8.5-8"/></svg>}
@@ -37,7 +78,8 @@ const ACTIONS: (ShareAction & { setting: string })[] = [
 })
 export class CampaignShareComponent extends PagePart {
   readonly platform=inject(STUDIO_PUBLIC_ACTIONS,{optional:true});
-  share(id:string):void{if(this.platform)void this.platform.share(id);}
+  readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
+  share(id:string):void{if(this.archive){if(id==='copy')this.archive.share();return;}if(this.platform)void this.platform.share(id);}
   private static readonly shares = new WeakMap<Element, CampaignShareComponent>();
   /** The share block rendered at this `.campaign-share` element (the preview's handler). */
   static of(el: Element | null | undefined): CampaignShareComponent | undefined { return el ? CampaignShareComponent.shares.get(el) : undefined; }
@@ -58,7 +100,7 @@ export class CampaignShareComponent extends PagePart {
    */
   @Input() strip = false;
 
-  get mode(): string { return this.cfg['mode'] || 'button'; }
+  get mode(): string { return this.archive?.sharedPublicHost && this.strip ? 'icons' : this.cfg['mode'] || 'button'; }
   get actions(): ShareAction[] { return ACTIONS.filter(a => this.cfg[a.setting] !== false); }
   get vars(): string {
     const c = this.cfg;

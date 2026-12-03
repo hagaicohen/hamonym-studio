@@ -1,4 +1,7 @@
+import { storyLink } from '../public-page/parts/story-node';
+import { canMoveStoryNode, findStoryLocation, moveStoryNode, sameStoryTarget, storyInsertionIndex, storyTargetList, StoryEditTarget, StoryInsertion } from './story-sections';
 import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
+import { canInsertStoryNode, hasLegacyStorySections, copyStoryNode, isSectionsNode, moveStorySection, newStorySection, removeStorySection, sectionNodes, SectionsNode, STORY_MODES, StoryContent, StorySectionContext, storySectionAt, storyMode, storySectionTitle } from './story-sections';
 import type { StoryNode } from '../public-page/parts/story-node';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { StorySlidesService } from '../public-page/parts/story-slides.service';
@@ -10,7 +13,7 @@ export interface StoryBuilderHost {
   /** A new node id (`sbId`). */
   newId(): string;
   /** A node by id in the live story: the node, its list, its index and its parent container. */
-  find(id: string | null): { n: any; items: any[]; i: number; parent: any } | null;
+  find(id: string | null, blocks: StoryNode[]): { n: any; items: any[]; i: number; parent: any } | null;
   /** A node's inline style on a device (`sbInline`). */
   inline(node: any, device: string): string;
   /** The one-time wizard story migration (`sbMigrateLegacyWizardLead`). */
@@ -25,7 +28,7 @@ export interface StoryBuilderHost {
 
 /** What the core passes on each `sbRender`: a copy of the blocks, the selection and the device. */
 export interface StoryBuilderView { nodes: StoryNode[]; selected: string | null; device: 'mobile' | 'desktop'; font: string }
-export const SB_TYPES: Record<string, [string, string]> = { text: ['טקסט', 'T'], image: ['תמונה', '▧'], gallery: ['גלריה', '▦'], video: ['וידאו', '▷'], container: ['קונטיינר', '▤'], divider: ['קו מפריד', '—'], spacer: ['מרווח', '↕'] };
+export const SB_TYPES: Record<string, [string, string]> = { text: ['טקסט', 'T'], image: ['תמונה', '▧'], gallery: ['גלריה', '▦'], sections: ['מקטעי תוכן', '☰'], video: ['וידאו', '▷'], container: ['קונטיינר', '▤'], divider: ['קו מפריד', '—'], spacer: ['מרווח', '↕'] };
 
 /**
  * The Story Builder editor (`#storyBuilder`) since v4.54: its view and its state between two renders.
@@ -98,36 +101,266 @@ export class StoryBuilderService implements OnDestroy {
   host: StoryBuilderHost | null = null;
   /** The selected node and the editing device (UI only). */
   selectedId: string | null = null;
-  editDevice: 'mobile' | 'desktop' = 'mobile';
+  editDevice: 'mobile' | 'desktop' = 'desktop';
   private dragging: { kind: 'new'; type: string } | { kind: 'existing'; id: string } | null = null;
   private transaction: { el: EventTarget; before: string } | null = null;
   attachHost(host: StoryBuilderHost): void { this.host = host; }
   private get h(): StoryBuilderHost { if (!this.host) throw new Error('The Story Builder has no editor host'); return this.host; }
-  private nodes(): any[] { return this.state.current.content.story.blocks; }
-  private find(id: string | null) { return this.h.find(id); }
+  private target: StoryEditTarget = {};
+  insertionPicker: string | null = null;
+  get context(): StorySectionContext | null { return this.target.section ?? null; }
+  private locate(id: string | null) { return id ? findStoryLocation(this.nodes(), id) : undefined; }
+  private list(target: StoryEditTarget) { return storyTargetList(this.nodes(), target); }
+  get destinationLabel(): string {
+    // The hidden builder is checked before the editor loads the campaign in ngAfterViewInit.
+    if (!this.context && !this.target.containerId) return 'הסיפור הראשי';
+    if (!this.list(this.target)) return 'יעד ההוספה הוסר. בחרו יעד חדש';
+    const block = this.contextBlock;
+    const section = this.section;
+    const sections = sectionNodes(this.nodes()).filter(isSectionsNode);
+    const ordinal = block ? sections.findIndex(item => item.id === block.id) + 1 : 0;
+    const scope = section && block ? 'מקטעי תוכן ' + ordinal + ' / ' + section.title : 'הסיפור הראשי';
+    const trail: string[] = [];
+    let container = this.locate(this.target.containerId ?? null);
+    while (container) {
+      trail.unshift('קונטיינר ' + (container.index + 1));
+      container = this.locate(container.target.containerId ?? null);
+    }
+    return [scope, ...trail].join(' / ');
+  }
+  rootTarget(): void {
+    this.target = {};
+    this.selectedId = null;
+    this.insertionPicker = null;
+    this.redraw();
+  }
+  scopeFor(block: SectionsNode, sectionId: string): StoryEditTarget {
+    return { section: { blockId: block.id, sectionId } };
+  }
+  containerTarget(id: string): StoryEditTarget {
+    return { ...this.locate(id)?.target, containerId: id };
+  }
+  insertion(target: StoryEditTarget, beforeId?: string): string {
+    return JSON.stringify({ target, beforeId });
+  }
+  isTarget(target: StoryEditTarget): boolean { return sameStoryTarget(this.target, target); }
+  toggleInsertionPicker(key: string): void {
+    if (this.insertionPicker === key) { this.insertionPicker = null; return; }
+    const insertion = this.decodeInsertion(key);
+    const items = this.list(insertion.target);
+    if (!items || storyInsertionIndex(items, insertion.beforeId) < 0) return;
+    this.target = insertion.target;
+    this.insertionPicker = key;
+  }
+  mayAdd(type: string, key: string): boolean {
+    return type !== 'sections' || !this.decodeInsertion(key).target.section;
+  }
+  private decodeInsertion(key: string): StoryInsertion { return JSON.parse(key) as StoryInsertion; }
+  addAt(type: string, key: string): void { this.insert(type, this.decodeInsertion(key)); }
+  readonly modes = STORY_MODES;
+  private readonly sectionSelections = new Map<string, string>();
+  private readonly revealRequests = new Map<string, { id: string }>();
+  revealRequest(id: string) { return this.revealRequests.get(id); }
+  private requestReveal(scope: StorySectionContext): void { this.revealRequests.set(scope.blockId, { id: scope.sectionId }); }
+  private get story(): StoryContent { return this.state.current.content.story; }
+  private sectionsBlock(id: string | null): SectionsNode | undefined {
+    const node = this.h.find(id, this.story.blocks ?? [])?.n;
+    return isSectionsNode(node) ? node : undefined;
+  }
+  get contextBlock() { return this.context && this.sectionsBlock(this.context.blockId); }
+  get section() { return this.context ? storySectionAt(this.contextBlock ?? undefined, this.context) : undefined; }
+  private nodes(): StoryNode[] { return this.story.blocks ?? []; }
+  private find(id: string | null) {
+    const found = this.locate(id);
+    return found && { n: found.node, items: found.items, i: found.index, parent: found.parent };
+  }
+
+  selectedMediaTarget(): string | null {
+    if (!this.selectedId) return null;
+    const found = this.locate(this.selectedId);
+    return found ? JSON.stringify([found.target.section ?? null, this.selectedId]) : null;
+  }
+
+  findMediaTarget(target: string) {
+    const [context, nodeId] = JSON.parse(target) as [typeof this.context, string];
+    const blocks = context
+      ? storySectionAt(this.sectionsBlock(context.blockId), context)?.blocks
+      : this.story.blocks;
+    return blocks ? this.h.find(nodeId, blocks) : null;
+  }
+
+  selectedSection(block: SectionsNode): string | undefined {
+    const selected = this.sectionSelections.get(block.id);
+    return block.sections.find(section => section.id === selected)?.id ?? block.sections[0]?.id;
+  }
+
+  revealDropSection(block: SectionsNode, id: string): void {
+    if (!this.dragging || (this.selectedSection(block) === id && this.revealRequest(block.id)?.id === id)) return;
+    if (this.dragging.kind === 'new' && this.dragging.type === 'sections') return;
+    const source = this.dragging.kind === 'existing' && this.locate(this.dragging.id);
+    if (source && !canInsertStoryNode(source.node, true)) return;
+    this.sectionSelections.set(block.id, id);
+    this.requestReveal({ blockId: block.id, sectionId: id });
+    this.redraw();
+  }
+
+  selectSection(block: SectionsNode, id: string): void {
+    this.sectionSelections.set(block.id, id);
+    this.target = this.scopeFor(block, id);
+    this.selectedId = block.id;
+    this.insertionPicker = null;
+    this.redraw();
+  }
+
+  private selectNode(id: string): void {
+    const found = this.locate(id);
+    if (!found) return;
+    if (isSectionsNode(found.node)) {
+      const section = this.selectedSection(found.node);
+      if (section) { this.selectSection(found.node, section); return; }
+    }
+    if (found.target.section) {
+      this.sectionSelections.set(found.target.section.blockId, found.target.section.sectionId);
+      this.requestReveal(found.target.section);
+    }
+    this.target = found.node.type === 'container' ? this.containerTarget(id) : found.target;
+    this.selectedId = id;
+    this.insertionPicker = null;
+    this.redraw();
+  }
+  setSectionMode(id: string, mobile: boolean, value: string): void {
+    const block = this.sectionsBlock(id);
+    const mode = storyMode(value);
+    if (!block || (!mode && !(mobile && value === 'inherit'))) return;
+    this.update(() => {
+      if (mobile) { if (mode) block.mobileDisplayMode = mode; else delete block.mobileDisplayMode; }
+      else if (mode) block.displayMode = mode;
+    });
+  }
+
+  addSection(id: string): void {
+    const block = this.sectionsBlock(id);
+    if (!block) return;
+    const section = newStorySection('מקטע ' + (block.sections.length + 1));
+    this.update(() => {
+      block.sections.push(section);
+      this.sectionSelections.set(id, section.id);
+      this.target = this.scopeFor(block, section.id);
+      this.requestReveal({ blockId: block.id, sectionId: section.id });
+      this.selectedId = id;
+    });
+  }
+
+  renameSection(id: string, sectionId: string, input: HTMLInputElement): void {
+    this.renameSectionValue(id, sectionId, input.value);
+    const section = this.sectionsBlock(id)?.sections.find(item => item.id === sectionId);
+    if (section) input.value = section.title;
+  }
+
+  renameSectionValue(id: string, sectionId: string, value: string): void {
+    const section = this.sectionsBlock(id)?.sections.find(item => item.id === sectionId);
+    if (!section) return;
+    const title = storySectionTitle(value);
+    if (!title) this.h.toast('יש להזין כותרת למקטע');
+    else if (title !== section.title) this.update(() => { section.title = title; });
+  }
+
+  moveSection(id: string, index: number, delta: number): void {
+    const block = this.sectionsBlock(id);
+    if (block) this.update(() => moveStorySection(block.sections, index, delta));
+  }
+
+  deleteSection(id: string, sectionId: string): void {
+    const block = this.sectionsBlock(id);
+    const section = block?.sections.find(section => section.id === sectionId);
+    if (block && section && block.sections.length > 1) {
+      this.update(() => {
+        removeStorySection(block, sectionId);
+        if (this.context?.sectionId === sectionId) {
+          const selected = this.selectedSection(block);
+          this.target = selected ? this.scopeFor(block, selected) : {};
+          this.selectedId = block.id;
+        }
+      });
+    }
+  }
+
+  deleteNode(id: string): void {
+    const found = this.locate(id);
+    if (!found) return;
+    this.update(() => {
+      found.items.splice(found.index, 1);
+      if (!this.list(this.target)) this.target = found.target;
+      this.insertionPicker = null;
+    });
+  }
+
+  selectSectionFromTree(block: SectionsNode, id: string): void {
+    this.requestReveal({ blockId: block.id, sectionId: id });
+    this.selectSection(block, id);
+    this.revealInCanvas(block.id);
+  }
+
+  private revealInCanvas(id: string): void {
+    requestAnimationFrame(() => {
+      if (!this.isOpen || this.selectedId !== id) return;
+      this.canvas()?.querySelector<HTMLElement>('[data-sb-node="' + CSS.escape(id) + '"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
   private persist(): void { this.state.persist(); }
   private props(): HTMLElement | null { return document.getElementById('sbProps'); }
   private canvas(): HTMLElement | null { return document.getElementById('sbCanvas'); }
 
   /** `sbRender`: a copy of the story, the selection and the device; then the canvas's slideshows. */
   redraw(): void {
+    if (this.selectedId && !this.locate(this.selectedId)) this.selectedId = null;
     this.render({ nodes: structuredClone(this.nodes()), selected: this.selectedId, device: this.editDevice, font: this.state.current.theme.font || 'Heebo' });
     this.slides.init();
   }
   /** `sbUpdate`: one undo step, the change, save and both renders. */
   private update(fn: () => void): void { this.state.snapshot(); fn(); this.persist(); this.redraw(); this.h.renderPreview(); }
-  openEditor(): void { this.h.migrateLead(); this.h.select('story'); this.open(true); this.selectedId = this.nodes()[0]?.id || null; this.redraw(); }
+  openEditor(): void {
+    if (hasLegacyStorySections(this.story)) {
+      this.h.toast('סיפור זה נשמר במבנה V2. תוכנו נשמר ומוצג בתצוגה המקדימה; עריכת הסיפור ממתינה לטיפול ממוקד.');
+      return;
+    }
+    this.editDevice = 'desktop';
+    this.h.migrateLead();
+    this.h.select('story');
+    this.target = {};
+    this.insertionPicker = null;
+    this.sectionSelections.clear();
+    this.revealRequests.clear();
+    this.open(true);
+    this.selectedId = this.nodes()[0]?.id ?? null;
+    this.redraw();
+  }
   close(): void { this.open(false); this.h.render(); }
   setDevice(device: 'mobile' | 'desktop'): void { this.editDevice = device; this.redraw(); }
   restore(direction: 'undo' | 'redo'): void {
     if (!this.state.restore(direction)) return;
+    if (hasLegacyStorySections(this.story)) { this.close(); this.persist(); return; }
+    if (!this.list(this.target)) { this.target = {}; this.insertionPicker = null; }
+    if (this.selectedId && this.locate(this.selectedId)?.target.section) {
+      const section = this.locate(this.selectedId)!.target.section!;
+      this.sectionSelections.set(section.blockId, section.sectionId);
+    }
     if (this.selectedId && !this.find(this.selectedId)) this.selectedId = null;
     this.persist(); this.h.render(); this.redraw(); this.state.syncUndo();
   }
   clearStory(e: Event): void {
     e.preventDefault(); e.stopPropagation();
     // Clear the live state (not a stale reference), including every nested child.
+    const section = this.section;
+    if (section) {
+      if (section.blocks.length) {
+        this.update(() => { section.blocks = []; this.selectedId = null; });
+      }
+      return;
+    }
     const story = this.state.current.content.story;
+    if (hasLegacyStorySections(story)) return;
     if (!Array.isArray(story.blocks)) story.blocks = [];
     if (story.blocks.length === 0 && !story.heading) { this.h.toast('הסיפור כבר ריק'); return; }
     this.state.snapshot();
@@ -145,7 +378,7 @@ export class StoryBuilderService implements OnDestroy {
   }
 
   /** One undo step for a continuous edit (a slider, a field, the rich text): from focus in to focus out. */
-  focusIn(e: FocusEvent, selector: string): void { const t = e.target as Element; if (t.matches(selector)) this.transaction = { el: t, before: JSON.stringify(this.state.current) }; }
+  focusIn(e: FocusEvent, selector: string): void { const t = e.target as Element; if (t.matches(selector)) { const id = (t as HTMLElement).dataset['sbEdit']; if (id && id !== this.selectedId) this.selectNode(id); this.transaction = { el: t, before: JSON.stringify(this.state.current) }; } }
   focusOut(e: FocusEvent): void {
     if (this.transaction?.el !== e.target) return;
     if (this.transaction.before !== JSON.stringify(this.state.current)) this.state.recordStoryEdit(this.transaction.before);
@@ -153,14 +386,45 @@ export class StoryBuilderService implements OnDestroy {
   }
 
   paletteClick(e: Event): void {
-    const b = (e.target as Element).closest<HTMLElement>('[data-sb-add]'); if (!b) return;
-    const n = this.h.create(b.dataset['sbAdd']!);
-    this.update(() => { const f = this.find(this.selectedId); if (f?.n.type === 'container') { f.n.children ??= []; f.n.children.push(n); } else if (f) { f.items.splice(f.i + 1, 0, n); } else this.nodes().push(n); this.selectedId = n.id; });
+    const button = (e.target as Element).closest<HTMLElement>('[data-sb-add]');
+    if (button) this.insert(button.dataset['sbAdd']!, { target: this.target });
+  }
+
+  private insert(type: string, insertion: StoryInsertion): void {
+    if (insertion.target.section && type === 'sections') return;
+    const items = this.list(insertion.target);
+    const index = items ? storyInsertionIndex(items, insertion.beforeId) : -1;
+    if (!items || index < 0) return;
+    const node = this.h.create(type);
+    if (type === 'text') node.value = '<p><br></p>';
+    this.update(() => {
+      items.splice(index, 0, node);
+      this.target = insertion.target;
+      if (insertion.target.section) this.requestReveal(insertion.target.section);
+      if (isSectionsNode(node)) {
+        this.sectionSelections.set(node.id, node.sections[0].id);
+        this.target = this.scopeFor(node, node.sections[0].id);
+      } else if (node.type === 'container') {
+        this.target = { ...insertion.target, containerId: node.id };
+      }
+      this.selectedId = node.id;
+      this.insertionPicker = null;
+    });
+    if (type === 'text' || ['image', 'video', 'gallery'].includes(type)) requestAnimationFrame(() => {
+      if (!this.isOpen || this.selectedId !== node.id || !this.locate(node.id)) return;
+      if (type === 'text') {
+        const edit = this.canvas()?.querySelector<HTMLElement>('[data-sb-edit="' + CSS.escape(node.id) + '"]');
+        edit?.focus();
+      } else {
+        const upload = type === 'gallery' ? '[data-sb-gallery-upload]' : '[data-sb-upload]';
+        this.props()?.querySelector<HTMLInputElement>(upload)?.click();
+      }
+    });
   }
   treeClick(e: Event): void {
     const t = e.target as Element;
     const del = t.closest<HTMLElement>('[data-sb-tree-delete]');
-    if (del) { const f = this.find(del.dataset['sbTreeDelete']!); if (!f) return; this.update(() => { f.items.splice(f.i, 1); if (this.selectedId === f.n.id || !this.find(this.selectedId)) this.selectedId = null; }); return; }
+    if (del) { this.deleteNode(del.dataset['sbTreeDelete']!); return; }
     const nest = t.closest<HTMLElement>('[data-sb-nest]');
     if (nest) {
       const f = this.find(nest.dataset['sbNest']!); if (!f || f.i === 0) return;
@@ -175,10 +439,10 @@ export class StoryBuilderService implements OnDestroy {
     }
     const move = t.closest<HTMLElement>('[data-sb-move]');
     if (move) { const f = this.find(move.dataset['id']!)!, next = f.i + (move.dataset['sbMove'] === 'up' ? -1 : 1); if (next < 0 || next >= f.items.length) return; this.update(() => { [f.items[f.i], f.items[next]] = [f.items[next], f.items[f.i]]; }); return; }
-    const pick = t.closest<HTMLElement>('[data-sb-pick]'); if (pick) { this.selectedId = pick.dataset['sbPick']!; this.redraw(); }
+    const pick = t.closest<HTMLElement>('[data-sb-pick]'); if (pick) { const id = pick.dataset['sbPick']!; this.selectNode(id); this.revealInCanvas(id); }
   }
   canvasClick(e: Event): void {
-    const el = (e.target as Element).closest<HTMLElement>('[data-sb-node]'); if (el && this.selectedId !== el.dataset['sbNode']) { this.selectedId = el.dataset['sbNode']!; this.redraw(); }
+    const el = (e.target as Element).closest<HTMLElement>('[data-sb-node]'); if (el && this.selectedId !== el.dataset['sbNode']) this.selectNode(el.dataset['sbNode']!);
     // A gallery's arrows step its slideshow.
     const b = (e.target as Element).closest<HTMLElement>('[data-sb-slide]');
     if (b) { e.preventDefault(); e.stopPropagation(); const g = b.closest<HTMLElement>('.sb-gallery'); if (g) this.slides.step(g, b.dataset['sbSlide'] === 'prev' ? -1 : 1); }
@@ -187,6 +451,10 @@ export class StoryBuilderService implements OnDestroy {
   canvasInput(e: Event): void { const el = (e.target as Element).closest<HTMLElement>('[data-sb-edit]'); if (!el) return; const f = this.find(el.dataset['sbEdit']!); if (!f) return; f.n.value = el.innerHTML; this.persist(); this.h.renderPreview(); }
 
   propsInput(e: Event): void {
+    if (e.target instanceof HTMLInputElement && e.target.hasAttribute('data-sb-story-link')) {
+      e.target.setCustomValidity('');
+      return;
+    }
     const el = e.target as any, props = this.props();
     if (el.dataset.sbPropertyRange) {
       const f = this.find(this.selectedId); if (!f) return;
@@ -196,22 +464,38 @@ export class StoryBuilderService implements OnDestroy {
     }
     if (el.dataset.sbStyle) {
       const id = this.selectedId, key = el.dataset.sbStyle, value = el.value, f = this.find(id); if (!f) return;
-      f.n.style ??= {}; f.n.style[this.editDevice] ??= {}; f.n.style[this.editDevice][key] = value; this.persist();
+      f.n.style ??= {}; f.n.style[this.editDevice] ??= {}; f.n.style[this.editDevice][key] = f.n.type === 'image' && key === 'height' ? Number(value) : value; this.persist();
       this.restyle(id!, this.h.inline(f.n, this.editDevice));
       this.text(props?.querySelector('[data-sb-output="' + key + '"]'), key === 'lineHeight' ? Number(value).toFixed(2) : (key === 'imageVerticalPosition' || key === 'dividerWidth') ? value + '%' : value + ' px');
-      if (key === 'equalHeight' || key === 'imageVerticalPosition' || key === 'dividerWidth' || key === 'dividerThickness') this.redraw();
+      if (key === 'equalHeight' || key === 'imageVerticalPosition' || key === 'dividerWidth' || key === 'dividerThickness' || (key === 'height' && f.n.type === 'image')) this.redraw();
       this.h.renderPreview();
     } else if (el.hasAttribute('data-sb-value')) { const f = this.find(this.selectedId); if (f) { f.n.value = el.value; this.persist(); this.h.renderPreview(); } }
   }
   propsChange(e: Event): void {
     const el = e.target as any;
+    if (el.hasAttribute('data-sb-story-link')) {
+      const value = el.value.trim();
+      if (value && !storyLink(value)) {
+        el.setCustomValidity('יש להזין כתובת HTTPS תקינה');
+        el.reportValidity();
+        return;
+      }
+      el.setCustomValidity('');
+      this.update(() => {
+        const node = this.find(this.selectedId)?.n;
+        if (node?.type !== 'text') return;
+        if (value) node.linkUrl = value;
+        else delete node.linkUrl;
+      });
+      return;
+    }
     if (el.dataset.sbProperty) { this.update(() => { this.find(this.selectedId)!.n[el.dataset.sbProperty] = el.value; }); return; }
     if (el.hasAttribute('data-sb-value')) { this.redraw(); return; }
     if (!el.hasAttribute('data-sb-upload') && !el.hasAttribute('data-sb-gallery-upload')) return;
     // Images are MediaUploadService's (it handles them first); a video reaches this.
     const files: File[] = [...(el.files || [])]; if (!files.length) return;
     if (files.some(f => f.size > 2500000)) { this.h.toast('הקובץ גדול מדי. גודל מרבי: 2.5MB.'); return; }
-    const targetId = this.selectedId, isGallery = el.hasAttribute('data-sb-gallery-upload');
+    const targetId = this.selectedMediaTarget(), isGallery = el.hasAttribute('data-sb-gallery-upload');
     Promise.all(files.map(async f => {
       if (f.type.startsWith('image/')) {
         const bitmap = await createImageBitmap(f); const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -220,8 +504,12 @@ export class StoryBuilderService implements OnDestroy {
       }
       return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(f); });
     })).then(urls => {
-      if (!this.find(targetId)) return;
-      this.update(() => { const n = this.find(targetId)!.n; if (isGallery) { n.images ??= []; n.images.push(...urls); } else n.value = urls[0]; this.selectedId = targetId; });
+      const target = targetId && this.findMediaTarget(targetId);
+      if (!target) return;
+      this.update(() => {
+        if (isGallery) { target.n.images ??= []; target.n.images.push(...urls); }
+        else target.n.value = urls[0];
+      });
     }).catch(err => { console.error(err); this.h.toast('העלאת הקובץ נכשלה'); });
   }
   /** Keeps the rich text's selection when a heading / format button is pressed. */
@@ -241,8 +529,8 @@ export class StoryBuilderService implements OnDestroy {
     if (b.hasAttribute('data-sb-add-inside')) { if (!document.getElementById('sbInsidePicker')) return; this.togglePicker(); return; }
     if (ds['sbInsertType']) { if (f.n.type !== 'container') return; const n = this.h.create(ds['sbInsertType']); this.update(() => { f.n.children ??= []; f.n.children.push(n); this.selectedId = n.id; }); return; }
     if (b.hasAttribute('data-sb-clear-gallery')) { this.update(() => f.n.images = []); return; }
-    if (b.hasAttribute('data-sb-duplicate')) { const n = JSON.parse(JSON.stringify(f.n)); const rekey = (x: any) => { x.id = this.h.newId(); (x.children || []).forEach(rekey); }; rekey(n); this.update(() => { f.items.splice(f.i + 1, 0, n); this.selectedId = n.id; }); return; }
-    if (b.hasAttribute('data-sb-delete')) this.update(() => { f.items.splice(f.i, 1); this.selectedId = null; });
+    if (b.hasAttribute('data-sb-duplicate') && canInsertStoryNode(f.n, !!this.locate(f.n.id)?.target.section)) { const n = copyStoryNode(f.n, () => this.h.newId()); this.update(() => { f.items.splice(f.i + 1, 0, n); this.selectedId = n.id; }); return; }
+    if (b.hasAttribute('data-sb-delete')) this.deleteNode(f.n.id);
   }
 
   // ---- drag and drop: palette -> canvas / tree, tree / canvas -> containers or siblings ------------------------
@@ -259,64 +547,60 @@ export class StoryBuilderService implements OnDestroy {
     this.dragging = { kind: 'existing', id }; e.dataTransfer!.effectAllowed = 'move';
     e.dataTransfer!.setData('text/plain', 'hamonym-story-move:' + id); this.mark(el, 'sb-dragging');
   }
-  private dropLocation(target: Element, event: DragEvent): { id: string | null; where: string; row?: Element } | null {
-    if (target.closest('[data-sb-drop-end]')) return { id: null, where: 'end', row: target.closest('[data-sb-drop-end]')! };
-    const row = target.closest<HTMLElement>('[data-sb-node],[data-sb-pick]');
-    if (!row) return { id: null, where: 'end' };
-    const id = (row.dataset['sbNode'] || row.dataset['sbPick'])!;
-    const found = this.find(id); if (!found) return null;
-    const r = row.getBoundingClientRect(), y = (event.clientY - r.top) / Math.max(1, r.height);
-    // Containers have an obvious central drop zone; outer bands insert before/after.
-    const where = found.n.type === 'container' && y >= .20 && y <= .80 ? 'inside' : y < .5 ? 'before' : 'after';
-    return { id, where, row };
-  }
-  private isDescendant(node: any, id: string): boolean { return !!(node.children || []).some((child: any) => child.id === id || this.isDescendant(child, id)); }
-  dragOver(e: DragEvent, area: Element): void {
-    if (!this.dragging || !this.isOpen) return;
-    e.preventDefault(); // accept drops even when hovering over images or nested text
-    const dest = this.dropLocation(e.target as Element, e); if (!dest) return;
-    if (this.dragging.kind === 'existing') {
-      const from = this.find(this.dragging.id), to = dest.id && this.find(dest.id);
-      if (to && from && (to.n.id === from.n.id || this.isDescendant(from.n, to.n.id))) { this.clearMarks(); return; }
+  private dropLocation(target: Element, event: DragEvent): { insertion: StoryInsertion; row: HTMLElement } | undefined {
+    const zone = target.closest<HTMLElement>('[data-sb-drop]');
+    if (zone) return { insertion: this.decodeInsertion(zone.dataset['sbDrop']!), row: zone };
+    const row = target.closest<HTMLElement>('[data-sb-pick], [data-sb-node]');
+    const found = this.locate(row?.dataset['sbPick'] ?? row?.dataset['sbNode'] ?? null);
+    if (!row || !found) return undefined;
+    const rect = row.getBoundingClientRect();
+    const fraction = (event.clientY - rect.top) / Math.max(1, rect.height);
+    if (found.node.type === 'container' && fraction > .2 && fraction < .8) {
+      return { insertion: { target: this.containerTarget(found.node.id) }, row };
     }
-    e.dataTransfer!.dropEffect = this.dragging.kind === 'new' ? 'copy' : 'move';
+    return { insertion: { target: found.target, beforeId: fraction < .5 ? found.node.id : found.items[found.index + 1]?.id }, row };
+  }
+
+  private allowed(destination: StoryInsertion): boolean {
+    const items = this.list(destination.target);
+    const source = this.dragging;
+    if (!source || !items || storyInsertionIndex(items, destination.beforeId) < 0) return false;
+    if (source.kind === 'new') return source.type !== 'sections' || !destination.target.section;
+    const from = this.locate(source.id);
+    return !!from && canMoveStoryNode(from, destination, items);
+  }
+
+  dragOver(event: DragEvent): void {
+    if (!this.dragging || !this.isOpen) return;
+    const destination = this.dropLocation(event.target as Element, event);
     this.clearMarks();
-    if (dest.row) this.mark(dest.row, dest.where === 'end' ? 'sb-drop-inside' : 'sb-drop-' + dest.where);
-    else this.mark(area, 'sb-drop-inside');
+    if (!destination || !this.allowed(destination.insertion)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = this.dragging.kind === 'new' ? 'copy' : 'move';
+    this.mark(destination.row, 'sb-drop-inside');
   }
-  drop(e: DragEvent): void {
-    if (!this.dragging || !this.isOpen) return;
-    e.preventDefault(); e.stopPropagation();
-    const dest = this.dropLocation(e.target as Element, e);
-    this.clearMarks(); try { this.performDrop(dest); } finally { this.dragging = null; }
+
+  drop(event: DragEvent): void {
+    const source = this.dragging;
+    if (!source || !this.isOpen) return;
+    const drop = this.dropLocation(event.target as Element, event);
+    try {
+      if (!drop || !this.allowed(drop.insertion)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const destination = drop.insertion;
+      if (source.kind === 'new') { this.insert(source.type, destination); return; }
+      const from = this.locate(source.id)!;
+      const to = this.list(destination.target)!;
+      this.update(() => {
+        if (!moveStoryNode(from, destination, to)) return;
+        this.target = destination.target;
+        const section = destination.target.section;
+        if (section) this.sectionSelections.set(section.blockId, section.sectionId);
+        this.selectedId = from.node.id;
+      });
+    } finally { this.dragEnd(); }
   }
+
   dragEnd(): void { this.dragging = null; this.clearMarks(); }
-  private performDrop(destination: { id: string | null; where: string } | null): void {
-    if (!this.dragging || !destination) return;
-    const source = this.dragging, target = destination.id ? this.find(destination.id) : null;
-    if (destination.id && !target) return;
-    if (source.kind === 'existing') {
-      const from = this.find(source.id); if (!from) return;
-      if (target && (target.n.id === from.n.id || this.isDescendant(from.n, target.n.id))) return;
-      if (!target && from.items === this.nodes() && from.i === this.nodes().length - 1) return;
-      this.update(() => {
-        const moving = from.n; from.items.splice(from.i, 1);
-        if (!destination.id) this.nodes().push(moving);
-        else {
-          const fresh = this.find(destination.id)!;
-          if (destination.where === 'inside' && fresh.n.type === 'container') { fresh.n.children ??= []; fresh.n.children.push(moving); }
-          else fresh.items.splice(fresh.i + (destination.where === 'after' ? 1 : 0), 0, moving);
-        }
-        this.selectedId = moving.id;
-      });
-    } else {
-      const n = this.h.create(source.type);
-      this.update(() => {
-        if (!destination.id) this.nodes().push(n);
-        else if (destination.where === 'inside' && target!.n.type === 'container') { target!.n.children ??= []; target!.n.children.push(n); }
-        else target!.items.splice(target!.i + (destination.where === 'after' ? 1 : 0), 0, n);
-        this.selectedId = n.id;
-      });
-    }
-  }
 }

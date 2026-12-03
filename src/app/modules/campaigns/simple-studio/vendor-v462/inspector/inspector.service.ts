@@ -1,4 +1,11 @@
-import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
+import type { FieldVM } from './inspector-model';
+import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
+import { findStoryLocation } from '../story-builder/story-sections';
+import {summaryDesign, SummaryTarget} from '../public-page/parts/summary-design';
+import { clearStatsColorOverride } from './stats-preview-data';
+import { FundraisingAnimationSession } from '../../../shared/components/fundraising-animation';
+import { isStatsVisibilityKey, resolveStatsDesign, resolveStatsVisibility, statsPreset, StatsDesign, StatsPresentation } from '../../../shared/components/fundraising-design';
+import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject, signal } from '@angular/core';
 import type { InspectorView } from './inspector-model';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { sliderUnit } from './inspector-model';
@@ -20,7 +27,6 @@ export interface InspectorHost {
   /** The stage's device switch (device, card-size device, renders). */
   setDevice(device: string): void;
   toast(message: string): void;
-  openStory(): void;
   addStoryBlock(type: string): void;
   chooseCategory(id: string, subtopic?: string): void;
   /** A nav placement changed: a block shown only from the menu is closed. */
@@ -53,6 +59,19 @@ export class InspectorService implements OnDestroy {
 
   view: InspectorView | null = null;
   revision = 0;
+  summaryTab: 'content' | 'design' = 'content';
+  summaryTarget: SummaryTarget = 'summary';
+  storyTextId?: string;
+  setSummaryTab(tab: 'content' | 'design'): void {
+    this.summaryTab = tab;
+    this.h.renderInspector();
+  }
+  setSummaryTarget(target: SummaryTarget): void {
+    this.summaryTarget = target;
+    this.h.renderInspector();
+  }
+  summaryDevice(): 'desktop' | 'mobile' { return this.h.device(); }
+  setSummaryDevice(device: 'desktop' | 'mobile'): void { this.h.setDevice(device); }
   private flags = new Map<Element, Set<InspectorFlag>>();
   private texts = new Map<Element, string>();
   /** The category search typed since the last render (the list follows it; null: the view's). */
@@ -172,7 +191,34 @@ export class InspectorService implements OnDestroy {
   private change(fn: () => void, rerender = true): void { this.state.change(fn, rerender); }
   private persist(): void { this.state.persist(); }
   private snapshot(): void { this.state.snapshot(); }
-  private scopeObject(scope: string): any { return scope === 'theme' ? this.doc.theme : this.doc.content[scope]; }
+  resetDesignField(field: FieldVM): void {
+    let values: any;
+    if (field.scope === 'story-text') values = this.storyTextNode()?.style?.[this.h.device()];
+    if (field.scope === 'summary-box') values = summaryDesign(this.doc, this.h.device());
+    if (field.scope === 'summary-text') values = summaryDesign(this.doc, this.h.device())[this.summaryTarget];
+    if (!values || !Object.prototype.hasOwnProperty.call(values, field.key)) return;
+    this.change(() => { delete values[field.key]; });
+  }
+
+  private storyTextNode() {
+    const id = this.storyTextId;
+    const node = id && findStoryLocation(this.doc.content.story.blocks, id)?.node;
+    return node && node.type === 'text' ? node : undefined;
+  }
+
+  private scopeObject(scope: string): any {
+    if (scope === 'story-text') {
+      const node = this.storyTextNode();
+      if (!node) return undefined;
+      return ((node.style ??= {})[this.h.device()] ??= {});
+    }
+    if (scope === 'summary-box') return summaryDesign(this.doc, this.h.device(), true);
+    if (scope === 'summary-text') {
+      const style = summaryDesign(this.doc, this.h.device(), true);
+      return style[this.summaryTarget] ??= {};
+    }
+    return scope === 'theme' ? this.doc.theme : this.doc.content[scope];
+  }
 
   /** `#fields` (input): InspectorComponent's host binding. */
   onInput(e: Event): void {
@@ -198,7 +244,6 @@ export class InspectorService implements OnDestroy {
     for (const w of this.watchers) w(e);
     const t = e.target as Element;
     this.choiceClick(t); this.donationClick(t); this.presentationClick(t); this.cardSizeClick(t); this.buttonClick(t);
-    if (t.closest('#openStoryBuilder')) this.h.openStory();
     this.sliderRemove(t); this.simpleDesignClick(e); this.unifiedClick(e);
   }
   /** A disclosure in `#fields` opened or closed (the `hamPanel` directive). */
@@ -216,7 +261,7 @@ export class InspectorService implements OnDestroy {
     if (el.matches('[data-nav-placement]')) { this.change(() => { this.doc.content.nav.placement[el.dataset.navPlacement] = el.value; this.h.clearActiveNav(el.dataset.navPlacement); }); return; }
     if (el.matches('[data-field]')) {
       const obj = this.scopeObject(el.dataset.scope); const key = el.dataset.field;
-      if (el.dataset.scope === 'title' && key === 'description' && el.value.length > 120) el.value = el.value.slice(0, 120);
+      if (!obj) return;
       const val = el.type === 'checkbox' ? el.checked : el.dataset.money !== undefined ? readAmount(el.value) : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
       if (el.type === 'range' && !Number.isFinite(val)) return;
       if (!this.has(el, 'started')) { this.snapshot(); this.flag(el, 'started'); }
@@ -265,14 +310,33 @@ export class InspectorService implements OnDestroy {
     if (el.dataset.dbSetting) { if (DB_STYLE_KEYS.includes(el.dataset.dbSetting)) dbUpdateStyle(d, el.dataset.dbSetting, val, this.dbEditScope); else d[el.dataset.dbSetting] = val; }
     else { const a = d.boxAmounts?.[Number(el.dataset.dbIndex)]; if (a) a[el.dataset.dbKey] = val; }
     this.persist(); this.h.renderPreview();
-    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('span') || el.nextElementSibling; this.text(readout, val + (el.dataset.dbSetting === 'boxColumns' ? '' : 'px')); }
+    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('.db-range-value'); this.text(readout, val + (el.dataset.dbSetting === 'boxColumns' ? '' : 'px')); }
   }
   /** The donation box's buttons, and the rewards' desktop position. */
   private donationClick(t: Element): void {
     const doc = this.doc; const d = () => doc.content.donate;
     const pick = (sel: string) => t.closest<HTMLElement>(sel);
     const rewardsPosition = pick('[data-rewards-desktop-position]'); if (rewardsPosition) { this.change(() => { doc.content.rewards.desktopPosition = rewardsPosition.dataset['rewardsDesktopPosition']; }); return; }
-    const scope = pick('[data-db-scope]'); if (scope) { this.dbEditScope = scope.dataset['dbScope']!; this.h.renderInspector(); return; }
+    const scope = pick('[data-db-scope]'); if (scope) {
+      const value = scope.dataset['dbScope'];
+      if (value === 'desktop' || value === 'mobile') {
+        this.dbEditScope = value;
+        if (this.h.device() !== value) this.h.setDevice(value);
+        else this.h.renderInspector();
+      } else if (value === 'both') {
+        this.dbEditScope = value;
+        this.h.renderInspector();
+      }
+      return;
+    }
+    const amountStyle = pick('[data-db-amount-style]');
+    if (amountStyle) { this.change(() => dbUpdateStyle(d(), 'boxAmountStyle', amountStyle.dataset['dbAmountStyle'], this.dbEditScope)); return; }
+    const rewardsPlacement = pick('[data-db-rewards-placement]');
+    if (rewardsPlacement) {
+      const current = d().boxResponsive?.[this.dbEditScope]?.boxRewardsPlacement ?? d().boxRewardsPlacement;
+      this.change(() => dbUpdateStyle(d(), 'boxRewardsPlacement', current === 'integrated' ? 'default' : 'integrated', this.dbEditScope));
+      return;
+    }
     const presentation = pick('[data-db-presentation]'); if (presentation) { this.change(() => dbUpdateStyle(d(), 'boxCardPresentation', presentation.dataset['dbPresentation'], this.dbEditScope)); return; }
     const otherStyle = pick('[data-db-other-style]'); if (otherStyle) { this.change(() => { d().boxOtherStyle = otherStyle.dataset['dbOtherStyle']; }); return; }
     const removeIcon = pick('[data-db-label-icon-remove]'); if (removeIcon) { this.change(() => { const a = d().boxAmounts[Number(removeIcon.dataset['dbLabelIconRemove'])]; if (a) a.labelIcon = ''; }); return; }
@@ -431,6 +495,133 @@ export class InspectorService implements OnDestroy {
     if (preset) { e.preventDefault(); const id = preset.dataset['hamUnifiedPreset'] || ''; const target = unifiedPresetTarget(this.doc, this.h.selected(), id); if (target) this.change(() => applyUnifiedPreset(target, id)); return; }
     const dev = t.closest<HTMLElement>('[data-ham-unified-device]');
     if (dev) { e.preventDefault(); const value = dev.dataset['hamUnifiedDevice']; if (value === 'desktop' || value === 'mobile') this.h.setDevice(value); }
+  }
+
+  statsLocationAvailable(): boolean {
+    const doc = this.doc;
+    return !this.simple && doc.template === 'panorama' &&
+      ['hero', 'story', 'stats', 'donationBox'].every(part => doc.visible?.[part] !== false && doc.deviceVisibility?.[part] !== 'mobile');
+  }
+
+  readonly statsCategory = signal('all');
+  readonly statsScope = signal<keyof StatsPresentation>('shared');
+  private readonly statsAnimation = inject(FundraisingAnimationSession);
+  private get stats() { return this.doc.content.stats; }
+
+  statsPreviewData(scope: keyof StatsPresentation): Record<string, unknown> {
+    return resolveStatsVisibility(this.stats, scope === 'shared' ? this.h.device() : scope);
+  }
+
+  statsAmbassadorAmountsVisible(): boolean {
+    return this.doc.management?.modules?.ambassadors?.publicAmounts !== false;
+  }
+
+  statsReplay(): number { return this.statsAnimation.previewReplay(); }
+
+  statsPreviewDesign(scope: keyof StatsPresentation): StatsDesign {
+    return resolveStatsDesign(this.stats, scope === 'shared' ? this.h.device() : scope, this.doc.management?.heroStatsCard);
+  }
+
+  statsCurrency(): string {
+    // Studio fundraising totals are denominated in the campaign's reporting currency.
+    return this.doc.content.stats.currency || this.doc.management?.funding?.currency || 'ILS';
+  }
+
+  statsAccent(): string { return this.doc.theme.primary; }
+
+  get statsReadOnly() {
+    return [
+      { label: 'סכום שגויס', value: this.stats.raised },
+      { label: 'יעד', value: this.stats.goal },
+      { label: 'תורמים', value: this.stats.donors },
+      { label: 'ימים נותרו', value: this.stats.days },
+    ];
+  }
+
+  private statsPresentation(): StatsPresentation {
+    return this.stats.presentation ||= {};
+  }
+
+  statsPresetSelection(scope: keyof StatsPresentation): string {
+    return this.stats.presetSelections?.[scope] ?? this.stats.presetSelections?.shared
+      ?? this.doc.management?.heroStatsCard?.preset ?? 'classic';
+  }
+
+  statsSetting(key: string, scope: keyof StatsPresentation): string | number | boolean | undefined {
+    const card = this.doc.management?.heroStatsCard;
+    if (isStatsVisibilityKey(key)) {
+      return (scope === 'shared' ? this.stats : resolveStatsVisibility(this.stats, scope))[key] !== false;
+    }
+    if (key === 'location') return card?.enabled ? 'hero' : 'sidebar';
+    const device = scope === 'shared' ? 'desktop' : scope;
+    const stats = scope === 'shared'
+      ? { ...this.stats, presentation: { shared: this.stats.presentation?.shared } } : this.stats;
+    const design = resolveStatsDesign(stats, device, card);
+    return design[key as keyof StatsDesign] ?? undefined;
+  }
+
+  updateStatsSetting(key: string, value: string | number | boolean, scope: keyof StatsPresentation): void {
+    if (key === 'location' && !this.statsLocationAvailable()) return;
+    if (key !== 'location' && !isStatsVisibilityKey(key)) {
+      this.updateStatsDesign(scope, { [key]: value });
+      return;
+    }
+    this.snapshot();
+    if (isStatsVisibilityKey(key)) {
+      if (scope === 'shared') this.stats[key] = value;
+      else {
+        const presentation = this.statsPresentation();
+        const settings = presentation[scope] ||= {};
+        (settings.visibility ||= {})[key] = value === true;
+      }
+    } else {
+      this.doc.management ||= {};
+      const card = this.doc.management.heroStatsCard ||= {};
+      card.enabled = value === 'hero';
+      card.sidebarStyled = !card.enabled;
+    }
+    this.refreshStats();
+  }
+
+  get archiveStats(): boolean { return !!this.stats.archiveMetrics; }
+
+  applyStatsPreset(scope: keyof StatsPresentation, preset: string): void {
+    if (preset === BALANCED_STATS_PRESET && this.archiveStats) return;
+    this.updateStatsDesign(scope, statsPreset(preset), preset);
+  }
+
+  updateStatsDesign(scope: keyof StatsPresentation, update: Partial<StatsDesign>, selection = 'custom'): void {
+    this.snapshot();
+    const presentation = this.statsPresentation();
+    presentation[scope] = { ...presentation[scope], ...update };
+    const selections = this.stats.presetSelections ||= {};
+    selections[scope] = selection === 'custom' && this.statsPresetSelection(scope) === BALANCED_STATS_PRESET
+      ? BALANCED_STATS_PRESET : selection;
+    this.refreshStats();
+  }
+
+  clearStatsColor(scope: keyof StatsPresentation, key: string): void {
+    this.snapshot();
+    clearStatsColorOverride(this.statsPresentation(), scope, key as keyof StatsDesign);
+    this.refreshStats();
+  }
+
+  clearStatsScope(scope: 'desktop' | 'mobile'): void {
+    if (!this.stats.presentation) return;
+    this.snapshot();
+    delete this.stats.presentation[scope];
+    if (this.stats.presetSelections) delete this.stats.presetSelections[scope];
+    this.refreshStats();
+  }
+
+  replayStats(): void {
+    this.statsAnimation.previewReplay.update(n => n + 1);
+  }
+
+  private refreshStats(): void {
+    this.persist();
+    this.h.renderPreview();
+    this.h.renderInspector();
   }
 
   /** The stats card's design (`data-hsc-*`). It is handled first and goes no further, as before. */

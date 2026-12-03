@@ -1,3 +1,5 @@
+import { FundraisingBoxComponent } from './fundraising-box.component';
+import { StatsDesign } from './fundraising-design';
 import { Router, RouterLink } from '@angular/router';
 import { Component, Input, inject } from '@angular/core';
 import { Ambassador } from '../../services/ambassador.service';
@@ -6,7 +8,7 @@ import { FundraisingMeterComponent } from './fundraising-meter.component';
 @Component({
   selector: 'app-public-ambassador-panel',
   standalone: true,
-  imports: [FundraisingMeterComponent, RouterLink],
+  imports: [FundraisingBoxComponent, FundraisingMeterComponent, RouterLink],
   template: `
     <section aria-label="שגריר הקמפיין">
       <div class="identity">
@@ -20,8 +22,13 @@ import { FundraisingMeterComponent } from './fundraising-meter.component';
         </div>
       </div>
       @if (showAmounts) {
+        @if (design) {
+          <app-fundraising-box class="personal-stats" [stats]="personalStats" [design]="design"
+            [animationKey]="'ambassador:' + ambassador.id" goalLabel="יעד אישי" />
+        } @else {
         <app-fundraising-meter class="personal-stats" [raised]="ambassador.raisedTotal"
-          [goal]="ambassador.goalAmount || 0" [personalDonorCount]="ambassador.donorCount" personal />
+          [goal]="ambassador.goalAmount || 0" [animated]="animated" [animationKey]="'ambassador:' + ambassador.id" [personalDonorCount]="ambassador.donorCount" personal />
+        }
       }
       <div class="actions">
         <a class="campaign-link" [routerLink]="campaignRoute"><span aria-hidden="true">←</span> לדף הקמפיין הראשי</a>
@@ -63,6 +70,13 @@ import { FundraisingMeterComponent } from './fundraising-meter.component';
 })
 export class PublicAmbassadorPanelComponent {
   @Input({required:true}) ambassador!: Ambassador;
+  @Input() design?: StatsDesign;
+  @Input() campaignStats?: Record<string, unknown>;
+  get personalStats() {
+    return { ...this.campaignStats, raised: this.ambassador.raisedTotal,
+      goal: this.ambassador.goalAmount, donors: this.ambassador.donorCount, days: null };
+  }
+  @Input() animated = false;
   @Input({required:true}) campaignUrl!: string;
   private readonly router = inject(Router);
   get campaignRoute() { return this.router.parseUrl(this.campaignUrl); }

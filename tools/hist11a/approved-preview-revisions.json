@@ -1,0 +1,13 @@
+{
+  "5263": {
+    "variant": "-r7",
+    "approval": "HIST-13A-R7.2",
+    "state": "promoted",
+    "serverRevision": "4b5a1922-793b-4536-b782-f4736638a190"
+  },
+  "4156": {
+    "variant": "-sample",
+    "approval": "HIST-LAUNCH-HADAR private acceptance",
+    "state": "local-review"
+  }
+}

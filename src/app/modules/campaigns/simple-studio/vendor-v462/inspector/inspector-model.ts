@@ -1,3 +1,5 @@
+import { findStoryLocation } from '../story-builder/story-sections';
+import {summaryDesign, SummaryTarget} from '../public-page/parts/summary-design';
 /**
  * The Inspector's view (v4.54, milestone B): what `#fields` shows, as typed blocks instead of HTML strings.
  *
@@ -12,6 +14,7 @@
  *   select) never matched (those fields are choice buttons), so it is not ported;
  * - the simple campaign's Hero branch at the end of the pane was unreachable (the simple pane returns first).
  */
+import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { INSPECTOR_SCHEMA as schema } from './inspector-schema';
 
 export interface InspectorEnv {
@@ -20,6 +23,9 @@ export interface InspectorEnv {
   device: 'mobile' | 'desktop';
   cardSizeDevice: 'mobile' | 'desktop';
   dbEditScope: string;
+  summaryTab: 'content' | 'design';
+  summaryTarget: SummaryTarget;
+  storyTextId?: string;
   advancedOpen: boolean;
   categorySearch: string;
   categoryIconPickerOpen: boolean;
@@ -77,11 +83,11 @@ export type Block =
   | { k: 'posterUpload' }
   | { k: 'logoUpload'; hasLogo: boolean }
   | { k: 'noDesign' }
-  | { k: 'storyBlocks'; blocks: any[] }
+  | { k: 'storyBlocks'; blocks: any[]; legacySections: boolean }
   | { k: 'visibility'; id: string; checked: boolean }
   | { k: 'easy'; cover: any; extras: any; open: boolean; inner: Block[] }
   | { k: 'heroStats'; card: any }
-  | { k: 'statsDemo'; fields: FieldVM[] }
+  | { k: 'statsEditor' }
   | { k: 'simpleDesign'; v: any };
 
 export interface UnifiedVM {
@@ -161,9 +167,11 @@ export function fieldVM([key, label, type, opts]: any[], obj: any, scope: string
   }
   const hint = INSPECTOR_HINTS[scope + '.' + key];
   const money = type === 'number' && ((scope === 'stats' && ['raised', 'goal'].includes(key)) || (scope === 'donors' && ['badgeThreshold1', 'badgeThreshold2'].includes(key)));
-  const maxlength = scope === 'title' && key === 'description';
-  if (type === 'textarea') return { ...f, control: 'textarea', placeholder: hint, maxlength, text: v === undefined || v === null ? '' : str(v) };
-  return { ...f, control: 'input', placeholder: hint, maxlength, money, numberMin: type === 'number' && !money,
+  if (scope === 'title' && key === 'description') {
+    return { ...f, label: 'תקציר הקמפיין', control: 'textarea', placeholder: hint, text: str(v ?? '') };
+  }
+  if (type === 'textarea') return { ...f, control: 'textarea', placeholder: hint, text: v === undefined || v === null ? '' : str(v) };
+  return { ...f, control: 'input', placeholder: hint, money, numberMin: type === 'number' && !money,
     inputType: money ? 'text' : type, text: money ? formatAmount(v) : (v === undefined || v === null ? '' : str(v)) };
 }
 
@@ -213,7 +221,7 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
   if (isFundingStats) {
     out.title = 'נתוני הגיוס';
     out.desc = 'בחרו סגנון, מיקום וצבעים במקום אחד. המספרים מתעדכנים מנתוני הקמפיין.';
-    return [...heroStats(env), { k: 'statsDemo', fields: (schema.stats.content || []).map((f: any) => fieldVM(f, st.content.stats, 'stats', env)) }];
+    return [{ k: 'statsEditor' }];
   }
   if (st.management?.campaignKind === 'simple') {
     out.title = 'עיצוב דף תרומה פשוט';
@@ -233,6 +241,20 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
     .filter((f: any) => !(selected === 'donors' && f[0] === 'layout'));
   const field = (f: any, o = obj, scope = selected): Block => ({ k: 'field', f: fieldVM(f, o, scope, env) });
   let fields: Block[] = tab === 'design' ? friendly(base, obj, selected, env) : base.map((f: any) => field(f));
+  if (selected === 'hero' && tab === 'design' && obj.splitEnabled === true) {
+    const split = {splitRatio: 'two-one', splitIdentity: 'intro', splitSummaryDesktop: 'visible',
+      splitSummaryLines: 5, splitStats: true, splitCta: true, splitRegularSummaryDesktop: false, ...obj};
+    const options = [
+      ['splitRatio', 'יחס מדיה ותקציר', 'select', [['two-one','⅔–⅓'],['60-40','60%–40%'],['equal','50%–50%']]],
+      ['splitIdentity', 'מיקום זהות ולוגו בתמונה', 'select', [['intro','בעמודת התקציר'],['overlay','על גבי המדיה']]],
+      ['splitSummaryDesktop', 'תקציר בדסקטופ', 'select', [['visible','בעמודת התקציר'],['hidden','מוסתר']]],
+      ['splitSummaryLines', 'שורות בתקציר, 0 להצגה מלאה', 'slider', [0,12,1]],
+      ['splitStats', 'הצג נתונים בעמודת התקציר', 'boolean'],
+      ['splitCta', 'הצג כפתור גלילה לתרומה', 'boolean'],
+      ['splitRegularSummaryDesktop', 'הצג תקציר בדסקטופ בפריסה רגילה', 'boolean'],
+    ];
+    fields = [{k:'group', label:'HERO מפוצל', open:true, fields:options.map(f => fieldVM(f, split, 'hero', env))}, ...fields];
+  }
   const typo = (): Block => ({ k: 'typo', scope: selected, chosen: st.content[selected]?.typographyPreset || '' });
   if (tab === 'design' && ['hero', 'title', 'donors', 'ambassadors', 'updates', 'rewards', 'races', 'sponsors', 'comments'].includes(selected)) fields = [typo(), ...fields];
   if (tab === 'design' && ['races', 'sponsors', 'updates', 'comments'].includes(selected)) {
@@ -272,7 +294,7 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
     fields = [...fields, { k: 'heroUploads' }, { k: 'slider', photos: photos.map((ref: any) => ({ src: env.mediaSrc(ref) || '' })) }, { k: 'posterUpload' }, { k: 'logoUpload', hasLogo: !!st.content.hero.orgLogo }];
   }
   if (tab === 'design' && selected !== 'theme' && !s.design) fields = [{ k: 'noDesign' }];
-  if (selected === 'story' && tab === 'content') fields = [...fields, { k: 'storyBlocks', blocks: st.content.story.blocks }];
+  if (selected === 'story' && (tab === 'content' || st.management?.campaignKind === 'simple')) fields = [...fields, { k: 'storyBlocks', blocks: st.content.story.blocks ?? [], legacySections: hasLegacyStorySections(st.content.story) }];
   if (selected !== 'theme') fields = [...fields, { k: 'visibility', id: selected, checked: selected === 'donationBox' ? st.content.donate.boxEnabled !== false : st.visible[selected] !== false }];
   if (tab === 'design' && env.carouselModules.some(m => m.scope === selected)) {
     const p = presentation(selected, env);
@@ -309,11 +331,94 @@ function simpleDesign(env: InspectorEnv) {
   return { v, position: v.identityPosition || 'middle-center' };
 }
 
+function summaryPane(env: InspectorEnv): Block[] {
+  const st = env.state;
+  const field = (row: any[], value: any, scope: string): FieldVM => fieldVM(row, value, scope, env);
+  if (env.summaryTab === 'content') {
+    const content = [
+      field(['title','שם הקמפיין','text'], st.content.hero, 'hero'),
+      field(['subtitle','כותרת משנה','text'], st.content.hero, 'hero'),
+      field(['description','תקציר הקמפיין','textarea'], st.content.title, 'title')
+    ];
+    const first = env.summaryTarget === 'title' ? 0 : env.summaryTarget === 'subtitle' ? 1 : 2;
+    const [selected] = content.splice(first, 1);
+    return [...[selected, ...content].map(f => ({k: 'field' as const, f})), {k:'logoUpload', hasLogo:!!st.content.hero.orgLogo}];
+
+  }
+  const styles = summaryDesign(st, env.device);
+  const text = (styles[env.summaryTarget] ?? {}) as Record<string, unknown>;
+  const choice = (key: string, label: string, options: string[][]) => [key, label, 'select', options];
+  const typography = [
+    choice('font','גופן',[['','ברירת מחדל'],['Arial','Arial'],['Heebo','Heebo'],['Assistant','Assistant']]),
+    ['size','גודל (px)','number'],
+    choice('weight','משקל',[['','ברירת מחדל'],['400','רגיל'],['500','בינוני'],['700','מודגש']]),
+    ['line','גובה שורה','number'],
+    choice('align','יישור',[['','ברירת מחדל'],['right','ימין'],['center','מרכז'],['left','שמאל'],['justify','מלא']]),
+    ['color','צבע טקסט','color'],
+  ];
+  const appearance = [['background','רקע','color'],['radius','פינות (px)','number'],
+    ['paddingX','ריווח פנימי אופקי','number'],['paddingY','ריווח פנימי אנכי','number']];
+  const advanced = [['marginX','שוליים אופקיים','number'],['marginY','שוליים אנכיים','number'],
+    ['borderWidth','עובי מסגרת','number'],['borderColor','צבע מסגרת','color'],
+    choice('shadow','צל',[['','ברירת מחדל'],['none','ללא'],['soft','עדין']]),['opacity','שקיפות (%)','number']];
+  const visibility = [
+    choice('visibility','נראות במכשיר',[['','ירושה'],['show','הצג'],['hide','הסתר']]),
+    choice('readMore','קראו עוד',[['','ירושה'],['on','מופעל'],['off','כבוי']]),['lines','שורות לפני הרחבה','number'],
+    choice('logoPosition','מיקום לוגו',[['','ירושה'],['intro','באזור הזהות'],['overlay','על HERO אם נתמך'],['hidden','מוסתר']])
+  ];
+  const group = (label: string, rows: any[][], values: any, scope: string, open = true): Block =>
+    ({k:'group',label,open,fields:rows.map(row=>field(row,values,scope))});
+  const groups = [
+    group('טיפוגרפיה וצבע',typography,text,'summary-text'),
+    group('מראה ומרווחים',appearance,styles,'summary-box'),
+    group('מתקדם: מסגרת, צל, שוליים ושקיפות',advanced,styles,'summary-box',false),
+    group('נראות ופריסה',visibility,styles,'summary-box'),
+  ];
+  if (st.content.hero.splitEnabled !== true) {
+    const legacy = schema.title;
+    groups.push(group('הגדרות אזור הכותרת הקיים',
+      [...legacy.content.filter((row: any[]) => row[0] !== 'description'), ...legacy.design],
+      st.content.title, 'title', false));
+  }
+  if (st.content.hero.splitEnabled === true) {
+    const hero = {splitRatio:'two-one', splitStats:true, splitCta:true, ...st.content.hero};
+    groups.push(group('פריסת HERO',[
+      choice('splitRatio','יחס עמודות במחשב',[['two-one','⅔–⅓'],['60-40','60%–40%'],['equal','50%–50%']]),
+      ['splitStats','נתונים בעמודת התקציר','boolean'],['splitCta','כפתור גלילה לתרומה','boolean']
+    ],hero,'hero',false));
+  }
+  return groups;
+}
+
 /** `renderInspector`: the unified editor, or the stats / simple pane. */
 export function buildInspector(env: InspectorEnv): InspectorView {
   const st = env.state, selected = env.selected;
   const out: any = { activeTab: null };
   const extras = env.extras();
+  if (selected === 'story' && env.storyTextId) {
+    const node = findStoryLocation(st.content.story.blocks, env.storyTextId)?.node;
+    if (node?.type === 'text') {
+      const values = node.style?.[env.device] ?? {};
+      const rows: any[][] = [
+        ['fontFamily','גופן','select',[['','ירושה'],['Arial','Arial'],['Heebo','Heebo'],['Assistant','Assistant']]],
+        ['fontSize','גודל (px)','number'],
+        ['fontWeight','משקל','select',[['','ירושה'],['400','רגיל'],['500','בינוני'],['700','מודגש']]],
+        ['lineHeight','גובה שורה','number'],
+        ['align','יישור','select',[['','ירושה'],['right','ימין'],['center','מרכז'],['left','שמאל'],['justify','מלא']]],
+        ['color','צבע','color'], ['background','רקע','color'],
+        ['paddingX','ריווח אופקי (px)','number'], ['paddingY','ריווח אנכי (px)','number'],
+        ['marginX','שוליים אופקיים (px)','number'], ['marginY','שוליים אנכיים (px)','number'],
+      ];
+      return {title:'טקסט בסיפור',desc:'',tabsDisplay:'none',activeTab:null,extras:[],unified:null,
+        blocks:[{k:'group',label:'טיפוגרפיה ומרווחים',open:true,
+          fields:rows.map(row => fieldVM(row,values,'story-text',env))}],panelKey:'story:text'};
+    }
+  }
+  if (selected === 'title' && st.management?.campaignKind !== 'simple') {
+    return {title: env.summaryTarget === 'title' ? 'כותרת הקמפיין' : env.summaryTarget === 'subtitle' ? 'כותרת משנה' : 'תקציר הקמפיין',
+      desc:'עריכת תוכן ומראה', tabsDisplay:'none', activeTab:env.summaryTab, extras: [],
+      unified:null, blocks:summaryPane(env), panelKey:'title:summary'};
+  }
   if (st.management?.campaignKind === 'simple' || selected === 'stats') {
     const blocks = pane(env, 'design', out);
     return { title: out.title, desc: out.desc, tabsDisplay: out.tabsDisplay, activeTab: out.activeTab, extras, unified: null, blocks, panelKey: selected + ':design' };

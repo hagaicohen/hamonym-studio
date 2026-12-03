@@ -17,6 +17,7 @@ import { WideEditorService } from '../inspector/wide-editor';
 import { buildInspector } from '../inspector/inspector-model';
 import { CARD_DESIGN_LIBRARY, CAROUSEL_MODULES, PALETTES, readAmount } from '../inspector/inspector-edits';
 import { StoryBuilderService } from '../story-builder/story-builder.service';
+import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { sbFind, sbId, sbInline, sbNew, sbRenderNode, setStoryMediaResolver, storyRenderPublic } from '../story-builder/story-render';
 import { SectionTreeService, TREE_MOVABLE } from '../tree/section-tree.service';
 import { PreviewSelectionService } from '../preview/preview-selection.service';
@@ -56,7 +57,17 @@ export class EditorService implements OnDestroy {
 
   // ---- editor state ----
   selected = 'header';
-  readonly device = signal<Device>('mobile');
+  private readonly requestedDevice = signal<Device>('mobile');
+  private readonly narrowCanvas = signal(false);
+  readonly device = () => this.narrowCanvas() && this.state.peek()?.content.hero.splitEnabled === true
+    ? 'mobile' as const : this.requestedDevice();
+
+  setCanvasWidth(width: number): void {
+    if (width <= 0) return;
+    const before = this.device();
+    this.narrowCanvas.set(width < 768);
+    if (before !== this.device()) this.render();
+  }
   highlight = false;
   /** On a phone, a block placed only in the navigation menu and opened from it. */
   activeNavSection: string | null = null;
@@ -91,19 +102,22 @@ export class EditorService implements OnDestroy {
     this.startPageRendering();
     this.tree.attachHost({ select: id => this.select(id), openEditor: id => this.openLargeEditor(id), order: () => this.orderFor(), move: (id, target) => this.moveMainSection(id, target), locked: id => this.locked(id) });
     this.wide.selected = () => this.selected;
+    this.wide.openAdvancedStory = () => this.openStory();
     this.inspector.attachHost({
       selected: () => this.selected, device: () => this.device(), renderPreview: () => this.renderPreview(), renderInspector: () => this.renderInspector(),
       renderSections: () => this.renderSections(), select: id => this.select(id), setDevice: value => this.setDevice(value), toast: t => this.toast(t),
-      openStory: () => this.openStory(), addStoryBlock: type => this.addBlock(type), chooseCategory: (id, sub) => chooseCampaignCategory(this.doc, id, sub),
+      addStoryBlock: type => this.addBlock(type), chooseCategory: (id, sub) => chooseCampaignCategory(this.doc, id, sub),
       clearActiveNav: id => { if (this.activeNavSection === id) this.activeNavSection = null; }, resetSlideKey: () => this.parts.resetSlideKey()
     });
     this.builder.attachHost({
-      create: type => sbNew(type), newId: () => sbId(), find: id => sbFind(id, this.doc.content.story.blocks), inline: (n, dev) => sbInline(n, dev),
+      create: type => sbNew(type), newId: () => sbId(), find: (id, blocks) => sbFind(id, blocks), inline: (n, dev) => sbInline(n, dev),
       migrateLead: () => this.migrateWizardLead(), select: id => this.select(id), render: () => this.render(), renderPreview: () => this.renderPreview(),
       renderInspector: () => this.renderInspector(), toast: t => this.toast(t)
     });
     this.previewSel.attachHost({
-      device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
+      device: () => this.device(), select: id => this.select(id),
+      selectIdentity: field => { this.inspector.summaryTarget = field; this.select('title'); },
+      selectStoryText: id => { this.inspector.storyTextId = id; this.select('story'); }, openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
       setActiveNav: id => { this.activeNavSection = id; }, panoramaSelectTab: (id, preview, scroll) => this.panoramaSelectTab(id, preview, scroll),
       renderPreview: () => this.renderPreview(), toast: t => this.toast(t)
     });
@@ -163,16 +177,19 @@ export class EditorService implements OnDestroy {
     if (this.locked(id)) return;
     const changed = this.selected !== id;
     this.selected = id;
+    if (id !== 'story') this.inspector.storyTextId = undefined;
+    if (id === 'title') this.inspector.summaryTab = 'content';
     this.renderSections(); this.renderPreview(); this.renderInspector();
     // When changing components, begin at the component heading; not while editing a field or reselecting.
     if (changed && !this.wide.isOpen) { const inspector = document.querySelector<HTMLElement>('.workspace > .inspector'); if (inspector) inspector.scrollTop = 0; }
     this.crumbName.set(CAMPAIGN_SECTIONS.find((s: string[]) => s[0] === id)?.[1] || 'עיצוב כללי');
   }
   /** The device: the state only (the export and the wizard switch it around a render). */
-  setDeviceOnly(value: Device): void { this.device.set(value); }
+  setDeviceOnly(value: Device): void { this.requestedDevice.set(value); }
   setDevice(value: string): void {
     if (value !== 'desktop' && value !== 'mobile') return;
-    this.device.set(value); this.inspector.cardSizeDevice = value;
+    this.requestedDevice.set(value); this.inspector.cardSizeDevice = value;
+    if (this.inspector.dbEditScope !== 'both') this.inspector.dbEditScope = value;
     this.renderSections(); this.renderPreview(); this.renderInspector();
   }
   setHighlight(on: boolean): void { this.highlight = on; this.renderPreview(); }
@@ -243,7 +260,7 @@ export class EditorService implements OnDestroy {
     this.inspector.remember();
     const doc = this.doc, device = this.device(), inspector = this.inspector;
     const view = buildInspector({
-      state: structuredClone(doc), selected: this.selected, device, cardSizeDevice: inspector.cardSizeDevice, dbEditScope: inspector.dbEditScope, advancedOpen: inspector.advancedOpen,
+      state: structuredClone(doc), selected: this.selected, device, summaryTab: inspector.summaryTab, summaryTarget: inspector.summaryTarget, storyTextId: inspector.storyTextId, cardSizeDevice: inspector.cardSizeDevice, dbEditScope: inspector.dbEditScope, advancedOpen: inspector.advancedOpen,
       categorySearch: inspector.categorySearch, categoryIconPickerOpen: inspector.categoryIconPickerOpen, palettes: PALETTES, navTargets: NAV_TARGETS, carouselModules: CAROUSEL_MODULES, cardSizeDefaults: CARD_SIZE_DEFAULTS,
       cardSizeFor: (scope: string, dev: string) => cardSizeFor(doc, scope, dev), presentationFor: (scope: string, dev: string) => presentationFor(doc, scope, dev), dbStyleForDevice: (d: any) => this.dbStyleForDevice(d),
       simpleVisual: () => simpleVisualSettings(doc), categoryByLabel: (label: string) => categoryByLabel(label), catalog: CAMPAIGN_CATEGORY_CATALOG, categoryIconName: (c: any) => categoryIconName(c),
@@ -272,14 +289,21 @@ export class EditorService implements OnDestroy {
 
   // ---- story ----
   addBlock(type: string): void {
+    if (hasLegacyStorySections(this.doc.content.story)) return;
     this.change(() => this.doc.content.story.blocks.push({ id: 'b' + Date.now(), type, value: type === 'image' ? 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1100&q=85' : 'פסקה חדשה — ערוך את הטקסט כאן.' }));
     this.select('story');
   }
-  openStory(): void { this.builder.openEditor(); }
+  openStory(): void {
+    if (this.wide.isOpen) {
+      this.persist();
+      this.wide.close();
+    }
+    this.builder.openEditor();
+  }
   /** Earlier wizards placed a text and an image side by side in the renderer only: materialize that pair once. */
   migrateWizardLead(): void {
     const doc = this.doc, wiz = doc.management?.entryWizard;
-    if (!wiz || doc.management.storyLeadMigrationV0170) return;
+    if (!wiz || hasLegacyStorySections(doc.content.story) || doc.management.storyLeadMigrationV0170) return;
     doc.management.storyLeadMigrationV0170 = true;
     const blocks = doc.content.story?.blocks;
     if (Array.isArray(blocks) && blocks.length >= 2 && blocks[0]?.type === 'text' && blocks[1]?.type === 'image') {
@@ -315,9 +339,11 @@ export class EditorService implements OnDestroy {
     try { window.dispatchEvent(new CustomEvent('hamonym:open-component-editor', { detail: request })); }
     catch (error) { console.error('[HAMONYM] Component editor controller failed', id, error); }
     if (!request.handled) this.ensureDesignMode();
+    if (id === 'title') this.inspector.summaryTab = 'content';
     try { this.select(id); }
     catch (error) { console.error('[HAMONYM] Core inspector selection failed', id, error); this.toast('לא ניתן לפתוח כרגע את עריכת הרכיב'); return; }
     if (this.injector.get(ManagementViewService).mode() !== 'design') this.ensureDesignMode();
+    if (this.wide.statsOpen() && id === 'stats') return;
     if (this.wide.isOpen) {
       const active = document.getElementById('fields');
       if (active && this.wide.panel?.contains(active)) { this.wide.refresh(); return; }
@@ -341,7 +367,7 @@ export class EditorService implements OnDestroy {
       decoratePreview: (wrap: any) => this.decoratePreview(wrap),
       snapshot: () => this.snapshot(),
       toast: (message: string) => this.toast(message),
-      sbFind: (id: string, items?: any[], parent?: any) => sbFind(id, items || this.doc.content.story.blocks, parent ?? null),
+      sbFind: (id: string) => this.builder.findMediaTarget(id),
       sbRenderNode: (n: any, dev: string, editing: boolean) => sbRenderNode(n, dev, editing, this.builder.selectedId),
       sbRender: () => this.builder.redraw(),
       donateBoxMarkup: (d: any, force = false) => (!force && !d.boxEnabled) ? '' : this.cards.html('donationBox', { donate: this.dbStyleForDevice(d) }),
@@ -349,7 +375,7 @@ export class EditorService implements OnDestroy {
       history: () => this.state.historyEntries().past,
       future: () => this.state.historyEntries().future,
       updateUndo: () => this.state.syncUndo(),
-      sbSelected: () => this.builder.selectedId,
+      sbSelected: () => this.builder.selectedMediaTarget(),
       defaults: () => blankCampaign(),
       templates: CAMPAIGN_TEMPLATES,
       esc: (text: unknown) => esc(text),

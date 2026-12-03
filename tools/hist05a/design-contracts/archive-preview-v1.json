@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "matrixVersion": "archive-preview-1.0.0",
+  "features": {
+    "linear": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "hero-image": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "hero-text": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "logo": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "summary": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "metrics-money": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "story-flat": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "sponsors": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "story-image": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    },
+    "hero-youtube": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      }
+    },
+    "hero-file": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      }
+    },
+    "hero-slider": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      }
+    },
+    "story-video": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      }
+    },
+    "story-gallery": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": false
+      }
+    },
+    "split-intro": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "independent-sidebar": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "hero-vimeo": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "metrics-count": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "story-sections": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "historical-rewards": {
+      "desktop": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      },
+      "mobile": {
+        "renderer": false,
+        "contract": false,
+        "adapter": false
+      }
+    },
+    "theme": {
+      "desktop": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      },
+      "mobile": {
+        "renderer": true,
+        "contract": true,
+        "adapter": true
+      }
+    }
+  }
+}

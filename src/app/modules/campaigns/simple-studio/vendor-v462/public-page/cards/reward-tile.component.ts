@@ -1,3 +1,4 @@
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { RewardResponsibilityNoticeComponent } from '../../../../shared/components/reward-responsibility-notice/reward-responsibility-notice.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject, untracked } from '@angular/core';
 import { CartStoreService } from '../../cart/cart-store.service';
@@ -22,9 +23,10 @@ import { CardMediaService } from './card-media.service';
     '[class.hc-card]': 'collection',
     '[attr.data-reward-index]': 'indexText'
   },
-  template: `@if (featured) {<span class="reward-featured-badge" aria-label="תשורה מומלצת" title="תשורה מומלצת"><span class="reward-featured-star" aria-hidden="true">★</span></span>}<span class="ham-reward-selected-mark" aria-label="תשורה נבחרה" title="התשורה נבחרה" [hidden]="!selected">✓</span>@if (showImages) {<div class="reward-tile-photo">@if (photo) {<img [attr.src]="photo" [attr.alt]="item['name'] ?? ''" loading="lazy">} @else {<div class="reward-photo-placeholder" aria-hidden="true">◇</div>}</div>}<div class="reward-tile-copy"><div class="reward-tile-price">{{ price }}</div><strong>{{ item['name'] || 'שם התשורה' }}</strong>@if (cfg['showDescriptions'] !== false && item['description']) {<p>{{ item['description'] }}</p>}@if (cfg['showAvailability'] !== false && item['stockEnabled']) {<small class="reward-availability" [class.is-out]="soldOut">{{ soldOut ? 'אזל מהמלאי' : 'נותרו ' + left + ' יחידות' }}</small>}<button type="button" [attr.disabled]="soldOut ? '' : null" [attr.aria-disabled]="soldOut ? 'true' : null" [attr.data-donate]="soldOut ? null : 'true'" [attr.aria-pressed]="!soldOut && synced ? String(selected) : null">{{ soldOut ? 'אזל' : selected ? 'ביטול בחירה' : 'בחירת תשורה' }}</button><app-reward-responsibility-notice /></div>`
+  template: `@if (featured) {<span class="reward-featured-badge" aria-label="תשורה מומלצת" title="תשורה מומלצת"><span class="reward-featured-star" aria-hidden="true">★</span></span>}<span class="ham-reward-selected-mark" aria-label="תשורה נבחרה" title="התשורה נבחרה" [hidden]="!selected">✓</span>@if (showImages) {<div class="reward-tile-photo">@if (photo) {<img [attr.src]="photo" [attr.alt]="item['name'] ?? ''" loading="lazy">} @else {<div class="reward-photo-placeholder" aria-hidden="true">◇</div>}</div>}<div class="reward-tile-copy"><div class="reward-tile-price">{{ price }}</div><strong>{{ item['name'] || 'שם התשורה' }}</strong>@if (cfg['showDescriptions'] !== false && item['description']) {<p>{{ item['description'] }}</p>}@if (!archive && cfg['showAvailability'] !== false && item['stockEnabled']) {<small class="reward-availability" [class.is-out]="soldOut">{{ soldOut ? 'אזל מהמלאי' : 'נותרו ' + left + ' יחידות' }}</small>}@if (!archive) {<button type="button" [attr.disabled]="soldOut ? '' : null" [attr.aria-disabled]="soldOut ? 'true' : null" [attr.data-donate]="soldOut ? null : 'true'" [attr.aria-pressed]="!soldOut && synced ? String(selected) : null">{{ soldOut ? 'אזל' : selected ? 'ביטול בחירה' : 'בחירת תשורה' }}</button><app-reward-responsibility-notice />}</div>`
 })
 export class RewardTileComponent implements OnInit, OnDestroy {
+  readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
   private readonly media = inject(CardMediaService);
   @Input() item: CardData = {};
   @Input() cfg: CardData = {};
@@ -47,21 +49,21 @@ export class RewardTileComponent implements OnInit, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private readonly renderer = inject(Renderer2);
 
-  ngOnInit(): void { if (this.live) this.cart.addTile(this); }
-  ngOnDestroy(): void { this.cart.removeTile(this); }
+  ngOnInit(): void { if (!this.archive && this.live) this.cart.addTile(this); }
+  ngOnDestroy(): void { if (!this.archive) this.cart.removeTile(this); }
   /** A cart sync (CartStoreService `syncTiles`): the selected class on the host, and this template. */
   refresh(): void {
     if (this.selected) this.renderer.addClass(this.host, 'ham-reward-is-selected'); else this.renderer.removeClass(this.host, 'ham-reward-is-selected');
     this.cdr.detectChanges();
   }
-  get synced(): boolean { return this.live && this.cart.tileSync() > this.rendered; }
+  get synced(): boolean { return !this.archive && this.live && this.cart.tileSync() > this.rendered; }
   get selected(): boolean { return this.synced && this.cart.selectedRewards().has(Number(this.indexText)); }
 
-  get soldOut(): boolean { return !!this.item['stockEnabled'] && Number(this.item['quantity'] || 0) <= 0; }
+  get soldOut(): boolean { return !this.archive && !!this.item['stockEnabled'] && Number(this.item['quantity'] || 0) <= 0; }
   get featured(): boolean { return !!this.item['recommended']; }
   get showImages(): boolean { return this.cfg['showImages'] !== false; }
   get photo(): string { return this.media.photo(this.item['image']); }
   get price(): string { return money(this.item['amount']); }
   get left(): number { return Math.max(0, Number(this.item['quantity']) || 0); }
-  get indexText(): string { return asText(this.index === undefined ? 0 : this.index); }
+  get indexText(): string | null { return this.archive ? null : asText(this.index === undefined ? 0 : this.index); }
 }

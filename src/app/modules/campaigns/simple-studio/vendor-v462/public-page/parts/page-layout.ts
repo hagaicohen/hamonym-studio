@@ -1,3 +1,5 @@
+import {showCampaignSummary, summaryBoxStyle, summaryDesign} from './summary-design';
+import { hasStatsPresentation } from '../../../../shared/components/fundraising-design';
 import { CardData, money, asText } from '../cards/card-format';
 import { hexColor6, luminance } from '../../core/campaign-style';
 
@@ -114,6 +116,7 @@ export interface LayoutInput {
   device: string;
   /** The block is shown on this device (core `deviceAllowed`). */
   allowed(id: string): boolean;
+  privateArchive?: boolean;
   /** The blocks' order on this device (core `orderFor`). */
   order: string[];
   /** The panorama's current tab (core `hamPanoramaActiveTab`); `setTab` resets it. */
@@ -144,6 +147,9 @@ export class PageLayout {
   readonly top: PageNode[] = [];
   /** Desktop panorama: the Hero's logo follows the text (`.ham-logo-following-text`). */
   logoBelowText = false;
+  splitHero = false;
+  splitIdentity = true;
+  splitCta = false;
   /** Desktop panorama: the campaign manager, as the first fact of the details strip. */
   managerFact: string | null = null;
   /** Desktop panorama: the share block is a strip of actions under the details. */
@@ -182,7 +188,8 @@ export function pageLayout(input: LayoutInput): PageLayout {
   const body = new PageNode('box', 'body', 'div', ['campaign-body']);
   page.append(body);
   // The blocks, in the device's order (old core: the order loop of renderPreview, then reorderMainPreview).
-  const present = BODY_PARTS.filter(id => input.allowed(id) && (id !== 'races' || kind === 'race'));
+  const present = BODY_PARTS.filter(id => input.allowed(id) && (id !== 'races' || kind === 'race') &&
+    !(id === 'donate' && kind === 'donation' && c['content'].hero?.splitEnabled === true));
   const seq: string[] = [];
   for (const id of input.order) if ((present as readonly string[]).includes(id) && !seq.includes(id)) seq.push(id);
   for (const id of present) if (!seq.includes(id)) seq.push(id);
@@ -193,7 +200,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
 
   if (kind !== 'simple') {
     campaignLayout(input, layout, page, body);
-    heroStatsCard(input, layout, page);
+    if (c['content'].hero?.splitEnabled !== true) heroStatsCard(input, layout, page);
     raceCard(input, page);
   }
   // v4.48: what the render finalizer did to the written page (CampaignRenderFinalizerService and the core's
@@ -201,6 +208,17 @@ export function pageLayout(input: LayoutInput): PageLayout {
   panoramaTabs(input, layout, page);
   mobileTabs(input, layout, body);
   rewardsShortcut(input, page);
+  if (kind === 'donation' && c['content'].hero?.splitEnabled === true) splitHero(input, layout, page, body);
+  else if (kind === 'donation' && input.device === 'desktop' && c['content'].hero?.splitEnabled === false &&
+      showCampaignSummary(c, 'desktop')) {
+    const title = page.find('title');
+    if (title) {
+      const share = page.find('share');
+      page.insertBefore(title, share?.parent === page ? share : body);
+      title.addClass('ham-regular-summary');
+      title.hidden = false;
+    }
+  }
   // v4.49: what the render hook (`hamFinishCampaignRender`) did next, in its order: the race's participants
   // (RaceFlowService), then the header's controls (CampaignHeaderService: the header part, and the mobile
   // action bar, last in #preview).
@@ -213,8 +231,92 @@ export function pageLayout(input: LayoutInput): PageLayout {
     page.append(new PageNode('actionbar', 'actionbar'));
     if (simple) page.append(new PageNode('simpleEnd', 'simple'));
   }
+  if (c['content']?.campaignInfo?.attachToHero === true) {
+    const info = page.find('campaignInfo');
+    const hero = page.find('hero');
+    if (hero?.parent) {
+      const split = hero.parent.id === 'split-opening';
+      const frame = split ? hero.parent : new PageNode('box','hero-catalog-frame','section');
+      if (!split) {
+        hero.parent.insertBefore(frame,hero);
+        frame.append(hero);
+      }
+      frame.addClass('ham-hero-catalog-frame');
+      if (info) {
+        info.styles.delete('order');
+        frame.append(info);
+      }
+    }
+  }
   layout.top.push(...page.children);
   return layout;
+}
+
+function splitHero(input: LayoutInput, layout: PageLayout, page: PageNode, body: PageNode): void {
+  const hero = page.child('hero');
+  if (!hero) return;
+  const settings = input.campaign['content'].hero;
+  layout.splitHero = true;
+  layout.splitIdentity = input.device === 'mobile' || settings.mediaType === 'video' || settings.splitIdentity !== 'overlay';
+  const opening = new PageNode('box', 'split-opening', 'section', ['ham-split-opening']);
+  if (input.campaign['content'].stats?.archiveMetrics) opening.addClass('ham-archive-split-opening');
+  const intro = new PageNode('box', 'split-intro', 'div', ['ham-split-intro']);
+  for (const declaration of summaryBoxStyle(summaryDesign(input.campaign, input.device)).split(';')) {
+    const [property, value] = declaration.split(':');
+    if (property && value) intro.setStyle(property, value);
+  }
+  const columns = settings.splitRatio === 'equal' ? [1, 1] : settings.splitRatio === '60-40' ? [3, 2] : [2, 1];
+  const ratio = columns.map(width => `minmax(0,${width}fr)`).join(' ');
+  opening.setStyle('--ham-split-tracks', ratio);
+  body.setStyle('--ham-split-tracks', ratio);
+  body.addClass('ham-split-body');
+  page.insertBefore(opening, hero);
+  opening.append(hero, intro);
+  const title = page.find('title');
+  if (title) intro.append(title);
+  // A missing title box must not remove the former Hero identity.
+  else if (layout.splitIdentity) intro.append(new PageNode('part', 'title'));
+  const stats = page.find('stats');
+  if (stats && settings.splitStats !== false) intro.append(stats);
+  if (input.privateArchive) {
+    title?.styles.delete('order');
+    stats?.styles.delete('order');
+  }
+  const share = page.find('share');
+  const info = page.find('campaignInfo');
+  if (info) page.insertBefore(info, body);
+  if (share) {
+    if (input.privateArchive) {
+      share.styles.delete('order');
+      share.addClass('ham-panorama-share-strip');
+      layout.shareStrip = true;
+    }
+    page.insertBefore(share, body);
+  }
+  const donation = page.find('donationBox');
+  layout.splitCta = !!donation && settings.splitCta !== false;
+  if (layout.splitCta) intro.append(new PageNode('part', 'splitCta'));
+  if (donation && input.device === 'mobile') {
+    const shortcut = donation.nextSibling;
+    page.insertBefore(donation, body);
+    if (shortcut?.id === 'rewardsShortcut' && input.campaign['content']?.donate?.useSharedRewardsShortcut === true) page.insertBefore(shortcut, body);
+  }
+  if (input.privateArchive) {
+    const wrapper = new PageNode('box', 'archive-content', 'div', ['ham-archive-content']);
+    const included = new Set([opening, info, share, body, page.child('sponsors')]);
+    if (input.device === 'mobile') {
+      included.add(donation);
+      const shortcut = donation?.nextSibling;
+      if (shortcut?.id === 'rewardsShortcut') included.add(shortcut);
+    }
+    const sections = page.children.filter(child => included.has(child) && child !== share);
+    if (share) {
+      const after = info && input.campaign['content']?.donate?.useSharedRewardsShortcut === true ? info : opening;
+      sections.splice(sections.indexOf(after) + 1, 0, share);
+    }
+    page.insertBefore(wrapper, opening);
+    wrapper.append(...sections);
+  }
 }
 
 /** Old core `hamApplyCampaignLayout` (not the simple donation page, still rendered by the core). */
@@ -290,11 +392,14 @@ function campaignLayout(input: LayoutInput, layout: PageLayout, page: PageNode, 
         const rw = c['content'].rewards;
         const rewardsInMain = rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && input.allowed('rewards') && (rw?.items || []).length > 0;
         // A single-content tab interface: rewards are the tab right after the story.
-        const order = ['story', ...(rewardsInMain ? ['rewards'] : []), 'ambassadors', 'donors', 'comments', 'updates'];
-        if (!order.includes(input.tab())) input.setTab('story');
-        const active = order.includes(input.tab()) ? input.tab() : 'story';
+        const candidates = ['story', ...(rewardsInMain ? ['rewards'] : []), 'ambassadors', 'donors', 'comments', 'updates'];
+        const order = input.privateArchive
+          ? ['story','donors',...candidates.filter(id=>id!=='story' && id!=='donors')].filter(id=>id==='story' ? !!storySection : !!narrative.child(id)) : candidates;
+        if (!order.includes(input.tab())) input.setTab(order[0] ?? 'story');
+        const active = order.includes(input.tab()) ? input.tab() : order[0] ?? 'story';
         layout.tabs = order.map(id => ({ id, name: TAB_NAMES[id], current: active === id }));
-        for (const id of [...(rewardsInMain ? ['rewards'] : []), 'donors', 'ambassadors', 'comments', 'updates', 'sponsors']) {
+        const panels = [...(rewardsInMain ? ['rewards'] : []), 'donors', 'ambassadors', 'comments', 'updates', 'sponsors'];
+        for (const id of input.privateArchive ? panels.filter(id=>order.includes(id)) : panels) {
           const panel = new PageNode('panel', id);
           panel.hidden = active !== id;
           const existing = narrative.child(id);
@@ -359,9 +464,11 @@ function heroStatsCard(input: LayoutInput, layout: PageLayout, page: PageNode): 
   mount.setStyle('--hsc-glass', settings.glass ? 'blur(12px) saturate(1.2)' : 'none');
   mount.setStyle('--hsc-border-width', settings.borderEnabled === true ? Math.max(0, Math.min(5, Number(settings.borderWidth ?? 1))) + 'px' : '0px');
   mount.append(original);
+  const v3 = hasStatsPresentation(c['content'].stats, 'desktop');
+  if (v3) mount.addClass('ham-stats-v3-mount');
   const card = statsCard(c, preset === 'text', textIcons);
   if (card.meter) mount.setStyle('--ham-meter-percent', card.barWidth);
-  original.addClass('ham-cdl-card');
+  if (!v3) original.addClass('ham-cdl-card');
   layout.statsCard = card;
   if (sidebar) {
     // Right before the donation box.
@@ -409,9 +516,9 @@ function panoramaTabs(input: LayoutInput, layout: PageLayout, page: PageNode): v
   const rw = c['content'].rewards;
   const placed = rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && (rw?.items || []).length > 0;
   const inMain = placed || layout.tabs.some(t => t.id === 'rewards');
-  const ids = ['story', ...(inMain ? ['rewards'] : []), 'ambassadors', 'donors', 'comments', 'updates'];
+  const ids = input.privateArchive ? layout.tabs.map(tab=>tab.id) : ['story', ...(inMain ? ['rewards'] : []), 'ambassadors', 'donors', 'comments', 'updates'];
   const selected = input.tab() || 'story';
-  const active = ids.includes(selected) ? selected : 'story';
+  const active = ids.includes(selected) ? selected : ids[0] ?? 'story';
   const rendered = new Set(layout.tabs.map(t => t.id));
   layout.tabs = ids.map(id => ({ id, name: TAB_NAMES[id], current: id === active, ...(rendered.has(id) ? {} : { plain: true }) }));
   for (const [p, v] of [['display', 'block'], ['visibility', 'visible'], ['opacity', '1'], ['height', 'auto'], ['max-height', 'none'], ['overflow', 'visible'], ['order', '-10']]) nav.setStyle(p, v, true);
@@ -431,7 +538,8 @@ function mobileTabs(input: LayoutInput, layout: PageLayout, body: PageNode): voi
   if (input.device !== 'mobile') return;
   const story = body.child('story');
   if (!story) return;
-  const visible = MOBILE_TABS.filter(([id]) => id === 'rewards' ? !!body.child('rewards') && input.rewardTiles : !!body.child(id));
+  const tabOptions: [string, string][] = input.privateArchive ? [MOBILE_TABS[0], MOBILE_TABS[2], MOBILE_TABS[1], ...MOBILE_TABS.slice(3)] : MOBILE_TABS;
+  const visible = tabOptions.filter(([id]) => id === 'rewards' ? !!body.child('rewards') && (input.privateArchive || input.rewardTiles) : !!body.child(id));
   // v4.55 (known bug 1): a race's participants tab (added by `raceParticipants`) stays the current tab across a render.
   const participants = input.campaign['management']?.campaignKind === 'race' && !!body.child('races') && input.mobileTab() === 'participants';
   if (!participants && !visible.some(([id]) => id === input.mobileTab())) input.setMobileTab('story');
@@ -461,9 +569,19 @@ function mobileTabs(input: LayoutInput, layout: PageLayout, body: PageNode): voi
  */
 function rewardsShortcut(input: LayoutInput, page: PageNode): void {
   const c = input.campaign, rw = c['content']?.rewards;
-  const enabled = input.device === 'desktop' && rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && input.allowed('rewards') && (rw?.items || []).length > 0;
+  const enabled = (input.device === 'desktop' || input.privateArchive) && rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && input.allowed('rewards') && (rw?.items || []).length > 0;
+  const donate = c['content']?.donate;
+  if ((donate?.boxResponsive?.[input.device]?.boxRewardsPlacement ?? donate?.boxRewardsPlacement) === 'integrated') return;
   const donation = page.find('donationBox');
-  if (enabled && donation) donation.after(new PageNode('shortcut', 'rewardsShortcut'));
+  if (enabled && donation && (!input.privateArchive || c['content']?.donate?.useSharedRewardsShortcut === true)) {
+    const shortcut = new PageNode('shortcut', 'rewardsShortcut');
+    if (c['content']?.donate?.compactHistoricalControls === true) {
+      shortcut.data['compactArchive'] = 'true';
+      const order = donation.styles.get('order');
+      if (order) shortcut.styles.set('order', order);
+    }
+    donation.after(shortcut);
+  }
 }
 
 /**
@@ -522,13 +640,12 @@ function findBox(root: PageNode, cls: string): PageNode | null {
 function statsCard(c: CardData, textOnly: boolean, textIcons: boolean): StatsCard {
   const s = c['content'].stats;
   const percent = s.goal ? Math.round(100 * s.raised / s.goal) : 0;
-  const progress = s.showGoal !== false && s.showRaised !== false && s.showProgress !== false;
+  const progress = Number(s.goal) > 0 && s.showGoal !== false && s.showRaised !== false && s.showProgress !== false;
   const fill = Math.min(100, Math.max(0, percent));
   const meter = progress ? Math.round(fill) + '%' : '';
   const percentText = progress ? `${percent}% מהיעד` : '';
-  const secondary = ((s.showDonors ? `${asText(s.donors ?? 0)} תורמים` : '') + (s.showDonors && s.showDays ? ' · ' : '') + (s.showDays ? `${asText(s.days)} ימים נותרו` : '')).trim();
-  const donors = secondary.match(/([\d,]+)\s*תורמים/)?.[1] ?? null;
-  const days = secondary.match(/([\d,]+)\s*ימים\s*נותרו/)?.[1] ?? null;
+  const donors = s.showDonors ? asText(s.donors ?? 0) : null;
+  const days = s.showDays && s.days != null ? asText(s.days) : null;
   const raised = s.showRaised ? money(s.raised) : '';
   const card: StatsCard = {
     textOnly, textIcons,
@@ -545,10 +662,10 @@ function statsCard(c: CardData, textOnly: boolean, textIcons: boolean): StatsCar
   const metrics: [string | null, string][] = [[raised, 'גויסו עד כה'], [donors, 'תורמים'], [progress ? percentageOnly : '', 'מהיעד']];
   const text = metrics.filter(([value]) => value) as [string, string][];
   // The text preset also shows the campaign's end date (or the days left).
-  const endAt = c['content']?.campaignInfo?.endAt;
+  const endAt = s.meterEndAt === undefined ? c['content']?.campaignInfo?.endAt : s.meterEndAt;
   const end = endAt ? new Date(endAt) : null;
   const endLabel = end && Number.isFinite(end.getTime()) ? `${String(end.getDate()).padStart(2, '0')}.${String(end.getMonth() + 1).padStart(2, '0')}.${String(end.getFullYear()).slice(-2)}` : '';
-  if (textOnly) text.push(endLabel ? [endLabel, 'תאריך סיום'] : [String(c['content']?.stats?.days ?? 0), 'ימים נותרו']);
+  if (textOnly && s.showDays !== false && (endLabel || days !== null)) text.push(endLabel ? [endLabel, 'תאריך סיום'] : [days!, 'ימים נותרו']);
   const icon = (label: string) => label === 'גויסו עד כה' ? 'raised' : label === 'תורמים' ? 'donors' : label === 'תאריך סיום' ? 'days' : 'percent';
   card.text = text.map(([value, label]) => ({ value, label, icon: icon(label) }));
   return card;

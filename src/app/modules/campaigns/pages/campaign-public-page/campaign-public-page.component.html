@@ -1,3 +1,8 @@
+@if (studioMobileFrame) {
+  <div style="position:fixed;inset:0;display:flex;justify-content:center;background:#edf3f0;overflow:auto">
+    <iframe title="תצוגה מקדימה בנייד" [src]="studioMobileFrame" style="width:390px;height:100%;border:0;flex:none;background:white"></iframe>
+  </div>
+} @else {
 <!-- The whole page speaks the campaign language the visitor chose: content,
      platform strip, donation and checkout text (bilingual campaign content, D-43). -->
 <div class="public-campaign hm-public-campaign-controls" [style.--hm-public-campaign-accent]="publicCampaignAccent" [hmCampaignContent]="contentLang" [hmCampaignLanguages]="languages" (hmCampaignLanguageChange)="setLanguage($event)">
@@ -68,8 +73,8 @@
             }
           </div>
         }
-        <app-simple-studio-public-page [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
-          [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" (ambassadorJoined)="retryAmbassadorLookup()" />
+        <app-simple-studio-public-page [archiveReadOnly]="archiveReadOnly" [frozenComparison]="!!studioDraftChannel" [studioDraftPreview]="!!studioDraftChannel" [personalStatsPage]="ambassadorRoutePending || !!ambassadorRouteIssue || !!currentAmbassador" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
+          [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [publicAmbassadors]="ambassadorsList" (archiveMediaRequested)="archiveMediaDemand.next($event)" (ambassadorJoined)="retryAmbassadorLookup(); refreshPublicAmbassadors()" />
       } @else if (isMinimalFormat) {
         <app-minimal-donation-page [ambassador]="currentAmbassador" [ambassadorActionLabel]="minimalAmbassadorActionLabel"
           (ambassadorAction)="runMinimalAmbassadorAction()" />
@@ -104,4 +109,6 @@
 @if (ambassadorEditorError) { <p role="alert">{{ ambassadorEditorError }}</p> }
 @if (editingAmbassador) {
   <app-campaign-join-dialog [editing]="editingAmbassador" (closed)="editingAmbassador = null" (saved)="ambassadorEditSaved($event)" />
+}
+
 }

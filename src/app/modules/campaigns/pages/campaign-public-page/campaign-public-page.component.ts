@@ -1,7 +1,9 @@
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { PublicCampaignRefresh, publicDonationEventKey } from './public-campaign-refresh';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { CampaignJoinDialogComponent } from '../../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Subscription, filter, map, distinctUntilChanged } from 'rxjs';
+import { Subject, Subscription, finalize, timeout, filter, map, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Component, inject, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -27,6 +29,11 @@ import { CampaignDraft } from '../../services/campaign-studio-state.service';
 import { ContentLang, localizeDraft, publicLanguages } from '../../utils/content-i18n';
 import { langParam, recallCampaignLanguage, rememberCampaignLanguage } from '../../utils/campaign-language-memory';
 import { HmMoneyArgPipe } from '../../../../core/i18n/money';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ArchiveApiService } from '../../simple-studio/archive-api.service';
+import type { ArchiveMediaDemand } from '../../simple-studio/archive-capabilities';
+import { loadSharedArchivePreview } from '../../simple-studio/shared-archive-preview';
 @Component({
   selector: 'app-campaign-public-page',
   standalone: true,
@@ -87,6 +94,16 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   languages: ContentLang[] = ['he'];
   private stored: CampaignDraft | null = null;
   private slug = '';
+  private readonly archivePreviewVariant = this.route.snapshot.data['archivePreviewVariant'] === 'hist10a' ? 'hist10a' : 'hist07';
+  private readonly archivePreviewId = this.archivePreviewVariant === 'hist10a'
+    ? this.route.snapshot.paramMap.get('id') ?? undefined
+    : this.route.snapshot.data['sharedArchivePreviewId'] as string | undefined;
+  private readonly archiveApi = inject(ArchiveApiService);
+  private readonly archiveSanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly archiveMediaDemand = new Subject<ArchiveMediaDemand>();
+  archiveMediaMissing = false;
+  get archiveReadOnly(): boolean { return !!this.archivePreviewId; }
 
   languageHref(lang: ContentLang): string {
     return this.router.serializeUrl(this.router.createUrlTree([], {
@@ -110,11 +127,13 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     if (!initial) {
       view.currentAmount = this.state.draft.currentAmount;
       view.supportersCount = this.state.draft.supportersCount;
+      view.targetAmount = this.state.draft.targetAmount;
+      view.endDate = this.state.draft.endDate;
     }
     this.state.loadDraft(view);
     this.state.setStoredVersion(this.stored);
     this.title.setTitle(view.title ? this.t('publicPage.campaignPublic.pageTitle', { title: view.title }) : this.t('publicPage.campaignPreview.hamonym'));
-    rememberCampaignLanguage(this.slug, lang, view.title);
+    if (!this.studioDraftChannel) rememberCampaignLanguage(this.slug, lang, view.title);
   }
 
   get isAmbassadorMode(): boolean {
@@ -198,18 +217,14 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  private readonly fundraisingRefresh = new PublicCampaignRefresh();
+  private readonly ambassadorsRefresh = new PublicCampaignRefresh();
+  private feedActive = false;
+  private readonly seenDonationEvents = new Set<string>();
   private pollSlug    = '';
   private pollLookback = '';
   private pollInterval: ReturnType<typeof setInterval> | null = null;
-  // Snapshot moment of the current_amount we loaded — the live-poll lookback
-  // window (used for toasts) can reach further back than this and re-surface
-  // a donation already baked into that snapshot, so only items newer than
-  // this are added to the running total to avoid double-counting it.
-  private snapshotTakenAt = new Date();
-  // High-water mark of the latest completed_at already processed by a poll —
-  // advances only forward, so re-querying an overlapping window (see
-  // pollLive) can never re-count or re-toast the same donation twice.
-  private lastSeenAt = new Date();
+  private toastCutoff = 0;
 
   celebratingGoal = false;
   readonly goalConfetti = Array.from({ length: 240 }, (_, index) => ({
@@ -256,6 +271,43 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.syncDevice();
+    if (this.studioDraftChannel) {
+      if (this.route.snapshot.queryParamMap.get('studioViewport') === 'mobile' && window.opener && window.parent === window) {
+        const url = new URL(location.href);
+        url.searchParams.delete('studioViewport');
+        this.studioMobileFrame = this.studioFrameSanitizer.bypassSecurityTrustResourceUrl(url.pathname + url.search);
+        this.loader.hide();
+        return;
+      }
+      const id = this.route.snapshot.paramMap.get('slug');
+      if (id) this.loadStudioDraft(id, this.studioDraftChannel);
+      else this.showNotFound();
+      return;
+    }
+    if (this.archivePreviewId) {
+      const id = this.archivePreviewId;
+      const revisionId = this.route.snapshot.queryParamMap.get('revisionId') ?? undefined;
+      let opened = false;
+      loadSharedArchivePreview(this.archiveApi, id, revisionId, this.archiveSanitizer, blob => {
+        const url = URL.createObjectURL(blob);
+        this.destroyRef.onDestroy(() => URL.revokeObjectURL(url));
+        return url;
+      }, this.archivePreviewVariant, this.archiveMediaDemand, window.matchMedia('(max-width: 767px)')).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: ({ page, document, missingMedia }) => {
+          this.archiveMediaMissing = missingMedia;
+          const draft = this.api.sharedArchiveDraft(id, page.title, page.excerpt, document);
+          if (!opened) {
+            opened = true;
+            this.onCampaignLoaded(draft, id, null, null);
+          } else {
+            this.stored = draft;
+            this.applyLanguage(this.contentLang, true);
+          }
+        },
+        error: () => this.showNotFound(),
+      });
+      return;
+    }
     this.enterDonorWorkspace();
     this.loadRoute();
     this.lifetime.add(this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(() => this.loadRoute()));
@@ -275,6 +327,42 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     if (['success', 'edit', 'classic', 'studio', 'simple-studio', 'ambassador-studio', 'create'].includes(tail)) return false;
     // A UUID can also enter the separately guarded management workspace.
     return !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(this.slug);
+  }
+
+  studioMobileFrame?: SafeResourceUrl;
+  private readonly studioFrameSanitizer = inject(DomSanitizer);
+  readonly studioDraftChannel = this.route.snapshot.queryParamMap.get('studioDraft');
+  private stopStudioDraft?: () => void;
+
+  private loadStudioDraft(id: string, channel: string): void {
+    const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+    const source = window.parent === window ? window.opener : window.parent.opener;
+    if (!source || !uuid.test(channel) || !uuid.test(id)) {
+      this.showNotFound();
+      return;
+    }
+    this.routeRequests.add(this.api.getById(id).subscribe({
+      next: data => {
+        const stop = (): void => {
+          window.removeEventListener('message', receive);
+          clearTimeout(timeout);
+          this.stopStudioDraft = undefined;
+        };
+        const receive = (event: MessageEvent): void => {
+          const payload = event.data;
+          if (event.origin !== location.origin || event.source !== source ||
+              payload?.kind !== 'hamonym-studio-preview-document' || payload.channel !== channel ||
+              payload.id !== data.id || !payload.document?.content || !payload.document?.visible) return;
+          stop();
+          this.onCampaignLoaded({...data, layout: {...data.layout, simpleStudio: payload.document}}, data.slug || id, null, null);
+        };
+        const timeout = setTimeout(() => { stop(); this.showNotFound(); }, 8000);
+        this.stopStudioDraft = stop;
+        window.addEventListener('message', receive);
+        source.postMessage({kind:'hamonym-studio-preview-ready', channel}, location.origin);
+      },
+      error: () => this.showNotFound(),
+    }));
   }
 
   private loadRoute(force = false): void {
@@ -300,6 +388,10 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.routeRequests = new Subscription();
     this.membershipRequest?.unsubscribe();
     if (this.pollInterval) clearInterval(this.pollInterval);
+    this.fundraisingRefresh.clear();
+    this.ambassadorsRefresh.clear();
+    this.seenDonationEvents.clear();
+    this.ambassadorsList = null;
     this.stored = null;
     this.currentAmbassador = this.myAmbassador = null;
     this.ambassadorLookupReady = false;
@@ -379,16 +471,10 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     // donation-success page the browser tab kept showing "תודה על
     // תרומתך — X" indefinitely — Angular doesn't reset <title> on
     // navigation by itself.
-    this.snapshotTakenAt = new Date();
-    // lastSeenAt gates which polled donations become toasts — sinceParm
-    // (passed from the donation-success page's "back to campaign" link,
-    // looking 10 minutes back) lets the donor's own just-completed
-    // donation still surface as a toast even though it finished before
-    // this page load. snapshotTakenAt (above) still gates the running
-    // total separately, so that donation isn't double-counted.
-    this.lastSeenAt = sinceParm ? new Date(sinceParm) : this.snapshotTakenAt;
+    this.toastCutoff = sinceParm ? new Date(sinceParm).getTime() : Date.now();
     this.slug = slug;
     this.stored = data;
+    if (!this.archivePreviewId && !this.studioDraftChannel) this.refreshPublicAmbassadors();
     this.languages = publicLanguages(data);
     const requested = langParam(this.route.snapshot.queryParamMap.get('lang')) ?? recallCampaignLanguage(slug)?.lang ?? 'he';
     const lang = this.languages.includes(requested) ? requested : 'he';
@@ -397,6 +483,11 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
       this.router.navigate([], { relativeTo: this.route, queryParams: { lang: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
     this.applyLanguage(lang, true);
+    if (this.archivePreviewId || this.studioDraftChannel) {
+      this.loader.hide();
+      this.isLoading = false;
+      return;
+    }
 
 
     this.analytics.init(data.entityGaMeasurementId);
@@ -432,6 +523,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
           return;
         }
         this.currentAmbassador = ambassador;
+        this.projectCurrentAmbassador();
         render();
       },
       error: () => {
@@ -486,43 +578,78 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   }
 
   private pollLive(): void {
-    const since = this.pollLookback;
-    // Overlap each window a few seconds past the poll interval: since is
-    // advanced client-side before the request round-trips, a donation that
-    // completes in that gap must not permanently fall between two
-    // non-overlapping windows. lastSeenAt (below) dedupes the overlap.
-    this.pollLookback = new Date(Date.now() - 8000).toISOString();
-
-    this.routeRequests.add(this.donationSvc.getLive(this.pollSlug, since).subscribe({
+    const campaign = this.stored;
+    if (!campaign || this.feedActive) return;
+    this.feedActive = true;
+    const startedAt = Date.now();
+    this.routeRequests.add(this.donationSvc.getLive(this.pollSlug, this.pollLookback).pipe(
+      timeout({ first: 15000 }),
+      finalize(() => { this.feedActive = false; }),
+    ).subscribe({
       next: items => {
-        const newItems = items.filter(item => item.completedAt > this.lastSeenAt);
-        if (newItems.length === 0) return;
-
-        this.lastSeenAt = newItems.reduce(
-          (max, item) => (item.completedAt > max ? item.completedAt : max),
-          this.lastSeenAt,
-        );
-
-        // Items already reflected in the initial snapshot (possible when
-        // `since` looks further back than page load, e.g. the default
-        // lookback or the ?since= from the success-page redirect) are still
-        // shown as toasts, but must not be added to the total again.
-        const countable = newItems.filter(item => item.completedAt > this.snapshotTakenAt);
-        if (countable.length > 0) {
-          const total = countable.reduce((sum, item) => sum + item.amount, 0);
-          const previousAmount = this.state.draft.currentAmount ?? 0;
-          this.state.bumpRaisedAmount(total, countable.length);
-          this.celebrateGoalCrossing(previousAmount);
+        if (this.stored !== campaign) return;
+        this.pollLookback = new Date(startedAt - 8000).toISOString();
+        let refresh = false;
+        const occurrences = new Map<string, number>();
+        for (const item of items) {
+          const base = publicDonationEventKey(item);
+          const occurrence = (occurrences.get(base) ?? 0) + 1;
+          occurrences.set(base, occurrence);
+          const key = item.id ? base : base + ':' + occurrence;
+          if (this.seenDonationEvents.has(key)) continue;
+          this.seenDonationEvents.add(key);
+          if (this.seenDonationEvents.size > 2048) this.seenDonationEvents.delete(this.seenDonationEvents.values().next().value!);
+          refresh = true;
+          if (item.completedAt.getTime() > this.toastCutoff) this.toast?.add(item);
         }
-
-        for (const item of newItems) {
-          this.toast?.add(item);
+        if (refresh) {
+          this.refreshPublicFundraising();
+          this.refreshPublicAmbassadors();
         }
       },
+      error: () => undefined,
     }));
   }
 
+  private refreshPublicFundraising(): void {
+    const campaign = this.stored;
+    if (!campaign?.id) return;
+    const slug = this.slug;
+    this.fundraisingRefresh.run(() => this.api.getBySlugPublic(slug), fresh => {
+      if (this.stored !== campaign || this.state.draft.id !== campaign.id || fresh.id !== campaign.id) return;
+      const previousAmount = this.state.draft.currentAmount ?? 0;
+      const { currentAmount, targetAmount, supportersCount, endDate } = fresh;
+      const draft = this.state.draft;
+      if (draft.currentAmount === currentAmount && draft.targetAmount === targetAmount &&
+          draft.supportersCount === supportersCount && draft.endDate === endDate) return;
+      this.state.patch({ currentAmount, targetAmount, supportersCount, endDate });
+      this.celebrateGoalCrossing(previousAmount);
+    });
+  }
+
+  refreshPublicAmbassadors(): void {
+    const campaign = this.stored;
+    if (!campaign) return;
+    const slug = this.slug;
+    this.ambassadorsRefresh.run(() => this.ambassadorSvc.listPublic(slug, true), items => {
+      if (this.stored !== campaign) return;
+      this.ambassadorsList = items;
+      this.projectCurrentAmbassador();
+    });
+  }
+
+  private projectCurrentAmbassador(): void {
+    const current = this.currentAmbassador;
+    const fresh = current && this.ambassadorsList?.find(row => row.id === current.id);
+    if (!fresh) return;
+    const { raisedTotal, donorCount, goalAmount } = fresh;
+    this.currentAmbassador = { ...current, raisedTotal, donorCount, goalAmount };
+  }
+
   ngOnDestroy(): void {
+    this.stopStudioDraft?.();
+    this.fundraisingRefresh.clear();
+    this.ambassadorsRefresh.clear();
     this.lifetime.unsubscribe();
     this.ambassadorRouteRequest?.unsubscribe();
     this.routeRequests.unsubscribe();

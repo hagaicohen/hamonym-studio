@@ -1,6 +1,10 @@
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
+import type { ArchiveDetail } from '../../../archive-api.service';
+import { resolveStatsVisibility } from '../../../../shared/components/fundraising-design';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ChangeDetectionStrategy, Component, Input, ViewEncapsulation, inject } from '@angular/core';
 import { hexColor6 } from '../../core/campaign-style';
+import { STUDIO_AMBASSADOR_COUNT, visibleStudioAmbassadorCount } from '../../../../utils/ambassador-count';
 import { CardData } from '../cards/card-format';
 import { PagePart, PageValueDirective } from './page-part';
 
@@ -30,11 +34,13 @@ const httpsUrl = (value: unknown): string => /^https:\/\//i.test(String(value ||
   template: `@if (show('showBottomBar')) {<div class="ham-footer-bottom-data"><div class="ham-footer-metrics">@for (m of metrics; track m.id) {<div class="ham-footer-metric" [attr.data-metric]="m.id">@if (show('barIcons')) {<span class="ham-footer-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@switch (m.id) {
   @case ('days') {<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>}
   @case ('percent') {<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m12 12 7-7"/>}
+  @case ('ambassadors') {<path d="M4 22V3m0 1c6-5 10 5 16 0v12c-6 5-10-5-16 0" stroke-linecap="round" stroke-linejoin="round"/>}
   @case ('donors') {<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2"/><circle cx="18" cy="9" r="2"/><path d="M18 14a5 5 0 0 1 4 5"/>}
   @default {<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>}
 }</svg></span>}<strong>{{ m.value }}</strong><small>{{ m.label }}</small></div>}</div></div>}<div class="ham-footer-main"><div class="ham-footer-columns">@if (show('showBrand')) {<div class="ham-footer-col ham-footer-brand">@if (show('showLogo') && logo) {<img class="ham-footer-org-logo" [attr.src]="logo" alt="לוגו העמותה">}@if (brandTitle) {<h3 class="ham-footer-brand-title">{{ brandTitle }}</h3>}@if (brandSubtitle) {<p class="ham-footer-brand-subtitle">{{ brandSubtitle }}</p>}@if (brandBody) {<p class="ham-footer-brand-body">{{ brandBody }}</p>}@if (show('showSocial') && socials.length) {<div class="ham-footer-social">@for (s of socials; track s[0]) {<a [attr.href]="text(f[s[0]])" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s[1]">{{ s[2] }}</a>}</div>}</div>}@if (show('showNavigation')) {<div class="ham-footer-col"><h3>ניווט מהיר</h3><nav class="ham-footer-quick-links" aria-label="ניווט בתחתית הקמפיין">@for (link of quickLinks; track link[0]) {<button type="button" [attr.data-ham-footer-nav]="link[0]" (click)="go($event)">{{ link[1] }}</button>}</nav></div>}@if (show('showNewsletter')) {<div class="ham-footer-col"><h3>הרשמה לעדכונים</h3><p>{{ text(f['newsletterText'] || 'הירשמו לקבלת עדכונים על התקדמות הקמפיין.') }}</p>@if(platform){<p>הרשמה לעדכונים אינה זמינה כרגע.</p>}@else{<form class="ham-footer-news-form" (submit)="subscribe($event)"><label class="ham-footer-sr" for="ham-footer-email">כתובת דוא״ל</label><input id="ham-footer-email" type="email" required placeholder="כתובת האימייל שלכם" [hamPageValue]="''"><button type="submit">שלחו</button><small class="ham-footer-news-status" aria-live="polite">{{ newsStatus }}</small></form>}</div>}@if (show('showContact')) {<div class="ham-footer-col ham-footer-contact"><h3>צור קשר</h3><a href="mailto:info@hamonym.org"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>info&#64;hamonym.org</span></a><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>שעות פעילות: א׳–ה׳ 09:00–17:00</span></span><a href="tel:0723970028"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a16 16 0 0 0 5 5l2-3 5 2v4c0 2-2 3-4 2A22 22 0 0 1 4 7c-1-2 0-4 2-4Z"/></svg><span>072-3970028</span></a></div>}</div><div class="ham-footer-copyright">© {{ year }} {{ organizer }} — כל הזכויות שמורות.</div></div>`
 })
 export class FooterPartComponent extends PagePart {
+  private readonly ambassadorCount = inject(STUDIO_AMBASSADOR_COUNT, { optional: true });
   readonly platform=inject(STUDIO_PUBLIC_ACTIONS,{optional:true});
   @Input() cls = '';
 
@@ -92,15 +98,56 @@ export class FooterPartComponent extends PagePart {
     this.cdr.detectChanges();
   }
 
+  private readonly archive = inject(ARCHIVE_READ_ONLY, {optional: true});
+
   private metricsFor(): Metric[] {
     const st: CardData = this.c['stats'] || {};
+    if (this.archive && st['sharedHistoricalPresentation'] === true) {
+      const metrics = st['archiveMetrics'] as ArchiveDetail['approvedMetrics'] | undefined;
+      const metric = (key: string) => metrics?.values.find(item => item.key === key);
+      const amount = (row: ReturnType<typeof metric>) => {
+        if (!row || !/^\d{1,12}(?:\.\d{1,2})?$/.test(row.value)) return null;
+        const value = Number(row.value).toLocaleString('he-IL');
+        if (row.unit !== 'money' || !row.currency) return value;
+        return value + ' ' + (row.currency === 'ILS' ? '₪' : row.currency);
+      };
+      const goal = metric('target');
+      const raised = amount(metric('raised')), target = goal && Number(goal.value) > 0 ? amount(goal) : null;
+      const supporters = metric('supporters');
+      return [
+        ...(raised ? [{id:'raised',value:raised,label:'סכום שגויס'}] : []),
+        ...(target ? [{id:'target',value:target,label:'יעד הקמפיין'}] : []),
+        ...(metrics?.progressExact != null ? [{id:'percent',value:metrics.progressExact + '%',label:'מהיעד'}] : []),
+        ...(supporters ? [{id:'donors',value:Number(supporters.value).toLocaleString('he-IL'),label:'תומכים'}] : []),
+      ];
+    }
+
+    if (this.archive) {
+      const historical = st['archiveMetrics'] as ArchiveDetail['approvedMetrics'] | undefined;
+      const totals: Metric[] = [];
+      for (const metric of historical?.values ?? []) {
+        if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(metric.value)) continue;
+        const value = Number(metric.value).toLocaleString('he-IL');
+        if (metric.key === 'raised') {
+          const currency = metric.unit === 'money' ? metric.currency : null;
+          totals.push({id:'raised', value:currency ? value + ' ' + (currency === 'ILS' ? '₪' : currency) : value, label:'סך גיוס'});
+        } else if (metric.key === 'supporters' && metric.unit === 'supporters') {
+          totals.push({id:'donors', value, label:'תומכים'});
+        }
+      }
+      return totals;
+    }
     const money = (n: number) => '₪' + Number(n || 0).toLocaleString('en-US');
     const raised = Math.max(0, Number(st['raised']) || 0), goal = Math.max(0, Number(st['goal']) || 0);
     const percentage = goal ? Math.round(raised / goal * 100) : 0;
     const days = Math.max(0, Number(st['days']) || 0), donors = Math.max(0, Number(st['donors']) || 0);
     const all: Metric[] = [{ id: 'days', value: String(days), label: 'ימים נותרו' }, { id: 'percent', value: percentage + '%', label: 'מהיעד' }, { id: 'raised', value: money(raised), label: 'סך גיוס' }, { id: 'donors', value: String(donors), label: 'תורמים' }];
-    const stats = this.c['stats'];
-    return all.filter(({ id }) => id === 'days' ? stats.showDays !== false : id === 'raised' ? stats.showRaised !== false : id === 'donors' ? stats.showDonors !== false : true);
+    const stats = resolveStatsVisibility(st, this.parts.device() === 'desktop' ? 'desktop' : 'mobile');
+    const metrics = all.filter(({ id }) => id === 'days' ? stats.showDays !== false && st['days'] != null : id === 'percent' ? goal > 0 && stats.showGoal !== false && stats.showRaised !== false && stats.showProgress !== false : id === 'raised' ? stats.showRaised !== false : id === 'donors' ? stats.showDonors !== false : true);
+    const module = this.campaign['management']?.modules?.ambassadors;
+    const count = visibleStudioAmbassadorCount(this.ambassadorCount?.(), this.parts.deviceAllowed('ambassadors'), module);
+    if (count !== undefined) metrics.push({ id: 'ambassadors', value: String(count), label: 'שגרירים' });
+    return metrics;
   }
 
   /** The Hero logo (resolved when the media service has it; transparent until it loads, then the preview is drawn again). */

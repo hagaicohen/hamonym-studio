@@ -1,3 +1,4 @@
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../../core/campaign-state.service';
 import { CardData } from '../cards/card-format';
@@ -57,6 +58,7 @@ type MediaWindow = Window & { hamonymMediaFix?: { src?(ref: string): string } };
  */
 @Injectable({ providedIn: 'root' })
 export class PublicPartsService implements OnDestroy {
+  private readonly archiveMedia = inject(ARCHIVE_READ_ONLY, {optional: true});
   private readonly campaignState = inject(CampaignStateService);
   private hooks: PartsHooks | null = null;
   private slideKey = '';
@@ -118,9 +120,9 @@ export class PublicPartsService implements OnDestroy {
   endRender(): void { this.rendered = null; }
 
   /** `hamPanoramaSelectTab` (the core: the tab buttons, the panels, the story and the title). */
-  selectPanoramaTab(id: string): void { this.panoramaSelected.set(id); this.page?.check(); }
+  selectPanoramaTab(id: string): void { this.panoramaSelected.set(id); this.archiveMedia?.requestMedia?.({kind:'tab', id}); this.page?.check(); }
   /** A mobile tab was clicked (CampaignRenderFinalizerService). */
-  selectMobileTab(id: string): void { this.mobileSelected.set(id); this.page?.check(); }
+  selectMobileTab(id: string): void { this.mobileSelected.set(id); this.archiveMedia?.requestMedia?.({kind:'tab', id}); this.page?.check(); }
   /** The core's minute timer: the countdown of the campaign's end date. */
   tick(endAt: unknown, mobile: boolean): void { this.countdowns.forEach(c => c.tick(endAt, mobile)); }
   device(): string { return this.hooks?.device() || 'mobile'; }
