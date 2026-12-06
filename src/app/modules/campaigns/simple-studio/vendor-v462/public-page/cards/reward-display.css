@@ -1,0 +1,121 @@
+#preview .hc-content-rewards {
+  container: reward-placement / inline-size;
+}
+#preview .ham-sidebar-reward-items,
+#preview .hc-content-rewards > .hc-items.ham-reward-grid {
+  display: grid;
+  align-items: stretch;
+  gap: var(--hc-gap, 10px);
+  grid-template-columns: repeat(var(--reward-body-columns, 1), minmax(0, 1fr));
+  min-inline-size: 0;
+}
+#preview .hc-content-rewards[data-hc-mode="list"] > .hc-items.ham-reward-grid,
+#preview.mobile .hc-content-rewards > .hc-items.ham-reward-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container reward-placement (max-width: 540px) {
+  #preview .hc-content-rewards > .hc-items.ham-reward-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#preview .reward-tile[data-reward-display] {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px solid var(--reward-border-color, #dce8e2);
+  border-radius: var(--reward-radius, 14px);
+  background: var(--reward-bg, #fff);
+  overflow-wrap: anywhere;
+}
+#preview .reward-tile[data-reward-display="side"] {
+  grid-template-columns: minmax(0, min(34%, 120px, calc(100% - 190px))) minmax(0, 1fr);
+}
+#preview .reward-tile[data-reward-display] > .reward-tile-photo {
+  min-inline-size: 0;
+  block-size: var(--reward-display-height);
+}
+#preview .reward-tile[data-reward-display] > .reward-tile-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: var(--reward-display-fit);
+}
+#preview .reward-tile[data-reward-display] .reward-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+#preview .reward-tile[data-reward-display] strong {
+  color: var(--reward-title-color, #24483c);
+  font-size: var(--reward-title-size, 15px);
+  font-weight: var(--reward-title-weight, 800);
+}
+#preview .reward-tile[data-reward-display] p {
+  margin: 0;
+  color: var(--reward-description-color, #64776e);
+  font-size: var(--reward-description-size, 12px);
+  font-weight: var(--reward-description-weight, 400);
+}
+#preview .reward-tile[data-reward-display] .reward-tile-price {
+  color: var(--reward-price-color, var(--primary, #246f65));
+  font-size: var(--reward-price-size, 20px);
+  font-weight: var(--reward-price-weight, 900);
+}
+#preview .reward-tile[data-reward-display] .reward-tile-copy > button[data-donate] {
+  border: 0;
+  border-radius: 8px;
+  min-block-size: 36px;
+  background: var(--reward-button-bg, var(--primary, #246f65));
+  color: var(--reward-button-ink, #fff);
+  font-size: var(--reward-button-size, 12px);
+  font-weight: var(--reward-button-weight, 800);
+}
+#preview .reward-tile[data-reward-display] .ham-text-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--reward-display-lines);
+  overflow: hidden;
+}
+#preview .reward-tile[data-reward-display] strong.ham-text-clamped {
+  -webkit-line-clamp: 2;
+}
+#preview .ham-reward-expand {
+  align-self: flex-start;
+  inline-size: fit-content;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--reward-accent, var(--ham-campaign-accent, var(--primary, #246f65)));
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#preview .ham-reward-expand[hidden] {
+  display: none;
+}
+
+#fields .ham-reward-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+#fields .ham-reward-settings label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+
+#preview .hc-content-rewards[data-hc-mode="carousel"] .reward-tile[data-reward-display] {
+  flex: 0 0 min(100%, var(--ham-size-card-width, 288px));
+  scroll-snap-align: start;
+}

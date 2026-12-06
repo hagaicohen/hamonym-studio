@@ -7,6 +7,9 @@
 
   @if (error) {
     <div class="error-state" role="alert"><span>{{ error }}</span><button class="text-button" (click)="load()" [disabled]="loading">נסה שוב</button></div>
+    @if (context.isSuperAdmin()) {
+      <p><a routerLink="/platform/portal">ניהול הפורטל</a> · <a routerLink="/platform/portal/historical-campaigns">הקטלוג ההיסטורי</a></p>
+    }
   }
   @if (loading && !data) {
     <div class="kpi-row" role="status" aria-label="טוען את הדשבורד">

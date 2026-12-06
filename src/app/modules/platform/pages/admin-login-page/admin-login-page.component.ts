@@ -2,9 +2,10 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
+import { adminReturnUrl } from '../../../../core/guards/super-admin.guard';
 
 @Component({
   selector: 'app-admin-login-page',
@@ -16,6 +17,7 @@ import { CurrentContextService } from '../../../../core/services/current-context
 export class AdminLoginPageComponent implements OnInit {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private ctx = inject(CurrentContextService);
 
   email = '';
@@ -31,7 +33,7 @@ export class AdminLoginPageComponent implements OnInit {
     const hasScopedAccess = this.ctx.platformPermissions().length > 0;
     if (hasToken && (isFullAdmin || hasScopedAccess)) {
       this.ctx.setAdminMode(true);
-      this.router.navigate(['/platform']);
+      this.openPlatform();
     }
   }
 
@@ -57,7 +59,7 @@ export class AdminLoginPageComponent implements OnInit {
         this.ctx.setPlatformPermissions(permissions);
         this.ctx.setAdminMode(true);
 
-        this.router.navigate(['/platform']);
+        this.openPlatform();
       },
       error: (err) => {
         this.errorMessage = err?.error?.error === 'Invalid credentials'
@@ -66,5 +68,10 @@ export class AdminLoginPageComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  private openPlatform(): void {
+    const destination = adminReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+    void this.router.navigateByUrl(destination ?? '/platform');
   }
 }

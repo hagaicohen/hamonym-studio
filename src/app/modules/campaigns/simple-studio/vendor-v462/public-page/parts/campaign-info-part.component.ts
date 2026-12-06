@@ -1,3 +1,4 @@
+import { CategoryLabelComponent } from '../../../../../../shared/ui/category-picker/category-label.component';
 import { ChangeDetectionStrategy, Component, Input, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { categoryIconName, solidIcon } from '../../core/category-catalog';
 import { CardData } from '../cards/card-format';
@@ -14,10 +15,26 @@ const ALIGNS = ['right', 'left', 'center', 'spread'];
 @Component({
   selector: 'section[ham-campaign-info-part]',
   standalone: true,
+  imports:[CategoryLabelComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.class]': 'parts.partClass("campaignInfo", cls)', 'data-part': 'campaignInfo' },
-  template: `<div [attr.class]="'campaign-info info-' + text(ci['layout']) + ' info-align-' + align">@if (showManager) {<div class="info-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong><span>{{ text(ci['role']) }}</span></div></div>}<div class="info-facts">@if (managerFact) {<div class="info-fact ham-manager-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3c0-4 3-6 7-6s7 2 7 6v3"/></svg><span>{{ managerFact }}</span></div>}@if (location) {<div class="info-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ location }}</span></div>}@if (category) {<div class="info-fact campaign-category-fact">@if (icon) {<svg class="solid-category-icon" width="17" height="17" [attr.viewBox]="icon.viewBox" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;fill:currentColor">@for (d of icon.paths; track $index) {<path [attr.d]="d"/>}</svg>}<span>{{ category }}</span></div>}@if (countdown !== null) {<div class="info-fact info-countdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-campaign-countdown="true">{{ countdown }}</span></div>}</div></div>`
+  styles: [`
+    #preview .catalog-info-strip .info-facts {display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;align-items:center}
+    #preview .catalog-info-strip .info-fact svg {width:16px;height:16px;flex:none}
+    #preview .catalog-info-strip .info-fact a {color:inherit;text-decoration:underline;text-underline-offset:2px}
+    @media (max-width:767px) {
+      #preview .catalog-info-strip .info-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:390px) {
+      #preview .catalog-info-strip .info-facts {grid-template-columns:1fr}
+    }
+  `],
+  template: `<div [attr.class]="'campaign-info info-' + text(ci['layout']) + ' info-align-' + align + (ci['catalogStrip'] ? ' catalog-info-strip' : '')">@if (showManager) {<div class="info-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong><span>{{ text(ci['role']) }}</span></div></div>}<div class="info-facts">@if (ci['catalogStrip']) {
+  @if (ci['showManager'] && ci['manager']) {<div class="info-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg><span>מנהל הקמפיין: {{ ci['manager'] }}</span></div>}
+  @if (ci['organizer']) {<div class="info-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5"/></svg><a [href]="filterLink('organizer',ci['organizer'])">{{ ci['organizer'] }}</a></div>}
+  @if (ci['organizationManager']) {<div class="info-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg><span>מנהל העמותה: {{ ci['organizationManager'] }}</span></div>}
+ }@if (managerFact && !ci['catalogStrip']) {<div class="info-fact ham-manager-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3c0-4 3-6 7-6s7 2 7 6v3"/></svg><span>{{ managerFact }}</span></div>}@if (location) {<div class="info-fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ location }}</span></div>}@if (category) {<div class="info-fact campaign-category-fact">@if (ci['catalogStrip'] && ci['categoryId']) {<a [href]="filterLink('category',ci['categoryId'])"><app-category-label [id]="ci['categoryId']" /></a>} @else {@if (icon) {<svg class="solid-category-icon" width="17" height="17" [attr.viewBox]="icon.viewBox" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;fill:currentColor">@for (d of icon.paths; track $index) {<path [attr.d]="d"/>}</svg>}<span>{{ category }}</span>}</div>}@if (countdown !== null) {<div class="info-fact info-countdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-campaign-countdown="true">{{ countdown }}</span></div>}</div></div>`
 })
 export class CampaignInfoPartComponent extends PagePart implements OnDestroy {
   @Input() cls = '';
@@ -43,7 +60,7 @@ export class CampaignInfoPartComponent extends PagePart implements OnDestroy {
     const ci = this.ci = campaign['content'].campaignInfo;
     this.mobile = this.parts.device() === 'mobile';
     this.align = ALIGNS.includes(ci['desktopAlign']) ? ci['desktopAlign'] : 'right';
-    this.showManager = ci['showManager'] !== false && !!String(ci['manager'] || '').trim() && campaign['template'] !== 'panorama';
+    this.showManager = !ci['catalogStrip'] && ci['showManager'] !== false && !!String(ci['manager'] || '').trim() && campaign['template'] !== 'panorama';
     this.photo = this.parts.safe(ci['photo']);
     this.location = ci['showLocation'] && String(ci['location'] || '').trim() ? this.text(ci['location']) : '';
     this.category = this.categoryText();
@@ -60,6 +77,14 @@ export class CampaignInfoPartComponent extends PagePart implements OnDestroy {
     if (this.countdown === null || !endAt) return;
     this.countdown = campaignCountdown(endAt, mobile);
     this.cdr.detectChanges();
+  }
+
+  filterLink(key: 'category' | 'organizer', value: unknown): string {
+    const privatePortal = this.ci['privatePortal'] === true;
+    const path = privatePortal ? '/platform/portal/preview/campaigns' : '/campaigns/discover';
+    const query = new URLSearchParams({status:'ended',[key]:this.text(value)});
+    if (privatePortal) query.set('draft','1');
+    return path + '?' + query.toString();
   }
 
   text(v: unknown): string { return String(v ?? ''); }

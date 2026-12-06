@@ -145,7 +145,7 @@
         <div class="amb-identity">
           <input type="checkbox" [checked]="selectedIds.has(a.id)" [disabled]="bulkSaving || a.status !== 'active'"
             [attr.aria-label]="'בחירת ' + a.fullName" (change)="toggleSelection(a.id)">
-          <div class="amb-avatar">@if (a.photoUrl || a.accountPhotoUrl; as photo) { <img [src]="photo" alt=""> } @else { {{ initials(a.fullName) }} }</div>
+          <div class="amb-avatar"><app-profile-avatar [name]="a.fullName" [photo]="a.photoUrl" [fallbackPhoto]="a.accountPhotoUrl" /></div>
           <div class="amb-info">
             <div class="amb-name">{{ a.fullName }}</div>
             <div class="amb-contact">

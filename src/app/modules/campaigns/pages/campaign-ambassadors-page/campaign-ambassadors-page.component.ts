@@ -1,3 +1,4 @@
+import { ProfileAvatarComponent } from '../../../../shared/components/profile-avatar.component';
 import { AmbassadorFormDrawerComponent } from '../../shared/components/ambassador-form-drawer.component';
 import { AmbassadorFormFieldsComponent, DEFAULT_AMBASSADOR_SLOGAN } from '../../shared/components/ambassador-form-fields.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
@@ -41,7 +42,7 @@ const EMPTY_FORM: AmbassadorFormData = {
 @Component({
   selector: 'app-campaign-ambassadors-page',
   standalone: true,
-  imports: [AmbassadorFormDrawerComponent, AmbassadorFormFieldsComponent, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, LucideAngularModule],
+  imports: [ProfileAvatarComponent, AmbassadorFormDrawerComponent, AmbassadorFormFieldsComponent, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './campaign-ambassadors-page.component.html',
   styleUrls: ['./campaign-ambassadors-page.component.css'],
 })

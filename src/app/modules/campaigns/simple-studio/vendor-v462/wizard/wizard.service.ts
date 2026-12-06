@@ -1,3 +1,4 @@
+import { activeStoryBlocks, hasLegacyStorySections, sectionNodes } from '../story-builder/story-sections';
 import { Injectable, inject, signal } from '@angular/core';
 import { MediaStoreService } from '../media/media-store.service';
 import { ImageProcessorService } from '../media/image-processor.service';
@@ -152,8 +153,10 @@ export class WizardService {
     return !!(h.image && h.image !== this.ctx.img && h.image !== this.ctx.defaults().content.hero.image);
   }
 
-  private storyHasText(items: StoryNode[] = this.state().content.story.blocks || []): boolean {
-    return items.some(n => (n.type === 'text' && htmlToText(n.value).length >= 15) || this.storyHasText(n.children || []));
+  hasStorySections(): boolean { return hasLegacyStorySections(this.state().content.story); }
+
+  private storyHasText(items = activeStoryBlocks(this.state().content.story)): boolean {
+    return sectionNodes(items).some(n => n.type === 'text' && htmlToText(n.value).length >= 15);
   }
 
   checks(): WizardCheck[] {

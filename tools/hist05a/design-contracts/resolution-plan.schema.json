@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "resolution-plan v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "preferredFingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "capabilitiesVersion": {
+      "type": "string"
+    },
+    "accessMode": {
+      "const": "offline-draft"
+    },
+    "preferredTemplate": {
+      "enum": [
+        "nature",
+        "panorama",
+        "slider"
+      ]
+    },
+    "effectiveTemplate": {
+      "enum": [
+        "nature",
+        "panorama",
+        "slider"
+      ]
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "decisionId": {
+            "type": "string"
+          },
+          "device": {
+            "enum": [
+              "desktop",
+              "mobile"
+            ]
+          },
+          "component": {
+            "enum": [
+              "layout",
+              "hero",
+              "logo",
+              "summary",
+              "metrics",
+              "story",
+              "rewards",
+              "sponsors",
+              "theme"
+            ]
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "video",
+                      "slider",
+                      "none"
+                    ]
+                  },
+                  "assetId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "assetId",
+                  "provider"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "video",
+                      "slider",
+                      "none"
+                    ]
+                  },
+                  "assetId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "assetId",
+                  "provider"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "mapped",
+              "fallback",
+              "blocked",
+              "omitted"
+            ]
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "class": {
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "class",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "requiredApproval": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "decisionId",
+          "device",
+          "component",
+          "requirement",
+          "target",
+          "evidenceIds",
+          "rationale",
+          "alternatives",
+          "effective",
+          "status",
+          "gaps",
+          "requiredApproval"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mediaDecisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "blockId": {
+            "type": "string"
+          },
+          "assetIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "blocked",
+              "mapped"
+            ]
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "class": {
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "class",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "blockId",
+          "assetIds",
+          "evidenceIds",
+          "status",
+          "gaps"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "preferredFingerprint",
+    "capabilitiesVersion",
+    "accessMode",
+    "preferredTemplate",
+    "effectiveTemplate",
+    "decisions",
+    "mediaDecisions"
+  ],
+  "additionalProperties": false
+}

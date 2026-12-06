@@ -1,0 +1,64 @@
+<section class="review" dir="rtl">
+  <header><div><h2>הצעות לקמפיינים בטיוטה</h2>
+    <p>{{ data?.rows?.length ?? 0 }} קמפיינים שנבחרו לפורטל</p></div>
+    <button type="button" (click)="load()" [disabled]="busy">טעינה מחדש</button>
+  </header>
+  <p class="note">ניתוח חוזר מתוך המערכת ממתין לתשתית AI מורשית לארכיון. ההצעות הקיימות מבוססות על סקירת גרסאות המקור.</p>
+  @if (status) { <p role="status">{{ status }}</p> }
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (marked.size) {
+    <div class="bulk"><strong>{{ marked.size }} הצעות מסומנות</strong>
+      <button type="button" [disabled]="busy" (click)="submit('approve')">אישור מסומנות</button>
+      <button type="button" [disabled]="busy" (click)="submit('reject')">דחיית מסומנות</button>
+    </div>
+  }
+  @for (row of data?.rows;track row.id) {
+    <article>
+      <h3>{{ display(row.title) }} <small>· {{ row.id }}</small></h3>
+      <a routerLink="/platform/portal/historical-campaigns" [queryParams]="{q:row.id}">לקטלוג</a>
+      @if (!row.analyzed) { <p>ממתין לסקירת גרסת המקור.</p> }
+      <div class="fields">
+      @for (field of row.fields;track field.field) {
+        @let id = key(row,field);
+        <section>
+          <h4>{{ labels[field.field] }}</h4>
+          <p>ערך קיים · @if (field.field==='category' && field.current) { <app-category-label [id]="field.current" /> } @else { {{ field.current ? label(field.field,field.current) : 'חסר' }} }</p>
+          @if (field.locked) { <small>ערך ידני שמור</small> }
+          @if (field.prior?.decision==='reject') { <small>ההצעה נדחתה</small> }
+          @if (field.proposal;as proposal) {
+            <p><strong>הצעה · @if (field.field==='category') { <app-category-label [id]="proposal.canonicalId || proposal.value" [label]="label(field.field,proposal.value)" /> } @else { {{ label(field.field,proposal.value) }} }</strong></p>
+            <blockquote>{{ proposal.evidence }}<small>{{ proposal.sourceLocation }} · {{ confidence[proposal.confidence] ?? proposal.confidence }}</small></blockquote>
+            <p>{{ proposal.reason }}</p>
+            @if (!field.locked && field.prior?.decision!=='reject') {
+              @if (field.field==='category') {
+                <app-category-selector [inputId]="'review-category-' + row.id" label="קטגוריה מהקטלוג"
+                  [compact]="true" [multiple]="false" [categories]="categories"
+                  [selected]="choice[id] || proposal.canonicalId ? [choice[id] || proposal.canonicalId || ''] : []"
+                  (selectedChange)="choice[id]=$event[0] || ''" />
+              }
+              @if (field.field==='organizer') {
+                <button type="button" (click)="findOrganizations(row,field)" [disabled]="lookup.has(id)">חפש במאגר העמותות</button>
+                @if (organizations[id];as matches) {
+                  @if (matches.length) {
+                    <label>עמותה מהמאגר
+                      <select [ngModel]="choice[id] ?? ''" (ngModelChange)="choice[id]=$event">
+                        <option value="">בחרו רשומה קיימת</option>
+                        @for (item of matches;track item.id) { <option [value]="item.id">{{ item.display_name }}</option> }
+                      </select>
+                    </label>
+                  } @else { <p>לא נמצאה רשומה בחיפוש.</p> }
+                }
+              }
+              <div class="actions">
+                <label><input type="checkbox" [checked]="marked.has(id)" (change)="$any($event.target).checked ? marked.add(id) : marked.delete(id)">סמן לקבוצה</label>
+                <button type="button" [disabled]="busy || (field.field==='organizer' && !choice[id])" (click)="submit('approve',[id])">אשר</button>
+                <button type="button" [disabled]="busy" (click)="submit('reject',[id])">דחה</button>
+              </div>
+            }
+          } @else if(row.analyzed) { <p>אין הצעה מבוססת לשינוי.</p> }
+        </section>
+      }
+      </div>
+    </article>
+  }
+</section>

@@ -1,0 +1,270 @@
+<div class="history-region">
+<section class="portal-history" dir="rtl" aria-labelledby="historical-heading" [attr.aria-busy]="loading">
+  <header class="head">
+    <p class="breadcrumb">ניהול הפורטל / {{templateSample ? 'מדגם הארכיון' : 'קמפיינים היסטוריים'}}</p>
+    <h1 id="historical-heading">{{ templateSample ? 'מדגם תבנית הארכיון' : 'קמפיינים היסטוריים' }}</h1>
+    <p>{{ templateSample ? 'חמש טיוטות פרטיות לפי תבנית יום הכיפורים' : 'בדיקה, עריכה ובחירת קמפיינים להצגה בפורטל.' }}</p>
+  </header>
+  @if (loading) { <p role="status">טוען את הקמפיינים…</p> }
+  @if (portalSelectionError) { <p role="alert">{{ portalSelectionError }}</p> }
+  @if (error) { <p role="alert">{{ error }} <button type="button" (click)="load(true)">נסה שוב</button></p> }
+  @if (feedback) { <p class="historical-feedback" role="status">{{ feedback }}</p> }
+  @if (saveError && !editing && !bulkRows.length) { <p role="alert">{{ saveError }}</p> }
+  @if (catalog; as data) {
+    @if (!templateSample) {
+      <div class="kpis">
+        <button type="button" class="kpi" [attr.aria-pressed]="selectionFilter === ''" (click)="selectFilter('')">
+          <span class="kpi-icon" aria-hidden="true"><app-icon name="list" [size]="20" /></span>
+          <span><strong>{{ (data.total ?? data.rows.length) | number }}</strong>קמפיינים בקטלוג</span>
+        </button>
+        <button type="button" class="kpi" [attr.aria-pressed]="selectionFilter === 'preparation'" (click)="selectFilter('preparation')">
+          <span class="kpi-icon" aria-hidden="true"><app-icon name="check" [size]="20" /></span>
+          <span><strong>{{ preparationCount() | number }}</strong>נבחרו להכנה</span>
+        </button>
+        <button type="button" class="kpi" [attr.aria-pressed]="selectionFilter === 'planned'" (click)="selectFilter('planned')">
+          <span class="kpi-icon" aria-hidden="true"><app-icon name="eye" [size]="20" /></span>
+          <span><strong>{{ plannedCount() | number }}</strong>מיועדים להצגה</span>
+        </button>
+      </div>
+      <div class="filters panel">
+        <label class="search">חיפוש<input type="search" placeholder="שם, ארגון, מזהה או תגיות" [(ngModel)]="query" (ngModelChange)="goToPage(1)"></label>
+        <div class="filter-category"><app-category-selector inputId="catalog-category" label="סינון לפי קטגוריה" emptyLabel="כל הקטגוריות"
+          [compact]="true" [filterMode]="true" [multiple]="false" [categories]="taxonomy" [selected]="filterValue('category') ? [filterValue('category')] : []"
+          (selectedChange)="setFilter('category',$event[0] || '')" /></div>
+        <label>בחירה<select [(ngModel)]="selectionFilter" (ngModelChange)="goToPage(1)">
+          <option value="chosen">נבחרו לפורטל</option><option value="">כל הקמפיינים</option><option value="preparation">נבחרו להכנה</option>
+          <option value="published">פורסמו</option><option value="media">חסרה מדיה</option>
+          <option value="planned">מיועדים להצגה</option><option value="missing">חסרים מאפיינים</option>
+          <option value="no-image">ללא תמונת כרטיס</option>
+        </select></label>
+        <button type="button" (click)="reset()">איפוס</button>
+      </div>
+    }
+    @if (attributes) { <a routerLink="/platform/portal/metadata-review">הצעות ממקור</a> }
+    @let results = filtered;
+    @if (!templateSample) {
+      <div class="toolbar">
+        <strong role="status">{{ results.length | number }} תוצאות</strong>
+        <div class="sort">
+          <label for="history-sort">מיון</label>
+          <select id="history-sort" [ngModel]="sorting" (ngModelChange)="sort($event)">
+            <option value="order">סדר בטיוטה</option><option value="title">שם הקמפיין</option><option value="raised">סכום גיוס (ביחידה ידועה)</option><option value="id">מזהה</option>
+          </select>
+          <button type="button" [attr.aria-label]="ascending ? 'מיון עולה, עבור ליורד' : 'מיון יורד, עבור לעולה'" (click)="sort(sorting)">{{ ascending ? '↑' : '↓' }}</button>
+        </div>
+
+        @if (selected.size) {
+        <div class="actions">
+          <strong>{{ selected.size }} מסומנים</strong>
+          <button type="button" (click)="selected.clear()">נקה בחירה קבוצתית</button>
+          <button type="button" [disabled]="saving" (click)="openBulk()">עריכת מאפיינים</button>
+          <button type="button" [disabled]="!selected.size || saving" (click)="bulkPrepare()">סימון להכנה</button>
+          <button type="button" [disabled]="!selected.size || savingPortalSelection" (click)="bulkPortalSelection(true)">הוספה לטיוטה</button>
+          <button type="button" [disabled]="!selected.size || savingPortalSelection" (click)="bulkPortalSelection(false)">הסרה מהטיוטה</button>
+        </div>
+        }
+
+      </div>
+    }
+    @if (!templateSample && results.length) {
+      <div class="selection-heading">
+        <label><input type="checkbox" [checked]="allSelected(paged(results))" [indeterminate]="someSelected(paged(results))"
+          [disabled]="!results.length" (change)="selectPage(paged(results),$any($event.target).checked)">סימון קבוצתי בעמוד ({{ paged(results).length }})</label>
+
+      </div>
+    }
+    @if (!results.length) { <p class="panel empty" role="status">לא נמצאו קמפיינים התואמים לחיפוש.</p> }
+    @else {
+      <div class="rows">
+        @for (row of paged(results); track row.id) {
+          @let id = documentId(row);
+          <article class="row">
+            <div class="identity" [class.with-selection]="!templateSample">
+              @if (!templateSample) {
+                <input class="row-check" type="checkbox" [attr.aria-label]="'סימון לפעולה קבוצתית: ' + displayField(row,'title')"
+                  [checked]="selected.has(row.id)" (change)="select(row.id,$any($event.target).checked)">
+              }
+              <span #coverTarget class="thumb" [attr.data-campaign]="row.id">
+                @if (covers.get(row.id); as image) { <img [src]="image" alt="" loading="lazy"> }
+                @else { <app-icon name="image" [size]="18" /> }
+              </span>
+              <div>
+                <h3>
+                  @if (id) {
+                    <a [routerLink]="['/archive-preview',id,'v2']" [queryParams]="previewQuery(row,id)" target="_blank" rel="noopener noreferrer">{{ displayField(row,'title') }}</a>
+                  } @else { {{ displayField(row,'title') }} }
+                </h3>
+                <small>{{ displayField(row,'organizer') || 'ארגון לא הוגדר' }} · {{ row.id }}</small>
+              </div>
+            </div>
+            <div class="fact">
+              @if (row.verified && !row.conflict) {
+              <strong aria-label="סכום גיוס"><ng-container *ngTemplateOutlet="amount; context: {$implicit:row.raised}" /></strong>
+              @if (row.supporters?.value != null) { <small>{{ row.supporters?.value }} תומכים</small> }
+              @if (row.target) { <small>יעד <ng-container *ngTemplateOutlet="amount; context: {$implicit:row.target}" /></small> }
+              @else { <small>ללא יעד זמין</small> }
+              @let percent = progress(row);
+              @if (percent !== null) {
+                <div class="progress-track" role="progressbar" aria-label="התקדמות מול היעד" [attr.aria-valuenow]="fill(percent)" [attr.aria-valuetext]="(percent | number:'1.0-2') + '%'"><span [style.width.%]="fill(percent)"></span></div>
+              }
+              } @else { <small>נתונים ממתינים לאימות</small> }
+            </div>
+            <div class="fact">
+              <app-category-label [id]="field(row,'category')" empty="לא הוגדרה קטגוריה" />
+              <small>{{ field(row,'location') || 'מיקום לא הוגדר' }}</small>
+              <span class="status">{{ draftLabel(row) }}</span>
+            </div>
+            <div class="actions row-actions">
+              @if (id) {
+                <a class="view" [routerLink]="['/archive-preview',id,'v2']" [queryParams]="previewQuery(row,id)" target="_blank" rel="noopener noreferrer"><app-icon name="eye" />תצוגה</a>
+                <a [routerLink]="['/historical-studio',id]" [queryParams]="draftQuery(id)" target="_blank" rel="noopener noreferrer"><app-icon name="pencil" />סטודיו</a>
+              } @else {
+                <button type="button" disabled><app-icon name="eye" />תצוגה</button>
+                <button type="button" disabled><app-icon name="pencil" />סטודיו</button>
+              }
+              @if (sourceUrl(row); as source) {
+                <a [href]="source" target="_blank" rel="noopener noreferrer"><app-icon name="link" />מקור</a>
+              } @else { <button type="button" disabled title="כתובת מקור חסרה"><app-icon name="link" />מקור</button> }
+              <button type="button" (click)="openEdit(row)"><app-icon name="settings" />מאפיינים</button>
+            </div>
+            @if (!templateSample) {
+              <div class="selection">
+                <label><input type="checkbox" [checked]="row.preparation" [disabled]="saving"
+                  (click)="$event.preventDefault(); prepare(row)">נבחר להכנה</label>
+                <label><input class="switch" type="checkbox" role="switch" [checked]="row.planned" [disabled]="saving"
+                  (click)="$event.preventDefault(); plan(row)">מיועד להצגה</label>
+                <label><input type="checkbox" [checked]="inPortalDraft(row.id)" [disabled]="!portalDraft || savingPortalSelection || (!id && !inPortalDraft(row.id))"
+                  (click)="$event.preventDefault(); togglePortalSelection(row)">בטיוטת הפורטל</label>
+                <small class="publication">{{ publishedIds.has(row.id) ? 'מוצג בפורטל הציבורי' : 'טרם פורסם' }}</small>
+              </div>
+            }
+          </article>
+        }
+      </div>
+      @if (!templateSample) {
+        <footer class="toolbar pagination" aria-label="דפדוף בתוצאות">
+          <span>עמוד {{ currentPage(results) }} מתוך {{ maxPage(results) }}</span>
+          <div class="actions">
+            <button type="button" [disabled]="currentPage(results) === 1" (click)="goToPage(currentPage(results) - 1)">הקודם</button>
+            <button type="button" [disabled]="currentPage(results) === maxPage(results)" (click)="goToPage(currentPage(results) + 1)">הבא</button>
+          </div>
+        </footer>
+      }
+    }
+  }
+</section>
+</div>
+
+<ng-template #amount let-metric>
+  @if (!metric) { — }
+  @else if (metric.unit === 'money' && metric.currency) { <bdi>{{ metric.value | currency:metric.currency:'symbol':(metric.value % 1 === 0 ? '1.0-0' : '1.2-2') }}</bdi> }
+  @else {
+    <bdi>{{ metric.value | number:'1.0-3' }}</bdi>
+    @switch (metric.unit) { @case ('subscriptions') { מנויים } @case ('buyers') { רוכשים } }
+  }
+</ng-template>
+@if (editing && draft; as form) {
+  <app-admin-details-drawer heading="מאפייני הקמפיין" [closeDisabled]="saving" (closed)="closeEdit()">
+    <form id="campaign-attributes-form" class="history-edit" (ngSubmit)="saveEdit()">
+      <p class="cell-secondary">מקור @if (sourceUrl(editing); as source) { <a [href]="source" target="_blank" rel="noopener noreferrer">WordPress · #{{ editing.id }}</a> } @else { כתובת מקור חסרה }</p>
+      @if (editing.conflict || !editing.verified) { <p class="cell-secondary">נתוני הגיוס טעונים אימות</p> }
+      <section class="metric-evidence" aria-label="מקור ואימות המדדים">
+        <strong>מקור ואימות המדדים</strong>
+        <small>קטלוג הארכיון · WordPress #{{ editing.id }}</small>
+        <small>גויסו <ng-container *ngTemplateOutlet="amount; context: {$implicit:editing.raised}" />
+          · יעד <ng-container *ngTemplateOutlet="amount; context: {$implicit:editing.target}" />
+          · תומכים <ng-container *ngTemplateOutlet="amount; context: {$implicit:editing.supporters}" /></small>
+        <small>{{ editing.conflict ? 'נמצאה סתירה במקורות' : editing.verified ? 'מקור הנתונים אומת' : 'הנתונים ממתינים לאימות' }}</small>
+      </section>
+      @if (!editing.hasCardImage && !editing.localCoverUrl) { <small class="cell-secondary">חסרה תמונת כיסוי</small> }
+      @if (editing.privateMediaBlockers) { <small class="cell-secondary">{{editing.privateMediaBlockers}} פערי מדיה בתצוגה הפרטית</small> }
+      @for (entry of gaps(editing); track entry) { <small class="cell-secondary">{{ entry }}</small> }
+      @for (item of editing.archiveExceptions?.content ?? []; track item) { <small class="cell-secondary">{{ item }}</small> }
+      @for (field of fields; track field.key) {
+        <div class="drawer-field"><span>{{ field.label }}</span>
+          @switch (field.key) {
+            @case ('summary') { <textarea rows="4" [name]="field.key" [attr.aria-label]="field.label" [(ngModel)]="form.fields[field.key]" maxlength="2000"></textarea> }
+            @case ('category') {
+              <app-category-selector inputId="drawer-category" label="קטגוריה" [compact]="true" [multiple]="false"
+                [categories]="taxonomy" [selected]="form.fields.category ? [form.fields.category] : []"
+                (selectedChange)="form.fields.category = $event[0] || ''" />
+            }
+            @case ('organizer') {
+              <small>{{ form.fields.organizer }}</small>
+              <ng-container *ngTemplateOutlet="organizationPicker" />
+            }
+            @case ('hero') {
+              <select [name]="field.key" [attr.aria-label]="field.label" [(ngModel)]="form.fields[field.key]"><option value="">דורש בדיקה</option><option value="regular">רגיל</option><option value="split">מפוצל</option></select>
+            }
+            @case ('image') {
+              <select [name]="field.key" [attr.aria-label]="field.label" [(ngModel)]="form.fields[field.key]"><option value="">ללא בחירה</option>
+                @for (asset of editing.imageOptions; track asset.id) { <option [value]="asset.id">{{ asset.label || asset.id }}</option> }
+              </select>
+            }
+            @default { <input [name]="field.key" [attr.aria-label]="field.label" [(ngModel)]="form.fields[field.key]" [required]="field.key === 'title'" maxlength="300"> }
+          }
+          @if (editing; as row) { <small title="אסמכתה">{{ provenance(row.metadata[field.key]) }}</small>
+            @if ((field.key === 'category' || field.key === 'location') &&
+                 row.metadata[field.key].manualValue == null && row.metadata[field.key].sourceValue == null &&
+                 row.metadata[field.key].proposal && !acceptedProposals.has(field.key)) {
+              <button type="button" (click)="acceptProposal(field.key)">אשר הצעה</button>
+            } }
+        </div>
+      }
+      <label>תוצאת הקמפיין
+        <select name="outcome" [(ngModel)]="form.outcome">
+          <option value="success">הצליח</option><option value="failed">לא הצליח</option><option value="unknown">לא ידוע</option>
+        </select>
+        @if (editing; as row) { <small>סיווג ראשוני · {{ outcomeLabels[row.suggestedOutcome] }}</small> }
+      </label>
+      <label class="planned-edit"><input type="checkbox" name="preparation" [(ngModel)]="form.preparation"> נבחר להכנה</label>
+      <label class="planned-edit"><input type="checkbox" name="planned" [(ngModel)]="form.planned"> סימון להצגה עתידית בפורטל</label>
+      <small>הכנה וייעוד עתידי הם מצבי עבודה. סימון אינו משנה את הטיוטה או את הפרסום.</small>
+      @if (editing.previewId) {
+        <label class="planned-edit"><input type="checkbox" name="reviewed" [(ngModel)]="form.reviewed"> הטיוטה נבדקה</label>
+      }
+      @if (saveError) { <p class="plat-error" role="alert">{{ saveError }}</p> }
+    </form>
+      <div drawerActions class="historical-links">
+        <button type="button" class="secondary-button" [disabled]="saving" (click)="closeEdit()">ביטול</button>
+        <button type="submit" form="campaign-attributes-form" class="primary-button" [disabled]="saving || !dirty || !form.fields.title.trim()">{{ saving ? 'שומר…' : 'שמירת מאפיינים' }}</button>
+      </div>
+  </app-admin-details-drawer>
+}
+
+<ng-template #organizationPicker>
+  <div class="organization-picker">
+    <label>חיפוש במאגר הארגונים <input [(ngModel)]="organizationSearch" [ngModelOptions]="{standalone:true}" (keydown.enter)="$event.preventDefault(); findOrganizations()"></label>
+    <button type="button" [disabled]="!organizationSearch.trim()" (click)="findOrganizations()">חיפוש</button>
+    @if (organizationSearchFailed) { <small role="alert">מאגר הארגונים לא זמין.</small> }
+    @if (organizations.length) {
+      <label>בחירת ארגון
+        <select [(ngModel)]="organizationChoice" [ngModelOptions]="{standalone:true}">
+          <option value="">בחירה</option>
+          @for (org of organizations; track org.id) { <option [value]="org.id">{{ org.display_name }}</option> }
+        </select>
+      </label>
+    }
+  </div>
+</ng-template>
+
+@if (bulkRows.length) {
+  <app-admin-details-drawer [heading]="'מאפיינים לקבוצה (' + bulkRows.length + ')'" [closeDisabled]="saving" (closed)="closeBulk()">
+    <div class="history-edit">
+      <label class="planned-edit"><input type="checkbox" [(ngModel)]="changeCategory"> להחיל קטגוריה</label>
+      @if (mixed('category')) { <small>קטגוריות קיימות שונות</small> }
+      @if (changeCategory) {
+        <app-category-selector inputId="bulk-category" label="קטגוריה" [compact]="true" [multiple]="false"
+          [categories]="taxonomy" [selected]="bulkCategory ? [bulkCategory] : []" (selectedChange)="bulkCategory = $event[0] || ''" />
+      }
+      <label class="planned-edit"><input type="checkbox" [(ngModel)]="changeOrganization"> להחיל ארגון</label>
+      @if (mixed('organizer')) { <small>ארגונים קיימים שונים</small> }
+      @if (changeOrganization) { <ng-container *ngTemplateOutlet="organizationPicker" /> }
+      @if (saveError) { <p role="alert">{{ saveError }}</p> }
+    </div>
+    <div drawerActions class="historical-links">
+      <button type="button" [disabled]="saving" (click)="closeBulk()">ביטול</button>
+      <button type="button" [disabled]="saving || (!changeCategory && !changeOrganization) || (changeOrganization && !organizationChoice)" (click)="saveBulk()">שמירת מאפיינים</button>
+    </div>
+  </app-admin-details-drawer>
+}

@@ -18,6 +18,8 @@ export interface DiscoverCampaign {
   current_amount: string | number;
   target_amount: string | number;
   supporters_count: number;
+  ambassador_count?: number | null;
+  show_ambassador_count?: boolean;
   end_date: string | null;
   created_at: string;
   entity_name: string;
@@ -136,6 +138,8 @@ export class CampaignApiService {
       isHidden:                data.is_hidden ?? false,
       currentAmount:           parseFloat(data.current_amount)  || 0,
       supportersCount:         parseInt(data.supporters_count)  || 0,
+      ambassadorCount:         Number.isSafeInteger(data.ambassador_count) && data.ambassador_count >= 0
+                                ? data.ambassador_count : undefined,
       createdAt:               data.created_at,
       updatedAt:               data.updated_at,
       publishedAt:             data.published_at,
@@ -381,6 +385,13 @@ export class CampaignApiService {
   // Truly public — no auth header, only resolves published campaigns of active
   // entities. Use this for anonymous-visitor pages (the public campaign page,
   // donation flow); getBySlug() above is entity-owner-scoped and requires login.
+  sharedArchiveDraft(id: string, title: string, excerpt: string | null, document: Record<string, unknown>): CampaignDraft {
+    return this.fromSnake({
+      id, slug: id, title, short_description: excerpt, status: 'draft',
+      layout: { simpleStudio: document },
+    });
+  }
+
   getBySlugPublic(slug: string): Observable<CampaignDraft> {
     return this.http.get<any>(`${this.apiUrl}/public/${slug}`)
       .pipe(map(r => this.fromSnake(r)));

@@ -6,6 +6,7 @@ import { PageLayout } from './page-layout';
 import { studioListen } from '../../core/studio-session';
 /** What the core provides (registered once at start). */
 export interface PartsHooks {
+  editing: boolean;
   /** The preview's current device. */
   device(): string;
   /** The block chosen in the editor, and whether the preview highlights it. */
@@ -103,6 +104,10 @@ export class PublicPartsService implements OnDestroy {
     this.hover = null;
   }
 
+  /** Disclosure state belongs to the current campaign page, including responsive re-renders. */
+  readonly openRewardCopy = new Set<string>();
+  openSummaryCopy = '';
+
   /** The block under the editor's pointer (the core's contextual edit launcher: `ham-preview-edit-hover`). */
   private hover: string | null = null;
   setHover(id: string | null): void {
@@ -144,6 +149,7 @@ export class PublicPartsService implements OnDestroy {
   /** The part section's class (old core `part()`): `editable <cls> selected`. */
   partClass(id: string, cls = ''): string {
     const h = this.hooks;
+    if (!h?.editing) return cls;
     return `editable ${cls} ${h && h.selected() === id && h.highlight() ? 'selected' : ''}` + (this.hover === id ? ' ham-preview-edit-hover' : '');
   }
 

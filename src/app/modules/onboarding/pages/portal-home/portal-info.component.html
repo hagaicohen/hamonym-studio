@@ -1,0 +1,67 @@
+﻿<nav class="crumb" aria-label="מיקום באתר"><a routerLink="/">דף הבית</a> / {{ title }}</nav>
+<header><h1>{{ organization || title }}</h1>
+  @switch (page) {
+    @case ('how-it-works') { <p>מגייסים את הקהילה למטרה חשובה</p> }
+    @case ('organizations') { <p>הכירו את הארגונים שמאחורי העשייה</p> }
+    @default { <p>תשובות לשאלות נפוצות ודרכי קבלת עזרה</p> }
+  }
+</header>
+@switch (page) {
+  @case ('how-it-works') {
+    <h2>רוצים להקים קמפיין?</h2>
+    <div class="grid">
+      <div class="tile"><app-icon name="target" /><div><h3>מגדירים מטרה</h3><p>בוחרים מסלול, יעד ותוכן לקמפיין.</p></div></div>
+      <div class="tile"><app-icon name="users" /><div><h3>משתפים עם הקהילה</h3><p>משתפים את הקמפיין ומזמינים את הקהילה לתמוך.</p></div></div>
+      <div class="tile"><app-icon name="shield" /><div><h3>מנהלים את הגיוס</h3><p>עוקבים אחרי ההתקדמות באזור ניהול הקמפיין.</p></div></div>
+    </div>
+    <h2>אפשרויות גיוס</h2>
+    <div class="grid">
+      <div class="tile"><app-icon name="target" /><div><h3>הכל או כלום</h3><p>גיוס לפי יעד.</p></div></div>
+      <div class="tile"><app-icon name="coins" /><div><h3>גיוס גמיש</h3><p>גיוס בהתאם למסלול הקמפיין.</p></div></div>
+      <div class="tile"><app-icon name="calendar" /><div><h3>תרומה קבועה</h3><p>תמיכה לאורך זמן.</p></div></div>
+    </div>
+    <div class="actions"><a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a><a routerLink="/support">שאלות ותמיכה</a></div>
+  }
+  @case ('organizations') {
+    @if (organization) {
+      <div class="actions"><a routerLink="/organizations">לכל העמותות</a></div>
+      @if (rows() === null) { <p role="alert">טעינת הקמפיינים נכשלה.</p> }
+      @else if (rows() === undefined) { <p role="status">טוען קמפיינים…</p> }
+      @else {
+        <div class="grid">
+          @for (campaign of organizationCampaigns;track campaign.id) {
+            <app-portal-campaign-card [campaign]="campaign" [color]="color(campaign)" />
+          } @empty { <p>אין כרגע קמפיינים זמינים לעמותה.</p> }
+        </div>
+      }
+    } @else {
+    <div class="filters">
+      <input type="search" [(ngModel)]="search" aria-label="חיפוש עמותה" placeholder="חיפוש עמותה">
+      <select [(ngModel)]="category" aria-label="קטגוריה">
+        <option value="">כל הקטגוריות</option>
+        @for (item of categories;track item.id) { <option [value]="item.id">{{ labelOverride(item.id) ?? item.campaign?.label ?? item.entityLabel }}</option> }
+      </select>
+    </div>
+    @if (rows() === null) { <p role="alert">טעינת הארגונים נכשלה.</p> }
+    @else if (rows() === undefined) { <p role="status">טוען ארגונים…</p> }
+    @else {
+      <div class="grid">
+        @for (row of organizations;track row.entity_name) {
+          <a class="tile" routerLink="/organizations" [queryParams]="{organization:row.entity_name}">
+            @if (row.entity_logo) { <img [src]="row.entity_logo" alt="" loading="lazy"> }
+            @else { <app-icon name="building" /> }
+            <div><h3>{{ row.entity_name }}</h3><p>לקמפיינים של הארגון</p></div>
+          </a>
+        } @empty { <p>לא נמצאו עמותות מתאימות.</p> }
+      </div>
+    }
+    }
+  }
+  @default {
+    <h2>שאלות נפוצות</h2>
+    <details><summary>איך מוצאים קמפיין?</summary><p>אפשר לחפש לפי שם או לסנן לפי קטגוריה בדף <a routerLink="/campaigns/discover">גילוי קמפיינים</a>.</p></details>
+    <details><summary>האם אפשר לתרום לקמפיין היסטורי?</summary><p>קמפיינים היסטוריים מוצגים לצפייה בלבד.</p></details>
+    <details><summary>איך מתחילים קמפיין?</summary><p>מתחילים בתהליך <a routerLink="/campaigns/create">הקמת קמפיין</a>.</p></details>
+    <details><summary>איפה רואים תרומות וקבלות?</summary><p>אפשר לפתוח את <a routerLink="/my-donations">אזור התרומות שלי</a> לאחר התחברות.</p></details>
+  }
+}

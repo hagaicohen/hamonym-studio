@@ -1,0 +1,22 @@
+﻿<section class="hero" [class.hero-discover]="variant()==='discovery'">
+  @if (image(); as custom) {
+    <img class="hero-photo" [src]="custom" alt="" fetchpriority="high">
+  } @else if (image() !== null && showPhoto) {
+    <img class="hero-photo" src="/portal-r2-hero-preview.webp" width="605" height="187" alt="" fetchpriority="high">
+  }
+  <div class="hero-content">
+    @if (variant()==='discovery') {
+      <h1>מגלים מטרות חשובות</h1>
+      <p>{{ subtitle() || 'מצאו את הקמפיין שקרוב ללב שלכם' }}</p>
+    } @else {
+      <h1>@if (title(); as customTitle) { {{ customTitle }} } @else { קמפיינים ופרויקטים<br>למטרות חשובות }</h1>
+      <p>{{ subtitle() ?? 'גיוס יחד עם הקהילה שלכם. תמיכה, משאבים והשפעה אמיתית.' }}</p>
+    }
+    <form (ngSubmit)="submitted.emit()" role="search">
+      <input type="search" name="campaignSearch" aria-label="חיפוש קמפיינים"
+        [placeholder]="variant()==='discovery' ? 'חיפוש לפי שם קמפיין או עמותה…' : 'חיפוש קמפיינים או מטרות…'"
+        [ngModel]="query()" (ngModelChange)="query.set($event)">
+      <button type="submit" aria-label="חיפוש"><app-icon name="search" [size]="20" /></button>
+    </form>
+  </div>
+</section>

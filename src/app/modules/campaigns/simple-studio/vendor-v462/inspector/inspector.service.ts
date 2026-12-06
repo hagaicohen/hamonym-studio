@@ -1,3 +1,5 @@
+import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
+import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
 import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
 import type { InspectorView } from './inspector-model';
 import { CampaignStateService } from '../core/campaign-state.service';
@@ -20,7 +22,6 @@ export interface InspectorHost {
   /** The stage's device switch (device, card-size device, renders). */
   setDevice(device: string): void;
   toast(message: string): void;
-  openStory(): void;
   addStoryBlock(type: string): void;
   chooseCategory(id: string, subtopic?: string): void;
   /** A nav placement changed: a block shown only from the menu is closed. */
@@ -181,12 +182,29 @@ export class InspectorService implements OnDestroy {
     this.donationInput(e); this.cardSliderInput(e); this.fieldInput(e); this.simpleDesignInput(e);
   }
   /** `#fields` (change). */
+  rewardSettingsPlacement: RewardPlacement = 'sidebar';
+
   onChange(e: Event): void {
     if (this.statsCardSetting(e)) return;
     for (const w of this.watchers) w(e);
     const el = e.target as any;
     if (el.matches('[data-db-setting],[data-db-key]')) { this.flag(el, 'dbStarted', false); if (el.type !== 'range' && el.type !== 'color' && el.type !== 'text' && el.type !== 'number') this.h.renderInspector(); }
     if (el.matches('[data-ham-card-slider]')) this.flag(el, 'editing', false);
+    const rewardSetting = el.dataset['rewardDisplaySetting'];
+    if (rewardSetting) {
+      if (!['style', 'imageHeight', 'fit', 'descriptionLines', 'bodyColumns'].includes(rewardSetting)) return;
+      if (!el.value || !el.checkValidity()) return;
+      const placement = el.dataset['placement'] === 'body' ? 'body' : 'sidebar';
+      const cfg = this.doc.content.rewards;
+      const previous = rewardDisplay(cfg, placement, this.cardSizeDevice);
+      const saved = { ...previous, [rewardSetting]: el.value };
+      const checked = rewardDisplay({ rewardDisplay: { [placement]: saved } }, placement, this.cardSizeDevice);
+      const key = rewardSetting as keyof RewardDisplay;
+      this.saveRewardDisplay(placement, key === 'style'
+        ? { style: checked.style, styleExplicit: true }
+        : { [key]: checked[key] });
+      return;
+    }
     this.videoUpload(el);
     if (el.matches('[data-field],[data-block-edit]')) this.flag(el, 'started', false);
     this.simpleDesignChange(el);
@@ -198,7 +216,6 @@ export class InspectorService implements OnDestroy {
     for (const w of this.watchers) w(e);
     const t = e.target as Element;
     this.choiceClick(t); this.donationClick(t); this.presentationClick(t); this.cardSizeClick(t); this.buttonClick(t);
-    if (t.closest('#openStoryBuilder')) this.h.openStory();
     this.sliderRemove(t); this.simpleDesignClick(e); this.unifiedClick(e);
   }
   /** A disclosure in `#fields` opened or closed (the `hamPanel` directive). */
@@ -216,7 +233,6 @@ export class InspectorService implements OnDestroy {
     if (el.matches('[data-nav-placement]')) { this.change(() => { this.doc.content.nav.placement[el.dataset.navPlacement] = el.value; this.h.clearActiveNav(el.dataset.navPlacement); }); return; }
     if (el.matches('[data-field]')) {
       const obj = this.scopeObject(el.dataset.scope); const key = el.dataset.field;
-      if (el.dataset.scope === 'title' && key === 'description' && el.value.length > 120) el.value = el.value.slice(0, 120);
       const val = el.type === 'checkbox' ? el.checked : el.dataset.money !== undefined ? readAmount(el.value) : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
       if (el.type === 'range' && !Number.isFinite(val)) return;
       if (!this.has(el, 'started')) { this.snapshot(); this.flag(el, 'started'); }
@@ -265,14 +281,33 @@ export class InspectorService implements OnDestroy {
     if (el.dataset.dbSetting) { if (DB_STYLE_KEYS.includes(el.dataset.dbSetting)) dbUpdateStyle(d, el.dataset.dbSetting, val, this.dbEditScope); else d[el.dataset.dbSetting] = val; }
     else { const a = d.boxAmounts?.[Number(el.dataset.dbIndex)]; if (a) a[el.dataset.dbKey] = val; }
     this.persist(); this.h.renderPreview();
-    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('span') || el.nextElementSibling; this.text(readout, val + (el.dataset.dbSetting === 'boxColumns' ? '' : 'px')); }
+    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('.db-range-value'); this.text(readout, val + (el.dataset.dbSetting === 'boxColumns' ? '' : 'px')); }
   }
   /** The donation box's buttons, and the rewards' desktop position. */
   private donationClick(t: Element): void {
     const doc = this.doc; const d = () => doc.content.donate;
     const pick = (sel: string) => t.closest<HTMLElement>(sel);
     const rewardsPosition = pick('[data-rewards-desktop-position]'); if (rewardsPosition) { this.change(() => { doc.content.rewards.desktopPosition = rewardsPosition.dataset['rewardsDesktopPosition']; }); return; }
-    const scope = pick('[data-db-scope]'); if (scope) { this.dbEditScope = scope.dataset['dbScope']!; this.h.renderInspector(); return; }
+    const scope = pick('[data-db-scope]'); if (scope) {
+      const value = scope.dataset['dbScope'];
+      if (value === 'desktop' || value === 'mobile') {
+        this.dbEditScope = value;
+        if (this.h.device() !== value) this.h.setDevice(value);
+        else this.h.renderInspector();
+      } else if (value === 'both') {
+        this.dbEditScope = value;
+        this.h.renderInspector();
+      }
+      return;
+    }
+    const amountStyle = pick('[data-db-amount-style]');
+    if (amountStyle) { this.change(() => dbUpdateStyle(d(), 'boxAmountStyle', amountStyle.dataset['dbAmountStyle'], this.dbEditScope)); return; }
+    const rewardsPlacement = pick('[data-db-rewards-placement]');
+    if (rewardsPlacement) {
+      const current = d().boxResponsive?.[this.dbEditScope]?.boxRewardsPlacement ?? d().boxRewardsPlacement;
+      this.change(() => dbUpdateStyle(d(), 'boxRewardsPlacement', current === 'integrated' ? 'default' : 'integrated', this.dbEditScope));
+      return;
+    }
     const presentation = pick('[data-db-presentation]'); if (presentation) { this.change(() => dbUpdateStyle(d(), 'boxCardPresentation', presentation.dataset['dbPresentation'], this.dbEditScope)); return; }
     const otherStyle = pick('[data-db-other-style]'); if (otherStyle) { this.change(() => { d().boxOtherStyle = otherStyle.dataset['dbOtherStyle']; }); return; }
     const removeIcon = pick('[data-db-label-icon-remove]'); if (removeIcon) { this.change(() => { const a = d().boxAmounts[Number(removeIcon.dataset['dbLabelIconRemove'])]; if (a) a.labelIcon = ''; }); return; }
@@ -296,6 +331,14 @@ export class InspectorService implements OnDestroy {
     if (remove) { this.change(() => d().boxAmounts.splice(Number(remove.dataset['dbRemove']), 1)); return; }
   }
 
+  private saveRewardDisplay(placement: RewardPlacement, settings: Partial<RewardDisplay> & { styleExplicit?: boolean }, reset = false): void {
+    this.change(() => {
+      const cfg = this.doc.content.rewards;
+      const current = cfg.rewardDisplay?.[placement] || {};
+      cfg.rewardDisplay = { ...cfg.rewardDisplay, [placement]: reset ? settings : { ...current, ...settings } };
+    });
+  }
+
   /** Carousel / card presentation of the component lists (one handler for every list). */
   private presentationClick(t: Element): void {
     const doc = this.doc;
@@ -307,8 +350,12 @@ export class InspectorService implements OnDestroy {
       return;
     }
     const perDevice = (scope: string, patch: Record<string, unknown>) => { const dev = this.cardSizeDevice; this.change(() => { const conf = doc.content[scope]; conf.presentation ??= {}; conf.presentation[dev] = { ...conf.presentation[dev], ...patch }; }); };
-    const rewardImageBtn = t.closest<HTMLElement>('[data-ham-reward-image]');
-    if (rewardImageBtn) { const pos = rewardImageBtn.dataset['hamRewardImage']; if (pos === 'top' || pos === 'side') perDevice('rewards', { imagePosition: pos }); return; }
+    const reset = t.closest<HTMLElement>('[data-reward-display-reset]');
+    if (reset) {
+      const placement = reset.dataset['placement'] === 'body' ? 'body' : 'sidebar';
+      this.saveRewardDisplay(placement, { ...rewardDisplay({}, placement, this.cardSizeDevice), styleExplicit: true }, true);
+      return;
+    }
     const navBtn = t.closest<HTMLElement>('[data-ham-nav]'); if (navBtn) { const scope = navBtn.dataset['hamScope']!; this.change(() => { doc.content[scope].carouselNavStyle = navBtn.dataset['hamNav']; }); return; }
     const countBtn = t.closest<HTMLElement>('[data-ham-count]'); if (countBtn) { perDevice(countBtn.dataset['hamScope']!, { count: countBtn.dataset['hamCount'] }); return; }
     const spreadBtn = t.closest<HTMLElement>('[data-ham-spread]'); if (spreadBtn) { perDevice(spreadBtn.dataset['hamScope']!, { spread: spreadBtn.dataset['hamSpread'] }); return; }
@@ -443,7 +490,19 @@ export class InspectorService implements OnDestroy {
     this.doc.management ||= {}; const cfg = this.doc.management.heroStatsCard ||= {};
     this.snapshot();
     if (location) { cfg.enabled = location.dataset['hscLocation'] === 'hero'; cfg.sidebarStyled = !cfg.enabled; }
-    if (preset) { CARD_DESIGN_LIBRARY.applyPreset(cfg, preset.dataset['hscPreset']!, this.doc.theme.primary); if (!cfg.enabled) cfg.sidebarStyled = true; }
+    if (preset || reset) {
+      const stats = this.doc.content.stats;
+      const id = preset?.dataset['hscPreset'];
+      if (id === BALANCED_STATS_PRESET && !stats.archiveMetrics) {
+        (stats.presetSelections ||= {}).shared = id;
+      } else {
+        if (stats.presetSelections?.shared === BALANCED_STATS_PRESET) {
+          delete stats.presetSelections.shared;
+        }
+        if (id && id !== BALANCED_STATS_PRESET) CARD_DESIGN_LIBRARY.applyPreset(cfg, id, this.doc.theme.primary);
+      }
+      if (preset && !cfg.enabled) cfg.sidebarStyled = true;
+    }
     if (meter) cfg.meter = meter.dataset['hscMeter'];
     if (palette) { cfg.bg = palette.dataset['bg']; cfg.accent = palette.dataset['accent']; cfg.tileBg = palette.dataset['tileBg']; cfg.tileText = palette.dataset['tileText']; cfg.text = palette.dataset['textColor'] || cfg.text; }
     if (reset) { const enabled = cfg.enabled, sidebarStyled = cfg.sidebarStyled, shapeBefore = cfg.shape; Object.assign(cfg, { ...CARD_DESIGN_LIBRARY.presets['classic'], preset: 'classic', enabled, sidebarStyled, shape: shapeBefore || 'square', bold: false, glass: false }); }

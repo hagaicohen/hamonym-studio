@@ -1,0 +1,610 @@
+[
+  {
+    "id": "welfare",
+    "campaign": {
+      "label": "רווחה וסיוע לנזקקים",
+      "icon": "hand-holding-heart",
+      "sub": [
+        "סיוע לנזקקים",
+        "סיוע כלכלי",
+        "משפחות במצוקה",
+        "צמצום עוני",
+        "רווחה קהילתית"
+      ]
+    }
+  },
+  {
+    "id": "food",
+    "campaign": {
+      "label": "מזון וביטחון תזונתי",
+      "icon": "bowl-food",
+      "sub": [
+        "חלוקת מזון",
+        "בתי תמחוי",
+        "הצלת מזון",
+        "סיוע בחגים",
+        "ארוחות לילדים"
+      ]
+    }
+  },
+  {
+    "id": "health",
+    "campaign": {
+      "label": "בריאות ורפואה",
+      "icon": "heart-pulse",
+      "sub": [
+        "הצלת חיים",
+        "טיפולים רפואיים",
+        "ציוד רפואי",
+        "מחקר רפואי",
+        "איכות חיים",
+        "אורח חיים",
+        "בריאות הציבור"
+      ]
+    },
+    "entityLabel": "בריאות"
+  },
+  {
+    "id": "mental",
+    "campaign": {
+      "label": "בריאות הנפש ושיקום",
+      "icon": "brain",
+      "sub": [
+        "בריאות הנפש",
+        "טיפול בטראומה",
+        "שיקום",
+        "סיוע נפשי",
+        "מניעת אובדנות"
+      ]
+    }
+  },
+  {
+    "id": "accessibility",
+    "campaign": {
+      "label": "מוגבלויות ונגישות",
+      "icon": "wheelchair",
+      "sub": [
+        "צרכים מיוחדים",
+        "נגישות",
+        "שילוב בקהילה",
+        "דיור נתמך",
+        "טכנולוגיה מסייעת"
+      ]
+    }
+  },
+  {
+    "id": "education",
+    "campaign": {
+      "label": "חינוך והשכלה",
+      "icon": "graduation-cap",
+      "sub": [
+        "בתי ספר",
+        "חינוך",
+        "מלגות",
+        "השכלה גבוהה",
+        "חינוך בלתי פורמלי",
+        "חינוך מיוחד",
+        "אוריינות דיגיטלית"
+      ]
+    },
+    "entityLabel": "חינוך"
+  },
+  {
+    "id": "youth",
+    "campaign": {
+      "label": "ילדים ונוער",
+      "icon": "children",
+      "sub": [
+        "תנועות נוער",
+        "ילדים בסיכון",
+        "העשרה לנוער",
+        "נוער בסיכוי",
+        "גיל הרך"
+      ]
+    }
+  },
+  {
+    "id": "family",
+    "campaign": {
+      "label": "משפחות והגיל השלישי",
+      "icon": "people-roof",
+      "sub": [
+        "משפחות",
+        "הורות",
+        "הגיל השלישי",
+        "בדידות",
+        "רווחת משפחות שכולות"
+      ]
+    }
+  },
+  {
+    "id": "housing",
+    "campaign": {
+      "label": "דיור וקורת גג",
+      "icon": "house",
+      "sub": [
+        "דיור",
+        "קורת גג",
+        "דיור ציבורי",
+        "שיפוץ בתים",
+        "סיוע לחסרי בית"
+      ]
+    },
+    "entityLabel": "דיור"
+  },
+  {
+    "id": "community",
+    "campaign": {
+      "label": "קהילה וחברה",
+      "icon": "people-group",
+      "sub": [
+        "קהילות ויישובים",
+        "התיישבות",
+        "חיזוק קהילתי",
+        "יוזמות מקומיות",
+        "מרכזים קהילתיים"
+      ]
+    }
+  },
+  {
+    "id": "faith",
+    "campaign": {
+      "label": "דת, יהדות ומסורת",
+      "icon": "hands-praying",
+      "sub": [
+        "דת",
+        "יהדות",
+        "מסורת",
+        "בתי כנסת",
+        "מוסדות דת",
+        "לימודי קודש"
+      ]
+    }
+  },
+  {
+    "id": "emergency",
+    "campaign": {
+      "label": "חירום, הצלה וביטחון אזרחי",
+      "icon": "truck-medical",
+      "sub": [
+        "ביטחון והצלה",
+        "ביטחון פנים",
+        "אסונות ומשברים",
+        "כיבוי והצלה",
+        "עזרה ראשונה"
+      ]
+    }
+  },
+  {
+    "id": "soldiers",
+    "campaign": {
+      "label": "חיילים, מילואים וכוחות הביטחון",
+      "icon": "shield-halved",
+      "sub": [
+        "חיילים ומילואים",
+        "ביטחון חוץ",
+        "צבא וכוחות ביטחון",
+        "נפגעי שירות",
+        "משפחות שכולות",
+        "סיוע בעת מלחמה"
+      ]
+    }
+  },
+  {
+    "id": "remembrance",
+    "campaign": {
+      "label": "מורשת, הנצחה וזיכרון",
+      "icon": "monument",
+      "sub": [
+        "מורשת והנצחה",
+        "שואה וזיכרון",
+        "היסטוריה",
+        "אתרי מורשת",
+        "הנצחת נופלים"
+      ]
+    }
+  },
+  {
+    "id": "justice",
+    "campaign": {
+      "label": "זכויות אדם, משפט וצדק",
+      "icon": "scale-balanced",
+      "sub": [
+        "זכויות אדם",
+        "משפט וצדק",
+        "שוויון זכויות",
+        "מאבק באלימות",
+        "סיוע משפטי"
+      ]
+    }
+  },
+  {
+    "id": "civic",
+    "campaign": {
+      "label": "מדיניות ציבורית ושינוי חברתי",
+      "icon": "bullhorn",
+      "sub": [
+        "שינוי חברתי",
+        "מדיניות ציבורית",
+        "פוליטיקה וממשל",
+        "מערכת פוליטית",
+        "סנגור ציבורי"
+      ]
+    }
+  },
+  {
+    "id": "environment",
+    "campaign": {
+      "label": "סביבה, טבע ואקלים",
+      "icon": "leaf",
+      "sub": [
+        "סביבה",
+        "טבע",
+        "שמירת טבע",
+        "פעילות אקלימית",
+        "קיימות",
+        "שיקום מערכות אקולוגיות"
+      ]
+    },
+    "entityLabel": "סביבה"
+  },
+  {
+    "id": "animals",
+    "campaign": {
+      "label": "בעלי חיים",
+      "icon": "paw",
+      "sub": [
+        "הצלת בעלי חיים",
+        "טיפול בבעלי חיים",
+        "רווחת בעלי חיים",
+        "חיות בר"
+      ]
+    },
+    "entityLabel": "בעלי חיים"
+  },
+  {
+    "id": "agriculture",
+    "campaign": {
+      "label": "חקלאות ופיתוח כפרי",
+      "icon": "seedling",
+      "sub": [
+        "חקלאות",
+        "חקלאות מקיימת",
+        "חוות",
+        "פיתוח כפרי",
+        "מים ותשתיות"
+      ]
+    },
+    "entityLabel": "חקלאות"
+  },
+  {
+    "id": "arts",
+    "campaign": {
+      "label": "תרבות ואמנות",
+      "icon": "palette",
+      "sub": [
+        "אמנות",
+        "תרבות",
+        "אמנות חזותית",
+        "מוזיאונים",
+        "מופעים",
+        "יוזמות תרבות"
+      ]
+    }
+  },
+  {
+    "id": "music",
+    "campaign": {
+      "label": "מוזיקה ואמנויות הבמה",
+      "icon": "music",
+      "sub": [
+        "מוזיקה",
+        "אמנים ולהקות",
+        "הפקה מוזיקלית",
+        "הופעות חיות",
+        "כתיבת שירים והלחנה",
+        "מכירת מוזיקה ואלבומים",
+        "שיעורי נגינה ופיתוח קול",
+        "אולפני הקלטות",
+        "כלי נגינה וציוד מוזיקלי",
+        "חינוך מוזיקלי",
+        "תוכן מוזיקלי ומנויים",
+        "שירותי אודיו וסאונד"
+      ]
+    },
+    "entityLabel": "מוזיקה"
+  },
+  {
+    "id": "media",
+    "campaign": {
+      "label": "ספרות, תקשורת ויצירה",
+      "icon": "book-open",
+      "sub": [
+        "ספרות וספרים",
+        "יוצרי תוכן",
+        "יוצרים עצמאיים",
+        "עיתונות עצמאית",
+        "קולנוע וטלוויזיה",
+        "מדיה דיגיטלית"
+      ]
+    }
+  },
+  {
+    "id": "science",
+    "campaign": {
+      "label": "מדע, טכנולוגיה ומחקר",
+      "icon": "flask",
+      "sub": [
+        "מדע וטכנולוגיה",
+        "מחקר ופיתוח",
+        "חדשנות",
+        "מדע יישומי",
+        "מחקר חברתי"
+      ]
+    }
+  },
+  {
+    "id": "sports",
+    "campaign": {
+      "label": "ספורט ופנאי",
+      "icon": "futbol",
+      "sub": [
+        "ספורט",
+        "ספורט עממי",
+        "ספורט לנוער",
+        "ספורט מותאם",
+        "פנאי ונופש"
+      ]
+    },
+    "entityLabel": "ספורט"
+  },
+  {
+    "id": "jobs",
+    "campaign": {
+      "label": "תעסוקה והכשרה מקצועית",
+      "icon": "briefcase",
+      "sub": [
+        "תעסוקה והכשרה מקצועית",
+        "הכשרה טכנולוגית",
+        "קידום תעסוקה",
+        "יזמות עסקית חברתית"
+      ]
+    }
+  },
+  {
+    "id": "international",
+    "campaign": {
+      "label": "עלייה, קליטה וסיוע בינלאומי",
+      "icon": "earth-asia",
+      "sub": [
+        "קליטת עלייה",
+        "פליטים ומהגרים",
+        "סיוע הומניטרי",
+        "קשרים בינלאומיים",
+        "סיוע בחו״ל"
+      ]
+    }
+  },
+  {
+    "id": "volunteering",
+    "campaign": {
+      "label": "התנדבות ויזמות חברתית",
+      "icon": "hands-holding-circle",
+      "sub": [
+        "התנדבות",
+        "יזמות",
+        "יזמות חברתית",
+        "פילנתרופיה",
+        "תמיכה בעמותות",
+        "קרנות ותורמים"
+      ]
+    }
+  },
+  {
+    "id": "other",
+    "campaign": {
+      "label": "אחר",
+      "icon": "ellipsis",
+      "sub": [
+        "אחר"
+      ]
+    },
+    "entityLabel": "אחר"
+  },
+  {
+    "id": "songwriting-composition",
+    "entityLabel": "כתיבת שירים והלחנה"
+  },
+  {
+    "id": "music-production",
+    "entityLabel": "הפקה מוזיקלית"
+  },
+  {
+    "id": "recording-studios",
+    "entityLabel": "אולפני הקלטות"
+  },
+  {
+    "id": "live-performances",
+    "entityLabel": "הופעות חיות"
+  },
+  {
+    "id": "artists-bands",
+    "entityLabel": "אמנים ולהקות"
+  },
+  {
+    "id": "music-education",
+    "entityLabel": "חינוך מוזיקלי"
+  },
+  {
+    "id": "instrument-vocal-lessons",
+    "entityLabel": "שיעורי נגינה ופיתוח קול"
+  },
+  {
+    "id": "music-album-sales",
+    "entityLabel": "מכירת מוזיקה ואלבומים"
+  },
+  {
+    "id": "musical-instruments-equipment",
+    "entityLabel": "כלי נגינה וציוד מוזיקלי"
+  },
+  {
+    "id": "audio-sound-services",
+    "entityLabel": "שירותי אודיו וסאונד"
+  },
+  {
+    "id": "music-content-subscriptions",
+    "entityLabel": "תוכן מוזיקלי ומנויים"
+  },
+  {
+    "id": "aid-support",
+    "entityLabel": "סיוע לנזקקים"
+  },
+  {
+    "id": "art",
+    "entityLabel": "אמנות"
+  },
+  {
+    "id": "content-creators",
+    "entityLabel": "יוצרי תוכן"
+  },
+  {
+    "id": "culture",
+    "entityLabel": "תרבות"
+  },
+  {
+    "id": "entrepreneurship",
+    "entityLabel": "יזמות"
+  },
+  {
+    "id": "foreign-security",
+    "entityLabel": "ביטחון חוץ"
+  },
+  {
+    "id": "history",
+    "entityLabel": "היסטוריה"
+  },
+  {
+    "id": "holocaust-memory",
+    "entityLabel": "שואה וזיכרון"
+  },
+  {
+    "id": "human-rights",
+    "entityLabel": "זכויות אדם"
+  },
+  {
+    "id": "independent-creators",
+    "entityLabel": "יוצרים עצמאיים"
+  },
+  {
+    "id": "independent-journalism",
+    "entityLabel": "עיתונאות עצמאית"
+  },
+  {
+    "id": "judaism",
+    "entityLabel": "יהדות"
+  },
+  {
+    "id": "law-justice",
+    "entityLabel": "משפט וצדק"
+  },
+  {
+    "id": "lifestyle",
+    "entityLabel": "אורח חיים"
+  },
+  {
+    "id": "literature-books",
+    "entityLabel": "ספרות וספרים"
+  },
+  {
+    "id": "mental-health",
+    "entityLabel": "בריאות הנפש"
+  },
+  {
+    "id": "military-security",
+    "entityLabel": "צבא וכוחות ביטחון"
+  },
+  {
+    "id": "nature",
+    "entityLabel": "טבע"
+  },
+  {
+    "id": "politics-government",
+    "entityLabel": "פוליטיקה וממשל"
+  },
+  {
+    "id": "political-system",
+    "entityLabel": "מערכת פוליטית"
+  },
+  {
+    "id": "public-policy",
+    "entityLabel": "מדיניות ציבורית"
+  },
+  {
+    "id": "quality-of-life",
+    "entityLabel": "איכות חיים"
+  },
+  {
+    "id": "religion",
+    "entityLabel": "דת"
+  },
+  {
+    "id": "rescue-memory",
+    "entityLabel": "הצלה וזיכרון"
+  },
+  {
+    "id": "science-technology",
+    "entityLabel": "מדע וטכנולוגיה"
+  },
+  {
+    "id": "social-change",
+    "entityLabel": "שינוי חברתי"
+  },
+  {
+    "id": "settlement",
+    "entityLabel": "התיישבות"
+  },
+  {
+    "id": "youth-movements",
+    "entityLabel": "תנועות נוער"
+  },
+  {
+    "id": "security-rescue",
+    "entityLabel": "ביטחון והצלה"
+  },
+  {
+    "id": "soldiers-reservists",
+    "entityLabel": "חיילים ומילואים"
+  },
+  {
+    "id": "bereaved-families",
+    "entityLabel": "משפחות שכולות"
+  },
+  {
+    "id": "heritage-commemoration",
+    "entityLabel": "מורשת והנצחה"
+  },
+  {
+    "id": "communities",
+    "entityLabel": "קהילות ויישובים"
+  },
+  {
+    "id": "employment-training",
+    "entityLabel": "תעסוקה והכשרה מקצועית"
+  },
+  {
+    "id": "immigrant-absorption",
+    "entityLabel": "קליטת עלייה"
+  },
+  {
+    "id": "disabilities-accessibility",
+    "entityLabel": "מוגבלויות ונגישות"
+  },
+  {
+    "id": "food-security",
+    "entityLabel": "מזון וביטחון תזונתי"
+  },
+  {
+    "id": "research-development",
+    "entityLabel": "מחקר ופיתוח"
+  }
+]

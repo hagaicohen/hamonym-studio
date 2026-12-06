@@ -26,6 +26,19 @@ const ACTIONS: (ShareAction & { setting: string })[] = [
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'campaign-share', '[attr.style]': 'vars' },
+  styles: [`
+    #preview.preview[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+      padding-inline: 12px !important;
+    }
+    #preview.preview.mobile[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+      padding-inline: 10px !important;
+    }
+    @media (max-width: 767px) {
+      #preview.preview[id="preview"] [data-part="share"] div[ham-campaign-share].campaign-share {
+        padding-inline: 10px !important;
+      }
+    }
+  `],
   template: `<ng-template #actionList>@for (a of actions; track a.id) {<button type="button" [attr.style]="'--share-action-icon-color:' + (cfg['iconColorMode'] === 'custom' ? text(cfg['color']) : a.color)" class="share-action" (click)="share(a.id)" [class.share-icon-only]="mode === 'icons'" [attr.data-share-whatsapp]="a.attr === 'share-whatsapp' ? 'true' : null" [attr.data-share-facebook]="a.attr === 'share-facebook' ? 'true' : null" [attr.data-share-telegram]="a.attr === 'share-telegram' ? 'true' : null" [attr.data-copy]="a.attr === 'copy' ? 'true' : null" [attr.data-share-native]="a.attr === 'share-native' ? 'true' : null" [attr.title]="a.label" [attr.aria-label]="a.label">@switch (a.id) {
   @case ('whatsapp') {<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 11.7a8.4 8.4 0 0 1-12.5 7.4L3 20.5l1.4-4.7A8.4 8.4 0 1 1 20.4 11.7Z"/><path d="M8.5 8.5c.2 3 3.4 6.2 6.5 6.8l1.2-1.5-2.1-1.1-1 1c-1.4-.5-2.7-1.8-3.2-3.2l1-1-1.1-2.1z"/></svg>}
   @case ('facebook') {<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.1 21v-8h2.7l.4-3.2h-3.1V7.7c0-.9.3-1.5 1.6-1.5h1.7V3.3c-.3 0-1.3-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.2v2.5H8V13h2.8v8z"/></svg>}

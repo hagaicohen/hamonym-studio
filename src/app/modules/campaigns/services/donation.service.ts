@@ -134,7 +134,8 @@ export interface MyDonation {
   id: string;
   amount: string | number;
   currency?: 'ILS' | 'USD' | 'EUR';
-  completed_at: string;
+  completed_at: string | null;
+  status: string;
   created_at: string;
   is_anonymous: boolean;
   campaign_title: string;
@@ -197,6 +198,29 @@ export class DonationService {
 
   getReceipt(id: string): Observable<Receipt> {
     return this.http.get<Receipt>(`${this.apiUrl}/receipt/${id}`);
+  }
+
+  getOfficialReceiptAvailability(id: string): Observable<boolean> {
+    const headers = new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('token')}` });
+    return this.http.get<{ available: boolean }>(`${this.apiUrl}/receipt/${encodeURIComponent(id)}`, { headers })
+      .pipe(map(receipt => receipt.available === true));
+  }
+
+  getOfficialReceiptPdf(id: string): Observable<Blob> {
+    const headers = new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('token')}` });
+    return this.http.get(`${this.apiUrl}/receipt/${encodeURIComponent(id)}/pdf`, {
+      headers,
+      responseType: 'blob',
+    });
+  }
+
+  saveOfficialReceiptPdf(blob: Blob): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'receipt.pdf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   getMyDonations(): Observable<MyDonation[]> {

@@ -22,12 +22,21 @@
 
     <div class="md-kpi-row">
       <div class="md-kpi-card">
-        <div class="md-kpi-value">{{ fmtMoney(totalDonated) }}</div>
+        <div class="md-kpi-value">
+          @for (total of totalsByCurrency; track total.currency) {
+            <div>{{ fmtMoney(total.cents / 100, total.currency) }}</div>
+          } @empty {
+            {{ hasUnclassifiedAmounts ? 'לא זמין' : fmtMoney(0) }}
+          }
+        </div>
         <div class="md-kpi-label">סך תרומות</div>
+        @if (hasUnclassifiedAmounts) {
+          <div class="md-kpi-label">הסיכום כולל סכומים עם מטבע מזוהה</div>
+        }
       </div>
       <div class="md-kpi-card">
         <div class="md-kpi-value">{{ donations.length }}</div>
-        <div class="md-kpi-label">תרומות</div>
+        <div class="md-kpi-label">תרומות ששולמו</div>
       </div>
       <div class="md-kpi-card">
         <div class="md-kpi-value">{{ campaignsSupported }}</div>
@@ -44,7 +53,7 @@
               @if (ri.entity_logo) {
                 <img class="md-item-logo" [src]="ri.entity_logo" alt="" />
               } @else {
-                <div class="md-item-logo-placeholder">{{ ri.entity_name.charAt(0) }}</div>
+                <div class="md-item-logo-placeholder">{{ entityInitial(ri.entity_name) }}</div>
               }
               <div class="md-item-body">
                 <div class="md-item-campaign">{{ ri.campaign_title }}</div>
@@ -56,7 +65,7 @@
             <div class="md-recurring-details">
               <div class="md-recurring-detail">
                 <span class="md-detail-label">סכום חודשי</span>
-                <span class="md-detail-value">{{ fmtMoney(ri.amount) }}</span>
+                <span class="md-detail-value">{{ fmtMoney(ri.amount, ri.currency ?? null) }}</span>
               </div>
 
               @if (ri.status === 'active' && ri.next_date_to_bill) {
@@ -107,7 +116,7 @@
 
             @if (expandedInstructionId === ri.id) {
               <div class="md-recurring-history">
-                @if (!historyLoading[ri.id] && historyByInstruction[ri.id].length) {
+                @if (!historyLoading[ri.id] && historyByInstruction[ri.id]?.length) {
                   <div class="md-history-title">חיובים שבוצעו</div>
                 }
                 @if (historyLoading[ri.id]) {
@@ -118,10 +127,8 @@
                   @for (charge of historyByInstruction[ri.id]; track charge.id) {
                     <div class="md-recurring-charge-row">
                       <span class="md-charge-date">{{ fmtDate(charge.completed_at) }}</span>
-                      <span class="md-charge-amount">{{ fmtMoney(charge.amount) }}</span>
-                      @if (charge.receipt_id) {
-                        <a class="md-charge-receipt" [routerLink]="['/receipts', charge.receipt_id]">קבלה</a>
-                      }
+                      <span class="md-charge-amount">{{ fmtMoney(charge.amount, charge.currency ?? null) }}</span>
+                      <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: charge.receipt_id }" />
                     </div>
                   }
                 }
@@ -135,7 +142,7 @@
     @if (donations.length === 0) {
       <div class="md-empty">
         <div class="md-empty-icon"><app-icon name="heart" /></div>
-        <p>עדיין לא נמצאו תרומות משויכות לחשבון שלך</p>
+        <p>עדיין לא נמצאו תרומות ששולמו ומשויכות לחשבון שלך</p>
         <a routerLink="/campaigns/discover">מצאו קמפיין לתרומה →</a>
       </div>
     } @else {
@@ -145,24 +152,37 @@
             @if (d.entity_logo) {
               <img class="md-item-logo" [src]="d.entity_logo" alt="" />
             } @else {
-              <div class="md-item-logo-placeholder">{{ d.entity_name.charAt(0) }}</div>
+              <div class="md-item-logo-placeholder">{{ entityInitial(d.entity_name) }}</div>
             }
             <div class="md-item-body">
-              <div class="md-item-campaign">{{ d.campaign_title }}</div>
-              <div class="md-item-entity">{{ d.entity_name }} · {{ fmtDate(d.completed_at) }}</div>
+              <div class="md-item-campaign">{{ d.campaign_title || 'שם הקמפיין אינו זמין' }}</div>
+              <div class="md-item-entity">{{ d.entity_name || 'שם הארגון אינו זמין' }} · {{ fmtDate(d.completed_at) }}</div>
               @if (d.note) {
                 <div class="md-item-note">{{ d.note }}</div>
               }
             </div>
-            <div class="md-item-amount">{{ fmtMoney(d.amount) }}</div>
-            @if (d.receipt_id) {
-              <a class="md-item-receipt" [routerLink]="['/receipts', d.receipt_id]">קבלה</a>
-            }
+            <div class="md-item-amount">{{ fmtMoney(d.amount, d.currency ?? null) }}</div>
+            <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: d.receipt_id }" />
           </div>
         }
       </div>
     }
   }
+
+  <ng-template #receiptAction let-receiptId>
+    @if (receiptId) {
+      <div>
+        <button type="button" class="md-item-receipt" [disabled]="receiptLoadingId !== null" (click)="downloadReceipt(receiptId)">
+          {{ receiptLoadingId === receiptId ? 'טוען קבלה…' : 'הורדת קבלה' }}
+        </button>
+        @if (receiptMessages[receiptId]) {
+          <div class="md-kpi-label" role="status">{{ receiptMessages[receiptId] }}</div>
+        }
+      </div>
+    } @else {
+      <span class="md-kpi-label">אין קבלה זמינה</span>
+    }
+  </ng-template>
 
   @if (pendingAction && actionTarget) {
     <div class="md-modal-overlay" (click)="closeAction()">
@@ -178,7 +198,7 @@
           @case ('resume') {
             <h2 class="md-modal-title">חידוש תרומה חודשית</h2>
             <p class="md-modal-body">
-              התרומה תחודש בסכום <strong>{{ fmtMoney(actionTarget.amount) }}</strong> לחודש.
+              התרומה תחודש בסכום <strong>{{ fmtMoney(actionTarget.amount, actionTarget.currency ?? null) }}</strong> לחודש.
               @if (actionTarget.resume_preview_next_date_to_bill) {
                 החיוב הבא יתבצע ב-<strong>{{ actionTarget.resume_preview_next_date_to_bill }}</strong>.
               }

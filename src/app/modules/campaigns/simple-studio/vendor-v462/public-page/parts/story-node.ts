@@ -15,9 +15,58 @@ export function storyDivider(n: StoryNode, device: string): string {
 }
 export const storyEqual = (n: StoryNode, device: string): boolean => nodeStyle(n, device)['equalHeight'] === 'yes' && (device !== 'mobile' || (n['mobileLayout'] || 'stack') === 'columns');
 export function storyColumns(n: StoryNode, device: string): string | null {
+  if (String(n['layout']) === '1') return 'grid-template-columns:minmax(0,1fr)!important';
+  if (n['layout'] == '2' && !(device === 'mobile' && n['mobileLayout'] !== 'columns')) {
+    const children = n['children'] as StoryNode[] | undefined;
+    if (children?.length === 2) {
+      const index = children.findIndex(child => {
+        const size = storyImageLimit(child, device);
+        return sourceImageSize(child, device)?.side === true || (size > 0 && size <= 64);
+      });
+      if (index >= 0 && children[1 - index]['type'] === 'text') {
+        const width = sourceImageSize(children[index], device)?.width;
+        const small = typeof width === 'number' && width > 0 && width <= 10000
+          ? 'minmax(0,min(40%,' + width + 'px))' : 'minmax(0,max-content)';
+        return 'grid-template-columns:' + (index === 0 ? small + ' minmax(0,1fr)' : 'minmax(0,1fr) ' + small) + '!important';
+      }
+    }
+  }
   if (device !== 'mobile') return null;
   const cols = (n['mobileLayout'] || 'stack') === 'columns' ? clamp(Number(n['layout']) || 2, 1, 3) : 1;
   return `grid-template-columns:repeat(${cols},minmax(0,1fr))!important`;
+}
+export function storyImageLimit(n: StoryNode, device: string): number {
+  return n['type'] === 'image' && n['imageFit'] === 'contain'
+    ? clamp(Number(nodeStyle(n, device)['height']) || 0, 0, 1000) : 0;
+}
+
+function sourceImageSize(n: StoryNode, device: string): StoryNode | undefined {
+  const source = n['historicalImageSize'];
+  const current = nodeStyle(n, device);
+  const previous = source?.previous?.[device];
+  if (n['imageFit'] !== 'contain' || !previous || current['height'] !== previous.height ||
+      (current['align'] ?? null) !== previous.align) return undefined;
+  return source;
+}
+
+export function storyImageSizing(n: StoryNode, device: string, frame: boolean): string {
+  const source = sourceImageSize(n, device);
+  const settings = nodeStyle(n, device);
+  const validSize = (value: unknown): value is number => typeof value === 'number' && value > 0 && value <= 10000;
+  const fallback = device === 'mobile' ? 180 : 260;
+  const width = validSize(source?.width) ? source.width : source?.support ? fallback : null;
+  const height = storyImageLimit(n, device) || (validSize(source?.height) ? source.height : source?.support ? 320 : 0);
+  if (!height && !source) return '';
+  if (!frame) {
+    const maxWidth = width ? 'min(100%,' + width + 'px)' : '100%';
+    return ';width:auto!important;max-width:' + maxWidth + (source ? '!important' : '') + ';height:auto!important' +
+      (height ? ';max-height:' + height + 'px!important' : '');
+  }
+  const align = settings['align'] ?? source?.align;
+  const margins = align === 'right' ? 'margin-left:auto' : align === 'left' ? 'margin-right:auto' : 'margin-inline:auto';
+  const maxWidth = width ? 'min(100%,' + width + 'px)' : '100%';
+  return ';position:static!important;width:fit-content!important;max-width:' + maxWidth +
+    (source ? '!important' : '') + ';height:auto!important;aspect-ratio:auto!important;background:transparent;' + margins;
 }
 /** Old `sbInline`: the block's style on the device (unescaped: it is bound as an attribute). */
 export function storyInline(n: StoryNode, device: string): string {
@@ -31,3 +80,13 @@ export function storyInline(n: StoryNode, device: string): string {
   return css;
 }
 export const storyRich = (n: StoryNode): boolean => typeof n['value'] === 'string' && n['value'].startsWith('<');
+
+export function storyLink(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 2048 || !/^https:\/\//i.test(value) || /[\s\\\u0000-\u001f\u007f]/u.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return url.hostname && !url.username && !url.password && !url.port ? value : null;
+  } catch {
+    return null;
+  }
+}

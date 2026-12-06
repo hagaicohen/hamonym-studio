@@ -1,3 +1,4 @@
+import { DonationService } from '../../../campaigns/services/donation.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, Input, OnInit, OnDestroy, inject, effect, untracked } from '@angular/core';
@@ -192,23 +193,16 @@ export class DonationsPageComponent implements OnInit, OnDestroy {
   receiptLoading = false;
   receiptError = '';
 
+  private readonly donationService = inject(DonationService);
+
   openReceipt(row: Donation): void {
     if (!row.receipt_id || this.receiptLoading) return;
     this.receiptLoading = true;
     this.receiptError = '';
-    const headers = new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('token')}` });
-    this.http.get(`${environment.apiUrl}/api/donations/receipt/${row.receipt_id}/pdf`, {
-      headers,
-      responseType: 'blob',
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    this.donationService.getOfficialReceiptPdf(row.receipt_id).pipe(takeUntil(this.destroy$)).subscribe({
       next: blob => {
         this.receiptLoading = false;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'receipt.pdf';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.donationService.saveOfficialReceiptPdf(blob);
       },
       error: () => {
         this.receiptLoading = false;

@@ -1,5 +1,17 @@
+@if (compact) {
+  <details #compactPanel class="hm-category-compact" (keydown.escape)="closeOnEscape($event)">
+    <summary [attr.aria-label]="label"><app-category-label [id]="selectedIds[0] || ''" [empty]="emptyLabel" /><lucide-icon class="category-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true" /></summary>
+    <div class="hm-category-popup">
+    @if (!filterMode) { <button type="button" (click)="clearCompact()"><app-category-label [empty]="emptyLabel" /></button> }
+    <ng-container *ngTemplateOutlet="picker" />
+    </div>
+  </details>
+} @else {
+  <ng-container *ngTemplateOutlet="picker" />
+}
+<ng-template #picker>
 <div class="hm-cat" dir="rtl">
-  <label class="hm-cat-label" [for]="inputId">{{ label }}</label>
+  @if (!filterMode) { <label class="hm-cat-label" [for]="inputId">{{ label }}</label> }
   <div class="hm-cat-search">
     <lucide-icon class="hm-cat-search-icon" [img]="Search" [size]="18" aria-hidden="true"></lucide-icon>
     <input
@@ -7,7 +19,8 @@
       type="search"
       class="hm-cat-search-input"
       [id]="inputId"
-      placeholder="חפש קטגוריה להוספה..."
+      [placeholder]="filterMode ? 'חיפוש קטגוריה' : 'חפש קטגוריה להוספה...'"
+      [attr.aria-label]="filterMode ? label : null"
       autocomplete="off"
       [attr.aria-controls]="inputId + '-all'"
       [value]="query()"
@@ -25,8 +38,7 @@
       <ul class="hm-chip-list" [attr.aria-labelledby]="inputId + '-selected'">
         @for (id of selectedIds; track id) {
           <li class="hm-chip hm-chip--picked">
-            <ng-container [ngTemplateOutlet]="categoryIcon" [ngTemplateOutletContext]="{ $implicit: id }"></ng-container>
-            <span>{{ labelOf(id) }}</span>
+            <app-category-label [id]="id" [label]="labelOf(id)" />
             <button type="button" class="hm-chip-remove" [attr.aria-label]="'הסר ' + labelOf(id)" (click)="remove(id)">
               <lucide-icon [img]="X" [size]="14" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
             </button>
@@ -41,20 +53,23 @@
   <hr class="hm-cat-divider" /> }
 
   <div class="hm-cat-group">
-    <div class="hm-cat-heading" [id]="inputId + '-all-title'">כל הקטגוריות</div>
-    @if (visible.length) {
-      <ul #options class="hm-chip-list hm-chip-list--options" [id]="inputId + '-all'" [attr.aria-labelledby]="inputId + '-all-title'" (keydown)="optionKey($event)">
+    @if (!filterMode) { <div class="hm-cat-heading" [id]="inputId + '-all-title'">כל הקטגוריות</div> }
+    @if (visible.length || filterMode) {
+      <ul #options class="hm-chip-list hm-chip-list--options" [id]="inputId + '-all'" [attr.aria-labelledby]="filterMode ? null : inputId + '-all-title'" [attr.aria-label]="filterMode ? label : null" (keydown)="optionKey($event)">
+        @if (filterMode) {
+          <li><button type="button" class="hm-chip" [attr.aria-pressed]="!selectedIds.length" (click)="clearCompact()"><app-category-label [empty]="emptyLabel" /></button></li>
+        }
         @for (category of visible; track category.id) {
           <li>
             <button
               type="button"
               class="hm-chip"
+              data-category-option
               [class.is-selected]="isSelected(category.id)"
               [attr.aria-pressed]="isSelected(category.id)"
               (click)="toggle(category.id)"
             >
-              <ng-container [ngTemplateOutlet]="categoryIcon" [ngTemplateOutletContext]="{ $implicit: category.id }"></ng-container>
-              <span class="hm-cat-option-label">{{ categoryLabel(category) }}</span>
+              <app-category-label [id]="category.id" [label]="categoryLabel(category)" />
               @if (isSelected(category.id)) { <lucide-icon [img]="Check" [size]="14" [strokeWidth]="2" aria-hidden="true"></lucide-icon> }
             </button>
             @for (sub of matchingSubcategories(category); track sub) {
@@ -63,19 +78,11 @@
           </li>
         }
       </ul>
+      @if (filterMode && !visible.length) { <p class="hm-cat-empty" role="status">לא נמצאו קטגוריות התואמות לחיפוש</p> }
     } @else {
       <p class="hm-cat-empty" [id]="inputId + '-all'" role="status">לא נמצאו קטגוריות התואמות לחיפוש</p>
     }
   </div>
-  @if (!multiple) { <p class="hm-cat-empty" role="status" aria-live="polite">{{ selectedIds.length ? 'נבחר: ' + labelOf(selectedIds[0]) : 'לא נבחר תחום ראשי' }}</p> }
+  @if (!multiple && !filterMode) { <p class="hm-cat-empty" role="status" aria-live="polite">{{ selectedIds.length ? 'נבחר: ' + labelOf(selectedIds[0]) : 'לא נבחר תחום ראשי' }}</p> }
 </div>
-
-<ng-template #categoryIcon let-id>
-  @if (iconForId(id); as icon) {
-    <svg class="hm-cat-icon" [attr.viewBox]="icon.viewBox" fill="currentColor" aria-hidden="true" focusable="false">
-      @for (path of icon.paths; track $index) {
-        <path [attr.d]="path"></path>
-      }
-    </svg>
-  }
 </ng-template>

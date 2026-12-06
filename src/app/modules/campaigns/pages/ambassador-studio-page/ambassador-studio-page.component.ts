@@ -1,3 +1,4 @@
+import { ProfileAvatarComponent } from '../../../../shared/components/profile-avatar.component';
 import { AmbassadorFormDrawerComponent } from '../../shared/components/ambassador-form-drawer.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AmbassadorFormFieldsComponent, DEFAULT_AMBASSADOR_SLOGAN } from '../../shared/components/ambassador-form-fields.component';
@@ -16,7 +17,7 @@ import { AmbassadorSlugFieldComponent } from '../../shared/components/ambassador
 @Component({
   selector: 'app-ambassador-studio-page',
   standalone: true,
-  imports: [AmbassadorFormDrawerComponent, AmbassadorFormFieldsComponent, CommonModule, FormsModule, MoneyInputDirective, HttpClientModule, LucideAngularModule, AmbassadorSlugFieldComponent],
+  imports: [ProfileAvatarComponent, AmbassadorFormDrawerComponent, AmbassadorFormFieldsComponent, CommonModule, FormsModule, MoneyInputDirective, HttpClientModule, LucideAngularModule, AmbassadorSlugFieldComponent],
   templateUrl: './ambassador-studio-page.component.html',
   styleUrls: ['./ambassador-studio-page.component.css'],
 })

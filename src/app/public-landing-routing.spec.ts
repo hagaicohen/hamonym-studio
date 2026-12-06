@@ -15,7 +15,7 @@ import { WelcomeComponent } from './modules/onboarding/pages/welcome/welcome.com
 class RouteStub {}
 
 const routes: Routes = [
-  { path: '', pathMatch: 'full', component: WelcomeComponent, canActivate: [welcomeGuard] },
+  { path: '', pathMatch: 'full', component: RouteStub },
   { path: 'welcome', component: WelcomeComponent, canActivate: [welcomeGuard] },
   { path: 'login', component: RouteStub },
   { path: 'campaigns/discover', component: RouteStub },
@@ -62,7 +62,7 @@ describe('Public landing routing', () => {
     });
   }
 
-  it('reuses the original three-option welcome page at root', async () => {
+  it('keeps the original three-option welcome page for /welcome', async () => {
     const component = TestBed.createComponent(WelcomeComponent);
     component.detectChanges();
     expect(component.nativeElement.querySelectorAll('.welcome-card').length).toBe(3);

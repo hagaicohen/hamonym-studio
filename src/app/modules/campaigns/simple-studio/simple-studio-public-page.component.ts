@@ -1,3 +1,5 @@
+import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
+import { ARCHIVE_READ_ONLY, archiveCapabilities } from './archive-capabilities';
 import { AfterViewInit, Component, ElementRef, EnvironmentInjector, EventEmitter, HostListener, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewEncapsulation, createEnvironmentInjector, inject, effect, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -20,6 +22,9 @@ import { StudioSession } from './vendor-v462/core/studio-session';
 import { CampaignRenderFinalizerService } from './vendor-v462/preview/campaign-render-finalizer.service';
 import { CampaignCardsService } from './vendor-v462/public-page/campaign-cards.service';
 import { CampaignCartService } from './vendor-v462/cart/campaign-cart.service';
+import { campaignCategoryId } from '../../../shared/config/shared-category-catalog';
+import { normalizeCampaignDisplayContent } from '../../../shared/utils/campaign-display-text';
+import { portalAccent, PortalSettingsService } from '../../onboarding/pages/portal-home/portal-settings.service';
 
 /** Public host for the exact Angular page used by Studio Preview. No editor or local-draft initialization. */
 @Component({
@@ -27,19 +32,28 @@ import { CampaignCartService } from './vendor-v462/cart/campaign-cart.service';
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignJoinDialogComponent],
-  template: `<div id="preview" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+  template: `<div id="preview" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (joining) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
-    app-simple-studio-public-page { display:block; }
+    app-simple-studio-public-page { display:block; position:relative; }
+    #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:8px; }
+    @media (max-width:767px) {
+      #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:6px; }
+    }
+    app-simple-studio-public-page #preview[data-archive-review] .donation-demo-note { display:none; }
+    #preview[data-archive-review] .catalog-info-strip .info-facts { display:flex; flex-wrap:wrap; }
+    #preview[data-archive-review] .catalog-info-strip .info-fact { order:4; min-inline-size:0; overflow-wrap:anywhere; }
+    #preview[data-archive-review] .catalog-info-strip .info-fact:has(a[href*="organizer="]) { order:1; }
+    #preview[data-archive-review] .catalog-info-strip .campaign-category-fact { order:2; }
+    #preview[data-archive-review] .catalog-info-strip .info-fact:has(+ .campaign-category-fact) { order:3; }
+
     app-simple-studio-public-page #preview.desktop.layout-panorama > app-public-ambassador-panel {
       inline-size: calc(100% - clamp(20px, 4cqw, 48px));
       margin-inline: auto;
     }
     body.hamonym-simple-public { margin:0; background:#fff; overflow:auto !important; height:auto !important; }
     body.hamonym-simple-public #preview { margin:0; width:100%; max-width:none; min-height:0; max-height:none !important; height:auto; overflow:visible; box-shadow:none; border:0; }
-    body.hamonym-simple-public #preview .editable { cursor:default; outline:none !important; }
-    body.hamonym-simple-public #preview .editable::after { display:none !important; }
     body.hamonym-simple-public #preview .donation-box :is(.donation-amount,.donation-other).donation-selected,
     body.hamonym-simple-public #preview .donation-box :is(.donation-amount,.donation-other).is-chosen {
       border: 1px solid var(--ham-campaign-accent) !important;
@@ -66,6 +80,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Input() ambassadorLookupReady = true;
   @Output() ambassadorJoined = new EventEmitter<void>();
   @Input() ambassador: Ambassador | null = null;
+  @Input() archiveReadOnly = false;
+  @Input() frozenComparison = false;
   @ViewChild('page', { static: true }) page!: ElementRef<HTMLElement>;
   get campaignAccent(): string { return (this.draft.layout.simpleStudio as any)?.theme?.primary || '#246f65'; }
   error = '';
@@ -79,6 +95,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private readonly donations = inject(DonationService);
   private readonly ambassadors = inject(AmbassadorService);
   private readonly element = inject(ElementRef);
+  private readonly portalSettings = inject(PortalSettingsService);
   private environment?: EnvironmentInjector;
   private session?: StudioSession;
   private sheet?: HTMLLinkElement;
@@ -105,14 +122,19 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         document.head.append(this.sheet);
       });
       if (this.destroyed) return;
-      this.checkoutContext={draft:this.draft,amount:0};
-      this.payment = this.checkout.paymentAdapter(this.checkoutContext);
+      if (!this.archiveReadOnly) {
+        this.checkoutContext={draft:this.draft,amount:0};
+        this.payment = this.checkout.paymentAdapter(this.checkoutContext);
+      }
       this.environment = createEnvironmentInjector([...STUDIO_SERVICES, {
-        provide: STUDIO_CHECKOUT, useValue: { submit: this.payment.submit, enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked }
-      }, {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
+        provide: STUDIO_AMBASSADOR_COUNT,
+        useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
+      }, ...(this.archiveReadOnly ? [] : [{
+        provide: STUDIO_CHECKOUT, useValue: { submit: this.payment!.submit, enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked }
+      }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
-        account: (action:string) => this.account(action), donate: () => this.donate(), join: () => this.openAmbassadorAction(),
-        navigate: (section:string) => this.navigate(section), share: (action:string) => this.share(action),
+        account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
+        navigate: (section:string) => this.navigate(section), share: (action:string) => { if (!this.archiveReadOnly) this.share(action); },
         donateThroughAmbassador: (id: string) => {
           const instance = this.environment;
           if (!instance || this.draft.status !== 'published' || !this.checkoutContext) return;
@@ -146,31 +168,55 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
           return this.ambassadorActionLabel;
         },
         registrationOptions:()=>this.draft.registrationOptions
-      }}], this.parent);
-      this.environment.get(CampaignStateService).replace(structuredClone(this.draft.layout.simpleStudio) as any);
+      }}, ...(this.archiveReadOnly ? [{provide: ARCHIVE_READ_ONLY,
+        useValue:{...archiveCapabilities(new Set(), this.mobile.matches ? 'mobile' : 'desktop', () => {}), sharedPublicHost:true}}] : [])], this.parent);
+      this.environment.get(CampaignStateService).replace(this.displayDocument());
+      if (this.archiveReadOnly) {
+        const archive = this.environment.get(CampaignStateService).current.content.stats;
+        this.environment.get(PublicPartsService).heroNameHidden = archive['archiveSummaryTitleOnly'] === true;
+      }
       const editor = this.environment.get(EditorService);
       editor.setDeviceOnly(this.mobile.matches ? 'mobile' : 'desktop');
       editor.startPublicPage();
       this.environment.get(CampaignRenderFinalizerService).start();
-      this.environment.get(CampaignCartService).start();
-      this.environment.get(RaceRegistrationService).start();
-      const cart=this.environment.get(CartStoreService);
-      cart.setPageAmbassador(this.ambassadorId);
-      const cartKey=`hamonym-public-cart:${this.draft.id}`;
-      try { const saved=JSON.parse(sessionStorage.getItem(cartKey)||'null'); if(Array.isArray(saved))cart.entries.set(saved); } catch {}
-      effect(()=>{try{sessionStorage.setItem(cartKey,JSON.stringify(cart.entries()));}catch{}},{injector:this.environment});
-      this.maybeOpenRequestedJoin();
-      this.subscription = this.platform.draft$.subscribe(draft => this.updateLive(draft));
-      this.requests.add(this.ambassadors.listPublic(this.draft.slug).subscribe({ next: items => {
-        const modules = this.environment!.get(CampaignStateService).current.management.modules;
-        if (modules?.ambassadors) modules.ambassadors.items = items.map(item => ({
-          ...modules.ambassadors.items?.find((saved: any) => saved.id === item.id),
-          id: item.id, name: item.fullName, ...(item.photoUrl ? { photo: item.photoUrl } : {}), target: item.goalAmount, raised: item.raisedTotal,
-          url: `/campaigns/${encodeURIComponent(this.draft.slug)}/${encodeURIComponent(item.slug)}`
-        }));
-        editor.renderPublicPage();
-      }, error: () => {} }));
+      if (!this.archiveReadOnly && !this.frozenComparison) {
+        this.environment.get(CampaignCartService).start();
+        this.environment.get(RaceRegistrationService).start();
+        const cart=this.environment.get(CartStoreService);
+        cart.setPageAmbassador(this.ambassadorId);
+        const cartKey=`hamonym-public-cart:${this.draft.id}`;
+        try { const saved=JSON.parse(sessionStorage.getItem(cartKey)||'null'); if(Array.isArray(saved))cart.entries.set(saved); } catch {}
+        effect(()=>{try{sessionStorage.setItem(cartKey,JSON.stringify(cart.entries()));}catch{}},{injector:this.environment});
+        this.maybeOpenRequestedJoin();
+        this.subscription = this.platform.draft$.subscribe(draft => this.updateLive(draft));
+        this.requests.add(this.ambassadors.listPublic(this.draft.slug).subscribe({ next: items => {
+          const modules = this.environment!.get(CampaignStateService).current.management.modules;
+          if (modules?.ambassadors) modules.ambassadors.items = items.map(item => ({
+            ...modules.ambassadors.items?.find((saved: any) => saved.id === item.id),
+            id: item.id, name: item.fullName, ...(item.photoUrl ? { photo: item.photoUrl } : {}), target: item.goalAmount, raised: item.raisedTotal,
+            url: `/campaigns/${encodeURIComponent(this.draft.slug)}/${encodeURIComponent(item.slug)}`
+          }));
+          editor.renderPublicPage();
+        }, error: () => {} }));
+      } else {
+        const stats = this.environment.get(CampaignStateService).current.content.stats;
+        Object.assign(stats, { raised:this.draft.currentAmount, donors:this.draft.supportersCount, goal:this.draft.targetAmount });
+      }
       editor.renderPublicPage();
+      if (!this.archiveReadOnly && !this.frozenComparison) {
+        const state = this.environment.get(CampaignStateService);
+        this.requests.add(this.portalSettings.publicSettings().subscribe({
+          next: settings => {
+            const document = state.current;
+            // Existing Studio colors lack provenance. Preserve any saved color.
+            if (!settings.revision || document.theme?.primary) return;
+            document.theme = {...document.theme,
+              primary: portalAccent(settings, campaignCategoryId(this.draft.category), this.draft.id ?? '')};
+            editor.renderPublicPage();
+          },
+          error: () => { /* Portal settings do not block campaign rendering. */ },
+        }));
+      }
     } catch (error) { this.error = error instanceof Error ? error.message : 'טעינת הקמפיין נכשלה.'; }
   }
 
@@ -179,10 +225,22 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     if (changes['ambassadorId'] || changes['ambassadorRouteBlocked']) {
       this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId);
     }
-    if (changes['draft']) this.updateLive(this.draft);
+    if (changes['draft'] && this.archiveReadOnly && this.draft.layout.simpleStudio) {
+      // Archive inputs contain the updated read-only projection as protected assets arrive.
+      this.environment.get(CampaignStateService).replace(this.displayDocument());
+      this.environment.get(EditorService).renderPublicPage();
+    } else if (changes['draft']) {
+      this.updateLive(this.draft);
+    }
     this.maybeOpenRequestedJoin();
     this.publicActionRevision.update(revision => revision + 1);
     this.environment.get(CampaignCardsService).refreshPublicActions();
+  }
+
+  private displayDocument(): Parameters<CampaignStateService['replace']>[0] {
+    const copy = structuredClone(this.draft.layout.simpleStudio) as Parameters<CampaignStateService['replace']>[0];
+    normalizeCampaignDisplayContent(copy.content);
+    return copy;
   }
 
   private maybeOpenRequestedJoin(): void {
@@ -220,6 +278,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private donate(fromAmbassadorCard = false):void {
+    if (this.archiveReadOnly) return;
     if (!fromAmbassadorCard) this.environment?.get(CartStoreService).selectDonationAmbassador();
     const minimal=this.page.nativeElement.querySelector<HTMLElement>('[ham-simple-donation]');
     if(minimal){minimal.scrollIntoView({behavior:'smooth',block:'start'});return;}
@@ -271,7 +330,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private updateLive(draft: CampaignDraft): void {
-    if (!this.environment || draft.id !== this.draft.id) return;
+    if (this.frozenComparison || this.archiveReadOnly || !this.environment || draft.id !== this.draft.id) return;
     const live = JSON.stringify([draft.currentAmount, draft.supportersCount, draft.targetAmount, draft.endDate]);
     if (live === this.lastLive) return;
     this.lastLive = live;

@@ -1,0 +1,127 @@
+@if (live && !privatePreview()) {
+  <p class="portal-draft-note" role="status">{{liveClosed() ? 'יש לפתוח את התצוגה מתוך ניהול הפורטל.' : liveUnavailable() ? 'טעינת הטיוטה נכשלה. אפשר לנסות שוב ממסך ניהול הפורטל.' : 'ממתין לטיוטה ממסך ניהול הפורטל…'}}</p>
+} @else {
+<div>
+  @if (liveUnavailable()) { <p class="portal-draft-note" role="alert">עדכון הטיוטה נכשל. מוצגת התצוגה האחרונה שהתקבלה.</p> }
+  @if (liveClosed()) { <p class="portal-draft-note" role="status">החיבור לניהול הפורטל נסגר. מוצגת הטיוטה האחרונה שהתקבלה.</p> }
+  @if (isDraft) { <p class="portal-draft-note" role="status">תצוגה מקדימה — טיוטה</p> }
+  @let heroOrder = settings().hero?.position ?? 0;
+  @let showHero = settings().hero?.visible !== false;
+
+
+  @for(section of sections();track section.id; let i=$index){
+    @if (showHero && i===heroOrder) { <ng-container *ngTemplateOutlet="heroSection" /> }
+    @if(section.visible){
+      @switch(section.id){
+        @case ('active') { <ng-container *ngTemplateOutlet="activeSection" /> }
+        @case ('funding') { <ng-container *ngTemplateOutlet="fundingSection" /> }
+        @case ('cta') { <ng-container *ngTemplateOutlet="ctaSection" /> }
+        @case ('categories') { <ng-container *ngTemplateOutlet="categoriesSection" /> }
+        @case ('historical') { <ng-container *ngTemplateOutlet="historicalSection" /> }
+        @case ('organizations') { <ng-container *ngTemplateOutlet="organizationsSection" /> }
+        @case ('support') { <ng-container *ngTemplateOutlet="supportSection" /> }
+      }
+    }
+  }
+  @if (showHero && heroOrder >= sections().length) { <ng-container *ngTemplateOutlet="heroSection" /> }
+</div>
+}
+<ng-template #heroSection>
+  <app-portal-hero [(query)]="query" (submitted)="search()" [title]="settings().hero?.title"
+    [subtitle]="settings().hero?.description" [image]="heroImage()" />
+</ng-template>
+
+
+<ng-template #activeSection>
+  @if (activeRows().length) {
+  <section class="section" aria-labelledby="active-title">
+    <div class="heading">
+      <div><h2 id="active-title">{{ sectionText('active','title','קמפיינים פעילים') }}</h2>
+        <p>{{ sectionText('active','description','מטרות חשובות הזקוקות לתמיכה שלכם') }}</p></div>
+      <a [routerLink]="discoveryPath" [queryParams]="{status:'active',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים הפעילים ←</a>
+    </div>
+        <div class="grid">
+          @for (campaign of activeRows(); track campaign.id) {
+            <app-portal-campaign-card [campaign]="campaign" [color]="accent(settings(),categoryId(campaign.category),campaign.id)" />
+          }
+        </div>
+  </section>
+  }
+
+
+</ng-template>
+<ng-template #fundingSection>
+  <section class="section" id="fundraising-options" aria-labelledby="options-title">
+    <div class="heading"><div><h2 id="options-title">{{ sectionText('funding','title','אפשרויות גיוס') }}</h2>
+      @if (sectionText('funding','description'); as description) { <p>{{ description }}</p> }
+    </div></div>
+    <div class="grid">
+      <div class="feature"><app-icon name="target" [size]="25" /><div><strong>הכל או כלום</strong><p>גיוס לפי יעד</p></div></div>
+      <div class="feature"><app-icon name="coins" [size]="25" /><div><strong>גיוס גמיש</strong><p>גיוס בהתאם למסלול הקמפיין</p></div></div>
+      <div class="feature"><app-icon name="calendar" [size]="25" /><div><strong>תרומה קבועה</strong><p>תמיכה לאורך זמן</p></div></div>
+    </div>
+  </section>
+
+</ng-template>
+<ng-template #ctaSection>
+  <section class="cta">
+    <h2>{{ sectionText('cta','title','יש לכם מטרה חשובה?') }}</h2><p>{{ sectionText('cta','description','הקהילה שלכם יכולה לעשות שינוי.') }}</p>
+    <a class="button primary" routerLink="/campaigns/create">להקמת קמפיין</a>
+  </section>
+
+</ng-template>
+<ng-template #categoriesSection>
+  @if (categories().length) {
+    @if (sectionText('categories','title'); as title) { <h2>{{ title }}</h2> }
+    @if (sectionText('categories','description'); as description) { <p>{{ description }}</p> }
+    <nav class="categories" aria-label="קטגוריות קמפיינים">@for(row of categories();track row.id){<button type="button" (click)="searchCategory(row.id)">@if (categoryIconOverride(row); as icon) { <app-icon [name]="icon" [size]="24" />{{row.label}} } @else { <app-category-label [id]="row.id" [label]="row.label" [size]="24" /> }</button>}</nav>
+  }
+</ng-template>
+<ng-template #historicalSection>
+  @if (isPrivate) {
+    <section class="section" aria-labelledby="historical-title">
+      <div class="heading">
+        <div><h2 id="historical-title">{{ sectionText('historical','title','קמפיינים שעשו שינוי') }}</h2>
+          <p>{{ sectionText('historical','description','מבחר קמפיינים שהתקיימו בהמונים') }}</p></div>
+        <a [routerLink]="discoveryPath" [queryParams]="{status:'ended',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים שהסתיימו ←</a>
+      </div>
+      @if (privatePreview() === undefined) { <p role="status">טוען קמפיינים…</p> }
+      @else if (privatePreview() === null) { <p role="alert">לא ניתן לטעון את הקמפיינים כרגע.</p> }
+      @else {
+        <div class="grid">
+          @for (campaign of historicalHomeRows();track campaign.id;let first = $first) {
+            <app-portal-campaign-card [historical]="campaign" [priority]="first" [privateDraft]="isDraft" [liveDraftAccent]="live" [color]="accent(settings(),categoryId(campaign.category),campaign.id,null,true)" />
+          } @empty { <p>אין כרגע קמפיינים להצגה.</p> }
+        </div>
+      }
+    </section>
+  } @else if (publicArchiveRows().length) {
+    <section class="section" aria-labelledby="published-history-title">
+      <div class="heading"><div><h2 id="published-history-title">{{ sectionText('historical','title','קמפיינים שעשו שינוי') }}</h2>
+        <p>{{ sectionText('historical','description','מבחר קמפיינים שהתקיימו בהמונים') }}</p></div>
+        <a [routerLink]="discoveryPath" [queryParams]="{status:'ended'}">לכל הקמפיינים שהסתיימו ←</a></div>
+      <div class="grid">
+        @for (campaign of publicArchiveRows();track campaign.id;let first = $first) {
+          <app-portal-campaign-card [publishedArchive]="campaign" [priority]="first" [color]="publicArchiveColor(campaign,settings())" />
+        }
+      </div>
+    </section>
+  }
+</ng-template>
+<ng-template #organizationsSection>
+<section class="section" id="organizations"><div class="heading"><div><h2>{{ sectionText('organizations','title','עמותות וארגונים') }}</h2>
+  <p>{{ sectionText('organizations','description','גלו את הארגונים שמאחורי העשייה') }}</p>
+  </div><a routerLink="/organizations">לכל העמותות ←</a></div>
+   <div class="grid">@for(org of organizations();track org.name){<a class="feature" routerLink="/campaigns/discover" [queryParams]="{search:org.name}">
+      @if(org.logo){<img class="org-logo" [src]="org.logo" loading="lazy" alt="">}@else{<app-icon name="building" [size]="25" />}{{ org.name }}
+   </a>} @empty { <p>אין כרגע ארגונים ברשימת הקמפיינים הציבוריים.</p> }</div></section>
+</ng-template>
+<ng-template #supportSection>
+<section class="section why"><h2>{{ sectionText('support','title','למה המונים') }}</h2>
+  @if (sectionText('support','description'); as description) { <p>{{ description }}</p> }
+  <div class="grid">
+    <div class="feature"><app-icon name="users" [size]="29" /><div><strong>קהילה תומכת</strong><p>מחברים אנשים למטרות חשובות</p></div></div>
+    <div class="feature"><app-icon name="shield" [size]="29" /><div><strong>גיוס ושיתוף</strong><p>כל הכלים במקום אחד</p></div></div>
+    <div class="feature"><app-icon name="target" [size]="29" /><div><strong>הקמה וניהול קמפיין</strong><p>כלים לניהול הגיוס</p></div></div>
+    </div></section>
+</ng-template>

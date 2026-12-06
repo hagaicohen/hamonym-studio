@@ -29,6 +29,7 @@ export interface MyRecurringInstruction {
   id: string;
   status: RecurringStatus;
   amount: string | number;
+  currency?: string | null;
   next_date_to_bill: string | null;
   total_installments: number | null;
   paid_count: number;
@@ -48,7 +49,8 @@ export interface MyRecurringInstruction {
 export interface RecurringCharge {
   id: string;
   amount: string | number;
-  completed_at: string;
+  currency?: string | null;
+  completed_at: string | null;
   receipt_id: string | null;
 }
 

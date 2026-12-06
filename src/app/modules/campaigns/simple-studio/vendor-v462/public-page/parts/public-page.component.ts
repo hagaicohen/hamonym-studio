@@ -1,5 +1,6 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
+import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
@@ -75,6 +76,107 @@ export class BlockPartComponent {
  */
 @Component({
   selector: 'div[ham-public-page]',
+  styles: [`
+    #preview.preview [data-part="title"] .ham-split-identity.ham-archive-summary-logo {
+      display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+    }
+    #preview.preview [data-part="title"] .ham-split-identity.ham-archive-summary-logo > div {
+      inline-size:100%;min-inline-size:0;
+    }
+    #preview.preview [data-part="title"] .ham-archive-summary-logo > .ham-split-logo {
+      display:block;justify-self:center;inline-size:auto!important;block-size:auto!important;
+      max-inline-size:min(140px,100%)!important;max-block-size:44px!important;
+      margin:0 auto 10px;padding:0;background:transparent;border:0;border-radius:0;object-fit:contain;
+    }
+    #preview.preview.mobile [data-part="title"] .ham-archive-summary-logo > .ham-split-logo {
+      max-inline-size:min(120px,100%)!important;max-block-size:38px!important;
+    }
+    @media (max-width:767px) {
+      #preview.preview [data-part="title"] .ham-archive-summary-logo > .ham-split-logo {
+        max-inline-size:min(120px,100%)!important;max-block-size:38px!important;
+      }
+    }
+    #preview.preview .ham-hero-catalog-frame {border:1px solid #d2e0db;border-radius:14px;overflow:hidden;background:#fff}
+    #preview.preview .ham-hero-catalog-frame > [data-part="hero"][data-hero-media="image"] {
+      box-sizing:border-box;background:#fff;
+      --hero-frame-gap:6px;
+      padding:var(--hero-frame-gap)!important;
+    }
+    #preview.preview .ham-hero-catalog-frame > [data-part="campaignInfo"] {margin:0!important;border:0!important;border-radius:0!important;border-top:1px solid #e4ebe7!important}
+    #preview.preview .ham-hero-catalog-frame .catalog-info-strip {border:0!important;border-radius:0!important;margin:0!important}
+
+    /* The visible media fills its panel; both panels are sized by one grid row. */
+    #preview.preview .ham-split-opening {
+      display:grid; box-sizing:border-box; min-inline-size:0; padding:6px; gap:6px;
+    }
+    #preview.preview .ham-split-panels {
+      display:grid; grid-template-columns:var(--ham-split-tracks,minmax(0,2fr) minmax(0,1fr));
+      align-items:stretch; gap:6px; min-inline-size:0;
+    }
+    #preview.preview .ham-split-panels > :is([data-part="hero"],.ham-split-intro) {
+      box-sizing:border-box; min-inline-size:0; margin:0;
+    }
+    #preview.preview .ham-split-panels > [data-part="hero"] {
+      position:relative; overflow:hidden; padding:0; border-radius:12px;
+    }
+    #preview.preview .ham-split-panels > [data-part="hero"]::before {
+      content:''; display:block; aspect-ratio:var(--ham-hero-media-ratio,16/9); pointer-events:none;
+    }
+    #preview.preview .ham-split-panels > [data-part="hero"] > .hero {
+      position:absolute; inset:0; box-sizing:border-box; inline-size:auto; block-size:auto!important;
+      min-inline-size:0; min-block-size:0!important; margin:0; aspect-ratio:auto;
+    }
+    #preview.preview .ham-split-panels > .ham-split-intro {align-content:start}
+    #preview.preview .ham-split-opening > [data-part="campaignInfo"] {position:static;min-inline-size:0;margin:0!important}
+    #preview.preview .ham-archive-split-opening .hero-video-poster {
+      inline-size:100%;block-size:100%;object-fit:var(--ham-hero-poster-fit,cover)!important;
+    }
+    #preview.preview .ham-archive-split-opening [data-hero-media="video"] > .hero::before {display:none}
+    #preview.preview .ham-archive-split-opening .hero-embed {
+      inset:0;width:100%;height:100%;transform:none;
+    }
+    #preview.preview .ham-archive-split-opening .ham-split-intro > [data-part="stats"]:has(> app-fundraising-box) {
+      padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+    }
+    @media (max-width:767px) {
+      #preview.preview .ham-split-panels {grid-template-columns:minmax(0,1fr)}
+    }
+    #preview.preview.mobile .ham-split-panels {grid-template-columns:minmax(0,1fr)}
+
+    #preview.preview .ham-rewards-discovery-link.ham-archive-rewards-compact,
+    #preview.preview.desktop.layout-panorama .ham-desktop-donation-column .ham-rewards-discovery-link.ham-archive-rewards-compact {
+      width:fit-content;min-height:0;margin:4px 0 10px;padding:4px 6px;
+      align-self:flex-start;border:0;background:transparent;border-radius:4px;
+      gap:5px;font-size:13px;line-height:1.5;
+    }
+
+    #preview .ham-split-opening [data-historical-layout="r2"] .ham-split-cover{object-fit:contain}
+    #preview .ham-split-opening [data-historical-layout="r3"] .ham-split-cover{object-fit:cover;object-position:center;display:block;width:100%;height:100%}
+    #preview .ham-split-opening{margin:14px 20px 10px}
+    #preview.desktop .ham-split-body .ham-desktop-content-columns{grid-template-columns:var(--ham-split-tracks)}
+    #preview .ham-split-opening .hero{height:auto!important;min-height:0!important;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background-size:contain;background-repeat:no-repeat}
+    #preview .ham-split-opening .hero-video{object-fit:contain}
+    #preview .ham-split-intro{min-width:0;padding:16px;border:1px solid #d8e4df;border-radius:12px;background:white;display:grid;gap:9px}
+    #preview .ham-split-intro .title-block{padding:0}
+    #preview .ham-split-identity{display:flex;align-items:flex-start;gap:10px}
+    #preview .ham-split-identity p{margin:0;color:#60736e}
+    #preview .ham-split-intro [data-part]{min-width:0}
+    #preview .ham-split-heading{margin:0;font-size:19px}
+    #preview .ham-split-logo{width:70px;max-height:47px;object-fit:contain;flex:none}
+    #preview .ham-split-summary{white-space:pre-line;overflow-wrap:anywhere}
+    #preview .ham-split-summary.ham-text-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ham-summary-lines);overflow:hidden}
+    #preview .ham-summary-expand {
+      display:inline-flex;align-items:center;gap:4px;inline-size:fit-content;
+      border:0;padding:2px 0;background:transparent;cursor:pointer;
+      color:var(--ham-campaign-accent,var(--primary,#246f65));font:inherit;font-size:13px;text-decoration:underline;
+    }
+    #preview .ham-summary-expand[hidden]{display:none}
+    #preview .ham-summary-expand::after{content:'⌄'}
+    #preview .ham-summary-expand[aria-expanded="true"]::after{transform:rotate(180deg)}
+    #preview .ham-split-cta{width:100%;background:var(--primary);color:white;border:0;border-radius:8px;padding:9px}
+    #preview.mobile .ham-split-opening{margin:12px}
+    #preview:has(.ham-split-opening) [data-part="donationBox"]{scroll-margin-top:90px}
+  `],
   standalone: true,
   host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle' },
   imports: [PublicAmbassadorPanelComponent, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
@@ -91,29 +193,30 @@ export class BlockPartComponent {
   @case ('participants') {<ham-race-participants />}
   @case ('ppanel') {<div class="ham-panorama-tab-panel" [attr.data-ham-panorama-panel]="n.id" [hidden]="panelHidden(n)"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
   @case ('psection') {<section id="ham-race-public-participants"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
-  @case ('actionbar') {<div ham-campaign-mobile-actions class="ham-mobile-actionbar" aria-label="פעולות הקמפיין"></div>}
+  @case ('actionbar') {@if (!archiveParts) {<div ham-campaign-mobile-actions class="ham-mobile-actionbar" aria-label="פעולות הקמפיין"></div>}}
   @case ('simple') {@if (!simpleMoved) {<section ham-simple-donation [moved]="simpleEnd ? moveSimple : undefined"></section>}}
   @case ('simpleEnd') {@if (simpleMoved) {<section ham-simple-donation></section>}}
-  @case ('shortcut') {<button type="button" class="ham-rewards-discovery-link" data-ham-jump-rewards="1" aria-label="לצפייה בתשורות" style="display: flex !important;"><span aria-hidden="true">🎁</span><span>לצפייה בתשורות</span><span aria-hidden="true">←</span></button>}
+  @case ('shortcut') {<button type="button" class="ham-rewards-discovery-link" [class.ham-archive-rewards-compact]="n.data['compactArchive'] === 'true'" [attr.style]="(n.style ?? '') + 'display:flex!important;'" data-ham-jump-rewards="1" aria-label="לצפייה בתשורות"><span aria-hidden="true">🎁</span><span>לצפייה בתשורות</span><span aria-hidden="true">←</span></button>}
   @default {@switch (n.tag) {
     @case ('aside') {<aside [attr.class]="n.cls"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></aside>}
-    @case ('section') {<section [attr.class]="n.cls" [attr.aria-label]="n.label"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
-    @default {<div [attr.class]="n.cls"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
+    @case ('section') {<section [attr.class]="n.cls" [attr.style]="n.style" [attr.aria-label]="n.label"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
+    @default {<div [attr.class]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
   }}
 }}</ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
-  @case ('hero') {<section ham-hero-part><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('hero') {<section ham-hero-part [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
-  @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
+  @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') {<section ham-stats-part [cls]="n.cls" [attr.style]="n.style"></section>}
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
+  @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
   @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [cfg]="c['share']" [strip]="layout.shareStrip"></div></section><ng-container *ngTemplateOutlet="ambassadorPanel" />}
   @case ('nav') {<section ham-campaign-nav-part [cls]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
   @case ('story') {<section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
-  @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style"><div ham-donors-collection [items]="donors"></div></section>}
-  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [item]="r" [cfg]="c['rewards']" [index]="$index" [live]="true"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
+  @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style">@if (archiveParts && (c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) && !donors.length) {<p class="ham-panorama-empty">רשימת תורמים מאושרת אינה זמינה.</p>} @else {<div ham-donors-collection [items]="donors"></div>}</section>}
+  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
   @case ('sponsors') {<section ham-block-part [part]="'sponsors'" [cls]="cls('sponsors')">@if (sponsors) {<section ham-sponsors></section>}</section>}
   @case ('footer') {<section ham-footer-part></section>}
   @case ('sticky') {<div ham-sticky-cta></div>}
@@ -148,6 +251,7 @@ export class PublicPageComponent implements OnDestroy {
   readonly lastKinds: ContentKind[] = ['updates', 'rewards', 'comments'];
   donors: CardData[] = [];
   /** The donation box's settings for this device, or null when the box is off (an empty section, as before). */
+  readonly archiveParts = inject(ARCHIVE_READ_ONLY, { optional: true });
   donationBox: CardData | null = null;
   sponsorsBlock = false;
   sponsors = false;
@@ -175,6 +279,19 @@ export class PublicPageComponent implements OnDestroy {
   hostWrap: string | null = null;
   hostStyle: Record<string, string> = {};
   private host_: PreviewHost | null = null;
+
+  get splitDonationAvailable(): boolean {
+    const end = this.parts.campaign['content'].campaignInfo?.endAt;
+    return !end || !Number.isFinite(Date.parse(end)) || Date.parse(end) > Date.now();
+  }
+
+  focusSplitDonation(): void {
+    const target = this.host.querySelector<HTMLElement>('[data-part="donationBox"]');
+    if (!target) return;
+    target.tabIndex = -1;
+    target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    target.focus({preventScroll: true});
+  }
 
   constructor() {
     this.parts.page = this;
@@ -208,6 +325,42 @@ export class PublicPageComponent implements OnDestroy {
     const campaign = this.campaign = parts.campaign;
     this.c = campaign['content'];
     this.device = parts.device();
+    if (this.archiveParts && !this.archiveParts.sharedPublicHost) {
+      const archive = this.archiveParts;
+      this.device = archive.device;
+      this.donationBox = parts.donationBox();
+      this.rewardItems = this.c['rewards']?.items || [];
+      this.rewardsHeading = headingStyle(this.c['rewards'] || {}, 'rewards', raw);
+      this.sponsors = archive.viewParts.has('sponsors');
+      const allowed = (id: string) => (ARCHIVE_PARTS as readonly string[]).includes(id) && archive.viewParts.has(id);
+      this.layout = parts.layout = pageLayout({
+        campaign, device:this.device, allowed, order:[...(archive.order ?? ARCHIVE_PARTS)],
+        tab:()=>'story', setTab:()=>{}, design:()=>({shapes:[],meters:[]}),
+        mobileTab:()=>'story', setMobileTab:()=>{}, rewardTiles:false, sponsors:this.sponsors, sticky:false,
+      });
+      const clean = (nodes: PageNode[]) => {
+        for(let i=nodes.length-1;i>=0;i--){
+          const n=nodes[i];
+          const permitted = (n.t==='part' && allowed(n.id)) || n.t==='box' || n.t==='mount';
+          if(!permitted){
+            if(n.t==='panel'||n.t==='mpanel') { clean(n.children); nodes.splice(i,1,...n.children); }
+            else nodes.splice(i,1);
+            continue;
+          }
+          clean(n.children);
+          if(n.t!=='part'&&!n.children.length)nodes.splice(i,1);
+        }
+      };
+      clean(this.layout.top);
+      this.layout.tabs=null;
+      this.layout.mobileTabs=null;
+      const host = this.host_ = previewHost(campaign, this.device);
+      this.hostClass = host.className;
+      this.hostWrap = host.subtitleWrap;
+      this.hostStyle = Object.fromEntries(host.vars);
+      this.layoutHost();
+      return;
+    }
     this.race = campaign['management']?.campaignKind === 'race';
     this.donors = Array.isArray(campaign['management']?.modules?.donors?.items) ? campaign['management'].modules.donors.items : [];
     this.donationBox = parts.donationBox();
@@ -225,7 +378,8 @@ export class PublicPageComponent implements OnDestroy {
     for (const [k, v] of host.vars.slice(0, 5)) style[k] = v;
     this.hostStyle = style;
     this.layout = parts.layout = pageLayout({
-      campaign, device: this.device, allowed: id => parts.deviceAllowed(id), order: parts.order(),
+      campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
+        !['donate','sticky','races'].includes(id)), order: parts.order(),
       tab: () => parts.panoramaTab(), setTab: id => parts.setPanoramaTab(id), design: () => parts.cardDesign(),
       mobileTab: () => parts.mobileTab(), setMobileTab: id => parts.setMobileTab(id), rewardTiles: this.rewardTiles(),
       sponsors: this.sponsorsBlock, sticky: this.sticky

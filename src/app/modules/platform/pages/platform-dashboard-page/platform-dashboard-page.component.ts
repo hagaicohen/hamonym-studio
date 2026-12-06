@@ -71,7 +71,7 @@ export class PlatformDashboardPageComponent implements OnDestroy {
     this.request = this.service.getOverview(range).subscribe({
       next: (data) => {
         if (requestId !== this.requestId) return;
-        if (data.version !== 1 || !Array.isArray(data.newDonors) ||
+        if (!data || data.version !== 1 || !data.kpis || !Array.isArray(data.newDonors) ||
             (data.kpis.newDonorsThisMonth !== null && data.kpis.newDonorsThisMonth !== data.newDonors.length)) {
           this.error = 'נתוני הדשבורד אינם תואמים. נסה לטעון מחדש.';
           this.loading = false;
@@ -85,7 +85,11 @@ export class PlatformDashboardPageComponent implements OnDestroy {
       },
       error: (err) => {
         if (requestId !== this.requestId) return;
-        this.error = err.status === 404 ? 'נדרשת גרסת שרת תואמת לדשבורד המעודכן.' : 'לא ניתן לטעון את הדשבורד. נסה שוב.';
+        this.error = err.status === 404
+          ? 'נדרשת גרסת שרת תואמת לדשבורד המעודכן.'
+          : err.status === 401 || err.status === 403
+            ? 'אין הרשאה לקריאת הדשבורד. יש להתחבר דרך שער האדמין.'
+            : 'לא ניתן לטעון את הדשבורד. נסה שוב.';
         this.loading = false;
       },
     });
@@ -214,7 +218,7 @@ export class PlatformDashboardPageComponent implements OnDestroy {
   }
 
   fmtMoney(value: number | null): string {
-    return value === null ? '—' : new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return value === null ? '—' : new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
   }
   fmtDate(iso: string, withTime = false): string {
     const date = new Date(iso);

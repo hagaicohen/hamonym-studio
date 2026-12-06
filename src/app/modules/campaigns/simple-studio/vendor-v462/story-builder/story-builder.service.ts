@@ -1,4 +1,6 @@
+import { storyLink } from '../public-page/parts/story-node';
 import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
+import { canInsertStoryNode, hasLegacyStorySections, copyStoryNode, isSectionsNode, moveStorySection, newStorySection, removeStorySection, sectionNodes, SectionsNode, STORY_MODES, StoryContent, StorySectionContext, storySectionAt, storyMode, storySectionTitle } from './story-sections';
 import type { StoryNode } from '../public-page/parts/story-node';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { StorySlidesService } from '../public-page/parts/story-slides.service';
@@ -10,7 +12,7 @@ export interface StoryBuilderHost {
   /** A new node id (`sbId`). */
   newId(): string;
   /** A node by id in the live story: the node, its list, its index and its parent container. */
-  find(id: string | null): { n: any; items: any[]; i: number; parent: any } | null;
+  find(id: string | null, blocks: StoryNode[]): { n: any; items: any[]; i: number; parent: any } | null;
   /** A node's inline style on a device (`sbInline`). */
   inline(node: any, device: string): string;
   /** The one-time wizard story migration (`sbMigrateLegacyWizardLead`). */
@@ -25,7 +27,7 @@ export interface StoryBuilderHost {
 
 /** What the core passes on each `sbRender`: a copy of the blocks, the selection and the device. */
 export interface StoryBuilderView { nodes: StoryNode[]; selected: string | null; device: 'mobile' | 'desktop'; font: string }
-export const SB_TYPES: Record<string, [string, string]> = { text: ['טקסט', 'T'], image: ['תמונה', '▧'], gallery: ['גלריה', '▦'], video: ['וידאו', '▷'], container: ['קונטיינר', '▤'], divider: ['קו מפריד', '—'], spacer: ['מרווח', '↕'] };
+export const SB_TYPES: Record<string, [string, string]> = { text: ['טקסט', 'T'], image: ['תמונה', '▧'], gallery: ['גלריה', '▦'], sections: ['מקטעי תוכן', '☰'], video: ['וידאו', '▷'], container: ['קונטיינר', '▤'], divider: ['קו מפריד', '—'], spacer: ['מרווח', '↕'] };
 
 /**
  * The Story Builder editor (`#storyBuilder`) since v4.54: its view and its state between two renders.
@@ -103,8 +105,98 @@ export class StoryBuilderService implements OnDestroy {
   private transaction: { el: EventTarget; before: string } | null = null;
   attachHost(host: StoryBuilderHost): void { this.host = host; }
   private get h(): StoryBuilderHost { if (!this.host) throw new Error('The Story Builder has no editor host'); return this.host; }
-  private nodes(): any[] { return this.state.current.content.story.blocks; }
-  private find(id: string | null) { return this.h.find(id); }
+  private context: StorySectionContext | null = null;
+  readonly modes = STORY_MODES;
+  private readonly sectionSelections = new Map<string, string>();
+  private get story(): StoryContent { return this.state.current.content.story; }
+  private sectionsBlock(id: string | null): SectionsNode | undefined {
+    const node = this.h.find(id, this.story.blocks ?? [])?.n;
+    return isSectionsNode(node) ? node : undefined;
+  }
+  get contextBlock() { return this.context && this.sectionsBlock(this.context.blockId); }
+  get section() { return this.context ? storySectionAt(this.contextBlock ?? undefined, this.context) : undefined; }
+  private nodes(): StoryNode[] { return this.context ? this.section?.blocks ?? [] : this.story.blocks ?? []; }
+  private find(id: string | null) { return this.h.find(id, this.nodes()); }
+
+  selectedMediaTarget(): string | null {
+    if (!this.selectedId) return null;
+    return JSON.stringify([this.context, this.selectedId]);
+  }
+
+  findMediaTarget(target: string) {
+    const [context, nodeId] = JSON.parse(target) as [typeof this.context, string];
+    const blocks = context
+      ? storySectionAt(this.sectionsBlock(context.blockId), context)?.blocks
+      : this.story.blocks;
+    return blocks ? this.h.find(nodeId, blocks) : null;
+  }
+
+  selectedSection(block: SectionsNode): string | undefined {
+    const selected = this.sectionSelections.get(block.id);
+    return block.sections.find(section => section.id === selected)?.id ?? block.sections[0]?.id;
+  }
+
+  selectSection(block: SectionsNode, id: string): void {
+    this.sectionSelections.set(block.id, id);
+    if (this.selectedId !== block.id) { this.selectedId = block.id; this.redraw(); }
+  }
+
+  editSection(block: SectionsNode): void {
+    if (this.context) return;
+    const sectionId = this.selectedSection(block);
+    if (!sectionId) return;
+    this.context = { blockId: block.id, sectionId };
+    this.selectedId = this.nodes()[0]?.id ?? null;
+    this.redraw();
+  }
+
+  backToStory(): void {
+    this.selectedId = this.context?.blockId ?? null;
+    this.context = null;
+    this.redraw();
+  }
+
+  setSectionMode(id: string, mobile: boolean, value: string): void {
+    const block = this.sectionsBlock(id);
+    const mode = storyMode(value);
+    if (!block || (!mode && !(mobile && value === 'inherit'))) return;
+    this.update(() => {
+      if (mobile) { if (mode) block.mobileDisplayMode = mode; else delete block.mobileDisplayMode; }
+      else if (mode) block.displayMode = mode;
+    });
+  }
+
+  addSection(id: string): void {
+    const block = this.sectionsBlock(id);
+    if (!block) return;
+    const section = newStorySection('מקטע ' + (block.sections.length + 1));
+    this.update(() => { block.sections.push(section); this.sectionSelections.set(id, section.id); });
+  }
+
+  renameSection(id: string, sectionId: string, input: HTMLInputElement): void {
+    const section = this.sectionsBlock(id)?.sections.find(item => item.id === sectionId);
+    if (!section) return;
+    const title = storySectionTitle(input.value);
+    if (!title) this.h.toast('יש להזין כותרת למקטע');
+    else if (title !== section.title) this.update(() => { section.title = title; });
+    input.value = section.title;
+  }
+
+  moveSection(id: string, index: number, delta: number): void {
+    const block = this.sectionsBlock(id);
+    if (block) this.update(() => moveStorySection(block.sections, index, delta));
+  }
+
+  deleteSection(id: string, sectionId: string): void {
+    const block = this.sectionsBlock(id);
+    if (block && block.sections.length > 1 && confirm('למחוק את המקטע ואת התוכן שלו?')) {
+      this.update(() => { removeStorySection(block, sectionId); });
+    }
+  }
+
+  private confirmNodeDeletion(node: StoryNode): boolean {
+    return !sectionNodes([node]).some(isSectionsNode) || confirm('למחוק את רכיב המקטעים ואת כל תוכנו?');
+  }
   private persist(): void { this.state.persist(); }
   private props(): HTMLElement | null { return document.getElementById('sbProps'); }
   private canvas(): HTMLElement | null { return document.getElementById('sbCanvas'); }
@@ -116,18 +208,41 @@ export class StoryBuilderService implements OnDestroy {
   }
   /** `sbUpdate`: one undo step, the change, save and both renders. */
   private update(fn: () => void): void { this.state.snapshot(); fn(); this.persist(); this.redraw(); this.h.renderPreview(); }
-  openEditor(): void { this.h.migrateLead(); this.h.select('story'); this.open(true); this.selectedId = this.nodes()[0]?.id || null; this.redraw(); }
+  openEditor(): void {
+    if (hasLegacyStorySections(this.story)) {
+      this.h.toast('סיפור זה נשמר במבנה V2. תוכנו נשמר ומוצג בתצוגה המקדימה; עריכת הסיפור ממתינה לטיפול ממוקד.');
+      return;
+    }
+    this.h.migrateLead();
+    this.h.select('story');
+    this.context = null;
+    this.sectionSelections.clear();
+    this.open(true);
+    this.selectedId = this.nodes()[0]?.id ?? null;
+    this.redraw();
+  }
   close(): void { this.open(false); this.h.render(); }
   setDevice(device: 'mobile' | 'desktop'): void { this.editDevice = device; this.redraw(); }
   restore(direction: 'undo' | 'redo'): void {
     if (!this.state.restore(direction)) return;
+    if (hasLegacyStorySections(this.story)) { this.close(); this.persist(); return; }
+    if (this.context && !this.section) this.backToStory();
     if (this.selectedId && !this.find(this.selectedId)) this.selectedId = null;
     this.persist(); this.h.render(); this.redraw(); this.state.syncUndo();
   }
   clearStory(e: Event): void {
     e.preventDefault(); e.stopPropagation();
     // Clear the live state (not a stale reference), including every nested child.
+    const section = this.section;
+    if (section) {
+      if (section.blocks.length && confirm('לנקות את כל התוכן במקטע?')) {
+        this.update(() => { section.blocks = []; this.selectedId = null; });
+      }
+      return;
+    }
     const story = this.state.current.content.story;
+    if (hasLegacyStorySections(story)) return;
+    if (sectionNodes(story.blocks ?? []).some(isSectionsNode) && !confirm('לנקות את כל הסיפור, כולל רכיבי המקטעים?')) return;
     if (!Array.isArray(story.blocks)) story.blocks = [];
     if (story.blocks.length === 0 && !story.heading) { this.h.toast('הסיפור כבר ריק'); return; }
     this.state.snapshot();
@@ -154,13 +269,15 @@ export class StoryBuilderService implements OnDestroy {
 
   paletteClick(e: Event): void {
     const b = (e.target as Element).closest<HTMLElement>('[data-sb-add]'); if (!b) return;
-    const n = this.h.create(b.dataset['sbAdd']!);
+    const type = b.dataset['sbAdd']!;
+    if (this.context && type === 'sections') return;
+    const n = this.h.create(type);
     this.update(() => { const f = this.find(this.selectedId); if (f?.n.type === 'container') { f.n.children ??= []; f.n.children.push(n); } else if (f) { f.items.splice(f.i + 1, 0, n); } else this.nodes().push(n); this.selectedId = n.id; });
   }
   treeClick(e: Event): void {
     const t = e.target as Element;
     const del = t.closest<HTMLElement>('[data-sb-tree-delete]');
-    if (del) { const f = this.find(del.dataset['sbTreeDelete']!); if (!f) return; this.update(() => { f.items.splice(f.i, 1); if (this.selectedId === f.n.id || !this.find(this.selectedId)) this.selectedId = null; }); return; }
+    if (del) { const f = this.find(del.dataset['sbTreeDelete']!); if (!f || !this.confirmNodeDeletion(f.n)) return; this.update(() => { f.items.splice(f.i, 1); if (this.selectedId === f.n.id || !this.find(this.selectedId)) this.selectedId = null; }); return; }
     const nest = t.closest<HTMLElement>('[data-sb-nest]');
     if (nest) {
       const f = this.find(nest.dataset['sbNest']!); if (!f || f.i === 0) return;
@@ -187,6 +304,10 @@ export class StoryBuilderService implements OnDestroy {
   canvasInput(e: Event): void { const el = (e.target as Element).closest<HTMLElement>('[data-sb-edit]'); if (!el) return; const f = this.find(el.dataset['sbEdit']!); if (!f) return; f.n.value = el.innerHTML; this.persist(); this.h.renderPreview(); }
 
   propsInput(e: Event): void {
+    if (e.target instanceof HTMLInputElement && e.target.hasAttribute('data-sb-story-link')) {
+      e.target.setCustomValidity('');
+      return;
+    }
     const el = e.target as any, props = this.props();
     if (el.dataset.sbPropertyRange) {
       const f = this.find(this.selectedId); if (!f) return;
@@ -196,22 +317,41 @@ export class StoryBuilderService implements OnDestroy {
     }
     if (el.dataset.sbStyle) {
       const id = this.selectedId, key = el.dataset.sbStyle, value = el.value, f = this.find(id); if (!f) return;
-      f.n.style ??= {}; f.n.style[this.editDevice] ??= {}; f.n.style[this.editDevice][key] = value; this.persist();
+      f.n.style ??= {}; f.n.style[this.editDevice] ??= {};
+      f.n.style[this.editDevice][key] = f.n.type === 'image' && key === 'height' ? Number(value) : value;
+      this.persist();
       this.restyle(id!, this.h.inline(f.n, this.editDevice));
       this.text(props?.querySelector('[data-sb-output="' + key + '"]'), key === 'lineHeight' ? Number(value).toFixed(2) : (key === 'imageVerticalPosition' || key === 'dividerWidth') ? value + '%' : value + ' px');
-      if (key === 'equalHeight' || key === 'imageVerticalPosition' || key === 'dividerWidth' || key === 'dividerThickness') this.redraw();
+      if (key === 'equalHeight' || key === 'imageVerticalPosition' || key === 'dividerWidth' || key === 'dividerThickness' ||
+          (key === 'height' && f.n.type === 'image')) this.redraw();
       this.h.renderPreview();
     } else if (el.hasAttribute('data-sb-value')) { const f = this.find(this.selectedId); if (f) { f.n.value = el.value; this.persist(); this.h.renderPreview(); } }
   }
   propsChange(e: Event): void {
     const el = e.target as any;
+    if (el.hasAttribute('data-sb-story-link')) {
+      const value = el.value.trim();
+      if (value && !storyLink(value)) {
+        el.setCustomValidity('יש להזין כתובת HTTPS תקינה');
+        el.reportValidity();
+        return;
+      }
+      el.setCustomValidity('');
+      this.update(() => {
+        const node = this.find(this.selectedId)?.n;
+        if (node?.type !== 'text') return;
+        if (value) node.linkUrl = value;
+        else delete node.linkUrl;
+      });
+      return;
+    }
     if (el.dataset.sbProperty) { this.update(() => { this.find(this.selectedId)!.n[el.dataset.sbProperty] = el.value; }); return; }
     if (el.hasAttribute('data-sb-value')) { this.redraw(); return; }
     if (!el.hasAttribute('data-sb-upload') && !el.hasAttribute('data-sb-gallery-upload')) return;
     // Images are MediaUploadService's (it handles them first); a video reaches this.
     const files: File[] = [...(el.files || [])]; if (!files.length) return;
     if (files.some(f => f.size > 2500000)) { this.h.toast('הקובץ גדול מדי. גודל מרבי: 2.5MB.'); return; }
-    const targetId = this.selectedId, isGallery = el.hasAttribute('data-sb-gallery-upload');
+    const targetId = this.selectedMediaTarget(), isGallery = el.hasAttribute('data-sb-gallery-upload');
     Promise.all(files.map(async f => {
       if (f.type.startsWith('image/')) {
         const bitmap = await createImageBitmap(f); const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -220,8 +360,12 @@ export class StoryBuilderService implements OnDestroy {
       }
       return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(f); });
     })).then(urls => {
-      if (!this.find(targetId)) return;
-      this.update(() => { const n = this.find(targetId)!.n; if (isGallery) { n.images ??= []; n.images.push(...urls); } else n.value = urls[0]; this.selectedId = targetId; });
+      const target = targetId && this.findMediaTarget(targetId);
+      if (!target) return;
+      this.update(() => {
+        if (isGallery) { target.n.images ??= []; target.n.images.push(...urls); }
+        else target.n.value = urls[0];
+      });
     }).catch(err => { console.error(err); this.h.toast('העלאת הקובץ נכשלה'); });
   }
   /** Keeps the rich text's selection when a heading / format button is pressed. */
@@ -241,8 +385,8 @@ export class StoryBuilderService implements OnDestroy {
     if (b.hasAttribute('data-sb-add-inside')) { if (!document.getElementById('sbInsidePicker')) return; this.togglePicker(); return; }
     if (ds['sbInsertType']) { if (f.n.type !== 'container') return; const n = this.h.create(ds['sbInsertType']); this.update(() => { f.n.children ??= []; f.n.children.push(n); this.selectedId = n.id; }); return; }
     if (b.hasAttribute('data-sb-clear-gallery')) { this.update(() => f.n.images = []); return; }
-    if (b.hasAttribute('data-sb-duplicate')) { const n = JSON.parse(JSON.stringify(f.n)); const rekey = (x: any) => { x.id = this.h.newId(); (x.children || []).forEach(rekey); }; rekey(n); this.update(() => { f.items.splice(f.i + 1, 0, n); this.selectedId = n.id; }); return; }
-    if (b.hasAttribute('data-sb-delete')) this.update(() => { f.items.splice(f.i, 1); this.selectedId = null; });
+    if (b.hasAttribute('data-sb-duplicate') && canInsertStoryNode(f.n, !!this.context)) { const n = copyStoryNode(f.n, () => this.h.newId()); this.update(() => { f.items.splice(f.i + 1, 0, n); this.selectedId = n.id; }); return; }
+    if (b.hasAttribute('data-sb-delete') && this.confirmNodeDeletion(f.n)) this.update(() => { f.items.splice(f.i, 1); this.selectedId = null; });
   }
 
   // ---- drag and drop: palette -> canvas / tree, tree / canvas -> containers or siblings ------------------------
@@ -296,7 +440,7 @@ export class StoryBuilderService implements OnDestroy {
     const source = this.dragging, target = destination.id ? this.find(destination.id) : null;
     if (destination.id && !target) return;
     if (source.kind === 'existing') {
-      const from = this.find(source.id); if (!from) return;
+      const from = this.find(source.id); if (!from || !canInsertStoryNode(from.n, !!this.context)) return;
       if (target && (target.n.id === from.n.id || this.isDescendant(from.n, target.n.id))) return;
       if (!target && from.items === this.nodes() && from.i === this.nodes().length - 1) return;
       this.update(() => {
@@ -310,6 +454,7 @@ export class StoryBuilderService implements OnDestroy {
         this.selectedId = moving.id;
       });
     } else {
+      if (this.context && source.type === 'sections') return;
       const n = this.h.create(source.type);
       this.update(() => {
         if (!destination.id) this.nodes().push(n);

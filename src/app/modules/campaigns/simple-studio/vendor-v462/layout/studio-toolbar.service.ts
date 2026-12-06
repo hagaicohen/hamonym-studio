@@ -10,7 +10,7 @@ import { EditorService } from '../core/editor.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Device = 'mobile' | 'desktop';
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
-export type LayoutChoice = 'panorama' | 'heroCard';
+export type LayoutChoice = 'panorama' | 'heroCard' | 'split';
 
 const SAVE_ICONS: Record<SaveState, string[]> = {
   idle: ['M5 3h12l4 4v14H3V3h2Z', 'M7 3v7h10V3M7 21v-8h10v8'],
@@ -133,6 +133,10 @@ export class StudioToolbarService implements OnDestroy {
     c.title.title = ''; c.title.subtitle = ''; c.title.description = '';
     c.campaignInfo.manager = ''; c.campaignInfo.role = ''; c.campaignInfo.photo = ''; c.campaignInfo.location = ''; c.campaignInfo.category = ''; c.campaignInfo.subcategory = ''; c.campaignInfo.endAt = '';
     c.story.blocks = []; c.story.heading = '';
+    delete c.story.structure;
+    delete c.story.sections;
+    delete c.story.displayMode;
+    delete c.story.mobileDisplayMode;
     c.stats.goal = 0; c.stats.raised = 0; c.stats.donors = 0; c.stats.days = 0;
     c.updates.title = ''; c.updates.text = ''; c.share.url = ''; c.share.message = ''; c.footer.title = ''; c.footer.subtitle = '';
     c.rewards.items = [];
@@ -154,10 +158,11 @@ export class StudioToolbarService implements OnDestroy {
   /** A simple donation page (the template button is hidden). */
   simple(): boolean { return (this.state.peek() as any)?.management?.campaignKind === 'simple'; }
   isDonation(): boolean { return !!document.querySelector('#preview.layout-donation'); }
-  layoutSelected(): LayoutChoice { return (this.state.current as any).management?.heroStatsCard?.enabled ? 'heroCard' : 'panorama'; }
+  layoutSelected(): LayoutChoice { if (this.state.current.content.hero.splitEnabled === true) return 'split'; return (this.state.current as any).management?.heroStatsCard?.enabled ? 'heroCard' : 'panorama'; }
   applyLayout(choice: LayoutChoice): void {
     const doc = this.state.current as any;
-    this.state.change(() => { doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = choice === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = false; });
+    if (choice === 'split') { this.chooseSplit(doc); return; }
+    this.state.change(() => { if (doc.content.hero.splitEnabled === true) doc.content.hero.splitEnabled = false; doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = choice === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = false; });
     this.h.toast(choice === 'heroCard' ? 'כרטיס נתוני הגיוס הועבר ל־Hero' : 'נתוני הגיוס הוחזרו לסיידבר');
   }
   openTemplates(layoutMenuVisible: boolean): void {
@@ -166,14 +171,23 @@ export class StudioToolbarService implements OnDestroy {
     this.modalOpen.set(true);
   }
   /** The modal's three choices and which one the campaign uses. */
-  readonly modalChoices: ['panorama' | 'sidebarCard' | 'heroCard', string, string][] = [['panorama', '▤', 'פריסה רגילה'], ['sidebarCard', '▥', 'כרטיס בסיידבר'], ['heroCard', '▣', 'כרטיס על ה־Hero']];
+  readonly modalChoices: ['panorama' | 'sidebarCard' | 'heroCard' | 'split', string, string][] = [['split', '▥', 'HERO מפוצל'], ['panorama', '▤', 'פריסה רגילה'], ['sidebarCard', '▥', 'כרטיס בסיידבר'], ['heroCard', '▣', 'כרטיס על ה־Hero']];
+  private chooseSplit(doc: any): void {
+    this.state.change(() => {
+      doc.template = 'panorama';
+      doc.content.hero.splitEnabled = true;
+    });
+  }
   chosen(id: string): boolean {
+    const split = this.state.current.content.hero.splitEnabled === true;
+    if (id === 'split' || split) return id === 'split' && split;
     const cfg = (this.state.current as any).management?.heroStatsCard || {};
     return id === 'heroCard' ? !!cfg.enabled : id === 'sidebarCard' ? !cfg.enabled && !!cfg.sidebarStyled : !cfg.enabled && !cfg.sidebarStyled;
   }
   chooseTemplate(id: string): void {
     const doc = this.state.current as any;
-    this.state.change(() => { doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = id === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = id === 'sidebarCard'; });
+    if (id === 'split') { this.chooseSplit(doc); this.modalOpen.set(false); return; }
+    this.state.change(() => { if (doc.content.hero.splitEnabled === true) doc.content.hero.splitEnabled = false; doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = id === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = id === 'sidebarCard'; });
     this.modalOpen.set(false);
     this.h.toast('מיקום נתוני הגיוס עודכן — התוכן נשמר');
   }

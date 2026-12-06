@@ -788,6 +788,13 @@
         <strong [style.color]="primaryColor(draft)">{{ draft.supportersCount ?? 0 }}</strong>
         <span>{{ 'publicPage.campaignPreview.supporters' | hmPublic }}</span>
       </div>
+      @if (ambassadorStatCount(draft) !== undefined) {
+        <div class="hm-bottom-divider"></div>
+        <div class="hm-bottom-stat">
+          <strong [style.color]="primaryColor(draft)">{{ statValue('ambassadors', draft) }}</strong>
+          <span><app-icon name="flag" /> {{ statLabels['ambassadors'] | hmPublic }}</span>
+        </div>
+      }
     </div>
 
     <!-- ══ FOOTER ══ -->
@@ -987,7 +994,7 @@
 
   <app-campaign-progress *ngIf="block.type === 'progress' && !$any(block.data).summary" [percent]="draft.targetAmount > 0 ? raisedPct(draft) : null" [config]="$any(block.data)" [blockId]="block.id" [editing]="pageBuilderActive" />
   <app-campaign-navigation *ngIf="block.type==='navigation'" [config]="$any(block.data)" [mobile]="compositionMobile" [items]="navItems(draft)" [editing]="pageBuilderActive" (navigate)="onNavItemClick($event)"/>
-  <app-fundraising-summary *ngIf="block.type==='progress' && $any(block.data).summary" [config]="$any(block.data).summary" [replayToken]="summaryReplayToken(block)" [raised]="draft.currentAmount" [target]="draft.targetAmount" [percent]="draft.targetAmount>0?raisedPct(draft):null" [editing]="pageBuilderActive" [blockId]="block.id"/>
+  <app-fundraising-summary *ngIf="block.type==='progress' && $any(block.data).summary" [config]="$any(block.data).summary" [replayToken]="summaryReplayToken(block)" [ambassadorCount]="ambassadorStatCount(draft)" [raised]="draft.currentAmount" [target]="draft.targetAmount" [percent]="draft.targetAmount>0?raisedPct(draft):null" [editing]="pageBuilderActive" [blockId]="block.id"/>
   <app-campaign-contact *ngIf="block.type === 'contact'" [config]="$any(block.data)" />
   <!-- RICH TEXT -->
   <div class="block-rich-text" *ngIf="block.type === 'rich-text'"
@@ -1327,7 +1334,7 @@
           <span>{{ 'publicPage.campaignPreview.leftToGoal' | hmPublic }}</span>
         </div>
         <div class="hm-dp-stat" *ngFor="let item of mergedStatItems(draft)">
-          <strong>{{ statValue(item.key, draft) }}</strong>
+          <strong><app-icon *ngIf="item.key === 'ambassadors'" name="flag" />{{ statValue(item.key, draft) }}</strong>
           <span *ngIf="item.showLabel !== false">{{ item.label || (statLabels[item.key] | hmPublic) }}</span>
         </div>
       </div>
@@ -1585,6 +1592,7 @@
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
           </span>
+          <span class="hm-stat-icon" *ngSwitchCase="'ambassadors'"><app-icon name="flag" [size]="18" /></span>
           <span class="hm-stat-icon" *ngSwitchCase="'start_date'">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
@@ -2227,6 +2235,12 @@
           </span>
           <span class="hm-donors-stat-label" [style.color]="sectionBodyTextColor(draft)">{{ 'publicPage.campaignPreview.donors' | hmPublic }}</span>
         </div>
+        @if (ambassadorStatCount(draft) !== undefined) {
+          <div class="hm-donors-stat">
+            <span class="hm-donors-stat-value" [style.color]="draft.layout.theme.accentColor">{{ statValue('ambassadors', draft) }}</span>
+            <span class="hm-donors-stat-label" [style.color]="sectionBodyTextColor(draft)"><app-icon name="flag" /> {{ statLabels['ambassadors'] | hmPublic }}</span>
+          </div>
+        }
         <div class="hm-donors-stat">
           <span class="hm-donors-stat-value" [style.color]="draft.layout.theme.accentColor">
             {{ (draft.supportersCount ? (draft.currentAmount ?? 0) / draft.supportersCount : 0) | hmMoney:'ILS':0 }}

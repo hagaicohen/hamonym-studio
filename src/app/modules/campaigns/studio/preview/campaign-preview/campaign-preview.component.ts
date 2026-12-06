@@ -3,6 +3,7 @@ import { CampaignJoinDialogComponent } from '../../../shared/components/campaign
 import {campaignBodyRoot} from '../../../utils/campaign-body-root';
 import {ContainerColumnResizeDirective} from '../../canvas/container-column-resize.directive';
 import {CampaignNavigationComponent} from '../../../shared/components/campaign-navigation.component';
+import { visibleAmbassadorCount, withAmbassadorStat } from '../../../utils/ambassador-count';
 import {FundraisingSummaryComponent} from '../../../shared/components/fundraising-summary.component';
 import {SectionSurfaceDirective} from '../../../shared/components/section-surface.directive';
 import {sectionSurface,openingSurface} from '../../../utils/studio-section-style';
@@ -317,6 +318,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   private campaignPartnersService = inject(CampaignPartnersService);
 
   @Input() ambassador:      Ambassador | null = null;
+  @Input() personalStatsPage = false;
   @Input() ambassadorsList: AmbassadorPublicInfo[] | null = null;
   @Input() myAmbassador: AmbassadorMembership | null = null;
   @Input() ambassadorLookupReady = true;
@@ -1549,7 +1551,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   // ── Stats ──
   readonly statIcons: Record<string, string> = {
     target: 'target', raised: 'coins', percent: 'trending-up', supporters: 'users',
-    start_date: 'calendar', end_date: 'calendar', days_remaining: 'alarm-clock', ambassadors: 'star',
+    start_date: 'calendar', end_date: 'calendar', days_remaining: 'alarm-clock', ambassadors: 'flag',
   };
   readonly statLabels: Record<string, string> = {
     target: 'publicPage.campaignPreview.stat.target', raised: 'publicPage.campaignPreview.stat.raised', percent: 'publicPage.campaignPreview.stat.percent',
@@ -2368,10 +2370,10 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   mergedStatItems(draft: CampaignDraft): StatItem[] {
     const stats = draft.blocks.find(b => b.type === 'stats' && b.visible && !(b.data as StatsBlockData).visualLayout);
     if (stats) return this.visibleGridStats(stats);
-    return [
+    return withAmbassadorStat([
       { key: 'supporters', visible: true, order: 0 },
       { key: 'days_remaining', visible: true, order: 1 },
-    ];
+    ], this.ambassadorStatCount(draft));
   }
 
   // Opening Composition — Phase A, generic (2026-10-01) -- see
@@ -2777,9 +2779,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   }
 
   visibleStats(block: CampaignBlock): StatsBlockData['items'] {
-    return (block.data as StatsBlockData).items
-      .filter(i => i.visible)
-      .sort((a, b) => a.order - b.order);
+    return this.effectiveStats((block.data as StatsBlockData).items);
   }
 
   // 'raised'/'target'/'percent' render fixed above (ring + raised-info) and
@@ -2788,6 +2788,19 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   // the actual configurable KPI list (Builder's "סדר וחשיפה" editor).
   private readonly GRID_STAT_KEYS: StatKey[] =
     ['supporters', 'ambassadors', 'days_remaining', 'start_date', 'end_date'];
+
+  ambassadorStatCount(draft: CampaignDraft): number | undefined {
+    const visible = draft.blocks.some(block => block.type === 'ambassadors' && block.visible !== false);
+    return visibleAmbassadorCount(draft.ambassadorCount, true, visible, this.personalStatsPage || !!this.ambassador);
+  }
+
+  private effectiveStats(items: StatItem[]): StatItem[] {
+    return withAmbassadorStat(
+      items.filter(item => item.visible && item.key !== 'ambassadors').sort((a, b) => a.order - b.order),
+      this.ambassadorStatCount(this.state.draft),
+      items.find(item => item.key === 'ambassadors'),
+    );
+  }
 
   visibleGridStats(block: CampaignBlock): StatsBlockData['items'] {
     return this.visibleStats(block).filter(i => this.GRID_STAT_KEYS.includes(i.key));
@@ -2810,7 +2823,19 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   statDropSwap=false;
   private lastStatDragPoint?:{x:number;y:number};
   private statResizeCache?: {source:StatsBlockData;key:string;size:StatCardSize;value:StatsBlockData};
+  private readonly ambassadorGridCache = new WeakMap<StatsBlockData, { visible: boolean; value: StatsBlockData }>();
   statsRenderData(block: CampaignBlock): StatsBlockData {
+    const source = this.arrangedStatsData(block);
+    const visible = this.ambassadorStatCount(this.state.draft) !== undefined;
+    const cache = this.ambassadorGridCache.get(source);
+    if (cache?.visible === visible) return cache.value;
+    const items = this.effectiveStats(source.items).map((item, order) => ({ ...item, order }));
+    const value = { ...source, items };
+    this.ambassadorGridCache.set(source, { visible, value });
+    return value;
+  }
+
+  private arrangedStatsData(block: CampaignBlock): StatsBlockData {
     const data=block.data as StatsBlockData,r=this.resizeStat;
     if(r?.blockId !== block.id){
       const drag=this.draggingStat??this.touchDraggingStat,target=this.statDropTarget?.slice(block.id.length+1);
@@ -2948,7 +2973,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
       case 'start_date':     return draft.startDate ? this.formatDate(draft.startDate) : '—';
       case 'end_date':       return draft.endDate ? this.formatDate(draft.endDate) : '—';
       case 'days_remaining': return this.daysRemaining(draft);
-      case 'ambassadors':    return '0';
+      case 'ambassadors':    return this.ambassadorStatCount(draft)?.toLocaleString() ?? '';
       default:               return '—';
     }
   }

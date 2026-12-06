@@ -1,0 +1,6 @@
+/local/
+/__pycache__/
+/catalog.json
+/approved-preview-revisions.json
+/r5-donor-preview-approvals.json
+/r6-donor-preview-approvals.json

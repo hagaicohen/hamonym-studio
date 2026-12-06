@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "capability-matrix v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "matrixVersion": {
+      "type": "string"
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "desktop": {
+            "type": "object",
+            "properties": {
+              "renderer": {
+                "type": "boolean"
+              },
+              "contract": {
+                "type": "boolean"
+              },
+              "adapter": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "renderer",
+              "contract",
+              "adapter"
+            ],
+            "additionalProperties": false
+          },
+          "mobile": {
+            "type": "object",
+            "properties": {
+              "renderer": {
+                "type": "boolean"
+              },
+              "contract": {
+                "type": "boolean"
+              },
+              "adapter": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "renderer",
+              "contract",
+              "adapter"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "desktop",
+          "mobile"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "matrixVersion",
+    "features"
+  ],
+  "additionalProperties": false
+}

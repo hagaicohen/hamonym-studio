@@ -12,6 +12,7 @@
  *   select) never matched (those fields are choice buttons), so it is not ported;
  * - the simple campaign's Hero branch at the end of the pane was unreachable (the simple pane returns first).
  */
+import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { INSPECTOR_SCHEMA as schema } from './inspector-schema';
 
 export interface InspectorEnv {
@@ -77,7 +78,7 @@ export type Block =
   | { k: 'posterUpload' }
   | { k: 'logoUpload'; hasLogo: boolean }
   | { k: 'noDesign' }
-  | { k: 'storyBlocks'; blocks: any[] }
+  | { k: 'storyBlocks'; blocks: any[]; legacySections: boolean }
   | { k: 'visibility'; id: string; checked: boolean }
   | { k: 'easy'; cover: any; extras: any; open: boolean; inner: Block[] }
   | { k: 'heroStats'; card: any }
@@ -161,9 +162,11 @@ export function fieldVM([key, label, type, opts]: any[], obj: any, scope: string
   }
   const hint = INSPECTOR_HINTS[scope + '.' + key];
   const money = type === 'number' && ((scope === 'stats' && ['raised', 'goal'].includes(key)) || (scope === 'donors' && ['badgeThreshold1', 'badgeThreshold2'].includes(key)));
-  const maxlength = scope === 'title' && key === 'description';
-  if (type === 'textarea') return { ...f, control: 'textarea', placeholder: hint, maxlength, text: v === undefined || v === null ? '' : str(v) };
-  return { ...f, control: 'input', placeholder: hint, maxlength, money, numberMin: type === 'number' && !money,
+  if (scope === 'title' && key === 'description') {
+    return { ...f, label: 'תקציר הקמפיין', control: 'textarea', placeholder: hint, text: str(v ?? '') };
+  }
+  if (type === 'textarea') return { ...f, control: 'textarea', placeholder: hint, text: v === undefined || v === null ? '' : str(v) };
+  return { ...f, control: 'input', placeholder: hint, money, numberMin: type === 'number' && !money,
     inputType: money ? 'text' : type, text: money ? formatAmount(v) : (v === undefined || v === null ? '' : str(v)) };
 }
 
@@ -200,7 +203,7 @@ function presentation(scope: string, env: InspectorEnv) {
   const current = cfg.layout === 'carousel' ? 'carousel' : 'ordinary';
   const counts = [['auto', 'אוטומטי'], ...Array.from({ length: dev === 'desktop' ? 4 : 2 }, (_, i) => [String(i + 1), String(i + 1)])];
   return {
-    cover: { scope, label: module!.label, current, dev, settings, rewards: scope === 'rewards', counts },
+    cover: { scope, label: module!.label, current, dev, settings, rewardConfig: cfg, rewards: scope === 'rewards', counts },
     extras: { scope, nav: settings.nav, text: settings.text }
   };
 }
@@ -233,6 +236,20 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
     .filter((f: any) => !(selected === 'donors' && f[0] === 'layout'));
   const field = (f: any, o = obj, scope = selected): Block => ({ k: 'field', f: fieldVM(f, o, scope, env) });
   let fields: Block[] = tab === 'design' ? friendly(base, obj, selected, env) : base.map((f: any) => field(f));
+  if (selected === 'hero' && tab === 'design' && obj.splitEnabled === true) {
+    const split = {splitRatio: 'two-one', splitIdentity: 'intro', splitSummaryDesktop: 'visible',
+      splitSummaryLines: 5, splitStats: true, splitCta: true, splitRegularSummaryDesktop: false, ...obj};
+    const options = [
+      ['splitRatio', 'יחס מדיה ותקציר', 'select', [['two-one','⅔–⅓'],['60-40','60%–40%'],['equal','50%–50%']]],
+      ['splitIdentity', 'מיקום זהות ולוגו בתמונה', 'select', [['intro','בעמודת התקציר'],['overlay','על גבי המדיה']]],
+      ['splitSummaryDesktop', 'תקציר בדסקטופ', 'select', [['visible','בעמודת התקציר'],['hidden','מוסתר']]],
+      ['splitSummaryLines', 'שורות בתקציר, 0 להצגה מלאה', 'slider', [0,12,1]],
+      ['splitStats', 'הצג נתונים בעמודת התקציר', 'boolean'],
+      ['splitCta', 'הצג כפתור גלילה לתרומה', 'boolean'],
+      ['splitRegularSummaryDesktop', 'הצג תקציר בדסקטופ בפריסה רגילה', 'boolean'],
+    ];
+    fields = [{k:'group', label:'HERO מפוצל', open:true, fields:options.map(f => fieldVM(f, split, 'hero', env))}, ...fields];
+  }
   const typo = (): Block => ({ k: 'typo', scope: selected, chosen: st.content[selected]?.typographyPreset || '' });
   if (tab === 'design' && ['hero', 'title', 'donors', 'ambassadors', 'updates', 'rewards', 'races', 'sponsors', 'comments'].includes(selected)) fields = [typo(), ...fields];
   if (tab === 'design' && ['races', 'sponsors', 'updates', 'comments'].includes(selected)) {
@@ -272,7 +289,7 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
     fields = [...fields, { k: 'heroUploads' }, { k: 'slider', photos: photos.map((ref: any) => ({ src: env.mediaSrc(ref) || '' })) }, { k: 'posterUpload' }, { k: 'logoUpload', hasLogo: !!st.content.hero.orgLogo }];
   }
   if (tab === 'design' && selected !== 'theme' && !s.design) fields = [{ k: 'noDesign' }];
-  if (selected === 'story' && tab === 'content') fields = [...fields, { k: 'storyBlocks', blocks: st.content.story.blocks }];
+  if (selected === 'story' && (tab === 'content' || st.management?.campaignKind === 'simple')) fields = [...fields, { k: 'storyBlocks', blocks: st.content.story.blocks ?? [], legacySections: hasLegacyStorySections(st.content.story) }];
   if (selected !== 'theme') fields = [...fields, { k: 'visibility', id: selected, checked: selected === 'donationBox' ? st.content.donate.boxEnabled !== false : st.visible[selected] !== false }];
   if (tab === 'design' && env.carouselModules.some(m => m.scope === selected)) {
     const p = presentation(selected, env);
@@ -286,7 +303,8 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
 function heroStats(env: InspectorEnv): Block[] {
   const st = env.state;
   if (st.management?.campaignKind === 'simple' || env.device !== 'desktop') return [];
-  return [{ k: 'heroStats', card: { cfg: st.management?.heroStatsCard || {}, primary: st.theme.primary } }];
+  return [{ k: 'heroStats', card: { cfg: st.management?.heroStatsCard || {}, primary: st.theme.primary,
+    preset: st.content.stats.presetSelections?.shared, historical: !!st.content.stats.archiveMetrics } }];
 }
 
 /** `categoryEditorMarkup` + `categoryChoiceMarkup`. */

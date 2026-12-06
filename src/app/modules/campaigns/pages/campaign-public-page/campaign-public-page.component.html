@@ -58,6 +58,11 @@
         </section>
       }
       @if (state.draft.layout.simpleStudio) {
+      @if (showArchiveMediaDiagnostics && archiveHeroVideoMissing) {
+        <p class="owner-preview-bar" role="status">סרטון ה־HERO אינו זמין לניגון בתצוגה הפרטית.</p>
+      } @else if (showArchiveMediaDiagnostics && archiveMediaMissing) {
+        <p class="owner-preview-bar" role="status">חלק מנכסי המדיה ההיסטוריים אינם זמינים בתצוגה המקדימה.</p>
+      }
         @if (ambassadorRouteIssue) {
           <div class="public-not-found" role="alert">
             @if (ambassadorRouteIssue === 'failed') {
@@ -68,7 +73,7 @@
             }
           </div>
         }
-        <app-simple-studio-public-page [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
+        <app-simple-studio-public-page [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
           [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" (ambassadorJoined)="retryAmbassadorLookup()" />
       } @else if (isMinimalFormat) {
         <app-minimal-donation-page [ambassador]="currentAmbassador" [ambassadorActionLabel]="minimalAmbassadorActionLabel"

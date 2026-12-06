@@ -1,3 +1,4 @@
+import { newStorySection } from './story-sections';
 /**
  * The story's pure helpers (v4.61, moved from the core engine): node defaults and ids, lookup, inline styles, and
  * the public story markup (`storyRenderPublic`, used by the page's story part and the standalone export).
@@ -10,7 +11,7 @@ const mediaSrc = (u: string) => mediaResolver(u) || '';
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]);
 export const sbTypes:Record<string,string[]>={text:['טקסט','T'],image:['תמונה','▧'],gallery:['גלריה','▦'],video:['וידאו','▷'],container:['קונטיינר','▤'],divider:['קו מפריד','—'],spacer:['מרווח','↕']};
 export const sbId=()=> 'sb'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-export function sbNew(type:string):any{return {id:sbId(),type,value:type==='text'?'<p>כתבו כאן את הסיפור שלכם…</p>':'',children:[],layout:'2',mobileLayout:'stack',images:[],galleryStyle:'slideshow',slideSeconds:3.5,imageFit:'cover',style:{mobile:{},desktop:{}}};}
+export function sbNew(type:string):any{if (type === 'sections') return {id: sbId(), type, sections: [newStorySection('מקטע 1')], displayMode: 'tabs'}; return {id:sbId(),type,value:type==='text'?'<p>כתבו כאן את הסיפור שלכם…</p>':'',children:[],layout:'2',mobileLayout:'stack',images:[],galleryStyle:'slideshow',slideSeconds:3.5,imageFit:'cover',style:{mobile:{},desktop:{}}};}
 export function sbFind(id:any,items:any,parent:any=null):any{for(let i=0;i<items.length;i++){let n=items[i];if(n.id===id)return {n,items,i,parent};if(n.children){let f=sbFind(id,n.children,n);if(f)return f;}}return null;}
 export function sbSafeUrl(u:any):string{u=String(u||'').trim();if(u.startsWith(MEDIA_PREFIX))return mediaSrc(u);return /^(https?:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,|blob:)/i.test(u)?u:'';}
 export function sbStyle(n:any,dev:any):any{return n.style?.[dev]||{};}

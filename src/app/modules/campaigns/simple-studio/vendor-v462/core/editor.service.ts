@@ -17,6 +17,7 @@ import { WideEditorService } from '../inspector/wide-editor';
 import { buildInspector } from '../inspector/inspector-model';
 import { CARD_DESIGN_LIBRARY, CAROUSEL_MODULES, PALETTES, readAmount } from '../inspector/inspector-edits';
 import { StoryBuilderService } from '../story-builder/story-builder.service';
+import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { sbFind, sbId, sbInline, sbNew, sbRenderNode, setStoryMediaResolver, storyRenderPublic } from '../story-builder/story-render';
 import { SectionTreeService, TREE_MOVABLE } from '../tree/section-tree.service';
 import { PreviewSelectionService } from '../preview/preview-selection.service';
@@ -88,17 +89,18 @@ export class EditorService implements OnDestroy {
   start(): void {
     this.state.load(CAMPAIGN_TEMPLATES);
     this.state.attach({ persist: () => this.persist(), render: () => this.render(), renderPreview: () => this.renderPreview() });
-    this.startPageRendering();
+    this.startPageRendering(true);
     this.tree.attachHost({ select: id => this.select(id), openEditor: id => this.openLargeEditor(id), order: () => this.orderFor(), move: (id, target) => this.moveMainSection(id, target), locked: id => this.locked(id) });
     this.wide.selected = () => this.selected;
+    this.wide.openAdvancedStory = () => this.openStory();
     this.inspector.attachHost({
       selected: () => this.selected, device: () => this.device(), renderPreview: () => this.renderPreview(), renderInspector: () => this.renderInspector(),
       renderSections: () => this.renderSections(), select: id => this.select(id), setDevice: value => this.setDevice(value), toast: t => this.toast(t),
-      openStory: () => this.openStory(), addStoryBlock: type => this.addBlock(type), chooseCategory: (id, sub) => chooseCampaignCategory(this.doc, id, sub),
+      addStoryBlock: type => this.addBlock(type), chooseCategory: (id, sub) => chooseCampaignCategory(this.doc, id, sub),
       clearActiveNav: id => { if (this.activeNavSection === id) this.activeNavSection = null; }, resetSlideKey: () => this.parts.resetSlideKey()
     });
     this.builder.attachHost({
-      create: type => sbNew(type), newId: () => sbId(), find: id => sbFind(id, this.doc.content.story.blocks), inline: (n, dev) => sbInline(n, dev),
+      create: type => sbNew(type), newId: () => sbId(), find: (id, blocks) => sbFind(id, blocks), inline: (n, dev) => sbInline(n, dev),
       migrateLead: () => this.migrateWizardLead(), select: id => this.select(id), render: () => this.render(), renderPreview: () => this.renderPreview(),
       renderInspector: () => this.renderInspector(), toast: t => this.toast(t)
     });
@@ -111,13 +113,13 @@ export class EditorService implements OnDestroy {
     this.slides.init();
   }
   /** Shared public rendering setup; does not load local drafts or start editing tools. */
-  private startPageRendering(): void {
+  private startPageRendering(editing = false): void {
     this.cards.attach({ photoSrc: (s: string) => this.photoSrc(s) });
     setStoryMediaResolver(ref => this.media.src(ref) || '');
     studioInterval(() => this.parts.tick(this.state.peek()?.['content']?.campaignInfo?.endAt, this.device() === 'mobile'), 60000);
     this.collections.start({ device: () => this.device() });
     this.parts.start({
-      device: () => this.device(), selected: () => this.selected, highlight: () => this.highlight, activeNavSection: () => this.activeNavSection,
+      editing, device: () => this.device(), selected: () => this.selected, highlight: () => this.highlight, activeNavSection: () => this.activeNavSection,
       deviceAllowed: (id: string) => this.deviceAllowed(id), contentPartClass: (id: string) => this.contentPartClass(id),
       donationBox: () => { const d = this.doc.content.donate; return d.boxEnabled ? this.dbStyleForDevice(d) : null; },
       storyMarkup: (blocks: any[]) => storyRenderPublic(blocks, this.device()), simpleState: () => this.simpleFlowState,
@@ -173,6 +175,7 @@ export class EditorService implements OnDestroy {
   setDevice(value: string): void {
     if (value !== 'desktop' && value !== 'mobile') return;
     this.device.set(value); this.inspector.cardSizeDevice = value;
+    if (this.inspector.dbEditScope !== 'both') this.inspector.dbEditScope = value;
     this.renderSections(); this.renderPreview(); this.renderInspector();
   }
   setHighlight(on: boolean): void { this.highlight = on; this.renderPreview(); }
@@ -272,14 +275,21 @@ export class EditorService implements OnDestroy {
 
   // ---- story ----
   addBlock(type: string): void {
+    if (hasLegacyStorySections(this.doc.content.story)) return;
     this.change(() => this.doc.content.story.blocks.push({ id: 'b' + Date.now(), type, value: type === 'image' ? 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1100&q=85' : 'פסקה חדשה — ערוך את הטקסט כאן.' }));
     this.select('story');
   }
-  openStory(): void { this.builder.openEditor(); }
+  openStory(): void {
+    if (this.wide.isOpen) {
+      this.persist();
+      this.wide.close();
+    }
+    this.builder.openEditor();
+  }
   /** Earlier wizards placed a text and an image side by side in the renderer only: materialize that pair once. */
   migrateWizardLead(): void {
     const doc = this.doc, wiz = doc.management?.entryWizard;
-    if (!wiz || doc.management.storyLeadMigrationV0170) return;
+    if (!wiz || hasLegacyStorySections(doc.content.story) || doc.management.storyLeadMigrationV0170) return;
     doc.management.storyLeadMigrationV0170 = true;
     const blocks = doc.content.story?.blocks;
     if (Array.isArray(blocks) && blocks.length >= 2 && blocks[0]?.type === 'text' && blocks[1]?.type === 'image') {
@@ -341,7 +351,7 @@ export class EditorService implements OnDestroy {
       decoratePreview: (wrap: any) => this.decoratePreview(wrap),
       snapshot: () => this.snapshot(),
       toast: (message: string) => this.toast(message),
-      sbFind: (id: string, items?: any[], parent?: any) => sbFind(id, items || this.doc.content.story.blocks, parent ?? null),
+      sbFind: (id: string) => this.builder.findMediaTarget(id),
       sbRenderNode: (n: any, dev: string, editing: boolean) => sbRenderNode(n, dev, editing, this.builder.selectedId),
       sbRender: () => this.builder.redraw(),
       donateBoxMarkup: (d: any, force = false) => (!force && !d.boxEnabled) ? '' : this.cards.html('donationBox', { donate: this.dbStyleForDevice(d) }),
@@ -349,7 +359,7 @@ export class EditorService implements OnDestroy {
       history: () => this.state.historyEntries().past,
       future: () => this.state.historyEntries().future,
       updateUndo: () => this.state.syncUndo(),
-      sbSelected: () => this.builder.selectedId,
+      sbSelected: () => this.builder.selectedMediaTarget(),
       defaults: () => blankCampaign(),
       templates: CAMPAIGN_TEMPLATES,
       esc: (text: unknown) => esc(text),

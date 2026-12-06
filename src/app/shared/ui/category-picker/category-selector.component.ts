@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild, signal } from '@angular/core';
-import { LucideAngularModule, Check, Search, X } from 'lucide-angular';
+import { CategoryLabelComponent } from './category-label.component';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, signal } from '@angular/core';
+import { LucideAngularModule, Check, ChevronDown, Search, X } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { ENTITY_CATEGORIES } from '../../config/entity-categories';
 import { normalizeCategoryText } from './category-selection';
-import { CategoryOption, categoryLabel, categorySolidIcon } from '../../config/category-presentation';
+import { CategoryOption, categoryLabel } from '../../config/category-presentation';
 
 /**
  * Shared searchable category list: multiple organization activities or one
@@ -12,7 +13,7 @@ import { CategoryOption, categoryLabel, categorySolidIcon } from '../../config/c
 @Component({
   selector: 'app-category-selector',
   standalone: true,
-  imports: [LucideAngularModule, NgTemplateOutlet],
+  imports: [LucideAngularModule, NgTemplateOutlet, CategoryLabelComponent],
   templateUrl: './category-selector.component.html',
   styleUrl: './category-picker.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +27,31 @@ export class CategorySelectorComponent {
   @Input() label = 'חיפוש ובחירת קטגוריות';
   @Input() subcategory = '';
   @Input() limit?: number;
+  @Input() compact = false;
+  @Input() filterMode = false;
+  @Input() emptyLabel = 'ללא קטגוריה';
+  @ViewChild('compactPanel') compactPanel?: ElementRef<HTMLDetailsElement>;
+  clearCompact(): void { this.emit([]); this.closeCompact(); }
+  @HostListener('document:pointerdown', ['$event'])
+  closeOnOutside(event: PointerEvent): void {
+    const panel = this.compactPanel?.nativeElement;
+    if (panel?.open && event.target instanceof Node && !panel.contains(event.target)) panel.open = false;
+  }
+
+  closeOnEscape(event: Event): void {
+    if (!this.compactPanel?.nativeElement.open) return;
+    event.stopPropagation();
+    event.preventDefault();
+    this.closeCompact();
+  }
+
+  closeCompact(): void {
+    const panel = this.compactPanel?.nativeElement;
+    if (!panel) return;
+    if (this.filterMode) this.query.set('');
+    panel.open = false;
+    panel.querySelector('summary')?.focus();
+  }
   @Output() subcategorySelected = new EventEmitter<{ id: string; value: string }>();
   readonly categoryLabel = categoryLabel;
 
@@ -33,6 +59,7 @@ export class CategorySelectorComponent {
 
   readonly query = signal('');
   readonly Check = Check;
+  readonly ChevronDown = ChevronDown;
   readonly Search = Search;
   readonly X = X;
 
@@ -50,16 +77,12 @@ export class CategorySelectorComponent {
     const category = this.categories.find(c => c.id === id);
     return category ? categoryLabel(category) : id;
   }
-  iconForId(id: string) {
-    return categorySolidIcon(this.categories.find(category => category.id === id) ?? { id, label: id });
-  }
-
   isSelected(id: string): boolean {
     return this.selectedIds.includes(id);
   }
 
   toggle(id: string): void {
-    if (!this.multiple) { if (!this.isSelected(id)) this.emit([id]); return; }
+    if (!this.multiple) { if (!this.isSelected(id)) this.emit([id]); this.closeCompact(); return; }
     this.emit(this.isSelected(id) ? this.selectedIds.filter((c) => c !== id) : [...this.selectedIds, id]);
   }
 
@@ -86,7 +109,7 @@ export class CategorySelectorComponent {
   searchKey(event: KeyboardEvent): void {
     if (event.key !== 'ArrowDown' && event.key !== 'Enter') return;
     event.preventDefault();
-    const first = this.options?.nativeElement.querySelector<HTMLButtonElement>('button');
+    const first = this.options?.nativeElement.querySelector<HTMLButtonElement>(this.filterMode ? '[data-category-option]' : 'button');
     if (event.key === 'Enter') first?.click(); else first?.focus();
   }
   optionKey(event: KeyboardEvent): void {

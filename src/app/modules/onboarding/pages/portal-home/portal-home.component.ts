@@ -1,0 +1,136 @@
+import { LIVE_PREVIEW_QUERY, receivePortalPreview } from './portal-live-preview';
+import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import type { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
+import { campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
+import { defaultPortalSettings, HomeSection, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
+import { isCurrentPortalCampaign, PortalCampaignCardComponent } from './portal-campaign-card.component';
+import { PortalHeroComponent } from './portal-hero.component';
+import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
+import { PortalActivityService } from './portal-activity.service';
+import {
+  PUBLIC_ARCHIVE_CARDS, PUBLIC_ARCHIVE_VISIBLE, publicArchiveAccent,
+} from './portal-public-archive';
+
+@Component({
+  selector: 'app-portal-home',
+  standalone: true,
+  imports: [CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
+  templateUrl: './portal-home.component.html',
+  styleUrl: './portal-home.component.css',
+})
+export class PortalHomeComponent {
+  private readonly router = inject(Router);
+  private readonly portal = inject(PortalSettingsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly privateRoute = this.route.snapshot.data['privatePortal'] === true;
+  readonly isPrivate = this.privateRoute;
+  readonly isDraft = this.isPrivate && this.route.snapshot.queryParamMap.get('draft') === '1';
+  readonly liveId = this.isDraft ? this.route.snapshot.queryParamMap.get(LIVE_PREVIEW_QUERY) : null;
+  readonly live = !!this.liveId;
+  private readonly liveSession = this.live ? receivePortalPreview(this.liveId,inject(DestroyRef)) : undefined;
+  readonly liveClosed = computed(() => this.liveSession?.closed() ?? false);
+  readonly liveUnavailable = computed(() => this.liveSession?.unavailable() ?? false);
+  get discoveryPath() { return this.isPrivate ? '/platform/portal/preview/campaigns' : '/campaigns/discover'; }
+  private readonly routedPreview = toSignal(this.privateRoute && !this.live ? this.portal.privatePreview(this.isDraft).pipe(
+    catchError(() => of(null)),
+  ) : of(null));
+  readonly privatePreview = computed(() => this.live ? this.liveSession?.snapshot() : this.routedPreview());
+  private readonly publicSettings = toSignal(this.portal.publicSettings().pipe(
+    catchError(() => of(defaultPortalSettings())),
+  ), {initialValue:defaultPortalSettings()});
+  readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings());
+  readonly historicalHomeRows = computed(() => (this.privatePreview()?.rows ?? []).slice(0,this.settings().historicalHomeCount ?? 9));
+  private readonly draftPhoto = signal<string|undefined>(undefined);
+  readonly heroImage = computed(() => {
+    const image = this.settings().hero?.image;
+    if (image === 'none') return null;
+    if (this.isDraft) return this.draftPhoto();
+    return image ? this.portal.publicHero(image) : undefined;
+  });
+  readonly sections = computed(() => {
+    const settings = this.settings();
+    const sections = settings.revision ? settings.sections :
+      ['categories','active','historical','funding','support','organizations','cta']
+      .flatMap(id => settings.sections.find(section => section.id === id) ?? []);
+    if (!this.isPrivate) return sections.map(section => !settings.revision && section.id === 'historical'
+      ? {...section,visible:PUBLIC_ARCHIVE_VISIBLE} : section);
+    if (this.isDraft) return sections;
+    return sections.filter(section => section.id !== 'historical').flatMap(section => section.id === 'active'
+      ? [section,{id:'historical' as const,visible:true}] : [section]);
+  });
+  readonly categories = computed(() => portalCategoryTiles(this.settings()).slice(0,this.sectionLimit('categories')));
+  readonly publicArchiveRows = computed(() => {
+    if (this.isPrivate) return [];
+    const visible = this.settings().publicArchiveIds;
+    if (!visible) return PUBLIC_ARCHIVE_CARDS.slice(0,this.settings().historicalHomeCount ?? 9);
+    const cards = new Map(PUBLIC_ARCHIVE_CARDS.map(card=>[card.id,card]));
+    return visible.flatMap(id=>cards.get(id) ?? []).slice(0,this.settings().historicalHomeCount ?? 9);
+  });
+  readonly activeRows = computed(() => {
+    const rows = this.campaigns()?.rows ?? [];
+    const settings = this.settings();
+    if (!settings.active.length) return rows.slice(0,this.sectionLimit('active',3));
+    const index = new Map(rows.map(row=>[row.id,row]));
+    return settings.active.filter(row=>row.selected).flatMap(row=>index.get(row.id) ?? []).slice(0,this.sectionLimit('active'));
+  });
+  readonly organizations = computed(() => {
+    const cards = new Map((this.campaigns()?.rows ?? []).filter(row=>row.entity_name)
+      .map(row=>[row.entity_name,{name:row.entity_name,logo:row.entity_logo}]));
+    const configured = this.settings().organizations;
+    const rows = configured ? configured.map(row => cards.get(row.name) ?? {name:row.name,logo:null}) : Array.from(cards.values());
+    return rows.slice(0,this.sectionLimit('organizations'));
+  });
+  private sectionLimit(section: HomeSection, fallback = 192): number {
+    return this.settings().sections.find(row => row.id === section)?.limit ?? fallback;
+  }
+  accent = portalAccent;
+  readonly categoryIconOverride = portalCategoryIconOverride;
+  categoryId = campaignCategoryId;
+  readonly campaigns = signal<{rows:DiscoverCampaign[];failed:boolean} | undefined>(undefined);
+  query = '';
+  category = '';
+
+  constructor() {
+    const activity = inject(PortalActivityService);
+    const destroy = inject(DestroyRef);
+    effect(cleanup => {
+      if (!this.isDraft) return;
+      const id = this.privatePreview()?.settings.hero?.image;
+      this.draftPhoto.set(undefined);
+      if (!id || id === 'none' || id === 'default') return;
+      let url: string|undefined;
+      const request = this.portal.draftHero(id).subscribe({
+        next: image => { url = URL.createObjectURL(image); this.draftPhoto.set(url); },
+        error: () => {},
+      });
+      cleanup(() => { request.unsubscribe(); if (url) URL.revokeObjectURL(url); });
+    }, { allowSignalWrites: true });
+    afterNextRender(() => {
+      activity.discover().pipe(
+        map(result => ({rows:result.campaigns.filter(isCurrentPortalCampaign),failed:false})),
+        catchError(() => of({rows:[],failed:true})),
+        takeUntilDestroyed(destroy),
+      ).subscribe(result => this.campaigns.set(result));
+    });
+  }
+
+  sectionText(section: HomeSection, field: 'title'|'description', fallback = ''): string {
+    return this.settings().sections.find(row => row.id===section)?.[field] ?? fallback;
+  }
+
+  readonly publicArchiveColor = publicArchiveAccent;
+
+  searchCategory(category: string): void { this.category=category; this.search(); }
+
+  search(): void {
+    const search = this.query.trim();
+    void this.router.navigate([this.discoveryPath], {
+      queryParams:{search:search || null,category:this.category || null,draft:this.isDraft ? 1 : null,live:this.liveId},
+    });
+  }
+}

@@ -1,6 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { of, switchMap } from 'rxjs';
 import { DonationService, MyDonation } from '../../services/donation.service';
 import {
   RecurringService,
@@ -9,7 +11,7 @@ import {
   recurringStatusLabel,
 } from '../../services/recurring.service';
 import { AuthService } from '../../../../core/services/auth.service';
-
+
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 @Component({
   selector: 'app-my-donations',
@@ -23,6 +25,7 @@ export class MyDonationsComponent implements OnInit {
   private recurringService = inject(RecurringService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  private destroyRef = inject(DestroyRef);
 
   get greetingFirstName(): string | null {
     const fullName = this.auth.currentUser()?.full_name?.trim();
@@ -30,6 +33,11 @@ export class MyDonationsComponent implements OnInit {
   }
 
   donations: MyDonation[] = [];
+  totalsByCurrency: { currency: string; cents: number }[] = [];
+  campaignsSupported = 0;
+  hasUnclassifiedAmounts = false;
+  receiptLoadingId: string | null = null;
+  receiptMessages: Record<string, string> = {};
   loading = true;
   error: string | null = null;
 
@@ -51,18 +59,33 @@ export class MyDonationsComponent implements OnInit {
   actionInFlight = false;
   actionError: string | null = null;
 
-  get totalDonated(): number {
-    return this.donations.reduce((sum, d) => sum + Number(d.amount), 0);
-  }
+  private setPaidDonations(rows: MyDonation[]): void {
+    this.hasUnclassifiedAmounts = false;
+    const paid = new Map<string, MyDonation>();
+    for (const row of rows) {
+      if (row?.status === 'paid' && row.id && !paid.has(row.id)) paid.set(row.id, row);
+    }
+    this.donations = [...paid.values()];
+    const campaignSlugs = this.donations.map(d => d.campaign_slug);
+    this.campaignsSupported = new Set(campaignSlugs.filter(slug => typeof slug === 'string' && slug.trim())).size;
 
-  get campaignsSupported(): number {
-    return new Set(this.donations.map((d) => d.campaign_slug)).size;
+    const totals = new Map<string, number>();
+    for (const donation of this.donations) {
+      const currency = donation.currency;
+      const cents = this.amountInCents(donation.amount);
+      if (!currency || !/^[A-Z]{3}$/.test(currency) || cents === null) {
+        this.hasUnclassifiedAmounts = true;
+        continue;
+      }
+      totals.set(currency, (totals.get(currency) ?? 0) + cents);
+    }
+    this.totalsByCurrency = [...totals].map(([currency, cents]) => ({ currency, cents }));
   }
 
   ngOnInit(): void {
     this.donationService.getMyDonations().subscribe({
       next: (donations) => {
-        this.donations = donations;
+        this.setPaidDonations(donations);
         this.loading = false;
       },
       error: (err) => {
@@ -168,13 +191,55 @@ export class MyDonationsComponent implements OnInit {
     });
   }
 
-  fmtMoney(n: string | number): string {
-    return '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
+  downloadReceipt(id: string): void {
+    if (this.receiptLoadingId || typeof id !== 'string' || !id.trim()) return;
+    this.receiptLoadingId = id;
+    delete this.receiptMessages[id];
+    this.donationService.getOfficialReceiptAvailability(id).pipe(
+      switchMap(available => available ? this.donationService.getOfficialReceiptPdf(id) : of(null)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: pdf => {
+        this.receiptLoadingId = null;
+        if (pdf) this.donationService.saveOfficialReceiptPdf(pdf);
+        else this.receiptMessages[id] = 'אין כרגע קבלה רשמית זמינה';
+      },
+      error: err => {
+        this.receiptLoadingId = null;
+        this.receiptMessages[id] = err.status === 404
+          ? 'אין כרגע קבלה רשמית זמינה'
+          : 'הורדת הקבלה נכשלה. אפשר לנסות שוב.';
+      },
+    });
   }
 
-  fmtDate(iso: string): string {
+  private amountInCents(amount: unknown): number | null {
+    if (typeof amount !== 'string' && typeof amount !== 'number') return null;
+    const match = /^(-?)(\d+)(?:\.(\d{1,2})0*)?$/.exec(String(amount));
+    if (!match) return null;
+    const cents = Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
+    return Number.isSafeInteger(cents) ? (match[1] ? -cents : cents) : null;
+  }
+
+  fmtMoney(amount: unknown, currency: string | null = 'ILS'): string {
+    const cents = this.amountInCents(amount);
+    if (cents === null) return 'סכום לא זמין';
+    if (!currency || !/^[A-Z]{3}$/.test(currency)) {
+      return `${new Intl.NumberFormat('he-IL').format(cents / 100)} (מטבע לא זמין)`;
+    }
+    return new Intl.NumberFormat('he-IL', { style: 'currency', currency, maximumFractionDigits: 2 }).format(cents / 100);
+  }
+
+  fmtDate(iso: unknown): string {
+    if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(iso) || !Number.isFinite(Date.parse(iso))) {
+      return 'תאריך לא זמין';
+    }
     const [y, m, d] = iso.slice(0, 10).split('-');
     return `${d}/${m}/${y}`;
+  }
+
+  entityInitial(name: unknown): string {
+    return typeof name === 'string' ? name.trim().slice(0, 1) : '';
   }
 
   logout(): void {

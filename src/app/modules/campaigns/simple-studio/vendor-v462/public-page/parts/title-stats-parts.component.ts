@@ -1,10 +1,21 @@
+import { isClippedText } from '../cards/text-overflow';
 import { FundraisingMeterComponent } from '../../../../shared/components/fundraising-meter.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
-import { ChangeDetectionStrategy, Component, Input, ViewEncapsulation, inject } from '@angular/core';
+import { BALANCED_STATS_PRESET, statsPreset } from '../../../../shared/components/fundraising-design';
+import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
+import type { ArchiveDetail } from '../../../archive-api.service';
+import { FundraisingBoxComponent } from '../../../../shared/components/fundraising-box.component';
+import { resolveStatsDesign } from '../../../../shared/components/fundraising-design';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Input, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { CardData, asText, money } from '../cards/card-format';
 import { StatsCard } from './page-layout';
 import { titleDescriptionStyle, titleStyle, titleSubtitleStyle } from './part-format';
 import { PagePart } from './page-part';
+import { NgTemplateOutlet } from '@angular/common';
+import { HmIconComponent } from '../../../../../../shared/ui/design-system/icon.component';
+import { STUDIO_AMBASSADOR_COUNT, visibleStudioAmbassadorCount } from '../../../../utils/ambassador-count';
+
+let nextSummaryId = 0;
 
 /**
  * The campaign's title block below the Hero (old core `renderPreview`, part `title`): the title, the
@@ -17,7 +28,23 @@ import { PagePart } from './page-part';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title' },
-  template: `<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner"><h2 [attr.style]="headingStyle + ';text-align:' + text(t['titleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['title']) }}</h2>@if (showSubtitle) {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (t['description']) {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}</div></div></div>`
+  template: `@if (parts.layout.splitHero) {
+    @if (parts.layout.splitIdentity) {
+      <div class="ham-split-identity" [class.ham-archive-summary-logo]="archiveDefaultSummaryLogo">
+        @if (splitLogo) {<img class="ham-split-logo" [src]="splitLogo" alt="לוגו הקמפיין">}
+        <div>
+          @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {<h1 class="ham-split-heading">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}
+          @if (parts.campaign['content'].hero.subtitle) {<p>{{ parts.campaign['content'].hero.subtitle }}</p>}
+        </div>
+      </div>
+    }
+    @if (summaryVisible) {
+      <p #summary [id]="summaryId" class="ham-split-summary"
+        [class.ham-text-clamped]="!expanded && summaryLines > 0" [style.--ham-summary-lines]="summaryLines" data-reward-clamp>{{ text(t['description']) }}</p>
+        <button [hidden]="!summaryTruncated && !expanded" type="button" class="ham-summary-expand" [attr.aria-controls]="summaryId" [attr.aria-expanded]="expanded"
+          (click)="toggleSummary($event)">{{ expanded ? 'קראו פחות' : 'קראו עוד' }}</button>
+    }
+  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner"><h2 [attr.style]="headingStyle + ';text-align:' + text(t['titleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['title']) }}</h2>@if (showSubtitle) {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}</div></div></div>}`
 })
 export class TitlePartComponent extends PagePart {
   @Input() cls = '';
@@ -31,12 +58,101 @@ export class TitlePartComponent extends PagePart {
   showSubtitle = false;
   showManager = false;
   photo = '';
+  get expanded(): boolean { return !!this.description && this.parts.openSummaryCopy === this.description; }
+  summaryTruncated = false;
+  readonly summaryId = 'ham-split-summary-' + ++nextSummaryId;
+  private summaryElement?: HTMLParagraphElement;
+  private summaryObserver?: ResizeObserver;
+  private summaryFrame?: number;
+  private measuredWidth = 0;
+  private description = '';
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fontsChanged = () => this.scheduleSummaryMeasurement();
 
-  constructor() { super(); this.render(); }
+  @ViewChild('summary') set summary(element: ElementRef<HTMLParagraphElement> | undefined) {
+    this.summaryObserver?.disconnect();
+    this.summaryElement = element?.nativeElement;
+    this.measuredWidth = 0;
+    if (!this.summaryElement) return;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.summaryObserver = new ResizeObserver(([entry]) => {
+        const width = entry.contentRect.width;
+        if (width !== this.measuredWidth) {
+          this.measuredWidth = width;
+          this.scheduleSummaryMeasurement();
+        }
+      });
+      this.summaryObserver.observe(this.summaryElement);
+    }
+    this.scheduleSummaryMeasurement();
+  }
+
+  private scheduleSummaryMeasurement(): void {
+    if (!this.summaryElement || this.summaryFrame !== undefined) return;
+    this.summaryFrame = requestAnimationFrame(() => {
+      this.summaryFrame = undefined;
+      if (this.expanded) return;
+      const truncated = !!this.summaryElement && this.summaryLines > 0 && isClippedText(this.summaryElement);
+      if (this.summaryTruncated !== truncated) {
+        this.summaryTruncated = truncated;
+        this.update();
+      }
+    });
+  }
+  toggleSummary(event: Event): void {
+    event.stopPropagation();
+    this.parts.openSummaryCopy = this.expanded ? '' : this.description;
+    // The shared public page is mounted outside Angular's application view tree.
+    this.update();
+    this.scheduleSummaryMeasurement();
+  }
+  get summaryLines(): number { return Number(this.parts.campaign['content'].hero.splitSummaryLines ?? 5); }
+  private readonly archiveSummary = inject(ARCHIVE_READ_ONLY, {optional:true});
+  private get summaryLogoPosition(): string | undefined {
+    return this.parts.campaign['content'].title.summaryDesign?.split?.[this.parts.device()]?.logoPosition;
+  }
+  get archiveDefaultSummaryLogo(): boolean {
+    return !!this.archiveSummary && !this.summaryLogoPosition;
+  }
+  get splitLogo(): string {
+    const hero = this.parts.campaign['content'].hero;
+    const position = this.summaryLogoPosition;
+    if (hero.showOrgLogo === false || (this.archiveSummary && (position === 'hidden' ||
+        (position === 'overlay' && hero.mediaType !== 'video' && this.parts.device() !== 'mobile')))) return '';
+    return this.parts.safe(hero.orgLogo);
+  }
+  get summaryVisible(): boolean {
+    const hero = this.parts.campaign['content'].hero;
+    if (!this.t['description']) return false;
+    if (this.parts.device() === 'mobile') return true;
+    if (this.parts.layout.splitHero) return hero.splitSummaryDesktop !== 'hidden';
+    return hero.splitEnabled === undefined || hero.splitRegularSummaryDesktop === true;
+  }
+
+
+  constructor() {
+    super();
+    this.render();
+    document.fonts?.addEventListener('loadingdone',this.fontsChanged);
+    window.addEventListener('resize',this.fontsChanged);
+    this.destroyRef.onDestroy(() => {
+      this.summaryObserver?.disconnect();
+      if (this.summaryFrame !== undefined) cancelAnimationFrame(this.summaryFrame);
+      document.fonts?.removeEventListener('loadingdone',this.fontsChanged);
+      window.removeEventListener('resize',this.fontsChanged);
+    });
+  }
 
   protected render(): void {
     const campaign = this.parts.campaign;
     this.t = campaign['content'].title;
+    const description = this.text(this.t['description']);
+    if (description !== this.description) {
+      this.description = description;
+      if (this.description && this.parts.openSummaryCopy !== this.description) this.parts.openSummaryCopy = '';
+      this.summaryTruncated = false;
+    }
+    this.scheduleSummaryMeasurement();
     this.ci = campaign['content'].campaignInfo;
     this.headingStyle = titleStyle(this.t);
     this.subtitleStyle = titleSubtitleStyle(this.t);
@@ -58,12 +174,25 @@ export class TitlePartComponent extends PagePart {
 @Component({
   selector: 'section[ham-stats-part]',
   standalone: true,
+  imports: [NgTemplateOutlet, HmIconComponent, FundraisingBoxComponent, FundraisingMeterComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`.public-meter-stats{--fundraising-track-size:14px;display:grid;gap:10px;text-align:center}.public-meter-stats .donate-btn{width:100%}
+    .ham-ambassador-stat{display:inline-flex;align-items:center;gap:.3em;white-space:nowrap}.ham-cdl-kpi > app-icon{width:23px;height:23px}
+    #preview .public-archive-stat-label{display:inline-flex;align-items:center;gap:.4rem}
+    #preview .public-archive-stat-r6{padding:16px;box-shadow:none;color:var(--fundraising-accent)}
+    #preview .public-archive-stat-r6 .stats-head{display:grid;justify-items:start;gap:4px;font-size:13px}
+    #preview .public-archive-stat-r6 .stats-amount{font-size:32px;line-height:1.15}
+    #preview .public-archive-stat-r6 [data-archive-metric="supporters"] strong{font-size:24px;line-height:1.2}
+    #preview .public-archive-stat-r6 [data-archive-metric="supporters"]:not(:first-child){border-block-start:1px solid #d7e2de;margin-block-start:8px;padding-block-start:8px}
+    #preview.preview.mobile .public-archive-stat-r6 .stats-amount{font-size:28px}
+    #preview.preview.mobile .public-archive-stat-r6 [data-archive-metric="supporters"] strong{font-size:22px}
+    #preview .public-archive-stat-label svg{flex:none;width:1rem;height:1rem}
+    #preview .public-archive-secondary-value{font-size:inherit}
+    #preview.preview.desktop .ham-hero-stats-mount[data-shape="tall"] .ham-cdl-kpi > app-icon{width:19px;height:19px}
+    #preview.preview.desktop .ham-hero-stats-mount.ham-cdl-icons-variant:not(.ham-sidebar-stats-mount) .ham-cdl-text-stats.ham-with-five-metrics{grid-template-columns:repeat(5,minmax(0,1fr))!important}`],
   host: { '[attr.class]': 'parts.partClass("stats", cls)', 'data-part': 'stats' },
-  imports: [FundraisingMeterComponent],
-  styles: ['.public-meter-stats{--fundraising-track-size:14px;display:grid;gap:10px;text-align:center}.public-meter-stats .donate-btn{width:100%}'],
-  template: `@if (meter) {
+  template: `@let review = archiveReview; @if (!archive && meter) {
     <div class="stats public-meter-stats" [style.--fundraising-accent]="accent">
       @if (s['showRaised'] !== false) { <div class="stats-caption">סך התרומות שגויסו</div> }
       <app-fundraising-meter [raised]="s['raised']" [goal]="s['goal']" [animated]="animate"
@@ -74,16 +203,152 @@ export class TitlePartComponent extends PagePart {
         <button type="button" class="donate-btn" (click)="actions.donate()">{{ donateLabel }}</button>
       }
     </div>
-  } @else if (card) {@let k = card;@if (k.textOnly) {<div class="ham-cdl-text-stats">@for (m of k.text; track $index) {<div class="ham-cdl-text-item">@if (k.textIcons) {<span class="ham-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@switch (m.icon) {@case ('days') {<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>}@case ('percent') {<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m12 12 7-7"/>}@case ('donors') {<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2"/><circle cx="18" cy="9" r="2"/><path d="M18 14a5 5 0 0 1 4 5"/>}@default {<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>}}</svg></span>}<strong>{{ m.value }}</strong><small>{{ m.label }}</small></div>}</div>} @else {<div class="ham-cdl-main"><div class="ham-cdl-copy">@if (k.caption) {<span class="ham-cdl-kicker">{{ k.caption }}</span>}@if (k.raised) {<strong class="ham-cdl-raised">{{ k.raised }}</strong>}@if (k.goal) {<span class="ham-cdl-target">{{ k.goal }}</span>}</div>@if (k.meter) {<div class="ham-cdl-ring" role="img" [attr.aria-label]="'התקדמות ' + k.meter"><span><b>{{ k.meter }}</b><small>מהיעד</small></span></div>}</div>@if (k.meter) {<div class="ham-cdl-horizontal"><div class="ham-cdl-track"><span [attr.style]="'width:' + k.barWidth"></span></div><b>{{ k.barLabel }}</b></div>}@if (k.donors !== null || k.days !== null) {<div class="ham-cdl-kpis">@if (k.donors !== null) {<div class="ham-cdl-kpi"><span><strong>{{ k.donors }}</strong><small>תורמים</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2"/><circle cx="18" cy="9" r="2"/><path d="M18 14a5 5 0 0 1 4 5"/></svg></div>}@if (k.days !== null) {<div class="ham-cdl-kpi"><span><strong>{{ k.days }}</strong><small>ימים נותרו</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg></div>}</div>}}} @else {<div class="stats"><div class="stats-head"><div>@if (s['showRaised']) {<div class="stats-caption">גויסו עד כה</div><div class="stats-amount">{{ money(s['raised']) }}</div>}</div>@if (s['showGoal']) {<div class="stats-goal">{{ 'מתוך יעד של ' }}<b>{{ money(s['goal']) }}</b></div>}</div>@if (progress) {<div class="progress"><div class="progress-fill" [attr.style]="'width:' + fill + '%'"></div></div>}<div class="stats-bottom">@if (progress) {<b>{{ percent }}% מהיעד</b>}<span>{{ details }}</span></div></div>}`
+  } @else if (review) {
+    <div class="stats public-meter-stats" [style.--fundraising-accent]="accent">
+      <p class="public-archive-metric-review" role="status">נתוני ארכיון · סכום הגיוס ממתין לאימות</p>
+      @if (review.target) {<div class="stats-head"><span>יעד בדף המקור</span><strong>{{ review.target }}</strong></div>}
+      @if (review.supporters) {<div class="stats-head"><span>תומכים בדף המקור</span><strong>{{ review.supporters }}</strong></div>}
+      @if (review.raised) {<div class="stats-head"><span>גיוס לפי דף המקור</span><strong>{{ review.raised }}</strong></div>}
+      @if (review.catalogRaised) {<div class="stats-head"><span>גיוס לפי הקטלוג</span><strong>{{ archiveValue(review.catalogRaised, 'ILS') }}</strong></div>}
+      @if (review.endDate) {<div class="stats-head"><span>תאריך סיום</span><strong>{{ review.endDate }}</strong></div>}
+    </div>
+  } @else {
+    <ng-template #ambassadorText>@if (ambassadors !== undefined) {<div class="ham-cdl-text-item">@if (card?.textIcons) {<span class="ham-stat-icon" aria-hidden="true"><app-icon name="flag" [stroke]="1.8" /></span>}<strong>{{ ambassadors }}</strong><small>שגרירים</small></div>}</ng-template>
+
+      @if (archiveMetrics && !s['archiveR6Presentation'] && !s['sharedHistoricalPresentation'] && s['archiveMetricsPending']) {
+    <p class="public-archive-metric-review" role="status">תצוגה מקדימה · מדדים מוצעים ממתינים לאישור</p>
+  }
+  @if (archiveMetrics && !s['archiveR6Presentation'] && !s['sharedHistoricalPresentation'] && s['archiveAcceptance']) {
+    <p class="public-archive-metric-review">נתוני מקור לצורך קבלה פרטית</p>
+  }
+  @if (archiveFundraising; as historical) {
+    <app-fundraising-box [stats]="historical.stats" [design]="historical.design"
+      [currency]="historical.currency" [targetCurrency]="historical.targetCurrency" supporterLabel="תומכים" [style.--fundraising-accent]="accent" />
+  } @else if (archiveMetrics) {
+    @let approved = archiveMetrics;
+    <div class="stats public-meter-stats" [class.public-archive-stat-r6]="s['archiveR6Presentation'] === true" [style.--fundraising-accent]="accent">
+      @let values = archiveVisibleMetrics;
+      @if (!values.length) {
+        <p class="public-archive-metric-review" role="status">נתוני גיוס אינם זמינים</p>
+      }
+      @for (m of values; track m.key) {
+        <div class="stats-head" [attr.data-archive-metric]="m.key">
+          <span class="public-archive-stat-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              @switch (m.key) {
+                @case ('supporters') {<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>}
+                @case ('target') {<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/>}
+                @default {<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v11c0 4 14 4 14 0V6M5 11c0 4 14 4 14 0"/>}
+              }
+            </svg>{{ archiveLabel(m.key) }}
+          </span>
+          @if (approved.animate && m.key === 'raised' && m.unit === 'money' && archiveCanAnimate(m.value)) {
+            <app-fundraising-meter [raised]="+m.value" [animated]="true" [presentation]="archivedAmount" />
+            <ng-template #archivedAmount let-meter><strong class="stats-amount">{{ archiveValue(meter.displayed().toFixed(2), m.currency) }}</strong></ng-template>
+          } @else { <strong [class.stats-amount]="m.key === 'raised'" [class.public-archive-secondary-value]="m.key !== 'raised'">{{ archiveValue(m.value, m.unit === 'money' ? m.currency : null) }}</strong> }
+          @if (m.unit !== 'money' && m.unit !== 'unresolved' && m.unit !== m.key) { <small>{{ archiveLabel(m.unit) }}</small> }
+        </div>
+      }
+      @if (archiveHasComparableGoal && approved.progressExact !== null) {
+        <div class="progress"><div class="progress-fill" [style.width.%]="approved.fill"></div></div>
+        <div class="stats-bottom"><b>{{ approved.progressExact }}% מהיעד</b></div>
+      }
+    </div>
+  } @else if (!archive && design.balanced) {
+    <app-fundraising-box [stats]="s" [design]="design" [ambassadorCount]="ambassadors"
+      [currency]="s['currency'] || 'ILS'" [style.--fundraising-accent]="accent" />
+  } @else { @if (card; as k) {@if (k.textOnly) {<div class="ham-cdl-text-stats" [class.ham-with-five-metrics]="ambassadors !== undefined && k.text.length === 4">@if (k.donors === null) {<ng-container *ngTemplateOutlet="ambassadorText" />}
+      @for (m of k.text; track $index) {<div class="ham-cdl-text-item">@if (k.textIcons) {<span class="ham-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@switch (m.icon) {@case ('days') {<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>}@case ('percent') {<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m12 12 7-7"/>}@case ('donors') {<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2"/><circle cx="18" cy="9" r="2"/><path d="M18 14a5 5 0 0 1 4 5"/>}@default {<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>}}</svg></span>}<strong>{{ m.value }}</strong><small>{{ m.label }}</small></div>
+      @if (m.icon === "donors") {<ng-container *ngTemplateOutlet="ambassadorText" />}}</div>} @else {
+      <div class="ham-cdl-main"><div class="ham-cdl-copy">@if (k.caption) {<span class="ham-cdl-kicker">{{ k.caption }}</span>}@if (k.raised) {<strong class="ham-cdl-raised">{{ k.raised }}</strong>}@if (k.goal) {<span class="ham-cdl-target">{{ k.goal }}</span>}</div>@if (k.meter) {<div class="ham-cdl-ring" role="img" [attr.aria-label]="'התקדמות ' + k.meter"><span><b>{{ k.meter }}</b><small>מהיעד</small></span></div>}</div>@if (k.meter) {
+      <div class="ham-cdl-horizontal"><div class="ham-cdl-track"><span [attr.style]="'width:' + k.barWidth"></span></div><b>{{ k.barLabel }}</b></div>}@if (k.donors !== null || k.days !== null || ambassadors !== undefined) {
+      <div class="ham-cdl-kpis">@if (k.donors !== null) {<div class="ham-cdl-kpi"><span><strong>{{ k.donors }}</strong><small>תורמים</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2"/><circle cx="18" cy="9" r="2"/><path d="M18 14a5 5 0 0 1 4 5"/></svg></div>}@if (ambassadors !== undefined) {<div class="ham-cdl-kpi"><span><strong>{{ ambassadors }}</strong><small>שגרירים</small></span><app-icon name="flag" [stroke]="1.8" /></div>}
+      @if (k.days !== null) {<div class="ham-cdl-kpi"><span><strong>{{ k.days }}</strong><small>ימים נותרו</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg></div>}</div>}}} @else {
+      <div class="stats"><div class="stats-head"><div>@if (s['showRaised']) {<div class="stats-caption">גויסו עד כה</div><div class="stats-amount">{{ money(s['raised']) }}</div>}</div>@if (s['showGoal']) {<div class="stats-goal">{{ 'מתוך יעד של ' }}<b>{{ money(s['goal']) }}</b></div>}</div>@if (progress) {<div class="progress"><div class="progress-fill" [attr.style]="'width:' + fill + '%'"></div></div>}
+      <div class="stats-bottom">@if (progress) {<b>{{ percent }}% מהיעד</b>}<span>{{ donorDetails }}@if (ambassadors !== undefined) {@if (donorDetails) { &middot; }<span class="ham-ambassador-stat"><app-icon name="flag" [stroke]="1.8" />{{ ambassadors }} שגרירים</span>}@if (dayDetails) {@if (donorDetails || ambassadors !== undefined) { &middot; }{{ dayDetails }}}</span></div></div>} }}`
 })
 export class StatsPartComponent extends PagePart {
+  readonly archive = inject(ARCHIVE_READ_ONLY, {optional:true});
+  get accent() { return this.parts.campaign['theme']?.primary || 'currentColor'; }
+  get design() { return resolveStatsDesign(this.s, this.parts.device() === 'desktop' ? 'desktop' : 'mobile',
+    this.parts.campaign['management']?.heroStatsCard); }
+  get archiveReview(): {target?:string; raised?:string; supporters?:string; endDate?:string; catalogRaised?:string} | null {
+    return this.archive ? this.s['historicalReview'] ?? null : null;
+  }
+  archiveMetrics: ArchiveDetail['approvedMetrics'] | null = null;
+  archiveLabel(key: string): string {
+    return ({raised:'גויסו',target:'יעד',supporters:'תומכים',buyers:'רוכשים',subscriptions:'מנויים',annual_buyers:'רוכשים במסלול השנתי',digital_buyers:'רוכשים במסלול הדיגיטלי'} as Record<string,string>)[key] ?? '';
+  }
+  archiveValue(value: string, currency: string | null): string {
+    const [whole, fraction] = value.split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return grouped + (fraction ? '.' + fraction : '') + (currency ? ' ' + (currency === 'ILS' ? '₪' : currency) : '');
+  }
+  archiveCanAnimate(value: string): boolean {
+    return /^\d{1,12}(?:\.\d{1,2})?$/.test(value);
+  }
+  get archiveHasComparableGoal(): boolean {
+    const values = this.archiveMetrics?.values ?? [];
+    const raised = values.find(metric => metric.key === 'raised');
+    const goal = values.find(metric => metric.key === 'target');
+    return !!raised && !!goal && Number(goal.value) > 0 && raised.unit !== 'unresolved' &&
+      raised.unit === goal.unit && raised.currency === goal.currency;
+  }
+
+  get archiveVisibleMetrics() {
+    const values = this.archiveMetrics?.values ?? [];
+    const hasRaised = values.some(metric => metric.key === 'raised');
+    return values.filter(metric => metric.key !== 'target' ||
+      (Number(metric.value) > 0 && (!hasRaised || this.archiveHasComparableGoal)));
+  }
+
+  get archiveFundraising() {
+    const metrics = this.archiveMetrics;
+    if (this.s['archiveR6Presentation'] === true && metrics &&
+        metrics.values.every(value => ['raised','target','supporters'].includes(value.key))) {
+      const raised = metrics.values.find(value => value.key === 'raised');
+      const target = metrics.values.find(value => value.key === 'target' && Number(value.value) > 0);
+      const supporters = metrics.values.find(value => value.key === 'supporters');
+      if (raised || target || supporters) {
+        const comparable = this.archiveHasComparableGoal;
+        return {
+          currency: raised?.unit === 'money' ? raised.currency : null,
+          targetCurrency: target?.unit === 'money' ? target.currency : null,
+          design: resolveStatsDesign({
+            presetSelections: {shared:BALANCED_STATS_PRESET},
+            presentation: {shared:{...statsPreset(BALANCED_STATS_PRESET), animated:metrics.animate}},
+          }, this.parts.device() === 'desktop' ? 'desktop' : 'mobile'),
+          stats: {raised:raised?.value ?? null, goal:target?.value ?? null,
+            donors:supporters?.value ?? null, showDays:false, showProgress:comparable},
+        };
+      }
+      return null;
+    }
+    const raised = metrics?.values.find(value => value.key === 'raised');
+    if (!metrics || raised?.unit !== 'money' || !raised.currency || !this.archiveCanAnimate(raised.value) ||
+        metrics.values.some(value => !['raised', 'target', 'supporters'].includes(value.key))) return null;
+
+    const target = metrics.values.find(value => value.key === 'target');
+    const supporters = metrics.values.find(value => value.key === 'supporters');
+    if (target && (Number(target.value) <= 0 || target.unit !== 'money' || target.currency !== raised.currency || !this.archiveCanAnimate(target.value))) return null;
+    if (supporters && (supporters.unit !== 'supporters' || !/^\d{1,12}$/.test(supporters.value))) return null;
+
+    return {
+      currency: raised.currency,
+      targetCurrency: undefined,
+      design: { ...this.design, icons: this.s['sharedHistoricalPresentation'] === true || this.design.icons, animated: metrics.animate },
+      stats: { raised: Number(raised.value), goal: target ? Number(target.value) : null,
+        donors: supporters ? Number(supporters.value) : null, showDays: false,
+        showProgress: !!target && metrics.progressExact !== null },
+    };
+  }
+
   @Input() cls = '';
 
   s!: CardData;
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   get meter(): boolean { return this.s[this.device + 'Appearance'] === 'meter'; }
   get animate(): boolean { return this.s[this.device + 'Animate'] !== false; }
-  get accent(): string { return this.parts.campaign['theme']?.primary || 'currentColor'; }
   get meterDetails(): string {
     const days = this.s['meterDays'] === undefined ? this.s['days'] : this.s['meterDays'];
     return [
@@ -101,16 +366,25 @@ export class StatsPartComponent extends PagePart {
   fill = 0;
   progress = false;
   /** "12 תורמים · 30 ימים נותרו" (the values printed as stored). */
-  details = '';
+  donorDetails = '';
+  dayDetails = '';
+  ambassadors?: number;
+  private readonly ambassadorCount = inject(STUDIO_AMBASSADOR_COUNT, { optional: true });
 
   constructor() { super(); this.render(); }
 
   protected render(): void {
     const s: CardData = this.s = this.parts.campaign['content'].stats;
+    this.archiveMetrics = this.archive ? s['archiveMetrics'] ?? null : null;
+    if (this.archiveMetrics) return;
     this.card = this.parts.layout.statsCard;
+    const campaign = this.parts.campaign;
+    const module = campaign['management']?.modules?.ambassadors;
+    this.ambassadors = visibleStudioAmbassadorCount(this.ambassadorCount?.(), this.parts.deviceAllowed('ambassadors'), module);
     this.percent = s['goal'] ? Math.round(100 * s['raised'] / s['goal']) : 0;
     this.fill = Math.min(100, Math.max(0, this.percent));
     this.progress = s['showGoal'] !== false && s['showRaised'] !== false && s['showProgress'] !== false;
-    this.details = (s['showDonors'] ? `${asText(s['donors'] ?? 0)} תורמים` : '') + (s['showDonors'] && s['showDays'] ? ' · ' : '') + (s['showDays'] ? `${asText(s['days'])} ימים נותרו` : '');
+    this.donorDetails = (s['showDonors'] ? `${asText(s['donors'] ?? 0)} תורמים` : '');
+    this.dayDetails = (s['showDays'] ? `${asText(s['days'])} ימים נותרו` : '');
   }
 }

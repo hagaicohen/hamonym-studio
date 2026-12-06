@@ -134,12 +134,16 @@
 
 <ng-template #story>
   <div class="hw-fields"><div class="hw-story-head"><span class="hw-label">סיפור הקמפיין</span><small>עריכת תוכן · מבוסס Story Builder</small></div>
+    @if (wizard.hasStorySections()) {
+      <p class="hw-hint">סיפור זה נשמר במבנה V2. התוכן נשמר, ועריכת הסיפור ממתינה לטיפול ממוקד.</p>
+    } @else {
     <div class="hw-story-advanced-callout"><div><strong>רוצים להרחיב את סיפור הפרויקט?</strong><small>כאן אפשר לפתוח את ה־Story Builder המתקדם שכבר קיים, להוסיף תמונות, גלריות, וידאו ועמודות — ולחזור לאשף.</small></div><button type="button" class="hw-open-story-builder" (click)="openStoryBuilder(storyEditor)">עריכת סיפור מתקדמת ↗</button></div>
     <ham-wizard-story-toolbar [editor]="storyEditor" />
     <ham-wizard-story-editor [attr.aria-invalid]="!wizard.stepOK(2)" #storyEditor [initialHtml]="wizard.storyHtml()" (htmlChange)="wizard.setStoryHtml($event)" />
     <div class="hw-story-photo-tip" role="note"><strong>מומלץ להוסיף תמונה לסיפור</strong><small>תמונה נוספת, שונה מתמונת ה־Hero, תופיע לצד הטקסט בדסקטופ: טקסט מימין ותמונה משמאל.</small></div>
     <ham-wizard-story-media [images]="wizard.storyImages()" (remove)="wizard.removeStoryImage($event)" (upload)="wizard.upload($event, 'story')" />
     <p class="hw-hint">אפשר להתחיל כאן בטקסט, או לפתוח כבר עכשיו את ה־Story Builder המלא. כל השינויים נשמרים באותו סיפור.</p>
+    }
   </div>
 </ng-template>
 

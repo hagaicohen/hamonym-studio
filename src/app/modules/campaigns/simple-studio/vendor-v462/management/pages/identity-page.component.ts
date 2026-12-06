@@ -1,3 +1,4 @@
+import { activeStoryBlocks, isSectionsNode, sectionNodes } from '../../story-builder/story-sections';
 import { ChangeDetectionStrategy, Component, computed, inject , effect, untracked } from '@angular/core';
 import { ManagementModelService, ManagementCategory, publicFriendlyUrl } from '../management-model.service';
 import { ManagementViewService } from '../management-view.service';
@@ -59,7 +60,7 @@ export class IdentityPageComponent {
       subcategoryOptions: [['', 'ללא תת־קטגוריה'] as [string, string], ...subs].map(([value, label]): ComboOption => ({ value, label, search: label })),
       categoryHint: this.model.externalCategoryCatalog ? 'קטגוריות המערכת, ממוינות וניתנות לחיפוש.' : 'בחרו את הקטגוריה המתאימה לקמפיין.',
       mobileHeroEnabled: !!this.model.nget('mobileHero')?.enabled,
-      storyBlocks: (this.state()['content'].story.blocks || []).length as number,
+      storyBlocks: activeStoryBlocks(this.state()['content'].story).reduce((count, node) => count + (isSectionsNode(node) ? sectionNodes([node]).length : 1), 0) as number,
       managerPhoto: photo,
       hasSessionManager: !!this.model.linkedSessionManager?.name,
       managerName: String(get('meta.manager') || 'לא הוגדר מנהל')

@@ -1,12 +1,19 @@
+import { campaignDisplayText } from '../../../../shared/utils/campaign-display-text';
+import { setCampaignPageMetadata } from '../../../../shared/utils/campaign-page-metadata';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { CampaignJoinDialogComponent } from '../../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Subscription, filter, map, distinctUntilChanged } from 'rxjs';
+import { Subscription, filter, map, distinctUntilChanged, startWith, switchMap, EMPTY, catchError } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ArchiveApiService } from '../../simple-studio/archive-api.service';
+import { loadSharedArchivePreview } from '../../simple-studio/shared-archive-preview';
 import { Component, inject, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { CampaignApiService } from '../../services/campaign-api.service';
 import { CampaignStudioStateService } from '../../services/campaign-studio-state.service';
 import { CampaignPreviewComponent } from '../../studio/preview/campaign-preview/campaign-preview.component';
@@ -41,6 +48,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   private route           = inject(ActivatedRoute);
   private router          = inject(Router);
   private title           = inject(Title);
+  private readonly meta = inject(Meta);
   private api             = inject(CampaignApiService);
   // Not private: the template reads state.draft?.id directly to pass as
   // [manageCampaignId] to the Platform Top Strip once canEdit is true.
@@ -107,13 +115,15 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     if (!this.stored) return;
     this.contentLang = lang;
     const view = localizeDraft(this.stored, lang);
+    view.title = campaignDisplayText(view.title);
     if (!initial) {
       view.currentAmount = this.state.draft.currentAmount;
       view.supportersCount = this.state.draft.supportersCount;
     }
     this.state.loadDraft(view);
     this.state.setStoredVersion(this.stored);
-    this.title.setTitle(view.title ? this.t('publicPage.campaignPublic.pageTitle', { title: view.title }) : this.t('publicPage.campaignPreview.hamonym'));
+    setCampaignPageMetadata(this.title,this.meta,view.title,view.shortDescription,
+      view.title ? this.t('publicPage.campaignPublic.pageTitle', {title:view.title}) : this.t('publicPage.campaignPreview.hamonym'));
     rememberCampaignLanguage(this.slug, lang, view.title);
   }
 
@@ -254,8 +264,57 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.ui.setDevice(window.innerWidth <= 768 ? 'mobile' : 'desktop');
   }
 
+  private readonly archivePreviewVariant = this.route.snapshot.data['archivePreviewVariant'] === 'hist10a' ? 'hist10a' : 'hist07';
+  private readonly archivePreviewId = this.archivePreviewVariant === 'hist10a'
+    ? this.route.snapshot.paramMap.get('id') ?? undefined
+    : this.route.snapshot.data['sharedArchivePreviewId'] as string | undefined;
+  private readonly archiveApi = inject(ArchiveApiService);
+  private readonly archiveSanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
+  archiveMediaMissing = false;
+  archiveHeroVideoMissing = false;
+  get archiveReadOnly(): boolean { return !!this.archivePreviewId; }
+  get showArchiveMediaDiagnostics(): boolean {
+    return this.archiveReadOnly && !this.route.snapshot.queryParamMap.has('portalPalette') &&
+      this.context.adminMode() && this.context.isSuperAdmin();
+  }
+
   ngOnInit(): void {
     this.syncDevice();
+    if (this.archivePreviewId) {
+      const urls = new Set<string>();
+      const clear = () => { for (const url of urls) URL.revokeObjectURL(url); urls.clear(); };
+      this.destroyRef.onDestroy(clear);
+      this.router.events.pipe(
+        filter(event => event instanceof NavigationEnd), startWith(null),
+        map(() => ({
+          id: this.archivePreviewVariant === 'hist10a' ? this.route.snapshot.paramMap.get('id') ?? this.archivePreviewId! : this.archivePreviewId!,
+          revision: this.route.snapshot.queryParamMap.get('revisionId') ?? undefined,
+          palette: this.route.snapshot.queryParamMap.get('portalPalette'),
+        })),
+        distinctUntilChanged((a,b) => a.id === b.id && a.revision === b.revision && a.palette === b.palette),
+        switchMap(({id,revision}) => {
+          clear();
+          this.isLoading = true;
+          this.notFound = false;
+          return loadSharedArchivePreview(this.archiveApi,id,revision,this.archiveSanitizer,blob => {
+            const url = URL.createObjectURL(blob);
+            urls.add(url);
+            return url;
+          },this.archivePreviewVariant).pipe(
+            map(result => ({id,...result})),
+            catchError(() => { this.showNotFound(); return EMPTY; }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(({id,page,document,missingMedia,missingHeroVideo,mediaSettled}) => {
+        this.archiveMediaMissing = mediaSettled && missingMedia;
+        this.archiveHeroVideoMissing = mediaSettled && missingHeroVideo;
+        this.onCampaignLoaded(this.api.sharedArchiveDraft(id,campaignDisplayText(page.title),page.excerpt,document),id,null,null);
+      });
+      return;
+    }
+
     this.enterDonorWorkspace();
     this.loadRoute();
     this.lifetime.add(this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(() => this.loadRoute()));
@@ -397,7 +456,11 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
       this.router.navigate([], { relativeTo: this.route, queryParams: { lang: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
     this.applyLanguage(lang, true);
-
+    if (this.archiveReadOnly) {
+      this.loader.hide();
+      this.isLoading = false;
+      return;
+    }
 
     this.analytics.init(data.entityGaMeasurementId);
     this.analytics.trackEvent('campaign_view', {

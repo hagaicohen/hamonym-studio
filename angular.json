@@ -76,6 +76,22 @@
               "outputHashing": "all"
             },
 
+            "acceptance": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": false,
+              "assets": [
+                { "glob": "**/*", "input": "public" },
+                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.acceptance.ts"
+                }
+              ]
+            },
+
             "development": {
 
               "optimization": false,
@@ -112,6 +128,15 @@
 
               "buildTarget":
                 "hamonym-app:build:production"
+            },
+
+            "acceptance": {
+              "buildTarget": "hamonym-app:build:acceptance",
+              "host": "127.0.0.1",
+              "proxyConfig": "proxy.acceptance.cjs",
+              "headers": {
+                "Content-Security-Policy": "connect-src 'self'; form-action 'self'; frame-src https://www.youtube.com/embed/ https://player.vimeo.com/video/ http://localhost:4200/platform/portal/preview http://127.0.0.1:4200/platform/portal/preview; object-src 'none'; base-uri 'self'"
+              }
             },
 
             "development": {

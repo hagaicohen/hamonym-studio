@@ -1,0 +1,38 @@
+<a class="card" target="_blank" rel="noopener" [class.discovery]="variant==='discovery'" [routerLink]="path" [queryParams]="parameters" [style.--accent]="resolvedAccent() ?? color">
+  @if (cover; as image) { <img class="cover" [src]="image" alt="" [attr.loading]="priority() ? 'eager' : 'lazy'" decoding="async"
+    [attr.width]="publishedArchive()?.cover?.width" [attr.height]="publishedArchive()?.cover?.height"> }
+  @else { <div class="cover placeholder" aria-hidden="true"></div> }
+  @if (isHistorical) { <span class="ended">הקמפיין הסתיים</span> }
+  <div class="body">
+    <div class="summary">
+      <h3>{{ title }}</h3>
+      @if (organizer) { <p class="organizer">{{ organizer }}</p> }
+      @if (excerpt) { <p class="excerpt">{{ excerpt }}</p> }
+    </div>
+    @let raised = displayAmount('raised');
+    @let goal = displayAmount('target');
+    @let percent = progress;
+    @if (raised !== null || goal !== null || supporters !== null || ambassadors !== null) {
+      <div class="metrics">
+        @if (raised !== null || goal !== null) {
+          <div class="metric-row">
+            <div class="amounts">
+              @if (raised !== null) { <bdi class="raised" dir="ltr">{{ raised }}</bdi> }
+              @if (goal !== null) {
+                <span class="goal">{{ raised === null ? 'יעד' : 'מתוך' }} <bdi dir="ltr">{{ goal }}</bdi></span>
+              }
+            </div>
+            @if (percent !== null) { <span class="progress-label">{{ percent | number:'1.0-0' }}%</span> }
+          </div>
+        }
+        @if (percent !== null) {
+          <div class="track" aria-hidden="true"><span [style.width.%]="percent > 100 ? 100 : percent"></span></div>
+        }
+        <div class="metric-people">
+          @if (supporters !== null) { <p class="supporters"><app-icon name="users" [size]="15" /><bdi>{{ supporters | number }}</bdi> תומכים</p> }
+          @if (ambassadors !== null) { <p class="supporters"><app-icon name="flag" [size]="15" /><bdi>{{ ambassadors | number }}</bdi> שגרירים</p> }
+        </div>
+      </div>
+    }
+  </div>
+</a>

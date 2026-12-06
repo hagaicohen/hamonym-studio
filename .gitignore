@@ -44,3 +44,11 @@ source-backups/
 
 # Canonical frontend source is tracked at /src; do not embed this repository in itself.
 /hamonym-app/
+
+# Private acceptance inventories and owner decisions
+/docs/PORTAL-01/HIST_LAUNCH_01_CAMPAIGN_INVENTORY.csv
+/docs/PORTAL-01/HIST_LAUNCH_01_MEDIA_INVENTORY.csv
+/docs/PORTAL-01/HIST_LAUNCH_01_CANDIDATES_HE.md
+/docs/PORTAL-01/PORTAL_R13_MEDIA_INVENTORY.md
+/tools/hist11a/r13-2-owner-metadata.json
+/src/environments/environment.acceptance.ts

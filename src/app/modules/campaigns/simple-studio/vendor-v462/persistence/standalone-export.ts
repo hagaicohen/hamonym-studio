@@ -1,3 +1,92 @@
+import { isClippedText } from '../public-page/cards/text-overflow';
+import { rewardCardLayout } from '../public-page/cards/reward-display';
+
+function bindStandaloneRead(root: ParentNode, isClipped: typeof isClippedText, layoutFor: typeof rewardCardLayout): void {
+  for (const button of Array.from(root.querySelectorAll<HTMLButtonElement>('.ham-reward-expand, .ham-summary-expand'))) {
+    const fields = Array.from(button.parentElement?.querySelectorAll<HTMLElement>('[data-reward-clamp]') ?? []);
+    const measure = () => {
+      if (button.getAttribute('aria-expanded') === 'true') return;
+      button.hidden = !fields.some(isClipped);
+    };
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(expanded));
+      button.textContent = expanded ? 'קראו פחות' : 'קראו עוד';
+      fields.forEach(field => field.classList.toggle('ham-text-clamped', !expanded));
+      measure();
+    });
+    const observer = new ResizeObserver(measure);
+    fields.forEach(field => observer.observe(field));
+    void button.ownerDocument.fonts?.ready.then(measure);
+    measure();
+  }
+  for (const card of Array.from(root.querySelectorAll<HTMLElement>('[data-reward-style]'))) {
+    const image = card.querySelector<HTMLImageElement>('.reward-tile-photo img');
+    const measure = () => {
+      const ratio = image?.naturalHeight ? image.naturalWidth / image.naturalHeight : 0;
+      card.dataset['rewardDisplay'] = layoutFor(
+        card.dataset['rewardStyle'] as Parameters<typeof layoutFor>[0],
+        !!image?.isConnected, card.getBoundingClientRect().width, ratio
+      );
+    };
+    image?.addEventListener('load', measure);
+    image?.addEventListener('error', () => { image.parentElement?.remove(); measure(); });
+    if (image?.complete && !image.naturalWidth) image.parentElement?.remove();
+    new ResizeObserver(measure).observe(card);
+    measure();
+  }
+}
+
+/** Binds the exported HTML after Angular has rendered the shared story markup. */
+export function bindStandaloneStorySections(root: ParentNode): void {
+  for (const group of Array.from(root.querySelectorAll<HTMLElement>('.ham-story-sections'))) {
+    const owned = (selector: string) => Array.from(group.querySelectorAll<HTMLElement>(selector))
+      .filter(element => element.closest('.ham-story-sections') === group);
+    const panel = (control: HTMLElement) => owned('[id]').find(element => element.id === control.getAttribute('aria-controls'));
+    if (group.dataset['sectionsMode'] === 'tabs') {
+      const tabs = owned('[role=tab]');
+      const select = (selected: HTMLElement) => {
+        for (const tab of tabs) {
+          const active = tab === selected;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+          const content = panel(tab);
+          if (content) content.hidden = !active;
+        }
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', event => {
+          let next: number;
+          switch (event.key) {
+            case 'Home': next = 0; break;
+            case 'End': next = tabs.length - 1; break;
+            case 'ArrowLeft': next = (index + 1) % tabs.length; break;
+            case 'ArrowRight': next = (index + tabs.length - 1) % tabs.length; break;
+            default: return;
+          }
+          event.preventDefault();
+          select(tabs[next]);
+          tabs[next].focus();
+        });
+      });
+    } else if (group.dataset['sectionsMode'] === 'accordion') {
+      for (const button of owned('button[aria-expanded][aria-controls]')) {
+        button.addEventListener('click', () => {
+          const content = panel(button);
+          if (!content) return;
+          const expanded = content.hidden;
+          content.hidden = !expanded;
+          button.setAttribute('aria-expanded', String(expanded));
+          const indicator = button.querySelector('[aria-hidden=true]');
+          if (indicator) indicator.textContent = expanded ? '−' : '+';
+        });
+      }
+    }
+  }
+}
+
 // unchanged from the v4.60 core except: the exported page's listeners use `document.addEventListener` (v4.56 had
 // `studioListen`, undefined in the exported page) and its navigation links select a panorama tab by clicking it.
 /**
@@ -126,6 +215,8 @@ const hamCartEngineScript=atob('LyogSEFNT05ZTSB2MC4xLjk0IOKAkyB1bmlmaWVkIGxvY2Fs
    const view=previewClone.cloneNode(true) as HTMLElement;view.classList.remove('selected');
    for(const [key,val] of Object.entries({width:'100%',maxWidth:'none',height:'auto',minHeight:'100vh',maxHeight:'none',overflow:'visible',margin:'0 auto',transform:'none',zoom:'1',border:'none',boxShadow:'none',borderRadius:'0'}))view.style.setProperty(key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),val,'important');
    body.append(view);layer.append(bar,body);document.body.append(env.adopt(layer));
+   bindStandaloneStorySections(view);
+   bindStandaloneRead(view, isClippedText, rewardCardLayout);
  }
  export function openStandaloneCampaign(env:any,downloadOnly=false){
   const campaignState={get current(){return env.doc();}},collections=env.collections,renderPreview=()=>env.renderPreview();
@@ -179,14 +270,14 @@ const hamCartEngineScript=atob('LyogSEFNT05ZTSB2MC4xLjk0IOKAkyB1bmlmaWVkIGxvY2Fs
   clone.querySelectorAll('.selected,.is-inspected').forEach((el:Element)=>el.classList.remove('selected','is-inspected'));
   // Editor-only contextual pencil must never appear in the public campaign.
   clone.querySelectorAll('.ham-preview-edit-launcher').forEach((el:Element)=>el.remove());
-  clone.querySelectorAll('.ham-preview-edit-hover').forEach((el:Element)=>el.classList.remove('ham-preview-edit-hover'));
+  clone.querySelectorAll('.editable,.ham-preview-edit-hover').forEach((el:Element)=>el.classList.remove('editable','ham-preview-edit-hover'));
   const embeddedStyles=Array.from(document.querySelectorAll('style')).map(node=>node.outerHTML).join('\n');
   const linkedStyles=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(node=>node.outerHTML).join('\n');
   if(shouldUseDesktop){env.setDevice(wasDevice);try{renderPreview();source.scrollTop=savedScroll;}catch(error){console.warn(error);}}
   const title=String(campaignState.current?.content?.hero?.title||'קמפיין המונים');
   const safeTitle=title.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c]);
   const escapeBase=String(document.baseURI||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-  const viewCss=`html{scroll-behavior:smooth} body{margin:0!important;background:#fdfcf9!important;min-height:100vh!important;overflow:auto!important;direction:rtl} #preview.preview{width:min(1240px,100%)!important;max-width:none!important;height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;box-shadow:none!important;border:0!important;border-radius:0!important;transition:none!important;transform:none!important;zoom:1!important} #preview.preview.mobile{width:390px!important;max-width:100%!important;min-height:700px!important} #preview .editable:hover{outline:none!important} #preview .selected{outline:none!important} #preview .donation-box .donation-amount.is-chosen,#preview .donation-box .donation-amount.donation-selected{border-color:var(--db-accent,var(--primary,#246f65))!important;background:color-mix(in srgb,var(--db-accent,var(--primary,#246f65)) 15%,white)!important;box-shadow:inset 0 0 0 1px var(--db-accent,var(--primary,#246f65)),0 0 0 2px rgba(36,111,101,.18)!important} [data-part]{scroll-margin-top:85px}`;
+  const viewCss=`html{scroll-behavior:smooth} body{margin:0!important;background:#fdfcf9!important;min-height:100vh!important;overflow:auto!important;direction:rtl} #preview.preview{width:min(1240px,100%)!important;max-width:none!important;height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;box-shadow:none!important;border:0!important;border-radius:0!important;transition:none!important;transform:none!important;zoom:1!important} #preview.preview.mobile{width:390px!important;max-width:100%!important;min-height:700px!important} #preview .donation-box .donation-amount.is-chosen,#preview .donation-box .donation-amount.donation-selected{border-color:var(--db-accent,var(--primary,#246f65))!important;background:color-mix(in srgb,var(--db-accent,var(--primary,#246f65)) 15%,white)!important;box-shadow:inset 0 0 0 1px var(--db-accent,var(--primary,#246f65)),0 0 0 2px rgba(36,111,101,.18)!important} [data-part]{scroll-margin-top:85px}`;
   // Include the identical cart engine and a static copy of campaign data in public HTML.
   // Nothing here can initiate a real charge.
   const cartSeed=JSON.stringify({campaign:campaignState.current,cart:env.cart()}).replace(/</g,'\\u003c');
@@ -194,7 +285,7 @@ const hamCartEngineScript=atob('LyogSEFNT05ZTSB2MC4xLjk0IOKAkyB1bmlmaWVkIGxvY2Fs
     const standaloneCarouselScript="\n(function(){\n if(window.__hamV01110CarouselFixApplied)return;\n window.__hamV01110CarouselFixApplied=true;\n const panelSelector='#preview.preview.desktop.layout-panorama .ham-panorama-tab-panel';\n const listSelector='.donors-items,.ambassador-collection,.ham-comment-grid,.ham-update-grid';\n function itemNodes(track){return Array.from(track.children).filter(el=>el.nodeType===1);}\n function visibleCount(track){\n   const items=itemNodes(track); if(!items.length) return 1;\n   const first=items[0].getBoundingClientRect().width || 1;\n   const gap=parseFloat(getComputedStyle(track).gap||12)||12;\n   return Math.max(1, Math.round((track.clientWidth + gap)/(first + gap)));\n }\n function nearestIndex(track){\n   const items=itemNodes(track); if(!items.length) return 0;\n   const right=track.getBoundingClientRect().right; let best=0,dist=Infinity;\n   items.forEach((el,i)=>{const d=Math.abs(el.getBoundingClientRect().right-right); if(d<dist){dist=d; best=i;}});\n   return best;\n }\n function goTo(wrap, target){\n   const track=wrap.querySelector('.ham-inline-carousel-track'); if(!track) return;\n   const items=itemNodes(track); if(!items.length) return;\n   const max=Math.max(0, items.length - visibleCount(track));\n   const index=Math.max(0, Math.min(max, target));\n   const diff=items[index].getBoundingClientRect().right - track.getBoundingClientRect().right;\n   track.scrollBy({left:diff, behavior:'smooth'});\n   wrap.dataset.hamIndex=String(index);\n   requestAnimationFrame(()=>updateWrap(wrap));\n }\n function updateWrap(wrap){\n   const track=wrap.querySelector('.ham-inline-carousel-track'); if(!track) return;\n   const items=itemNodes(track); const visible=visibleCount(track); const max=Math.max(0, items.length-visible);\n   const idx=Math.max(0, Math.min(max, nearestIndex(track)));\n   wrap.dataset.hamIndex=String(idx);\n   wrap.classList.toggle('no-nav', max<=0);\n   const prev=wrap.querySelector('.ham-inline-arrow.prev'); const next=wrap.querySelector('.ham-inline-arrow.next');\n   if(prev) prev.disabled = idx<=0;\n   if(next) next.disabled = idx>=max;\n }\n function ensureWrap(panel){\n   const track=panel.querySelector(listSelector); if(!track) return;\n   let wrap=track.parentElement;\n   if(!wrap.classList.contains('ham-inline-carousel')){\n     wrap=document.createElement('div'); wrap.className='ham-inline-carousel';\n     track.before(wrap); wrap.appendChild(track);\n     const mk=(cls,label,path)=>{const b=document.createElement('button'); b.type='button'; b.className='ham-inline-arrow '+cls; b.setAttribute('aria-label',label); b.innerHTML='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"'+path+'\"/></svg>'; wrap.appendChild(b); return b;};\n     const prev=mk('prev','הקודם','m9 18 6-6-6-6');\n     const next=mk('next','הבא','m15 18-6-6 6-6');\n     prev.addEventListener('click',e=>{e.preventDefault(); e.stopPropagation(); goTo(wrap, (Number(wrap.dataset.hamIndex)||0)-1);});\n     next.addEventListener('click',e=>{e.preventDefault(); e.stopPropagation(); goTo(wrap, (Number(wrap.dataset.hamIndex)||0)+1);});\n     track.addEventListener('scroll',()=>requestAnimationFrame(()=>updateWrap(wrap)), {passive:true});\n   }\n   track.classList.add('ham-inline-carousel-track');\n   updateWrap(wrap);\n }\n function refreshAll(){\n   document.querySelectorAll(panelSelector).forEach(panel=>{\n     if(panel.dataset.hamViewMode==='carousel') ensureWrap(panel);\n   });\n }\n window.hamPublicRefreshCarousels=refreshAll;\n window.addEventListener('resize', refreshAll);\n document.addEventListener('click', function(e){\n   if(e.target.closest(panelSelector+' [data-ham-view]')) setTimeout(refreshAll, 0);\n }, true);\n   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', refreshAll); else refreshAll();\n})();\n";
 const extraPublicCarouselScript="(function(){\nif(window.__ham112Core)return;window.__ham112Core=true;\nconst q=(s,r=document)=>r.querySelector(s);\nconst items=t=>Array.from(t.children).filter(el=>el.nodeType===1&&!el.matches('.ham-mini-arrow'));\nfunction count(t){const ar=items(t);if(!ar.length)return 1;const w=ar[0].getBoundingClientRect().width||t.clientWidth;const gap=parseFloat(getComputedStyle(t).gap)||10;return Math.max(1,Math.min(ar.length,Math.round((t.clientWidth+gap)/(w+gap))||1));}\nfunction maxIndex(t){return Math.max(0,items(t).length-count(t));}\nfunction indexOf(t){const right=t.getBoundingClientRect().right;let best=0,dist=Infinity;items(t).forEach((el,i)=>{if(i>maxIndex(t))return;const d=Math.abs(el.getBoundingClientRect().right-right);if(d<dist){dist=d;best=i;}});return best;}\nfunction refresh(w){const t=q('[data-ham-arrow-track]',w);if(!t)return;const idx=indexOf(t),max=maxIndex(t);w.classList.toggle('ham-no-arrows',max===0);const prev=q('[data-mini-prev]',w),next=q('[data-mini-next]',w);if(prev)prev.disabled=idx<=0;if(next)next.disabled=idx>=max;w.dataset.index=String(idx);}\nfunction go(w,dir){const t=q('[data-ham-arrow-track]',w),ar=items(t);if(!ar.length)return;const i=Math.max(0,Math.min(maxIndex(t),Number(w.dataset.index||0)+dir));w.dataset.index=String(i);const offset=ar[i].getBoundingClientRect().right-t.getBoundingClientRect().right;t.scrollBy({left:offset,behavior:'smooth'});q('[data-mini-prev]',w).disabled=i===0;q('[data-mini-next]',w).disabled=i>=maxIndex(t);}\nfunction attach(track){if(!track||track.closest('.ham-mini-carousel'))return;const w=document.createElement('div');w.className='ham-mini-carousel';track.before(w);w.append(track);track.dataset.hamArrowTrack='1';for(const [attr,arrow,dir] of [['data-mini-prev','›',-1],['data-mini-next','‹',1]]){const b=document.createElement('button');b.type='button';b.className='ham-mini-arrow';b.setAttribute(attr,'');b.setAttribute('aria-label',dir===1?'הבא':'הקודם');b.textContent=arrow;b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();go(w,dir)});w.appendChild(b)}track.addEventListener('scroll',()=>requestAnimationFrame(()=>refresh(w)),{passive:true});refresh(w);}\nfunction install(root=document){\nroot.querySelectorAll('#preview .ham-panorama-tab-panel[data-ham-view-mode=\"carousel\"],#preview .ham-mobile-tab-panel[data-display-mode=\"carousel\"]').forEach(panel=>{const track=q('.donors-items,.ambassador-collection,.ham-comment-grid,.ham-update-grid',panel);if(track)attach(track)});\nroot.querySelectorAll('#preview .ham-carousel-shell').forEach(shell=>{const t=q('.ham-carousel-track',shell);if(t){t.style.setProperty('scrollbar-width','none','important');t.style.setProperty('overflow-x','hidden','important')}});\nroot.querySelectorAll('#preview.preview.mobile .ham-mobile-offers,#preview.preview.mobile [data-part=\"sponsors\"]').forEach(section=>{for(const sel of ['.reward-tiles','.ham-race-grid','.sponsor-grid']){const track=q(sel,section);if(track&&!track.closest('.ham-carousel-stage'))attach(track)}});\n}\nwindow.ham112RefreshCarousels=()=>install(document);\nfunction onViewButton(e){const button=e.target.closest('#preview [data-ham-view],#preview [data-ham-mobile-view]');if(!button)return;const panel=button.closest('.ham-panorama-tab-panel,.ham-mobile-tab-panel');if(!panel)return;const mode=button.dataset.hamView||button.dataset.hamMobileView;if(!mode)return;e.preventDefault();e.stopImmediatePropagation();panel.dataset[panel.classList.contains('ham-mobile-tab-panel')?'displayMode':'hamViewMode']=mode;panel.querySelectorAll('[data-ham-view],[data-ham-mobile-view]').forEach(b=>{const active=(b.dataset.hamView||b.dataset.hamMobileView)===mode;b.classList.toggle('ham-view-active',active);b.setAttribute('aria-pressed',String(active))});if(mode==='carousel')install(panel.ownerDocument);}\ndocument.addEventListener('click',onViewButton,true);\nfunction setup(){install();}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();\nwindow.addEventListener('resize',()=>{document.querySelectorAll('#preview .ham-mini-carousel').forEach(refresh)});\nconst view=document.getElementById('preview');if(view){let timer;new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(setup,80)}).observe(view,{childList:true,subtree:true});}\n})();";
   const extraHeaderScript=document.getElementById('ham-v134-header-script')?.textContent||'';
-const html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+' — המונים</title><base href="'+escapeBase+'">'+linkedStyles+embeddedStyles+'<style>'+viewCss+'</style></head><body>'+clone.outerHTML+'<script>'+publicInteractiveScript()+'<'+'/script>'+cartScripts+'<script>'+standaloneCarouselScript+';' + extraPublicCarouselScript+'<'+'/script><script>'+extraHeaderScript+'<'+'/script></body></html>';  // Direct document writing keeps the newly opened tab on its about:blank
+const html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+' — המונים</title><base href="'+escapeBase+'">'+linkedStyles+embeddedStyles+'<style>'+viewCss+'</style></head><body>'+clone.outerHTML+'<script>'+publicInteractiveScript()+';('+bindStandaloneStorySections.toString()+')(document);('+bindStandaloneRead.toString()+')(document,('+isClippedText.toString()+'),('+rewardCardLayout.toString()+'));<'+'/script>'+cartScripts+'<script>'+standaloneCarouselScript+';' + extraPublicCarouselScript+'<'+'/script><script>'+extraHeaderScript+'<'+'/script></body></html>';  // Direct document writing keeps the newly opened tab on its about:blank
   // origin. Navigating a file:// caller to blob: was blocked on some browsers.
   if(downloadOnly){
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));

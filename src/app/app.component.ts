@@ -8,6 +8,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { PortalSettingsService } from './modules/onboarding/pages/portal-home/portal-settings.service';
 import { AppLoaderComponent } from './core/ui/app-loader/app-loader.component';
 import { AppLoaderService } from './core/services/app-loader.service';
 import { TopbarComponent } from './core/layout/topbar/topbar.component';
@@ -47,6 +48,7 @@ function workspaceKey(url: string): string | null {
 export class AppComponent implements OnInit, OnDestroy {
   private readonly loader = inject(AppLoaderService);
   private readonly router = inject(Router);
+  private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
   readonly sharedHeader = signal(false);
   readonly studioWorkspace = signal(false);
@@ -89,6 +91,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.portalSettings.publicSettings().subscribe({error: () => undefined});
     this.sub = this.router.events.subscribe(event => {
       if (event instanceof NavigationStart) {
         const active = this.outlet?.isActivated

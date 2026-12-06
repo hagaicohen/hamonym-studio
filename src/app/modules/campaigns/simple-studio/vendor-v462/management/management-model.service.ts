@@ -1,3 +1,4 @@
+import { activeStoryBlocks, sectionNodes } from '../story-builder/story-sections';
 import { Injectable, inject } from '@angular/core';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
 
@@ -477,7 +478,7 @@ export class ManagementModelService {
     if (don.monthlyEnabled && this.isConfirmed('donations.monthlyEnabled')) {
       items.push({ name: 'הגדרות תרומה חודשית', detail: 'סכום חודשי ומספר חיובים תקין אם נבחר מסלול מוגבל', go: 'donations', done: this.get('donations.monthly').some((x: number) => x > 0) && (don.monthlyPeriod !== 'fixed' || Number(don.monthlyCount) > 0), required: true });
     }
-    items.push({ name: 'סיפור הקמפיין', detail: 'מומלץ להוסיף פירוט דרך Story Builder', go: 'identity', done: (c.story.blocks || []).some((x: Json) => String(x['value'] || '').trim() || x['children']?.length || x['images']?.length), required: false });
+    items.push({ name: 'סיפור הקמפיין', detail: 'מומלץ להוסיף פירוט דרך Story Builder', go: 'identity', done: sectionNodes(activeStoryBlocks(c.story)).some((x: Json) => String(x['value'] || '').trim() || x['children']?.length || x['images']?.length), required: false });
     items.push({ name: 'תמונת פתיחה', detail: 'מומלץ לבחור תמונת פתיחה ייחודית לקמפיין.', go: 'identity', done: (this.isConfirmed('content.heroUrl') && nonblank(this.get('content.heroUrl'))) || nonblank(c.hero.video), required: false });
     return items;
   }

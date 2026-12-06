@@ -1,171 +1,142 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { LIVE_PREVIEW_QUERY, receivePortalPreview } from '../../../onboarding/pages/portal-home/portal-live-preview';
+import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
+import { CategorySelectorComponent } from '../../../../shared/ui/category-picker/category-selector.component';
+import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CampaignApiService, DiscoverCampaign } from '../../services/campaign-api.service';
+import { EMPTY, Observable, catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { AppLoaderService } from '../../../../core/services/app-loader.service';
-
+import { CampaignApiService, DiscoverCampaign } from '../../services/campaign-api.service';
+import { CATEGORY_CATALOG, categoryLabelOverride, campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
+import { defaultPortalSettings, portalAccent, portalDisplayCategoryTiles, PortalHistoricalCard, PortalSettingsService } from '../../../onboarding/pages/portal-home/portal-settings.service';
+import { PortalCampaignCardComponent, isCurrentPortalCampaign } from '../../../onboarding/pages/portal-home/portal-campaign-card.component';
+import { PortalHeroComponent } from '../../../onboarding/pages/portal-home/portal-hero.component';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-type Mode = 'donate' | 'ambassador';
-type SortBy = 'newest' | 'popular' | 'ending_soon';
+import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../../onboarding/pages/portal-home/portal-public-archive';
 
-const SORT_OPTIONS: { key: SortBy; label: string }[] = [
-  { key: 'newest', label: 'החדשים ביותר' },
-  { key: 'popular', label: 'הפופולריים ביותר' },
-  { key: 'ending_soon', label: 'מסתיימים בקרוב' },
-];
+type Sort = 'newest' | 'popular' | 'ending_soon';
 
 @Component({
-  selector: 'app-campaign-discover',
-  standalone: true,
-  imports: [HmIconComponent, CommonModule, FormsModule],
-  templateUrl: './campaign-discover.component.html',
-  styleUrl: './campaign-discover.component.css',
+  selector:'app-campaign-discover', standalone:true, imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,HmIconComponent,PortalHeroComponent,PortalCampaignCardComponent],
+  templateUrl:'./campaign-discover.component.html', styleUrl:'./campaign-discover.component.css',
 })
-export class CampaignDiscoverComponent implements OnInit {
-  private api = inject(CampaignApiService);
-  private loader = inject(AppLoaderService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private location = inject(Location);
-
-  readonly sortOptions = SORT_OPTIONS;
-
-  mode: Mode = 'donate';
+export class CampaignDiscoverComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly api = inject(CampaignApiService);
+  private readonly destroy = inject(DestroyRef);
+  private readonly loader = inject(AppLoaderService);
+  private readonly portal = inject(PortalSettingsService);
+  readonly isPrivate = this.route.snapshot.data['privatePortal'] === true;
+  readonly isDraft = this.isPrivate && this.route.snapshot.queryParamMap.get('draft') === '1';
+  readonly liveId = this.isDraft ? this.route.snapshot.queryParamMap.get(LIVE_PREVIEW_QUERY) : null;
+  private readonly liveSession = this.liveId ? receivePortalPreview(this.liveId,this.destroy) : undefined;
+  private readonly savedPreview = toSignal(this.isPrivate && !this.liveId ? this.portal.privatePreview(this.isDraft).pipe(
+    catchError(() => of(null)),
+  ) : of(null));
+  readonly privatePreview = computed(() => this.liveSession ? this.liveSession.snapshot() : this.savedPreview());
+  private readonly settings = toSignal(this.portal.publicSettings().pipe(
+    catchError(() => of(defaultPortalSettings())),
+  ), {initialValue:defaultPortalSettings()});
+  readonly categories = CATEGORY_CATALOG;
+  readonly featuredCategories = computed(() =>
+    portalDisplayCategoryTiles(this.privatePreview()?.settings ?? this.settings()).slice(0,6));
+  readonly labelOverride = categoryLabelOverride;
+  readonly statuses = [['all','הכול'],['active','פעילים'],['ended','הסתיימו']] as const;
+  readonly sorts = [['newest','החדשים ביותר'],['popular','הפופולריים ביותר'],['ending_soon','מסתיימים בקרוב']] as const;
   campaigns: DiscoverCampaign[] = [];
+  search = '';
+  readonly pickerCategories = CAMPAIGN_CATEGORY_CATALOG;
+  category = '';
+  organizer = '';
+  status = 'all';
+  sort: Sort = 'newest';
+  page = 1;
   total = 0;
-  page = 0;
   limit = 12;
   loading = false;
-  refreshing = false;
-  error: string | null = null;
-
-  searchQuery = '';
-  sortBy: SortBy = 'newest';
-
-  private searchTimer: any;
-
-  get totalPages(): number { return Math.max(1, Math.ceil(this.total / this.limit)); }
-
-  get pageTitle(): string {
-    return this.mode === 'ambassador' ? 'בחרו קמפיין להצטרפות כשגרירים' : 'מצאו קמפיין לתרומה';
+  error = false;
+  ambassador = false;
+  get pages() { return Math.max(1,Math.ceil(this.total/this.limit)); }
+  get historicalRows(): PortalHistoricalCard[] {
+    return this.page === 1 ? this.matchingHistoricalRows : [];
+  }
+  get resultCount(): number { return this.total + this.matchingHistoricalRows.length + this.publishedRows.length; }
+  get publishedRows() {
+    if (this.isPrivate || this.ambassador || this.status === 'active' || this.page > 1) return [];
+    const visible = this.settings().publicArchiveIds;
+    const rows = visible ? visible.flatMap(id=>PUBLIC_ARCHIVE_CARDS.find(card=>card.id===id) ?? []) : PUBLIC_ARCHIVE_CARDS;
+    const query = this.search.trim().toLocaleLowerCase('he');
+    return rows.filter(row => (!this.category || row.category === this.category) &&
+      (!this.organizer || row.organizer?.trim().toLocaleLowerCase('he') === this.organizer) &&
+      (!query || [row.title,row.organizer].some(value=>value?.toLocaleLowerCase('he').includes(query))));
+  }
+  archiveAccent(row: (typeof PUBLIC_ARCHIVE_CARDS)[number]): string {
+    return publicArchiveAccent(row,this.settings());
+  }
+  private get matchingHistoricalRows(): PortalHistoricalCard[] {
+    if (!this.isPrivate || this.status === 'active') return [];
+    const query = this.search.trim().toLocaleLowerCase('he');
+    const rows = (this.privatePreview()?.rows ?? []).filter(row =>
+      (!this.category || campaignCategoryId(row.category) === this.category) &&
+      (!this.organizer || row.organizer?.trim().toLocaleLowerCase('he') === this.organizer) &&
+      (!query || [row.title,row.organizer].some(value => value?.toLocaleLowerCase('he').includes(query))));
+    return this.sort === 'popular' ? [...rows].sort((a,b)=>Number(b.supporters ?? 0)-Number(a.supporters ?? 0)) : rows;
   }
 
-  get pageSubtitle(): string {
-    return this.mode === 'ambassador'
-      ? 'בחרו קמפיין שתרצו לגייס עבורו, ותצטרפו כשגרירים בלחיצה אחת'
-      : 'חפשו פרויקטים ועמותות לתמיכה מתוך כל הקמפיינים הפעילים';
+  constructor() {
+    this.route.queryParamMap.pipe(
+      tap(params => {
+        this.search = params.get('search') ?? '';
+        this.organizer = params.get('organizer')?.trim().toLocaleLowerCase('he') ?? '';
+        this.category = campaignCategoryId(params.get('category')) ?? '';
+        const status = params.get('status');
+        this.status = status === 'ended' || status === 'active' ? status : 'all';
+        const sort = params.get('sort');
+        this.sort = sort === 'popular' || sort === 'ending_soon' ? sort : 'newest';
+        this.page = Math.max(1,parseInt(params.get('page') ?? '',10) || 1);
+        this.ambassador = params.get('mode') === 'ambassador';
+      }),
+      switchMap(() => this.request()),
+      takeUntilDestroyed(this.destroy),
+    ).subscribe();
   }
 
-  // Distinguishes "nothing in the system yet" (no search term, zero results)
-  // from "no match for your search" — same empty grid either way, but a
-  // pre-pilot/fresh system with literally zero campaigns shouldn't tell a
-  // visitor their search came up empty when they never searched anything.
-  get emptyStateTitle(): string {
-    if (this.searchQuery.trim()) return 'לא נמצאו קמפיינים תואמים לחיפוש';
-    return this.mode === 'ambassador'
-      ? 'אין כרגע קמפיינים פעילים להצטרפות כשגריר'
-      : 'אין כרגע קמפיינים פעילים לתרומה';
-  }
-
-  get emptyStateSubtitle(): string {
-    if (this.searchQuery.trim()) return 'נסו מילות חיפוש אחרות, או חזרו לבדוק מאוחר יותר.';
-    return 'חזרו לבדוק בקרוב — קמפיינים חדשים מתפרסמים כל הזמן.';
-  }
-
-  // This page has 3 real entry points with different "came from"s — /welcome
-  // (no shell), the topbar's context-switcher menu, and my-donations' empty
-  // state (both inside the shell) — and no shell/sidebar of its own to offer
-  // any other way out (see app.routes.ts, "PUBLIC AUTHENTICATED — ללא
-  // context"). Browser-history back() correctly returns to whichever of
-  // those the visitor actually came from, instead of hardcoding one. Falls
-  // back to /welcome only when there's truly nothing to go back to (page
-  // opened directly/refreshed) — history.length <=1 is the standard,
-  // if imperfect, signal for that.
-  goBack(): void {
-    if (window.history.length > 1) this.location.back();
-    else this.router.navigateByUrl('/welcome');
-  }
-
-  ngOnInit(): void {
-    this.mode = this.route.snapshot.queryParamMap.get('mode') === 'ambassador' ? 'ambassador' : 'donate';
-    this.load();
-  }
-
-  load(): void {
-    if (this.campaigns.length === 0) this.loading = true;
-    else this.refreshing = true;
-
-    this.api.discover({
-      search: this.searchQuery.trim() || undefined,
-      sortBy: this.sortBy,
-      page: this.page,
-      limit: this.limit,
-    }).subscribe({
-      next: (res) => {
-        this.campaigns = res.campaigns ?? [];
-        this.total = res.total ?? 0;
-        this.loading = false;
-        this.refreshing = false;
-        this.loader.hide();
-      },
-      error: () => {
-        this.error = 'שגיאה בטעינת הקמפיינים';
-        this.loading = false;
-        this.refreshing = false;
-        this.loader.hide();
-      },
+  private request() {
+    this.error = false;
+    this.loading = true;
+    // Historical cards require a publicly approved archive projection.
+    const cards: Observable<{campaigns:DiscoverCampaign[];total:number}> = this.status === 'ended'
+      ? of({campaigns:[],total:0}) : this.api.discover({
+      search:this.search.trim() || undefined, category:this.category || undefined,
+      sortBy:this.sort, page:this.page-1, limit:this.limit,
     });
+    return cards.pipe(
+      tap(result => {
+        this.campaigns = result.campaigns.filter(isCurrentPortalCampaign);
+        this.total = result.total;
+        this.loading = false;
+      }),
+      catchError(() => { this.error = true; this.loading = false; return EMPTY; }),
+      finalize(() => this.loader.hide()),
+    );
   }
 
-  onSearch(): void {
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => { this.page = 0; this.load(); }, 400);
+  retry() { this.request().pipe(takeUntilDestroyed(this.destroy)).subscribe(); }
+  color(campaign: DiscoverCampaign) {
+    return portalAccent(this.settings(),campaignCategoryId(campaign.category),campaign.id);
   }
-
-  setSortBy(sortBy: SortBy): void {
-    this.sortBy = sortBy;
-    this.page = 0;
-    this.load();
+  historicalColor(campaign: PortalHistoricalCard) {
+    return portalAccent(this.privatePreview()?.settings ?? this.settings(),campaignCategoryId(campaign.category),campaign.id,null,true);
   }
-
-  prevPage(): void { if (this.page > 0) { this.page--; this.load(); } }
-  nextPage(): void { if (this.page < this.totalPages - 1) { this.page++; this.load(); } }
-
-  openCampaign(c: DiscoverCampaign): void {
-    const queryParams = this.mode === 'ambassador' ? { join: 'ambassador' } : {};
-    this.router.navigate(['/campaigns', c.slug, 'view'], { queryParams });
+  update(changes: Record<string,string | number | null> = {}) {
+    void this.router.navigate([], {relativeTo:this.route, queryParams:{
+      search:this.search.trim() || null,category:this.category || null,organizer:this.organizer || null,
+      status:this.status === 'all' ? null : this.status,sort:this.sort === 'newest' ? null : this.sort,
+      mode:this.ambassador ? 'ambassador' : null,draft:this.isDraft ? 1 : null,live:this.liveId,page:null,...changes,
+    }});
   }
-
-  progressPct(c: DiscoverCampaign): number {
-    const target = Number(c.target_amount) || 0;
-    if (target <= 0) return 0;
-    const current = Number(c.current_amount) || 0;
-    return Math.round((current / target) * 100);
-  }
-
-  daysLeft(endDate: string | null): number | null {
-    if (!endDate) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diff = new Date(endDate).getTime() - today.getTime();
-    return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
-  }
-
-  fmtMoney(n: string | number): string {
-    return '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
-  }
-
-  // Video-hero campaigns have no cover_image_url — fall back to the YouTube
-  // thumbnail so the card isn't blank (mirrors campaigns-page.component.ts).
-  cardCoverUrl(c: DiscoverCampaign): string | null {
-    if (c.cover_image_url) return c.cover_image_url;
-    if (!c.video_url) return null;
-    const patterns = [/youtube\.com\/watch\?v=([^&]+)/, /youtu\.be\/([^?]+)/, /youtube\.com\/embed\/([^?]+)/];
-    for (const p of patterns) {
-      const m = c.video_url.match(p);
-      if (m) return `https://img.youtube.com/vi/${m[1]}/hqdefault.jpg`;
-    }
-    return null;
-  }
+  clear() { this.update({search:null,category:null,organizer:null,status:null,sort:null}); }
 }

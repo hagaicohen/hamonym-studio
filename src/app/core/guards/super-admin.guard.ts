@@ -18,6 +18,22 @@ export const superAdminGuard: CanActivateFn = () => {
   return true;
 };
 
+export function adminReturnUrl(value: string | null): string | null {
+  if (!value || /[\\\u0000-\u001f\u007f]/.test(value)) return null;
+  const path = value.split(/[?#]/, 1)[0];
+  return /^\/(?:platform(?:\/[a-z0-9-]+)*|archive-preview\/[a-z0-9-]+(?:\/v2)?|historical-studio\/[a-z0-9-]+)\/?$/.test(path)
+    ? value : null;
+}
+
+export const portalAdminGuard: CanActivateFn = (_route, state) => {
+  const context = inject(CurrentContextService);
+  const router = inject(Router);
+  if (!localStorage.getItem('token') || !context.adminMode()) {
+    return router.createUrlTree(['/admin'], { queryParams: { returnUrl: adminReturnUrl(state.url) } });
+  }
+  return context.isSuperAdmin() || router.createUrlTree(['/platform']);
+};
+
 // Narrower than superAdminGuard: gates a specific platform section (e.g. 'campaigns').
 // A scoped admin (is_super_admin=false, non-empty platformPermissions) only passes for
 // sections they were explicitly granted; a full super admin always passes. 'users' is

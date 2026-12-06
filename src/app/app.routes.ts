@@ -1,13 +1,14 @@
 // app.routes.ts
 
-import { Routes, UrlSegment, UrlMatchResult, CanDeactivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { Routes, UrlSegment, UrlMatchResult, CanDeactivateFn, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { AppLayoutComponent } from './core/layout/app-layout/app-layout.component';
 import { AuthLayoutComponent } from './modules/auth/layouts/auth-layout/auth-layout.component';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from './core/services/analytics-range.service';
 import { CampaignWorkspaceShellComponent } from './modules/campaigns/shared/components/campaign-workspace-shell/campaign-workspace-shell.component';
 import { contextGuard } from './core/guards/context.guard';
 import { campaignEditorGuard } from './core/guards/campaign-editor.guard';
-import { superAdminGuard, platformSectionGuard } from './core/guards/super-admin.guard';
+import { superAdminGuard, portalAdminGuard, platformSectionGuard } from './core/guards/super-admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { welcomeGuard } from './core/guards/welcome.guard';
 import { aiFeatureGuard } from './core/guards/ai-feature.guard';
@@ -218,17 +219,29 @@ export const routes: Routes = [
 
   {
     path: '',
+    loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-shell.component')
+      .then(m => m.PortalShellComponent),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-home.component')
+        .then(m => m.PortalHomeComponent) },
+      { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
+        .then(m => m.CampaignDiscoverComponent) },
+      { path: 'platform/portal/preview', canActivate: [portalAdminGuard], data: {privatePortal:true},
+        loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-home.component').then(m => m.PortalHomeComponent) },
+      { path: 'platform/portal/preview/campaigns', canActivate: [portalAdminGuard], data: {privatePortal:true},
+        loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component').then(m => m.CampaignDiscoverComponent) },
+      ...(['organizations', 'how-it-works', 'support'] as const).map(path => ({
+        path, data: {portalPage:path},
+        loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-info.component')
+          .then(m => m.PortalInfoComponent),
+      })),
+    ],
+  },
+
+  {
+    path: '',
     component: AuthLayoutComponent,
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        canActivate: [welcomeGuard],
-        loadComponent: () =>
-          import('./modules/onboarding/pages/welcome/welcome.component').then(
-            (m) => m.WelcomeComponent,
-          ),
-      },
       {
         path: 'login',
         loadComponent: () =>
@@ -481,11 +494,35 @@ export const routes: Routes = [
   ======================================== */
 
   {
-    path: 'campaigns/discover',
-    loadComponent: () =>
-      import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
-        .then((m) => m.CampaignDiscoverComponent),
+    path: 'historical-studio/:id',
+    canMatch: [() => globalThis.location?.origin === 'http://localhost:4200'],
+    canActivate: [portalAdminGuard],
+    canDeactivate: [simpleStudioLeaveGuard],
+    data: { historicalEditor: true, sharedHeader: true, studioWorkspace: true },
+    loadComponent: () => import('./modules/campaigns/simple-studio/simple-studio-page.component')
+      .then(module => module.SimpleStudioPageComponent),
   },
+  {
+    path: 'archive/:slug',
+    loadComponent: () => import('./modules/campaigns/simple-studio/local-public-archive.component')
+      .then(m => m.LocalPublicArchiveComponent),
+  },
+
+  {
+    path: 'archive-preview/:id/v2',
+    canActivate: [portalAdminGuard],
+    data: { archivePreviewVariant: 'hist10a' },
+    loadComponent: () => import('./modules/campaigns/pages/campaign-public-page/campaign-public-page.component')
+      .then(module => module.CampaignPublicPageComponent),
+  },
+
+  {
+    path: 'archive-preview/:id',
+    canActivate: [portalAdminGuard],
+    data: { archivePreview: true },
+    loadComponent: () => import('./modules/campaigns/simple-studio/archive-public-page.component').then(m => m.ArchivePublicPageComponent),
+  },
+
 
   // One route config preserves the public component across aliases of the same campaign.
   // Keep this after literal routes such as discover and success and the workspace matcher.
@@ -654,8 +691,38 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'platform/portal',
+        canActivate: [portalAdminGuard],
+        canActivateChild: [portalAdminGuard],
+        loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-admin-page.component').then(m => m.PortalAdminPageComponent),
+        children: [
+          {
+            path: 'historical-campaigns',
+            loadComponent: () => import('./modules/platform/pages/platform-campaigns-page/historical-campaigns.component').then(m => m.HistoricalCampaignsComponent),
+          },
+          {
+            path: 'attributes',
+            data: {historicalAttributes: true},
+            loadComponent: () => import('./modules/platform/pages/platform-campaigns-page/historical-campaigns.component').then(m => m.HistoricalCampaignsComponent),
+          },
+          {
+            path: 'metadata-review',
+            loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-metadata-review.component')
+              .then(m => m.PortalMetadataReviewComponent),
+          },
+          {
+            path: 'template-sample',
+            data: { historicalTemplateSample: true },
+            loadComponent: () => import('./modules/platform/pages/platform-campaigns-page/historical-campaigns.component').then(m => m.HistoricalCampaignsComponent),
+          },
+        ],
+      },
+      {
         path: 'platform/campaigns',
-        canActivate: [platformSectionGuard('campaigns')],
+        canActivate: [platformSectionGuard('campaigns'), (route: ActivatedRouteSnapshot) => route.queryParamMap.get('view') === 'historical'
+          ? inject(Router).createUrlTree(['/platform/portal/historical-campaigns'])
+          : true],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         loadComponent: () =>
           import('./modules/platform/pages/platform-campaigns-page/platform-campaigns-page.component').then(
             (m) => m.PlatformCampaignsPageComponent,
@@ -757,7 +824,7 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/platform/pages/platform-v1-tools/platform-v1-tools.component').then(m => m.PlatformV1ToolsComponent),
       },
       {
-        path: 'platform/portal',
+        path: 'platform/tools/portal',
         canActivate: [superAdminGuard],
         data: { screen: 'portal' },
         loadComponent: () => import('./modules/platform/pages/platform-v1-tools/platform-v1-tools.component').then(m => m.PlatformV1ToolsComponent),

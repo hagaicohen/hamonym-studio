@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import {
   LucideAngularModule, LucideIconData,
-  AlarmClock, ArrowUp, Bell, Bot, Building2, Calendar, Camera, ChartColumn, Check, Circle, CircleDot, Clock,
+  Accessibility, AlarmClock, ArrowUp, Bell, Bot, Brain, Building2, Calendar, Camera, ChartColumn, Check, Circle, CircleDot, Clock,
   CloudUpload, Columns3, Construction, Copy, CreditCard, Dna, Download, Eye, EyeOff, Facebook, Factory, FileText, FileUp,
-  FlaskConical, Flag, GalleryHorizontal, Gift, Globe, HandCoins, Handshake, Heart, Hourglass, House, Image, Info, Landmark,
+  FlaskConical, Flag, GalleryHorizontal, Gift, Globe, GraduationCap, HandCoins, Handshake, Heart, HeartPulse, Hourglass, House, Image, Info, Landmark,
   Lightbulb, Link, List, Lock, Mail, MapPin, Megaphone, MessageCircle, Palette, PartyPopper, Paperclip, PenLine, Pencil,
-  PencilLine, Play, Plus, Printer, Receipt, RefreshCw, Repeat, Rocket, Save, Search, Send, Settings, Shield, Sparkles,
+  PencilLine, Play, Plus, Printer, Receipt, RefreshCw, Repeat, Rocket, Save, Search, Send, Settings, Shield, Soup, Sparkles,
   Sprout, Star, Target, Ticket, Timer, Trash2, TrendingUp, TriangleAlert, User, Users, VenetianMask, X,
 } from 'lucide-angular';
 import { HM_ICON_STROKE } from './icons';
@@ -14,6 +14,7 @@ import { HM_ICON_STROKE } from './icons';
 // sit in templates and labels). Emojis that are campaign content or a choice
 // the user makes (CTA icons, registration field icons…) stay emojis.
 export const HM_ICONS = {
+  accessibility: Accessibility, brain: Brain, 'graduation-cap': GraduationCap, 'heart-pulse': HeartPulse, soup: Soup,
   'alarm-clock': AlarmClock, alert: TriangleAlert, 'arrow-up': ArrowUp, bell: Bell, bot: Bot, building: Building2,
   calendar: Calendar, camera: Camera, chart: ChartColumn, check: Check, clock: Clock, 'cloud-upload': CloudUpload,
   columns: Columns3, construction: Construction, copy: Copy, card: CreditCard, dna: Dna, dot: Circle, download: Download,

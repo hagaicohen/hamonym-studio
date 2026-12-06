@@ -144,6 +144,9 @@ export class PageLayout {
   readonly top: PageNode[] = [];
   /** Desktop panorama: the Hero's logo follows the text (`.ham-logo-following-text`). */
   logoBelowText = false;
+  splitHero = false;
+  splitIdentity = true;
+  splitCta = false;
   /** Desktop panorama: the campaign manager, as the first fact of the details strip. */
   managerFact: string | null = null;
   /** Desktop panorama: the share block is a strip of actions under the details. */
@@ -182,7 +185,8 @@ export function pageLayout(input: LayoutInput): PageLayout {
   const body = new PageNode('box', 'body', 'div', ['campaign-body']);
   page.append(body);
   // The blocks, in the device's order (old core: the order loop of renderPreview, then reorderMainPreview).
-  const present = BODY_PARTS.filter(id => input.allowed(id) && (id !== 'races' || kind === 'race'));
+  const present = BODY_PARTS.filter(id => input.allowed(id) && (id !== 'races' || kind === 'race') &&
+    !(id === 'donate' && kind === 'donation' && c['content'].hero?.splitEnabled === true));
   const seq: string[] = [];
   for (const id of input.order) if ((present as readonly string[]).includes(id) && !seq.includes(id)) seq.push(id);
   for (const id of present) if (!seq.includes(id)) seq.push(id);
@@ -193,7 +197,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
 
   if (kind !== 'simple') {
     campaignLayout(input, layout, page, body);
-    heroStatsCard(input, layout, page);
+    if (c['content'].hero?.splitEnabled !== true) heroStatsCard(input, layout, page);
     raceCard(input, page);
   }
   // v4.48: what the render finalizer did to the written page (CampaignRenderFinalizerService and the core's
@@ -201,6 +205,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
   panoramaTabs(input, layout, page);
   mobileTabs(input, layout, body);
   rewardsShortcut(input, page);
+  if (kind === 'donation' && c['content'].hero?.splitEnabled === true) splitHero(input, layout, page, body);
   // v4.49: what the render hook (`hamFinishCampaignRender`) did next, in its order: the race's participants
   // (RaceFlowService), then the header's controls (CampaignHeaderService: the header part, and the mobile
   // action bar, last in #preview).
@@ -213,8 +218,63 @@ export function pageLayout(input: LayoutInput): PageLayout {
     page.append(new PageNode('actionbar', 'actionbar'));
     if (simple) page.append(new PageNode('simpleEnd', 'simple'));
   }
+  if (!layout.splitHero && c['content']?.campaignInfo?.attachToHero === true) {
+    const info = page.find('campaignInfo');
+    const hero = page.find('hero');
+    if (hero?.parent) {
+      const frame = new PageNode('box','hero-catalog-frame','section',['ham-hero-catalog-frame']);
+      hero.parent.insertBefore(frame,hero);
+      frame.append(hero);
+      if (info) {
+        info.styles.delete('order');
+        frame.append(info);
+      }
+    }
+  }
   layout.top.push(...page.children);
   return layout;
+}
+
+function splitHero(input: LayoutInput, layout: PageLayout, page: PageNode, body: PageNode): void {
+  const hero = page.child('hero');
+  if (!hero) return;
+  const settings = input.campaign['content'].hero;
+  layout.splitHero = true;
+  layout.splitIdentity = settings.mediaType === 'video' || settings.splitIdentity !== 'overlay';
+  const opening = new PageNode('box', 'split-opening', 'section', ['ham-split-opening']);
+  if (input.campaign['content'].stats?.archiveMetrics) opening.addClass('ham-archive-split-opening');
+  if (input.campaign['content'].campaignInfo?.attachToHero === true) opening.addClass('ham-hero-catalog-frame');
+  const panels = new PageNode('box','split-panels','div',['ham-split-panels']);
+  const intro = new PageNode('box', 'split-intro', 'div', ['ham-split-intro']);
+  const columns = settings.splitRatio === 'equal' ? [1, 1] : settings.splitRatio === '60-40' ? [3, 2] : [2, 1];
+  const ratio = columns.map(width => `minmax(0,${width}fr)`).join(' ');
+  opening.setStyle('--ham-split-tracks', ratio);
+  body.setStyle('--ham-split-tracks', ratio);
+  body.addClass('ham-split-body');
+  page.insertBefore(opening, hero);
+  opening.append(panels);
+  panels.append(hero, intro);
+  const title = page.find('title');
+  if (title) intro.append(title);
+  // A missing title box must not remove the former Hero identity.
+  else if (layout.splitIdentity) intro.append(new PageNode('part', 'title'));
+  const stats = page.find('stats');
+  if (stats && settings.splitStats !== false) intro.append(stats);
+  const share = page.find('share');
+  const info = page.find('campaignInfo');
+  if (info) {
+    info.styles.delete('order');
+    opening.append(info);
+  }
+  if (share) page.insertBefore(share, body);
+  const donation = page.find('donationBox');
+  layout.splitCta = !!donation && settings.splitCta !== false;
+  if (layout.splitCta) intro.append(new PageNode('part', 'splitCta'));
+  if (donation && input.device === 'mobile') {
+    const shortcut = donation.nextSibling;
+    page.insertBefore(donation, body);
+    if (shortcut?.id === 'rewardsShortcut' && input.campaign['content']?.donate?.useSharedRewardsShortcut === true) page.insertBefore(shortcut, body);
+  }
 }
 
 /** Old core `hamApplyCampaignLayout` (not the simple donation page, still rendered by the core). */
@@ -461,9 +521,19 @@ function mobileTabs(input: LayoutInput, layout: PageLayout, body: PageNode): voi
  */
 function rewardsShortcut(input: LayoutInput, page: PageNode): void {
   const c = input.campaign, rw = c['content']?.rewards;
-  const enabled = input.device === 'desktop' && rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && input.allowed('rewards') && (rw?.items || []).length > 0;
+  const enabled = (input.device === 'desktop' || c['content']?.donate?.useSharedRewardsShortcut === true) && rw?.desktopPosition === 'main' && c['visible']?.rewards !== false && input.allowed('rewards') && (rw?.items || []).length > 0;
+  const donate = c['content']?.donate;
+  if ((donate?.boxResponsive?.[input.device]?.boxRewardsPlacement ?? donate?.boxRewardsPlacement) === 'integrated') return;
   const donation = page.find('donationBox');
-  if (enabled && donation) donation.after(new PageNode('shortcut', 'rewardsShortcut'));
+  if (enabled && donation) {
+    const shortcut = new PageNode('shortcut', 'rewardsShortcut');
+    if (c['content']?.donate?.compactHistoricalControls === true) {
+      shortcut.data['compactArchive'] = 'true';
+      const order = donation.styles.get('order');
+      if (order) shortcut.styles.set('order', order);
+    }
+    donation.after(shortcut);
+  }
 }
 
 /**

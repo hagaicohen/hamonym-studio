@@ -17,7 +17,7 @@
   } @else {
         <div class="preview-card" *ngIf="ambassador() as amb">
           <div class="preview-header">
-            <div class="preview-avatar">{{ amb.fullName.charAt(0) }}</div>
+            <div class="preview-avatar"><app-profile-avatar [name]="amb.fullName" [photo]="amb.photoUrl ?? null" [fallbackPhoto]="amb.accountPhotoUrl ?? null" /></div>
             <div class="preview-info">
               <div class="preview-name">{{ draft.personalTitle || amb.fullName }}</div>
               <div class="preview-msg" *ngIf="draft.personalMessage">{{ draft.personalMessage }}</div>

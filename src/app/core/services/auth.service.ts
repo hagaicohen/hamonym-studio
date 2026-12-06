@@ -43,7 +43,23 @@ export class AuthService {
     private http: HttpClient,
 
     private router: Router,
-  ) {}
+  ) {
+    const user = this.currentUser();
+    if (!user || user.picture?.trim()) return;
+    const token = this.getToken();
+    if (!token) return;
+
+    this.http.get<{ picture: string | null }>(`${this.apiUrl}/auth/me/picture`, this.authHeaders())
+      .subscribe({
+        next: ({ picture }) => {
+          if (!picture || this.getToken() !== token || this.currentUser() !== user) return;
+          const updated = { ...user, picture };
+          localStorage.setItem('user', JSON.stringify(updated));
+          this.currentUser.set(updated);
+        },
+        error: () => {},
+      });
+  }
 
   private _loadUserFromStorage(): CurrentUser | null {
     try {

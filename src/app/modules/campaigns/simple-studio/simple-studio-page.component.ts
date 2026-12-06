@@ -1,6 +1,10 @@
 import { AfterViewInit, Component, ComponentRef, EmbeddedViewRef, EnvironmentInjector, OnDestroy, TemplateRef, ViewChild, ViewContainerRef, ViewEncapsulation, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom } from 'rxjs';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ArchiveApiService, ArchiveDetail, ArchiveDraftVersion, ConvertedArchivePreview } from './archive-api.service';
+import { loadSharedArchivePreview } from './shared-archive-preview';
+import { archiveSaveCommand, archiveSaveDocument } from './historical-archive-save';
 import { STUDIO_SLUG, StudioSlugCheck, validCampaignSlug } from './studio-slug';
 import { isoDate, parseIsoDate } from './vendor-v462/management/management-model.service';
 import { UploadService } from '../../../core/services/upload.service';
@@ -23,6 +27,7 @@ import { WizardService } from './vendor-v462/wizard/wizard.service';
 import { PublicationCheck, PublicationState, STUDIO_PUBLICATION, StudioPublication } from './vendor-v462/management/pages/publication-checks.component';
 import { CampaignPublicationService } from '../services/campaign-publication.service';
 import { STUDIO_CHECKOUT } from './studio-checkout';
+import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
 import { bindStudioCommerce, studioCommerce } from './studio-commerce';
 import { SimpleStudioCheckoutService } from './simple-studio-checkout.service';
 
@@ -135,6 +140,7 @@ class PublicationValidationError extends Error {
           </svg>
           @if (saveLabel()) { <span aria-live="polite">{{ saveLabel() }}</span> }
         </button>
+        @if (archiveId) {<a class="ham-host-save" [href]="archivePreviewUrl()" target="_blank" rel="noopener">Preview</a>}
       </span><span data-hamonym-studio-controls class="ham-host-navigation">
       <button type="button" class="ham-host-finish" data-hamonym-finish-editing (click)="exit()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 5 7 7-7 7M20 12H4" /></svg>
@@ -229,6 +235,21 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   private toolbarObserver?: MutationObserver;
   wizardToolbarActive = false;
   private campaign!: CampaignDraft;
+  private readonly archiveApi = inject(ArchiveApiService);
+  private readonly archiveSanitizer = inject(DomSanitizer);
+  private readonly archiveUrls = new Set<string>();
+  private archiveAssets = new Map<string,string>();
+  archiveId = '';
+  archivePendingPromotion = false;
+  private archiveDraft?: ArchiveDraftVersion;
+  private localBatchRevision?: string;
+  private archivePage?: ArchiveDetail;
+  private archiveStart?: ConvertedArchivePreview['document'];
+  private archiveRequest?: { body: string; key: string };
+
+  archivePreviewUrl(): string {
+    return '/archive-preview/' + encodeURIComponent(this.archiveId) + '/v2?launch=1' + (this.archiveDraft ? '&revisionId=' + encodeURIComponent(this.archiveDraft.draftRevisionId) : '');
+  }
   private organizationName = '';
   failedAvatarUrl = '';
   private queue: Promise<void> = Promise.resolve();
@@ -262,7 +283,30 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     this.loader.show('');
     try {
       const id = this.route.snapshot.paramMap.get('id');
-      if (id) {
+      if (id && this.route.snapshot.data['historicalEditor'] === true) {
+        this.archiveId = id;
+        const localBatch = /^local-\d+-(?:batch|template(?:-r2)?)$/.test(id);
+        const localReview = localBatch || /^local-\d+-sample$/.test(id);
+        const draft = localReview ? undefined : await firstValueFrom(this.archiveApi.readV2Draft(id));
+        const archive = await lastValueFrom(loadSharedArchivePreview(this.archiveApi, id, draft?.draftRevisionId,
+          this.archiveSanitizer, blob => {
+            const url = URL.createObjectURL(blob);
+            if (this.destroyed) URL.revokeObjectURL(url);
+            else this.archiveUrls.add(url);
+            return url;
+          }, 'hist10a'));
+        if (this.destroyed) return;
+        this.archiveAssets = archive.localAssetUrls;
+        if (!localReview && (draft?.archiveDocumentFormat !== 2 || !draft.document)) throw new Error('Archive V2 draft required');
+        this.archiveDraft = draft;
+        this.archivePage = archive.page;
+        if (localBatch) this.localBatchRevision = (archive.page as ArchiveDetail & {localBatchRevision?: string}).localBatchRevision;
+        this.archivePendingPromotion = !localBatch && (localReview || !!archive.page.localApprovedRevision);
+        const design = archive.document as Record<string, any>;
+        design['management'] = {...design['management'],entryWizard:{step:-1,status:'complete',version:2}};
+        this.campaign = {...this.platformState.draft, id, status:'draft', title:archive.page.title,
+          layout:{...this.platformState.draft.layout,simpleStudio:design}};
+      } else if (id) {
         this.campaign = await firstValueFrom(this.api.getById(id));
       } else {
         const active = this.context.active();
@@ -296,18 +340,19 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       // v4.62 provides its services per component/session. Bind that exact
       // storage instance before Angular runs Studio's ngAfterViewInit.
       this.publicationInjector = createEnvironmentInjector([
-        { provide: STUDIO_PUBLICATION, useValue: this.publication },
+        { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
+        { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
         { provide: STUDIO_CHECKOUT, useValue: {
           preview: true,
-          enabled: () => this.campaign.status === 'published',
-          submit: (entries: import('./vendor-v462/cart/cart.types').CartEntry[], donor: import('../services/donation.service').DonationPayload['donor']) => this.publicCheckout.continueOnPublicPage(this.campaign, entries, donor),
+          enabled: () => !this.archiveId && this.campaign.status === 'published',
+          submit: (entries: import('./vendor-v462/cart/cart.types').CartEntry[], donor: import('../services/donation.service').DonationPayload['donor']) => this.archiveId ? Promise.reject(new Error('Archive checkout is disabled')) : this.publicCheckout.continueOnPublicPage(this.campaign, entries, donor),
         } },
         { provide: STUDIO_SLUG, useValue: {
-          check: (value: string) => this.checkCampaignSlug(value),
-          locked: () => !!this.campaign.publishedAt || this.campaign.status === 'published',
+          check: (value: string) => this.archiveId ? Promise.resolve({available:false,message:''}) : this.checkCampaignSlug(value),
+          locked: () => !!this.archiveId || !!this.campaign.publishedAt || this.campaign.status === 'published',
           current: () => { this.studioState?.revision(); return this.studioState ? this.documentSlug(this.studioState.current) : this.campaign.slug || ''; },
           change: (value: string) => this.studioState?.change(() => {
-            if (this.campaign.publishedAt || this.campaign.status === 'published') return;
+            if (this.archiveId || this.campaign.publishedAt || this.campaign.status === 'published') return;
             this.studioState!.current.content.share.url = this.router.serializeUrl(this.router.createUrlTree(['/campaigns', value]));
           }, false),
         } },
@@ -317,7 +362,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       this.toolbar = this.studioRef.injector.get(StudioToolbarService);
       this.studioRef.injector.get(CampaignDraftStorageService).start();
       const local = window.hamAngularDraftStorage!;
-      this.recoveryKey = `hamonym-simple-studio:${id ?? crypto.randomUUID()}`;
+      this.recoveryKey = this.archiveId ? `hamonym-archive-editor:${id}` : `hamonym-simple-studio:${id ?? crypto.randomUUID()}`;
       const adapter: HamDraftStorageBridge = {
         persistent: local.persistent,
         getItem: key => key === 'hamonym-studio-v01' ? this.localDocument : local.getItem(key),
@@ -327,7 +372,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
             this.localDocument = value;
           } else local.setItem(key, value);
         },
-        requestRemoteSave: () => { bindStudioCommerce(this.studioState!.current, this.campaign); this.remoteRequested = true; },
+        requestRemoteSave: () => { if (this.archiveId) return; bindStudioCommerce(this.studioState!.current, this.campaign); this.remoteRequested = true; },
         shouldSaveRemote: () => {
           const requested = this.remoteRequested && this.initialized;
           this.remoteRequested = false;
@@ -342,7 +387,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
           return save.finally(() => {
             this.pending--;
             this.syncPublicationSaveCheck();
-            if (!this.saveError && !this.destroyed) void this.refreshPublication();
+            if (!this.archiveId && !this.saveError && !this.destroyed) void this.refreshPublication();
           });
         },
       };
@@ -368,6 +413,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       });
       this.capturePreviewAppearance();
       this.baselineDocument = JSON.stringify(this.studioState.current);
+      if (this.archiveId) this.archiveStart = JSON.parse(this.baselineDocument) as ConvertedArchivePreview['document'];
       this.cleanFingerprint = this.fingerprint(this.studioState.current);
       this.initialized = true;
       this.toolbar.saveState.set('idle');
@@ -428,6 +474,47 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
 
   private async save(value: string): Promise<void> {
     const document = JSON.parse(value) as Record<string, unknown>;
+    if (this.archivePendingPromotion) throw new Error('Approved archive revision is awaiting promotion.');
+    if (this.archiveId) {
+      this.saveSucceeded.set(false);
+      try {
+        if (this.localBatchRevision && this.archiveStart && this.archivePage?.convertedPreview) {
+          const updated = document as ConvertedArchivePreview['document'];
+          const preview = this.archivePage.convertedPreview;
+          const design = archiveSaveDocument(preview.document,this.archiveStart,updated,this.archivePage,this.archiveAssets);
+          const saved = await firstValueFrom(this.archiveApi.saveLocalBatch(this.archiveId,this.localBatchRevision,design));
+          this.localBatchRevision = saved.revision;
+          preview.document = design;
+          this.archiveStart = structuredClone(updated);
+        } else {
+          if (!this.archiveDraft || !this.archiveStart || !this.archivePage) throw new Error('Archive draft unavailable');
+          const updated = document as ConvertedArchivePreview['document'];
+          const original = this.archiveDraft.document as ConvertedArchivePreview['document'];
+          const design = archiveSaveDocument(original,this.archiveStart,updated,this.archivePage,this.archiveAssets);
+          if (JSON.stringify(design) !== JSON.stringify(original)) {
+            const request = archiveSaveCommand(this.archiveDraft,design);
+            const body = JSON.stringify(request);
+            if (this.archiveRequest?.body !== body) this.archiveRequest = {body,key:crypto.randomUUID()};
+            const saved = await firstValueFrom(this.archiveApi.writeV2Draft(this.archiveId,request,this.archiveRequest.key,false));
+            this.archiveDraft = {...this.archiveDraft,...saved,document:design};
+            this.archiveRequest = undefined;
+            this.archiveStart = structuredClone(updated);
+          }
+        }
+        this.cleanFingerprint = this.fingerprint(document);
+        this.saveError = '';
+        this.saveSucceeded.set(true);
+        this.toolbar?.saveState.set('saved');
+      } catch (error) {
+        this.saveError = (error as {status?: number})?.status === 409
+          ? 'Archive draft changed. Reopen the latest revision before saving.'
+          : (error as {error?: {issues?: {path?: string}[]}})?.error?.issues?.[0]?.path ??
+            (error instanceof Error ? error.message : 'Archive draft save failed');
+        this.toolbar?.saveState.set('failed');
+        throw error;
+      }
+      return;
+    }
     if (!this.campaignName(document)) {
       this.warnMissingName();
       throw new Error('יש לתת שם לקמפיין לפני השמירה.');
@@ -485,7 +572,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         // Keep the mounted editor, selection and history; only replace its URL.
         history.replaceState(history.state, '', `/campaigns/${this.campaign.id}/simple-studio`);
       } else {
-        this.campaign = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business));
+        const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business));
+        this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(JSON.parse(value));
@@ -568,6 +656,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   }
 
   private syncPublicationSaveCheck(): void {
+    if (this.archiveId) return;
     this.publisher.setUnsaved(this.campaign.id, this.hasUnsavedChanges() || !!this.saveError || this.pending > 0);
     const complete = !!this.campaign.id && !this.hasUnsavedChanges() && !this.saveError && !this.studioFieldsNeedSave();
     const slugChanged = !!this.studioState && this.documentSlug(this.studioState.current) !== this.campaign.slug;
@@ -631,6 +720,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   }
 
   private async refreshPublication(save = false): Promise<void> {
+    if (this.archiveId) return;
     if (this.publicationState().publishing || this.publicationState().loading) return;
     this.publicationState.update(state => ({ ...state, loading: true, canPublish: false }));
     try {
@@ -650,6 +740,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   publicationDialogState(): PublicationState { return this.publicationState(); }
   publicationCampaignName(): string { return this.campaign.title; }
   private async requestPublicationConfirmation(): Promise<void> {
+    if (this.archiveId) return;
     const state = this.publicationState();
     if (this.publicationConfirmationView || state.publishing || state.loading || state.status === 'published') return;
     if (!state.canPublish || state.error) {
@@ -671,6 +762,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     this.publicationConfirmationElement = undefined;
   }
   async confirmStudioPublication(): Promise<void> {
+    if (this.archiveId) return;
     if (this.publicationState().publishing || this.publicationState().loading) return;
     await this.publishCampaign();
     if (this.publicationState().status === 'published') this.closePublicationConfirmation();
@@ -938,14 +1030,15 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     });
   };
 
-  saveDisabled(): boolean { return !this.initialized || this.saveButtonState() === 'saving' || (!this.hasUnsavedChanges() && !this.saveError); }
+  saveDisabled(): boolean { return this.archivePendingPromotion || !this.initialized || this.saveButtonState() === 'saving' || (!this.hasUnsavedChanges() && !this.saveError); }
   private warnMissingName(): void {
     this.toasts.show('warning', 'לא ניתן לשמור עדיין', 'יש לתת שם לקמפיין לפני השמירה.');
   }
   saveDraft(force = false): void {
+    if (this.archivePendingPromotion) return;
     if (!this.initialized || this.saveButtonState() === 'saving' || (!force && this.saveDisabled())) return;
     if (!this.campaignName(this.studioState!.current)) { this.warnMissingName(); return; }
-    bindStudioCommerce(this.studioState!.current, this.campaign);
+    if (!this.archiveId) bindStudioCommerce(this.studioState!.current, this.campaign);
     this.remoteRequested = true;
     this.toolbar?.saveState.set('saving');
     this.studioState!.persist();
@@ -958,6 +1051,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   }
   saveIconPaths(): string[] { return this.toolbar ? this.toolbar.saveIcons[this.saveButtonState()] : []; }
   saveTooltip(): string {
+    if (this.archivePendingPromotion) return 'גרסה מאושרת ממתינה לקידום לשרת';
+    if (this.archiveId) return this.saveError || 'Archive V2';
     const state = this.saveButtonState();
     return state === 'saving' ? 'שומר שינויים לשרת…'
       : state === 'failed' ? `${this.saveError} — לחצו לניסיון חוזר`
@@ -969,7 +1064,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     return state === 'saving' ? 'שומר…' : state === 'failed' ? 'ניסיון חוזר' : state === 'saved' ? 'נשמר' : '';
   }
 
-  exit(): void { void this.router.navigate(['/campaigns']); }
+  exit(): void { if (this.archiveId) void this.router.navigate(['/platform/campaigns'], {queryParams:{view:'historical'}});
+    else void this.router.navigate(['/campaigns']); }
 
   async leave(_url: string): Promise<boolean> {
     if (this.publicationOperation) await this.publicationOperation;
@@ -1002,6 +1098,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   continueEditing(): void { if (!this.exitSaving) this.finishExit(false); }
 
   async saveAndExit(): Promise<void> {
+    if (this.archivePendingPromotion) return;
     if (this.exitSaving) return;
     if (this.needsCampaignName()) {
       const name = this.exitName.trim();
@@ -1041,11 +1138,12 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     try { localStorage.removeItem(this.recoveryKey); } catch { /* storage may be unavailable */ }
     this.saveError = '';
     this.studioRef!.instance.editor.render();
-    this.publisher.setUnsaved(this.campaign.id, false);
+    if (!this.archiveId) this.publisher.setUnsaved(this.campaign.id, false);
     this.finishExit(true);
   }
 
   ngOnDestroy(): void {
+    this.archiveUrls.forEach(url => URL.revokeObjectURL(url));
     this.closePublicationConfirmation();
     this.destroyed = true;
     if (this.saveFeedbackTimer) clearTimeout(this.saveFeedbackTimer);

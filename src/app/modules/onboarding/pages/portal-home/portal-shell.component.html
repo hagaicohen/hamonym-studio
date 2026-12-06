@@ -1,0 +1,26 @@
+﻿<div class="portal" dir="rtl">
+  <header class="wrap top" (keydown.escape)="closeMobileMenu(menuToggle)">
+    <a [routerLink]="privatePreview ? '/platform/portal/preview' : '/'" [queryParams]="draftQuery" aria-label="המונים, דף הבית"><img class="brand" src="/logo-hamonym.svg" alt="המונים"></a>
+    <button #menuToggle type="button" class="mobile-menu-toggle" aria-label="תפריט ניווט" aria-controls="portal-navigation"
+      [attr.aria-expanded]="mobileMenuOpen" (click)="mobileMenuOpen=!mobileMenuOpen">
+      @if (mobileMenuOpen) { <app-icon name="x" [size]="22" /> }
+      @else { <span class="hamburger-lines" aria-hidden="true"></span> }
+    </button>
+    <nav id="portal-navigation" aria-label="ניווט ראשי" [class.menu-open]="mobileMenuOpen" (click)="mobileMenuOpen=false">
+      <a [routerLink]="privatePreview ? '/platform/portal/preview/campaigns' : '/campaigns/discover'" [queryParams]="draftQuery" routerLinkActive="active" ariaCurrentWhenActive="page">קמפיינים</a>
+      <a routerLink="/organizations" routerLinkActive="active" ariaCurrentWhenActive="page">עמותות</a>
+      <a routerLink="/how-it-works" routerLinkActive="active" ariaCurrentWhenActive="page">איך זה עובד</a>
+      <a routerLink="/support" routerLinkActive="active" ariaCurrentWhenActive="page">מידע ותמיכה</a>
+    </nav>
+    <div class="actions"><a routerLink="/login">התחברות</a><a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a></div>
+  </header>
+  <main class="wrap"><router-outlet /></main>
+  <footer>
+    <div class="wrap footer-grid">
+      <div><strong>המונים</strong><p>קהילה שמתגייסת למטרות חשובות.</p></div>
+      <div><strong>גילוי</strong><a routerLink="/campaigns/discover">קמפיינים</a><a routerLink="/organizations">עמותות</a></div>
+      <div><strong>מידע</strong><a routerLink="/how-it-works">איך זה עובד</a><a routerLink="/support">מידע ותמיכה</a></div>
+      <div><strong>הצטרפו</strong><a routerLink="/campaigns/create">הקמת קמפיין</a><a routerLink="/login">התחברות</a></div>
+    </div>
+  </footer>
+</div>

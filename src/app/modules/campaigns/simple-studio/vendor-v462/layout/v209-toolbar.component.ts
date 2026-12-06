@@ -1,7 +1,7 @@
 import { Component, OnDestroy, HostListener, effect, inject } from '@angular/core';
 import { StudioToolbarService } from './studio-toolbar.service';
 type Device = 'mobile'|'desktop';
-type Layout = 'panorama'|'heroCard';
+type Layout = 'panorama'|'heroCard'|'split';
 
 /** Angular-owned device and layout menus, retaining the existing v209 CSS selectors. */
 @Component({selector:'ham-v209-toolbar',standalone:true,templateUrl:'./v209-toolbar.component.html',styleUrls:['./v209-toolbar.component.css']})

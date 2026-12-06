@@ -1,0 +1,12 @@
+{
+  "referenceRevision": "4b5a1922-793b-4536-b782-f4736638a190",
+  "template": "panorama",
+  "hero": {
+    "splitEnabled": true,
+    "splitRatio": "two-one"
+  },
+  "donatePresentation": {
+    "amountStyle": "soft",
+    "rewardsPlacement": "integrated"
+  }
+}
