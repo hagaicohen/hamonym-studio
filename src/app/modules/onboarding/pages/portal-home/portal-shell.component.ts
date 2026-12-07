@@ -1,14 +1,17 @@
+import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
+import { environment } from '../../../../../environments/environment';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 ﻿import { Component } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   standalone:true,
-  imports:[HmIconComponent,RouterLink,RouterLinkActive,RouterOutlet],
+  imports:[HmIconComponent,PlatformFooterComponent,RouterLink,RouterLinkActive,RouterOutlet],
   templateUrl:'./portal-shell.component.html',
   styleUrl:'./portal-shell.component.css',
 })
 export class PortalShellComponent {
+  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
   mobileMenuOpen = false;
 
   closeMobileMenu(toggle: HTMLButtonElement): void {

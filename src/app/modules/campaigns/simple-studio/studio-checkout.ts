@@ -10,6 +10,7 @@ export interface StudioCheckout {
   currency?: DonationPayload['currency'];
   preview?: boolean;
   enabled?(): boolean;
+  showCardcomTrust?(): boolean;
   submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance']): Promise<void | StudioPaymentSession>;
 }
 export const STUDIO_CHECKOUT = new InjectionToken<StudioCheckout>('HAMONYM public checkout');

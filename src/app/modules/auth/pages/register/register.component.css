@@ -260,7 +260,7 @@ button[type="submit"]:disabled {
 
     align-items: flex-start;
 
-    min-height: 100vh;
+    min-height: calc(100dvh - var(--public-footer-min-height, 0px));
   }
 
   .register-card {

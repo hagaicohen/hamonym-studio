@@ -10,6 +10,7 @@ import {
   RouterLink,
   RoutesRecognized,
 } from '@angular/router';
+import { PlatformFooterComponent } from './shared/ui/platform-footer.component';
 import { Subscription } from 'rxjs';
 import { PortalSettingsService } from './modules/onboarding/pages/portal-home/portal-settings.service';
 import { AppLoaderComponent } from './core/ui/app-loader/app-loader.component';
@@ -45,7 +46,7 @@ function workspaceKey(url: string): string | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent, CampaignPendingComponent],
+  imports: [RouterOutlet, RouterLink, PlatformFooterComponent, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent, CampaignPendingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -55,6 +56,14 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
+  readonly portalOwnsFooter = signal(false);
+  readonly campaignFooter = signal(false);
+  readonly archiveFooter = signal(false);
+  get campaignCardcom(): boolean {
+    return this.campaignFooter() && this.outlet?.isActivated
+      ? (this.outlet.component as { showPlatformCardcom?: boolean }).showPlatformCardcom === true : false;
+  }
+  readonly publicFooter = signal(false);
   readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
   readonly campaignNavigationFailed = signal(false);
   readonly sharedHeader = signal(false);
@@ -84,13 +93,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private syncHeader(): void {
     const pending = [this.router.routerState.snapshot.root];
-    let shared = false, studio = false;
+    let shared = false, studio = false, portal = false, privatePortal = false, publicFooter = false, campaign = false, archive = false;
     while (pending.length) {
       const route = pending.pop()!;
+      portal ||= route.data['portalFooter'] === true;
+      privatePortal ||= route.data['privatePortal'] === true;
+      campaign ||= route.data['publicCampaign'] === true;
+      archive ||= route.routeConfig?.path === 'archive/:slug';
+      publicFooter ||= route.data['publicFooter'] === true || route.data['publicCampaign'] === true;
       shared ||= route.data['sharedHeader'] === true;
       studio ||= route.data['studioWorkspace'] === true;
       pending.push(...route.children);
     }
+    this.portalOwnsFooter.set(portal && !privatePortal);
+    this.publicFooter.set(publicFooter);
+    this.campaignFooter.set(campaign);
+    this.archiveFooter.set(archive);
     this.sharedHeader.set(shared);
     this.campaignWorkspace.set(workspaceKey(this.router.url) !== null);
     this.studioWorkspace.set(studio);

@@ -80,7 +80,7 @@
             }
           </div>
         }
-        <app-simple-studio-public-page [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
+        <app-simple-studio-public-page [showCardcomTrust]="showPlatformCardcom" [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
           [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" (ambassadorJoined)="retryAmbassadorLookup()" />
       } @else if (isMinimalFormat) {
         @defer (on immediate) {
@@ -95,7 +95,7 @@
         }
       } @else {
         @defer (on immediate) {
-          <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" />
+          <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" [showCardcomTrust]="showPlatformCardcom" />
         } @placeholder { <app-campaign-pending /> }
           @error { <p role="alert">טעינת הקמפיין נכשלה. יש לרענן את הדף.</p> }
       }

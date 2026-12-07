@@ -23,4 +23,5 @@
       <div><strong>הצטרפו</strong><a routerLink="/campaigns/create">הקמת קמפיין</a><a routerLink="/login">התחברות</a></div>
     </div>
   </footer>
+  @if (showLegalLinks && !privatePreview) { <app-platform-footer /> }
 </div>

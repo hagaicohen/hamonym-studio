@@ -924,6 +924,7 @@ export interface CampaignDraft {
   id?:          string;
   entityId?:    string;
   status:       CampaignStatus;
+  donationProvider?: 'cardcom';
   isLocked?:    boolean;
   currentAmount?:   number;
   supportersCount?: number;

@@ -1,3 +1,4 @@
+import { CardcomTrustComponent } from '../../../../../shared/ui/cardcom-trust.component';
 import { PublicAmbassadorPanelComponent } from '../../../shared/components/public-ambassador-panel.component';
 import { CampaignJoinDialogComponent } from '../../../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import {campaignBodyRoot} from '../../../utils/campaign-body-root';
@@ -124,7 +125,7 @@ function readableOn(color: string | null | undefined): string {
 @Component({
   selector: 'app-campaign-preview',
   standalone: true,
-  imports: [PublicAmbassadorPanelComponent,CampaignJoinDialogComponent, ContainerColumnResizeDirective, CampaignNavigationComponent, FundraisingSummaryComponent, SectionSurfaceDirective, AmountCardComponent, CampaignProgressComponent, CampaignContactComponent, CampaignCommentsComponent, CampaignCountdownComponent, CampaignBadgeComponent, GallerySlideshowComponent, StatsGridDirective, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, HmTextRoleDirective, HmPublicTextPipe, HmTextPipe, HmIconComponent, CommonModule, FormsModule, RouterLink, CheckoutModalComponent, CheckoutV2Component, LucideAngularModule, AmbassadorSlugFieldComponent],
+  imports: [CardcomTrustComponent,PublicAmbassadorPanelComponent,CampaignJoinDialogComponent, ContainerColumnResizeDirective, CampaignNavigationComponent, FundraisingSummaryComponent, SectionSurfaceDirective, AmountCardComponent, CampaignProgressComponent, CampaignContactComponent, CampaignCommentsComponent, CampaignCountdownComponent, CampaignBadgeComponent, GallerySlideshowComponent, StatsGridDirective, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, HmTextRoleDirective, HmPublicTextPipe, HmTextPipe, HmIconComponent, CommonModule, FormsModule, RouterLink, CheckoutModalComponent, CheckoutV2Component, LucideAngularModule, AmbassadorSlugFieldComponent],
   templateUrl: './campaign-preview.component.html',
   // One stylesheet split by page area, in the original cascade order (the
   // Studio-only canvas rules last; their classes appear nowhere else).
@@ -331,6 +332,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   // pane), which is what keeps every section visible with its Builder-facing
   // empty state there regardless of content. See shouldRenderBlock().
   @Input() isPublicPage = false;
+  @Input() showCardcomTrust = false;
   // Studio canvas only: render a copy of the draft with preview-only
   // placeholders in empty fields (see studio-placeholders.ts). The state and
   // the saved campaign are never changed. Off everywhere else.

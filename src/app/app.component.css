@@ -1,4 +1,4 @@
-:host { display:flex; flex-direction:column; min-block-size:100dvh; }
+:host { display:flex; flex-direction:column; min-block-size:100vh; min-block-size:100dvh; }
 .route-content { flex:1 0 auto; min-inline-size:0; }
 
 .shared-header {
@@ -12,3 +12,6 @@
 }
 
 .legal-review-footer { display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; padding:1rem; flex-shrink:0; }
+:host:has(> .campaign-legal-footer) .route-content { --campaign-footer-spacing:0px; }
+:host:has(> app-platform-footer) .route-content { --public-footer-min-height:50px; }
+.campaign-page-frame.campaign-legal-footer { margin-block:0; }

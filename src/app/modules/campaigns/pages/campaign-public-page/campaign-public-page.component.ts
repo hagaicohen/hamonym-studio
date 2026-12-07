@@ -132,6 +132,16 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     return !!this.myAmbassador && this.myAmbassador.id === this.currentAmbassador?.id;
   }
 
+  get showPlatformCardcom(): boolean {
+    const draft = this.state.draft;
+    const studio = draft.layout.simpleStudio as { management?: { campaignKind?: string } } | undefined;
+    return !this.isLoading && !this.notFound && !this.ownerPreview && !this.archiveReadOnly &&
+      !this.campaignLoadError && !this.ambassadorPageError && !this.ambassadorRoutePending &&
+      !this.ambassadorRouteIssue && draft.status === 'published' &&
+      draft.donationProvider === 'cardcom' && !this.isMinimalFormat &&
+      studio?.management?.campaignKind !== 'simple';
+  }
+
   get isMinimalFormat(): boolean {
     return this.state.draft?.layout?.pageFormat === 'minimal';
   }

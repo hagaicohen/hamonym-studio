@@ -12,12 +12,16 @@
   }
   <div [hidden]="campaignNavigationFailed()"><router-outlet></router-outlet></div>
 </div>
-@if (showLegalLinks) {
-  <footer dir="rtl" class="legal-review-footer">
-    <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>
-    <a routerLink="/legal-review/privacy" target="_blank" rel="noopener noreferrer" aria-label="מדיניות פרטיות (נפתח בלשונית חדשה)">מדיניות פרטיות</a>
-    <a routerLink="/legal-review/accessibility" target="_blank" rel="noopener noreferrer" aria-label="הצהרת נגישות (נפתח בלשונית חדשה)">הצהרת נגישות</a>
-  </footer>
+@if (showLegalLinks && !portalOwnsFooter()) {
+  @if (publicFooter()) {
+    <app-platform-footer [class.campaign-page-frame]="campaignFooter()" [class.campaign-page-frame--archive]="archiveFooter()" [class.campaign-legal-footer]="campaignFooter()" [cardcom]="campaignCardcom" />
+  } @else {
+    <footer dir="rtl" class="legal-review-footer">
+      <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>
+      <a routerLink="/legal-review/privacy" target="_blank" rel="noopener noreferrer" aria-label="מדיניות פרטיות (נפתח בלשונית חדשה)">מדיניות פרטיות</a>
+      <a routerLink="/legal-review/accessibility" target="_blank" rel="noopener noreferrer" aria-label="הצהרת נגישות (נפתח בלשונית חדשה)">הצהרת נגישות</a>
+    </footer>
+  }
 }
 <app-toast-container />
 <app-campaign-loading />

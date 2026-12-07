@@ -1,6 +1,6 @@
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
 import { ARCHIVE_READ_ONLY, archiveCapabilities } from './archive-capabilities';
-import { AfterViewInit, Component, ElementRef, EnvironmentInjector, EventEmitter, HostListener, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewEncapsulation, createEnvironmentInjector, inject, effect, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EnvironmentInjector, EventEmitter, HostListener, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewEncapsulation, createEnvironmentInjector, inject, effect, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -84,6 +84,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Output() ambassadorJoined = new EventEmitter<void>();
   @Input() ambassador: Ambassador | null = null;
   @Input() archiveReadOnly = false;
+  readonly showCardcomTrust = input(false);
   @Input() frozenComparison = false;
   @ViewChild('page', { static: true }) page!: ElementRef<HTMLElement>;
   get campaignAccent(): string { return (this.draft.layout.simpleStudio as any)?.theme?.primary || '#246f65'; }
@@ -142,7 +143,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{
-        provide: STUDIO_CHECKOUT, useValue: { submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked }
+        provide: STUDIO_CHECKOUT, useValue: { submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
       }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },

@@ -1480,7 +1480,8 @@
          button's own icon, since ctaIcon already independently controls
          that. `!== false` treats an absent field (older campaigns) as the
          current always-shown default. -->
-    <p class="hm-security-note" data-text-role="secondaryMeta" [hmTextRole]="$any(block.data).textStyles?.secondaryMeta" [style.color]="donationSecondaryMetaColor(draft, asDonationWidget(block.data))" *ngIf="asDonationWidget(block.data).showSecurityBadge !== false">
+    @if (isPublicPage && showCardcomTrust) { <app-cardcom-trust style="margin-block-start:10px" /> }
+    <p class="hm-security-note" data-text-role="secondaryMeta" [hmTextRole]="$any(block.data).textStyles?.secondaryMeta" [style.color]="donationSecondaryMetaColor(draft, asDonationWidget(block.data))" *ngIf="!isPublicPage && asDonationWidget(block.data).showSecurityBadge !== false">
       <app-icon name="lock" /> {{ 'publicPage.campaignPreview.securePaymentViaCardcomLtd' | hmPublic }}
     </p>
     <!-- showPaymentLogos (2026-09-28) -- wired, but deliberately renders

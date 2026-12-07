@@ -134,6 +134,7 @@ export class CampaignApiService {
       id:                      data.id,
       entityId:                data.entity_id,
       status:                  data.status,
+      donationProvider:        data.donation_provider === 'cardcom' ? 'cardcom' : undefined,
       isLocked:                data.is_locked === undefined ? undefined : !!data.is_locked,
       isHidden:                data.is_hidden ?? false,
       currentAmount:           parseFloat(data.current_amount)  || 0,

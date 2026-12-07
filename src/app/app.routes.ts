@@ -186,6 +186,7 @@ export const routes: Routes = [
   ======================================== */
   {
     path: 'legal-review/:document',
+    data: { publicFooter: true },
     canMatch: [() => environment.legalReview || Reflect.get(environment, 'publicLegal') === true],
     loadComponent: () => import('./legal/legal-review.component').then(m => m.LegalReviewComponent),
   },
@@ -255,6 +256,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
+        data: { publicFooter: true },
         loadComponent: () =>
           import('./modules/auth/pages/login/login.component').then(
             (m) => m.LoginComponent,
@@ -262,6 +264,7 @@ export const routes: Routes = [
       },
       {
         path: 'register',
+        data: { publicFooter: true },
         loadComponent: () =>
           import('./modules/auth/pages/register/register.component').then(
             (m) => m.RegisterComponent,
