@@ -101,6 +101,8 @@ async function verifySuperAdmin(authorization) {
 function createServer(verify = verifySuperAdmin, directory = path.join(__dirname, 'local'), {
   publicationEnabled = process.env.HAMONYM_LOCAL_PORTAL_PUBLISH === '1',
   approvedArchive = readyArchiveCards(),
+  requestOrigin = origin,
+  useApprovedCatalogue = false,
 } = {}) {
   const supplementalPath = path.join(directory, 'reviewed-source.json');
   const additional = fs.existsSync(supplementalPath) ? JSON.parse(fs.readFileSync(supplementalPath, 'utf8')) : [];
@@ -108,7 +110,10 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
   const reviewPath = path.join(directory, 'recovery', 'unpublished-review.json');
   const reviewed = fs.existsSync(reviewPath) ? JSON.parse(fs.readFileSync(reviewPath, 'utf8')) : [];
   const testRows = new Set(['1199', ...reviewed.filter(row => row.status === 'explicit-test-marker').map(row => row.id)]);
-  const catalogueRows = [...catalog.campaigns, ...additional].map(presentRow);
+  const knownCampaigns = useApprovedCatalogue ? approvedArchive.map(card => ({
+    ...card, ended: true, verified: true, mediaCandidates: [],
+  })) : catalog.campaigns;
+  const catalogueRows = [...knownCampaigns, ...additional].map(presentRow);
   const excluded = catalog.exclusions.reduce((totals, row) => {
     if (admitted.has(row.id)) return totals;
     const reason = testRows.has(row.id) ? 'test' : row.reason;
@@ -116,7 +121,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     return totals;
   }, {});
   const store = createPortalStore(directory, catalogueRows, readArchive);
-  const previewLimit = process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1'
+  const previewLimit = useApprovedCatalogue || process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1'
     ? acceptancePreviewLimit : privatePreviewLimit;
   const home = createPortalSettings(directory, {previewLimit});
   const contentDirectory = path.join(directory, "content");
@@ -228,7 +233,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'Origin, Accept-Encoding');
     const factsRoute = new RegExp('^' + endpoint + '/(?:([a-f0-9-]{36})|local-([0-9]+)(-r[234567]|-sample)?)/hero$').exec(req.url);
-    const request = new URL(req.url,origin);
+    const request = new URL(req.url,requestOrigin);
     const contentRoute = /^\/portal\/content\/(public|admin)(?:\/(media)(?:\/([a-f0-9]{64}\.(?:webp|jpg|png)))?|\/([a-zA-Z0-9%-]{1,1200}))?$/.exec(request.pathname.slice(endpoint.length));
     if (request.pathname.startsWith(endpoint + '/portal/content/') && contentRoute) {
       const [, access, media, assetId, encodedSlug] = contentRoute;
@@ -238,7 +243,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
         if (slug.length > 100 || !slugPattern.test(slug)) return res.writeHead(404).end();
       }
       res.setHeader('Cache-Control','no-store');
-      if (request.search || (req.headers.origin && req.headers.origin !== origin)) return res.writeHead(403).end();
+      if (request.search || (req.headers.origin && req.headers.origin !== requestOrigin)) return res.writeHead(403).end();
       try {
         if (access === 'admin') {
           const token = req.headers.authorization;
@@ -253,7 +258,8 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
           if (req.method === 'POST' && !media && !slug) {
             let author = null;
             try {
-              const subject = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()).sub;
+              const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString());
+              const subject = String(claims.sub ?? claims.userId ?? '');
               if (typeof subject === 'string' && /^[a-zA-Z0-9-]{1,128}$/.test(subject)) author = subject;
             } catch { /* The existing verifier also accepts opaque credentials. */ }
             const result = content.write(await body(req),publicationEnabled,author);
@@ -314,7 +320,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
       ));
     }
     if (req.url !== endpoint && !settingsRoute && !draftRoute && !bundleRoute && !draftHero && !uploadHero && !publicHome && !privateHome && !compactRoute && !selectedIndex && !reviewRoute && !coverRoute && !factsRoute && !previewRoute && !launchRoute && !mediaRoute && !historyRoute && !publishRoute && !restoreRoute && !publicHero) return res.writeHead(404).end();
-    if (req.headers.origin && req.headers.origin !== origin) return res.writeHead(403).end();
+    if (req.headers.origin && req.headers.origin !== requestOrigin) return res.writeHead(403).end();
     res.setHeader('Access-Control-Allow-Origin', origin);
     if (req.method === 'OPTIONS') {
       return res.writeHead(204, {

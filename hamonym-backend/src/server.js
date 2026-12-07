@@ -1,6 +1,8 @@
 // src/server.js
 
 require('dotenv').config();
+const { sandboxAccess, restrictCardcom, enabled: sandboxEnabled } = require('./middleware/sandbox-access');
+restrictCardcom();
 
 const express =
   require('express');
@@ -96,6 +98,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(sandboxAccess);
+if (sandboxEnabled()) app.use(require('./modules/sandbox-portal').sandboxPortal);
 app.use(express.json());
 app.use('/api/legal-review', require('./modules/legal/legal.routes').router);
 
@@ -308,7 +312,7 @@ const server = app.listen(
     // Off by default — see docs/CARDCOM_OPERATIONAL_PROCESSES.md Part י'.
     // No runOnInit: jobs wait for their own next scheduled tick rather than
     // firing on every server start/deploy.
-    if (process.env.ENABLE_JOB_SCHEDULER === 'true') {
+    if (!sandboxEnabled() && process.env.ENABLE_JOB_SCHEDULER === 'true') {
       require('./jobs/scheduler').start();
     }
 
@@ -322,7 +326,7 @@ const server = app.listen(
 // comment for why that's safe to leave alone).
 process.on('SIGTERM', () => {
   console.log('SIGTERM received, shutting down gracefully');
-  if (process.env.ENABLE_JOB_SCHEDULER === 'true') {
+  if (!sandboxEnabled() && process.env.ENABLE_JOB_SCHEDULER === 'true') {
     require('./jobs/scheduler').stop();
   }
   server.close(() => process.exit(0));

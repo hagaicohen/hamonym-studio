@@ -1,3 +1,4 @@
+const { enabled: sandboxEnabled, permitted: permittedSandboxEmail, issueSandboxCookie } = require('../middleware/sandbox-access');
 const { safeErrorMeta } = require('../middleware/safe-log');
 
 const {
@@ -200,6 +201,10 @@ router.post(
       const user =
         result.rows[0];
 
+      if (sandboxEnabled() && (!permittedSandboxEmail(user.email) || !user.is_super_admin)) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+
       const validPassword =
         await bcrypt.compare(
           password,
@@ -281,6 +286,7 @@ router.post(
         );
       __mark('4) jwt.sign');
       console.log('[LOGIN TIMING] === request end, total:', Date.now() - __loginT0, 'ms ===');
+      issueSandboxCookie(res, token);
 
       res.json({
 

@@ -2,7 +2,9 @@ import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 
 import { provideRouter, withRouterConfig } from '@angular/router';
 
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { environment } from '../environments/environment';
+import { readOnlyAcceptance } from './core/read-only-acceptance.interceptor';
 
 import { routes } from './app.routes';
 
@@ -26,7 +28,7 @@ export const appConfig: ApplicationConfig = {
     // be visible on the parent's ActivatedRoute, not the child's.
     provideRouter(routes, withRouterConfig({ paramsInheritanceStrategy: 'always' })),
 
-    provideHttpClient(),
+    environment.apiUrl === '' && !('sandbox' in environment) ? provideHttpClient(withInterceptors([readOnlyAcceptance])) : provideHttpClient(),
 
     provideHmIconDefaults(),
     ...provideHmI18n(),

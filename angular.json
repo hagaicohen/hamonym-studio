@@ -76,6 +76,61 @@
               "outputHashing": "all"
             },
 
+            "netlify-sandbox": {
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": [
+                    "files/**",
+                    "robots.txt",
+                    "**/*.html"
+                  ]
+                },
+                {
+                  "glob": "**/*",
+                  "input": "assets/portal-public-angular",
+                  "output": "/portal"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.netlify-sandbox.ts"
+                },
+                {
+                  "replace": "src/app/modules/dev/dev-only.routes.ts",
+                  "with": "src/app/modules/dev/dev-only.routes.prod.ts"
+                },
+                {
+                  "replace": "src/app/legal/documents-v1.ts",
+                  "with": "src/app/legal/documents-read-only.ts"
+                }
+              ]
+            },
+
+            "netlify-read-only": {
+              "assets": [
+                { "glob": "**/*", "input": "public", "ignore": ["files/**", "robots.txt", "**/*.html"] },
+                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" },
+                { "glob": "**/*", "input": "assets/portal-public-angular", "output": "/portal" }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.netlify-read-only.ts"
+                },
+                {
+                  "replace": "src/app/modules/dev/dev-only.routes.ts",
+                  "with": "src/app/modules/dev/dev-only.routes.prod.ts"
+                },
+                {
+                  "replace": "src/app/legal/documents-v1.ts",
+                  "with": "src/app/legal/documents-read-only.ts"
+                }
+              ]
+            },
+
             "acceptance": {
               "optimization": false,
               "extractLicenses": false,

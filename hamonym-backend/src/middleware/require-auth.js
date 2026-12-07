@@ -40,7 +40,7 @@ module.exports =
         );
 
       const { rows } = await db.query(
-        'SELECT role_id, is_super_admin, platform_permissions FROM users WHERE id = $1 AND is_active AND deleted_at IS NULL',
+        'SELECT email, role_id, is_super_admin, platform_permissions FROM users WHERE id = $1 AND is_active AND deleted_at IS NULL',
         [decoded.userId]
       );
       const account = rows[0];
@@ -55,7 +55,9 @@ module.exports =
       }
 
       req.authClaims = decoded;
+      req.authEmail = account.email;
       req.user = {
+        email: account.email,
         donationProofVersion: decoded.donationProofVersion || null,
 
         id:

@@ -1,0 +1,37 @@
+[build]
+  command = "npm run build -- --configuration production,netlify-sandbox"
+  publish = "dist/hamonym-app/browser"
+  ignore = 'test "$BRANCH" != integration/acceptance-20261204'
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[build.processing]
+  skip_processing = true
+
+[[edge_functions]]
+  function = "sandbox"
+  path = "/*"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://hamonym-studio.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/auth/*"
+  to = "https://hamonym-studio.onrender.com/auth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    X-Content-Type-Options = "nosniff"

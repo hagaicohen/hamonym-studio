@@ -141,6 +141,6 @@ export class AuthService {
       google.accounts.id.disableAutoSelect();
     } catch (e) {}
 
-    this.document.location.href = returnUrl;
+    this.document.location.href = 'sandbox' in environment ? '/auth/sandbox-logout' : returnUrl;
   }
 }

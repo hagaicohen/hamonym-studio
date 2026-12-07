@@ -104,7 +104,7 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this._initGoogle();
+    if (environment.googleClientId) this._initGoogle();
 
     const qp = this.route.snapshot.queryParamMap;
     this.returnUrl = qp.get('returnUrl');
