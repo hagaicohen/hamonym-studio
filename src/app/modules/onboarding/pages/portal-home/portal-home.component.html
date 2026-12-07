@@ -86,7 +86,7 @@
   @if (categories().length) {
     @if (sectionText('categories','title'); as title) { <h2 class="portal-categories-title">{{ title }}</h2> }
     @if (sectionText('categories','description'); as description) { <p class="portal-categories-description">{{ description }}</p> }
-    <nav class="categories" aria-label="קטגוריות קמפיינים">@for(row of categories();track row.id){<button type="button" (click)="searchCategory(row.id)">@if (categoryIconOverride(row); as icon) { <app-icon [name]="icon" [size]="24" />{{row.label}} } @else { <app-category-label [id]="row.id" [label]="row.label" [size]="24" /> }</button>}</nav>
+    <nav class="categories portal-category-grid" aria-label="קטגוריות קמפיינים">@for(row of categories();track row.id){<button type="button" (click)="searchCategory(row.id)">@if (categoryIconOverride(row); as icon) { <span class="portal-category-custom-label"><app-icon [name]="icon" [size]="24" /><span>{{row.label}}</span></span> } @else { <app-category-label [id]="row.id" [label]="row.label" [size]="24" /> }</button>}</nav>
   }
 </ng-template>
 <ng-template #historicalSection>

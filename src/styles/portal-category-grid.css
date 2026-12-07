@@ -1,0 +1,26 @@
+.portal-category-custom-label { display:contents; }
+
+@media (max-width:800px) {
+  .portal-category-grid {
+    grid-auto-rows:1fr;
+    align-items:stretch;
+  }
+  .portal-category-grid > button {
+    align-content:center;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+  .portal-category-grid app-category-label,
+  .portal-category-grid .portal-category-custom-label {
+    min-inline-size:0;
+    max-inline-size:100%;
+  }
+  .portal-category-grid .portal-category-custom-label {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .portal-category-grid .portal-category-custom-label > span { min-inline-size:0; }
+}

@@ -2,7 +2,7 @@
 <app-portal-hero variant="discovery" [(query)]="search" (submitted)="update()"
   [subtitle]="ambassador ? 'מצאו קמפיין להצטרפות כשגרירים' : undefined" />
 @if (featuredCategories().length) {
-  <div class="categories" role="group" aria-label="קטגוריות נבחרות">
+  <div class="categories portal-category-grid" role="group" aria-label="קטגוריות נבחרות">
     @for (item of featuredCategories();track item.id) {
       <button type="button" class="category" [attr.aria-pressed]="category===item.id"
         (click)="update({category:category===item.id ? null : item.id})">
