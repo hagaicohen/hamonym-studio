@@ -201,7 +201,7 @@ router.post(
       const user =
         result.rows[0];
 
-      if (sandboxEnabled() && (!permittedSandboxEmail(user.email) || !user.is_super_admin)) {
+      if (sandboxEnabled() && !permittedSandboxEmail(user.email)) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
 
@@ -475,16 +475,14 @@ router.post(
 
       }
 
-      const ticket =
-        await googleClient.verifyIdToken({
-
-          idToken:
-            credential,
-
-          audience:
-            process.env.GOOGLE_CLIENT_ID
-
-        });
+      const audience = process.env.GOOGLE_CLIENT_ID;
+      if (!audience) return res.status(503).json({ error: 'Google login unavailable' });
+      let ticket;
+      try {
+        ticket = await googleClient.verifyIdToken({ idToken: credential, audience });
+      } catch {
+        return res.status(401).json({ error: 'Invalid Google credential' });
+      }
 
       const payload =
         ticket.getPayload();
@@ -493,6 +491,10 @@ router.post(
 
       const email =
         payload.email;
+
+      if (sandboxEnabled() && !permittedSandboxEmail(email)) {
+        return res.status(403).json({ error: 'Account is not allowed in sandbox' });
+      }
 
       const fullName =
         payload.name;
@@ -521,6 +523,14 @@ router.post(
 
       let user =
         userResult.rows[0];
+
+      if (sandboxEnabled()) {
+        const domain = email.toLowerCase().split('@').pop();
+        const googleManagesEmail = domain === 'gmail.com' || payload.hd?.toLowerCase() === domain;
+        if (!user || (user.google_id ? user.google_id !== googleId : !googleManagesEmail)) {
+          return res.status(403).json({ error: 'Account is not allowed in sandbox' });
+        }
+      }
 
       /* CREATE USER */
 
@@ -639,6 +649,7 @@ router.post(
 
         );
 
+      issueSandboxCookie(res, token);
       res.json({
 
         token,

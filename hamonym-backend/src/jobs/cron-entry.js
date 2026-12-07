@@ -139,6 +139,8 @@ async function main() {
 // (scripts/test-cron-entry-hardening.js) exposes main()/exitCodeFor() for
 // assertion without running a tick or exiting the test process.
 if (require.main === module) {
+  if (process.env.HAMONYM_ENV !== 'production' || process.env.ENABLE_JOB_SCHEDULER !== 'true') process.exit(EXIT_OK);
+  require('../middleware/sandbox-access').restrictCardcom();
   main()
     .then((summary) => {
       if (summary.infraFailures.length > 0) {

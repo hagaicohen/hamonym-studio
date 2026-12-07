@@ -185,7 +185,7 @@ export const routes: Routes = [
   ======================================== */
   {
     path: 'legal-review/:document',
-    canMatch: [() => environment.legalReview],
+    canMatch: [() => environment.legalReview || Reflect.get(environment, 'publicLegal') === true],
     loadComponent: () => import('./legal/legal-review.component').then(m => m.LegalReviewComponent),
   },
   {

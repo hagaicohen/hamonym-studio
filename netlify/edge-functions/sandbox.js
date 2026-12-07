@@ -1,14 +1,33 @@
 const api = 'https://hamonym-studio.onrender.com';
+const privateCampaignSegments = new Set([
+  'admin', 'ambassador-studio', 'ambassadors', 'checkout', 'classic', 'create', 'dashboard',
+  'donation', 'donations', 'donors', 'edit', 'preview', 'registration', 'registrations', 'reports',
+  'rewards', 'settings', 'simple-studio', 'sponsors', 'studio', 'success', 'updates', 'visibility',
+]);
+
+function publicPage(pathname) {
+  if (/^\/(?:login|help|campaigns\/discover|news\/[^/]+|archive\/[^/]+|legal-review\/(?:terms|privacy|accessibility))?\/?$/.test(pathname)) return true;
+  if (['/simple-studio/v462/styles.css', '/simple-studio/v462/assets/legacy/original-styles.css'].includes(pathname)) return true;
+  if (/^\/(?:portal\/archive-(?:pages|covers)\/|[a-z0-9-]+\.(?:js|css|woff2?|png|svg|ico|webp)$)/i.test(pathname)) return true;
+  const campaign = /^\/campaigns\/([^/]+)(?:\/([^/]+))?\/?$/.exec(pathname);
+  return Boolean(campaign && !campaign.slice(1).some(segment => segment && privateCampaignSegments.has(segment.toLowerCase())));
+}
 
 export default async (request, context) => {
-  const url = new URL(request.url);
-  const pathname = url.pathname;
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(request.url).pathname); }
+  catch { return new Response(null, {status: 400, headers: {'X-Robots-Tag': 'noindex'}}); }
   const isApi = /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
-  const isLogin = pathname === '/login' || pathname === '/login/';
-  const isBootstrap = /^\/(?:[a-z0-9-]+\.(?:js|css|woff2)|favicon\.ico|logo(?:-[a-z-]+)?\.(?:svg|png))$/i.test(pathname);
-  const headers = { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' };
+  const mode = Netlify.env.get('HAMONYM_ENV') === 'production' ? 'production' : 'sandbox';
+  const headers = mode === 'sandbox'
+    ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' }
+    : publicPage(pathname) ? {} : { 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
 
-  if (!isApi && !isLogin && !isBootstrap) {
+  if (pathname === '/robots.txt') {
+    return new Response('User-agent: *\nAllow: /\n', {headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});
+  }
+
+  if (mode === 'sandbox' && !isApi && !publicPage(pathname)) {
     const cookie = request.headers.get('cookie');
     let allowed = false;
     if (cookie?.includes('hamonym_sandbox=')) {
@@ -17,18 +36,17 @@ export default async (request, context) => {
           headers: {cookie}, redirect: 'manual', signal: AbortSignal.timeout(8000)
         });
         allowed = session.status === 204 && session.headers.get('x-robots-tag')?.includes('noindex');
-      } catch { /* Fail closed while the origin is unavailable. */ }
+      } catch { /* Keep private routes closed while the origin is unavailable. */ }
     }
     if (!allowed) return new Response(null, {status: 302, headers: {...headers, Location: '/login'}});
   }
   if (isApi) {
-    // The Netlify frontend stays closed while Render is on the old build.
     try {
       const readiness = await fetch(api + '/sandbox-ready', {redirect: 'manual', signal: AbortSignal.timeout(8000)});
-      if (readiness.status !== 204 || readiness.headers.get('x-robots-tag')?.includes('noindex') !== true) {
-        return new Response('Sandbox API unavailable', {status: 503, headers});
+      if (readiness.status !== 204 || readiness.headers.get('x-hamonym-environment') !== mode) {
+        return new Response('HAMONYM API unavailable', {status: 503, headers});
       }
-    } catch { return new Response('Sandbox API unavailable', {status: 503, headers}); }
+    } catch { return new Response('HAMONYM API unavailable', {status: 503, headers}); }
   }
   const response = await context.next();
   const outgoing = new Headers(response.headers);

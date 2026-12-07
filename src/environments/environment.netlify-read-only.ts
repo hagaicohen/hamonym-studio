@@ -4,4 +4,5 @@ export const environment = {
   ...production,
   apiUrl: '',
   googleClientId: '',
+  readOnlyAcceptance: true,
 };

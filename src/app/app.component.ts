@@ -48,7 +48,7 @@ function workspaceKey(url: string): string | null {
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
-  readonly legalReview = environment.legalReview;
+  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
   private readonly loader = inject(AppLoaderService);
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);

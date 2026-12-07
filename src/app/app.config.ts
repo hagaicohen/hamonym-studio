@@ -28,7 +28,7 @@ export const appConfig: ApplicationConfig = {
     // be visible on the parent's ActivatedRoute, not the child's.
     provideRouter(routes, withRouterConfig({ paramsInheritanceStrategy: 'always' })),
 
-    environment.apiUrl === '' && !('sandbox' in environment) ? provideHttpClient(withInterceptors([readOnlyAcceptance])) : provideHttpClient(),
+    Reflect.get(environment, 'readOnlyAcceptance') === true ? provideHttpClient(withInterceptors([readOnlyAcceptance])) : provideHttpClient(),
 
     provideHmIconDefaults(),
     ...provideHmI18n(),

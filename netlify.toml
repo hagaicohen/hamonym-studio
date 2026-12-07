@@ -1,7 +1,7 @@
 [build]
-  command = "npm run build -- --configuration production,netlify-sandbox"
+  command = "npm run build -- --configuration production,netlify"
   publish = "dist/hamonym-app/browser"
-  ignore = 'test "$BRANCH" != integration/acceptance-20261204'
+  ignore = 'test "$BRANCH" != "${HAMONYM_DEPLOY_BRANCH:-integration/acceptance-20261204}"'
 
 [build.environment]
   NODE_VERSION = "22"
@@ -33,5 +33,4 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Robots-Tag = "noindex, nofollow, noarchive"
     X-Content-Type-Options = "nosniff"

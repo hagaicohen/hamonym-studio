@@ -1,7 +1,7 @@
 // src/server.js
 
 require('dotenv').config();
-const { sandboxAccess, restrictCardcom, enabled: sandboxEnabled } = require('./middleware/sandbox-access');
+const { sandboxAccess, restrictCardcom, enabled: sandboxEnabled, paymentMode } = require('./middleware/sandbox-access');
 restrictCardcom();
 
 const express =
@@ -99,7 +99,9 @@ app.use((req, res, next) => {
 });
 
 app.use(sandboxAccess);
-if (sandboxEnabled()) app.use(require('./modules/sandbox-portal').sandboxPortal);
+if (sandboxEnabled() || process.env.HAMONYM_PORTAL_STORAGE === '1') {
+  app.use(require('./modules/sandbox-portal').sandboxPortal);
+}
 app.use(express.json());
 app.use('/api/legal-review', require('./modules/legal/legal.routes').router);
 
@@ -256,8 +258,8 @@ app.get(
         'Hamonym backend running',
 
       commit: process.env.RENDER_GIT_COMMIT || null,
-      paymentPhase: sandboxEnabled() ? 'disabled' : 'provider-configured',
-      paymentProvider: sandboxEnabled() ? null : 'cardcom',
+      paymentPhase: paymentMode() === 'disabled' ? 'disabled' : 'provider-configured',
+      paymentProvider: paymentMode() === 'disabled' ? null : 'cardcom',
       billingSchemaReady
 
     });

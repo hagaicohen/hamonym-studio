@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { documents } from './documents-v1';
+import { environment } from '../../environments/environment';
 
 const pages = {
   terms: documents.TERMS_OF_USE,
@@ -42,7 +43,8 @@ const pages = {
 export class LegalReviewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
-  readonly token = inject(AuthService).getToken();
+  private readonly auth = inject(AuthService);
+  readonly token = environment.legalReview ? this.auth.getToken() : null;
   readonly lines = signal<string[]>([]);
   readonly isTerms = signal(false);
   readonly version = signal('');

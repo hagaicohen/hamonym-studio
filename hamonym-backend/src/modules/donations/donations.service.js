@@ -1,5 +1,6 @@
 ﻿const db    = require('../../db/db');
 const { getDonationProvider } = require('../payment/donation-provider');
+const { sandboxTestCredentials } = require('../../middleware/sandbox-access');
 const emailService = require('../email/email.service');
 const currencyConfig = require('../currency/currency.config');
 const exchangeRates = require('../currency/exchange-rate.service');
@@ -353,7 +354,8 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
   // Per-entity provider switch: an entity only goes live on Cardcom once it has
   // full credentials AND an admin has verified them via "בדוק חיבור" in Settings
   // (cardcom_connection_status = 'success').
-  const hasVerifiedCardcom = !!(
+  const testCredentials = sandboxTestCredentials();
+  const hasVerifiedCardcom = !testCredentials && !!(
     campaign.cardcom_terminal_number &&
     campaign.cardcom_api_username &&
     campaign.cardcom_api_password_encrypted &&
@@ -368,7 +370,7 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
   // own merchant account configured. Funds land in the platform's own
   // account in that case, not the entity's — settlement to the entity is a
   // separate, manual step for now.
-  const donationFallbackCredentials = resolveDonationFallbackCredentials();
+  const donationFallbackCredentials = testCredentials || resolveDonationFallbackCredentials();
   const hasPlatformCardcom = !!donationFallbackCredentials;
   if (!hasVerifiedCardcom && !hasPlatformCardcom) {
     const err = new Error('Payment not configured for this campaign');
@@ -672,6 +674,8 @@ exports.resolveDonationFallbackCredentials = resolveDonationFallbackCredentials;
 // one must fail immediately and loudly instead of quietly reusing the
 // wrong rail's credentials.
 function credentialsFromEntityRow(row) {
+  const testCredentials = sandboxTestCredentials();
+  if (testCredentials) return testCredentials;
   const hasVerifiedCardcom = !!(
     row?.cardcom_terminal_number &&
     row?.cardcom_api_username &&

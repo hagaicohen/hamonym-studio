@@ -113,10 +113,10 @@ export function portalAccent(settings: PortalSettings, categoryId: string | null
   return [explicit,campaign,category,settings.defaultAccent].find(validAccent) ?? PORTAL_PALETTE[0];
 }
 
-const isSandboxPortal = Reflect.get(environment, 'sandbox') === true;
+const usesPortalApi = Reflect.get(environment, 'portalApi') === true;
 
 export const isLocalPortalAcceptance = (): boolean =>
-  isSandboxPortal || (!environment.production && environment.apiUrl === '' &&
+  usesPortalApi || (!environment.production && environment.apiUrl === '' &&
   ['http://localhost:4200', 'http://127.0.0.1:4200'].includes(globalThis.location?.origin ?? ''));
 
 @Injectable({providedIn:'root'})
@@ -130,7 +130,7 @@ export class PortalSettingsService {
   private readonly endpoint = '/api/local/historical-campaigns/portal';
   private publicRead?: Observable<PortalSettings>;
   private publicReadAt = 0;
-  private readonly local = isSandboxPortal || (!environment.production && globalThis.location?.origin === 'http://localhost:4200');
+  private readonly local = usesPortalApi || (!environment.production && globalThis.location?.origin === 'http://localhost:4200');
   publicSettings() {
     if (!this.local) return of(defaultPortalSettings());
     if (Date.now() - this.publicReadAt > 30_000) {

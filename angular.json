@@ -76,7 +76,7 @@
               "outputHashing": "all"
             },
 
-            "netlify-sandbox": {
+            "netlify": {
               "assets": [
                 {
                   "glob": "**/*",
@@ -96,15 +96,11 @@
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.netlify-sandbox.ts"
+                  "with": "src/environments/environment.netlify.ts"
                 },
                 {
                   "replace": "src/app/modules/dev/dev-only.routes.ts",
                   "with": "src/app/modules/dev/dev-only.routes.prod.ts"
-                },
-                {
-                  "replace": "src/app/legal/documents-v1.ts",
-                  "with": "src/app/legal/documents-read-only.ts"
                 }
               ]
             },

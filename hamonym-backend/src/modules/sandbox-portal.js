@@ -6,9 +6,10 @@ const { createServer } = require('../../../tools/hist11a/catalog-server.cjs');
 const { readyArchiveCards } = require('../../../tools/hist11a/portal-public-assets.cjs');
 const { createPortalSettings } = require('../../../tools/hist11a/portal-settings.cjs');
 const requireAuth = require('../middleware/require-auth');
-const { permitted } = require('../middleware/sandbox-access');
+const { permitted, publicRead, enabled } = require('../middleware/sandbox-access');
 
-const storageKey = 'sandbox/portal-state-v1.json.gz';
+const storagePrefix = enabled() ? 'sandbox' : 'production';
+const storageKey = storagePrefix + '/portal-state-v1.json.gz';
 const safePath = /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:json|webp|png|jpg)$/;
 const maxBytes = 40 * 1024 * 1024;
 
@@ -27,7 +28,7 @@ async function collect(directory, relative = '') {
 async function restore(bucket, directory) {
   const { data, error } = await bucket.download(storageKey);
   if (error) {
-    const { data: objects, error: listingError } = await bucket.list('sandbox', { search: 'portal-state-v1.json.gz' });
+    const { data: objects, error: listingError } = await bucket.list(storagePrefix, { search: 'portal-state-v1.json.gz' });
     if (listingError || objects.some(object => object.name === 'portal-state-v1.json.gz')) throw error;
     const historical = readyArchiveCards().map(({ id }) => ({ id, selected: true, accent: null, includeInBundle: true }));
     const initial = { ...createPortalSettings(directory).read(), historical, historicalHomeCount: historical.length };
@@ -54,7 +55,7 @@ async function initialize() {
       status(status) { return { json: () => resolve(status) }; },
     }, () => {
       // The same live account check is also enforced before entering this router.
-      resolve(request.user.isSuperAdmin && permitted(request.authEmail) ? 200 : 403);
+      resolve(request.user.isSuperAdmin && (!enabled() || permitted(request.authEmail)) ? 200 : 403);
     });
   });
   const handler = createServer(verify, directory, {
@@ -113,9 +114,13 @@ let initialized;
 
 function sandboxPortal(req, res, next) {
   if (!req.path.startsWith('/api/local/historical-campaigns')) return next();
-  if (!req.user?.isSuperAdmin || !permitted(req.authEmail)) return res.sendStatus(403);
-  initialized ??= initialize().catch(() => { initialized = undefined; return null; });
-  return initialized.then(handler => handler ? handler(req, res) : res.sendStatus(503));
+  const serve = () => {
+    initialized ??= initialize().catch(() => { initialized = undefined; return null; });
+    return initialized.then(handler => handler ? handler(req, res) : res.sendStatus(503));
+  };
+  if (publicRead(req)) return serve();
+  const serveAsAdmin = () => req.user?.isSuperAdmin ? serve() : res.sendStatus(403);
+  return req.user ? serveAsAdmin() : requireAuth(req, res, serveAsAdmin);
 }
 
 module.exports = { sandboxPortal };
