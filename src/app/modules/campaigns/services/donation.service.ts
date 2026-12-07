@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 export interface Donor {
@@ -34,6 +34,7 @@ export interface DonationToastItem {
 export const DONATION_DEDICATION_MAX_LENGTH = 300;
 
 export interface DonationPayload {
+  termsAcceptance?: { version: string; accepted: true };
   campaignId: string;
   donor: {
     name:      string;
@@ -153,7 +154,10 @@ export class DonationService {
   private apiUrl = `${environment.apiUrl}/api/donations`;
 
   create(payload: DonationPayload): Observable<DonationResult> {
-    return this.http.post<DonationResult>(this.apiUrl, payload);
+    const token = environment.legalReview ? localStorage.getItem('token') : null;
+    return this.http.post<DonationResult>(this.apiUrl, payload, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
   }
 
   getDonors(slug: string, period: DonorPeriod = 'all'): Observable<{ donors: Donor[]; topDonors: TopDonor[] }> {
@@ -190,6 +194,48 @@ export class DonationService {
   getRewardCounts(slug: string): Observable<Record<string, number>> {
     return this.http.get<{ counts: Record<string, number> }>(`${this.apiUrl}/campaign/${slug}/reward-counts`)
       .pipe(map(r => r.counts ?? {}));
+  }
+
+  // Keep only the donation ID. Reloading or reopening checkout must not
+  // turn a submitted payment with an unknown result into a new payment.
+  private pendingPaymentKey(campaignId: string): string {
+    return 'hamonym:pending-payment:' + campaignId;
+  }
+
+  beginPayment(campaignId: string, donationId: string): boolean {
+    const key = this.pendingPaymentKey(campaignId);
+    try {
+      if (localStorage.getItem(key)) return false;
+      localStorage.setItem(key, donationId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  clearPayment(campaignId: string, donationId: string): void {
+    const key = this.pendingPaymentKey(campaignId);
+    try {
+      if (localStorage.getItem(key) === donationId) localStorage.removeItem(key);
+    } catch {
+      // Storage can become unavailable while payment confirmation is running.
+    }
+  }
+
+  async previousPayment(campaignId: string): Promise<'pending' | 'paid' | null> {
+    try {
+      const id = localStorage.getItem(this.pendingPaymentKey(campaignId));
+      if (!id) return null;
+      const result = await firstValueFrom(this.getStatus(id));
+      if (result.id !== id) return 'pending';
+      if (result.status === 'paid' || result.status === 'failed') {
+        this.clearPayment(campaignId, id);
+        return result.status === 'paid' ? 'paid' : null;
+      }
+    } catch {
+      // A failed status lookup does not establish that no money moved.
+    }
+    return 'pending';
   }
 
   getStatus(id: string): Observable<DonationStatusResult> {

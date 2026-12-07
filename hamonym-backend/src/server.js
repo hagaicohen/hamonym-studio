@@ -86,15 +86,18 @@ const socialMetaController =
 
 app.use(cors());
 
-app.use(express.json());
+const { safeErrorMeta, safeRequestRoute } = require('./middleware/safe-log');
 
 app.use((req, res, next) => {
   const t0 = Date.now();
   res.on('finish', () => {
-    console.log(`${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - t0}ms)`);
+    console.log(`${req.method} ${safeRequestRoute(req)} -> ${res.statusCode} (${Date.now() - t0}ms)`);
   });
   next();
 });
+
+app.use(express.json());
+app.use('/api/legal-review', require('./modules/legal/legal.routes').router);
 
 // Centralized, not per-router -- see the middleware's own header comment.
 // req.user isn't set yet at this point in the chain (whichever router's own
@@ -209,15 +212,24 @@ app.use(
 |--------------------------------------------------------------------------
 | SOCIAL META / SEO — "dynamic rendering" for JS-blind crawlers
 |--------------------------------------------------------------------------
-| Mounted at root so /campaigns/:slug here mirrors the SPA's own public
-| campaign URL 1:1. Not wired to intercept real traffic yet — the frontend
-| is a separate host with no reverse proxy configured (production hosting
-| isn't chosen yet). Once it is, route requests from known bot user-agents
-| (facebookexternalhit, WhatsApp, LinkedInBot, Twitterbot, ...) hitting
-| /campaigns/:slug to THIS backend's same path instead of the SPA.
+| The optional public web mount serves the built Angular shell with the
+| same crawlable HTML for browsers and crawlers. API-only environments
+| retain the standalone campaign metadata and sitemap routes.
 */
-app.use('/', socialMetaRoutes);
-app.get('/sitemap.xml', socialMetaController.sitemap);
+if (process.env.HAMONYM_PUBLIC_WEB_ROOT && process.env.HAMONYM_PUBLIC_PORTAL_DIRECTORY && process.env.FRONTEND_URL) {
+  const path = require('node:path');
+  const { createPublicWeb } = require('./modules/social-meta/public-web');
+  const { createPortalSource } = require('./modules/social-meta/portal-source');
+  app.use(createPublicWeb({
+    root: path.resolve(process.env.HAMONYM_PUBLIC_WEB_ROOT),
+    origin: process.env.FRONTEND_URL,
+    portal: createPortalSource(path.resolve(process.env.HAMONYM_PUBLIC_PORTAL_DIRECTORY)),
+    active: require('./modules/social-meta/social-meta.service'),
+  }));
+} else {
+  app.use('/', socialMetaRoutes);
+  app.get('/sitemap.xml', socialMetaController.sitemap);
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -266,6 +278,19 @@ app.use(
 | START SERVER
 |--------------------------------------------------------------------------
 */
+
+// Express's default error handler can print parser errors containing the
+// original request body. Log only approved diagnostic fields.
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    req.socket.destroy();
+    return;
+  }
+  const status = error?.status ?? error?.statusCode;
+  const responseStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+  console.error('[http] request failed', safeErrorMeta(error));
+  res.status(responseStatus).json({ error: responseStatus < 500 ? 'Invalid request' : 'Internal server error' });
+});
 
 const PORT =
   process.env.PORT || 3000;

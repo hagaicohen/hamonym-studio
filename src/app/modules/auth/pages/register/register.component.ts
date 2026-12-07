@@ -1,3 +1,4 @@
+import { LegalNoticeComponent } from '../../../../legal/legal-notice.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,12 +11,12 @@ import {
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
-
+
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [HmIconComponent, 
+  imports: [LegalNoticeComponent, HmIconComponent,
     CommonModule,
     RouterLink,
     ReactiveFormsModule,

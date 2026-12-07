@@ -5,7 +5,7 @@ const requireAuth = require('../../middleware/require-auth');
 const { requireEntityOwnership } = require('../../middleware/entity-permission.middleware');
 
 // Public — donors are not logged in
-router.post('/',                          controller.createDonation);
+router.post('/',                          controller.donationTerms, controller.createDonation);
 router.get('/return',                     controller.handleReturn);
 router.get('/currencies',                 controller.getCurrencies);
 router.get('/public/:id',                 controller.getDonationPublic);

@@ -1,13 +1,16 @@
 <div class="billing-form">
   <!-- MASTER -->
 
-  <iframe
-    id="CardComMasterFrame"
-    name="CardComMasterFrame"
-    src="https://secure.cardcom.solutions/api/openfields/master"
-    class="master-frame"
-  >
-  </iframe>
+  @if (scriptReady) {
+    <iframe
+      id="CardComMasterFrame"
+      name="CardComMasterFrame"
+      title="????? ????? Cardcom" aria-hidden="true" tabindex="-1"
+      src="https://secure.cardcom.solutions/api/openfields/master"
+      class="master-frame"
+    >
+    </iframe>
+  }
 
   <!-- Genuine init failure (2026-09-24) — the master frame never became
        ready after retrying; showing the skeleton forever with no signal
@@ -15,7 +18,7 @@
        to retry instead. -->
   @if (initError) {
     <div class="openfields-init-error">
-      <p>לא הצלחנו לטעון את טופס פרטי האשראי. בדקו את החיבור לאינטרנט ונסו שוב.</p>
+      <p role="alert">לא הצלחנו לטעון את טופס פרטי האשראי. בדקו את החיבור לאינטרנט ונסו שוב.</p>
       <button type="button" (click)="retryInit()">נסה שוב</button>
     </div>
   } @else {
@@ -37,15 +40,19 @@
 
         <!-- REAL IFRAME -->
 
-        <iframe
-          id="CardComCardNumber"
-          name="CardComCardNumber"
-          src="https://secure.cardcom.solutions/api/openfields/cardNumber"
-          class="cardcom-field-frame"
-          [class.cardcom-visible]="cardIframeReady"
-          (load)="onCardFrameLoad()"
-        >
-        </iframe>
+        @if (scriptReady) {
+          <iframe
+            id="CardComCardNumber"
+            name="CardComCardNumber"
+            title="???? ?????" aria-labelledby="card-number-label"
+            [attr.tabindex]="cardIframeReady ? null : -1"
+            src="https://secure.cardcom.solutions/api/openfields/cardNumber"
+            class="cardcom-field-frame"
+            [class.cardcom-visible]="cardIframeReady"
+            (load)="onCardFrameLoad()"
+          >
+          </iframe>
+        }
       </div>
     </div>
 
@@ -58,7 +65,7 @@
         <input
           class="exp-input"
           id="expirationMonth"
-          type="text"
+          type="text" inputmode="numeric" autocomplete="cc-exp-month"
           value="05"
           maxlength="2"
         />
@@ -70,7 +77,7 @@
         <input
           class="exp-input"
           id="expirationYear"
-          type="text"
+          type="text" inputmode="numeric" autocomplete="cc-exp-year"
           value="29"
           maxlength="2"
         />
@@ -80,7 +87,7 @@
     <!-- CVV -->
 
     <div class="field">
-      <label> CVV </label>
+      <span class="card-frame-label" id="card-cvv-label">CVV</span>
 
       <div class="card-frame-shell">
         <!-- SKELETON -->
@@ -93,15 +100,19 @@
 
         <!-- REAL -->
 
-        <iframe
-          id="CardComCvv"
-          name="CardComCvv"
-          src="https://secure.cardcom.solutions/api/openfields/CVV"
-          class="cardcom-field-frame"
-          [class.cardcom-visible]="cvvIframeReady"
-          (load)="onCvvFrameLoad()"
-        >
-        </iframe>
+        @if (scriptReady) {
+          <iframe
+            id="CardComCvv"
+            name="CardComCvv"
+            title="??? ????? (CVV)" aria-labelledby="card-cvv-label"
+            [attr.tabindex]="cvvIframeReady ? null : -1"
+            src="https://secure.cardcom.solutions/api/openfields/CVV"
+            class="cardcom-field-frame"
+            [class.cardcom-visible]="cvvIframeReady"
+            (load)="onCvvFrameLoad()"
+          >
+          </iframe>
+        }
       </div>
     </div>
   }

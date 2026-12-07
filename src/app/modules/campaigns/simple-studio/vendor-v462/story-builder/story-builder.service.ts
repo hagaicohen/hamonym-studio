@@ -1,3 +1,4 @@
+import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
 import { storyLink } from '../public-page/parts/story-node';
 import { ChangeDetectorRef, Injectable, InjectionToken, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
 import { canInsertStoryNode, hasLegacyStorySections, copyStoryNode, isSectionsNode, moveStorySection, newStorySection, removeStorySection, sectionNodes, SectionsNode, STORY_MODES, StoryContent, StorySectionContext, storySectionAt, storyMode, storySectionTitle } from './story-sections';
@@ -317,7 +318,7 @@ export class StoryBuilderService implements OnDestroy {
     if (b) { e.preventDefault(); e.stopPropagation(); const g = b.closest<HTMLElement>('.sb-gallery'); if (g) this.slides.step(g, b.dataset['sbSlide'] === 'prev' ? -1 : 1); }
   }
   /** The rich text of a text node, as the browser edits it. */
-  canvasInput(e: Event): void { const el = (e.target as Element).closest<HTMLElement>('[data-sb-edit]'); if (!el) return; const f = this.find(el.dataset['sbEdit']!); if (!f) return; f.n.value = el.innerHTML; this.persist(); this.h.renderPreview(); }
+  canvasInput(e: Event): void { const el = (e.target as Element).closest<HTMLElement>('[data-sb-edit]'); if (!el) return; const f = this.find(el.dataset['sbEdit']!); if (!f) return; f.n.value = sanitizeStudioRichHtml(el.innerHTML); this.persist(); this.h.renderPreview(); }
 
   propsInput(e: Event): void {
     if (e.target instanceof HTMLInputElement && e.target.hasAttribute('data-sb-story-link')) {
@@ -392,9 +393,9 @@ export class StoryBuilderService implements OnDestroy {
     const f = this.find(this.selectedId); if (!f) return;
     const ds = b.dataset, edit = () => this.canvas()?.querySelector<HTMLElement>('[data-sb-edit="' + this.selectedId + '"]');
     if (ds['sbChoice']) { const key = ds['sbChoice'], val = ds['sbChoiceValue']; this.update(() => { if (b.hasAttribute('data-sb-choice-style')) { f.n.style ??= {}; f.n.style[this.editDevice] ??= {}; f.n.style[this.editDevice][key] = val; } else f.n[key] = val; }); return; }
-    if (ds['sbHeading']) { const ed = edit(); if (ed) { ed.focus(); document.execCommand('formatBlock', false, ds['sbHeading'].toUpperCase()); f.n.value = ed.innerHTML; this.persist(); this.h.renderPreview(); } return; }
+    if (ds['sbHeading']) { const ed = edit(); if (ed) { ed.focus(); document.execCommand('formatBlock', false, ds['sbHeading'].toUpperCase()); f.n.value = sanitizeStudioRichHtml(ed.innerHTML); this.persist(); this.h.renderPreview(); } return; }
     if (ds['sbFormat']) {
-      const ed = edit(); if (ed) { ed.focus(); const cmd = ds['sbFormat']; if (cmd === 'createLink') { const url = prompt('כתובת קישור'); if (url) document.execCommand('createLink', false, url); } else document.execCommand(cmd, false, undefined); f.n.value = ed.innerHTML; this.persist(); this.h.renderPreview(); }
+      const ed = edit(); if (ed) { ed.focus(); const cmd = ds['sbFormat']; if (cmd === 'createLink') { const url = prompt('כתובת קישור'); if (url) document.execCommand('createLink', false, url); } else document.execCommand(cmd, false, undefined); f.n.value = sanitizeStudioRichHtml(ed.innerHTML); this.persist(); this.h.renderPreview(); }
       return;
     }
     if (b.hasAttribute('data-sb-wrap-image')) { if (f.n.type !== 'image' || f.parent?.type !== 'container') return; const wrapper = this.h.create('container'); wrapper.layout = '1'; wrapper.children = [f.n, this.h.create('image')]; this.update(() => { f.items.splice(f.i, 1, wrapper); this.selectedId = wrapper.id; }); return; }

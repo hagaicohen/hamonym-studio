@@ -11,18 +11,29 @@
     }
   </div>
 }
-<div class="filters">
-  <div class="tabs" aria-label="סטטוס">@for (item of statuses;track item[0]) {
-    <button type="button" [attr.aria-pressed]="status===item[0]" (click)="update({status:item[0]==='all'?null:item[0]})">{{ item[1] }}</button>
-  }</div>
-  <div class="filter-options">
-  <app-category-selector inputId="discover-category" label="קטגוריה" emptyLabel="כל הקטגוריות"
-    [multiple]="false" [compact]="true" [filterMode]="true" [categories]="pickerCategories" [selected]="category ? [category] : []"
-    (selectedChange)="update({category:$event[0] || null})" />
-  <select aria-label="מיון" [(ngModel)]="sort" (ngModelChange)="update({sort:$event==='newest' ? null : $event})">
-    @for (item of sorts;track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
-  </select>
-  <button type="button" class="clear" (click)="clear()">ניקוי סינון</button>
+<div class="filter-bar" [class.filter-bar--compact]="!isPrivate">
+  <div class="filters">
+    <div class="tabs" role="group" aria-label="סטטוס">
+      @for (item of statuses; track item[0]) {
+        <button type="button" [attr.aria-pressed]="status === item[0]"
+          (click)="update({status:item[0] === 'all' ? null : item[0]})">{{ item[1] }}</button>
+      }
+    </div>
+    <div class="filter-options">
+      <app-category-selector inputId="discover-category" label="קטגוריה" emptyLabel="כל הקטגוריות"
+        [multiple]="false" [compact]="true" [filterMode]="true" [categories]="pickerCategories"
+        [selected]="category ? [category] : []" (selectedChange)="update({category:$event[0] || null})" />
+      <div class="sort-field">
+        <select [class.hm-select--compact]="!isPrivate" aria-label="מיון" [(ngModel)]="sort" (ngModelChange)="update({sort:$event === 'newest' ? null : $event})">
+          @for (item of sorts; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+        </select>
+        @if (!isPrivate) { <lucide-icon class="sort-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true" /> }
+      </div>
+      <button type="button" class="clear" [disabled]="!isPrivate && !hasFilters" (click)="clear()">
+        @if (!isPrivate) { <app-icon name="refresh" [size]="16" /> }
+        ניקוי סינון
+      </button>
+    </div>
   </div>
 </div>
 @if (error) {
@@ -33,7 +44,7 @@
 } @else if ((loading && !historicalRows.length && !publishedRows.length) || (isPrivate && status==='ended' && privatePreview() === undefined)) {
   <p role="status">טוען קמפיינים…</p>
 } @else {
-  <p class="count" aria-live="polite">{{ resultCount }} קמפיינים</p>
+  @if (!error && !loading) { <p class="count" aria-live="polite">{{ resultCount }} קמפיינים{{ isPrivate ? '' : ' מוצגים' }}</p> }
   @if (campaigns.length || historicalRows.length || publishedRows.length) {
     <div class="grid">
       @for (campaign of campaigns;track campaign.id) {
@@ -47,7 +58,12 @@
       }
     </div>
   } @else {
-    <div class="empty"><p>אין קמפיינים זמינים בתוצאות האלה.</p><button type="button" (click)="clear()">לכל הקמפיינים</button></div>
+    <div class="empty">
+      <p>אין קמפיינים זמינים בתוצאות האלה.</p>
+      @if (isPrivate || hasFilters) {
+        <button type="button" (click)="clear()">{{ isPrivate ? 'לכל הקמפיינים' : 'ניקוי סינון' }}</button>
+      }
+    </div>
   }
   @if (pages>1) {
     <nav class="pager" aria-label="עמודים">

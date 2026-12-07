@@ -1,3 +1,4 @@
+const { credentialFields, entityResponse } = require('./entity-response');
 const entityIdentity = require('./entity-identity');
 const { missingProfileFields, lifecycleError } = require('./organization-lifecycle');
 const db =
@@ -49,7 +50,7 @@ const BLOB_COLUMNS = [
 function stripBlobs(row) {
   if (!row) return row;
   for (const col of BLOB_COLUMNS) delete row[col];
-  return row;
+  return entityResponse(row);
 }
 
 // Registration wizard step (1-6) a draft was saved on; anything else is ignored.
@@ -277,7 +278,7 @@ exports.createEntity =
 
       await client.query('COMMIT');
 
-      return entity;
+      return stripBlobs(entity);
 
     } catch (err) {
 
@@ -760,6 +761,7 @@ async function computeReapprovalFlag(entityId, data) {
 
   const reasons = new Set();
   for (const [field, label] of Object.entries(REAPPROVAL_SENSITIVE_FIELDS)) {
+    if (credentialFields.includes(field) && !data[field]) continue;
     if ((before[field] ?? null) !== (data[field] ?? null)) reasons.add(label);
   }
   const flag = reasons.size > 0;
@@ -853,9 +855,9 @@ exports.updateEntity =
           monthly_goal = $13,
           yearly_goal = $14,
 
-          cardcom_terminal_number = $15,
-          cardcom_api_username = $16,
-          cardcom_api_password_encrypted = $17,
+          cardcom_terminal_number = COALESCE($15, cardcom_terminal_number),
+          cardcom_api_username = COALESCE($16, cardcom_api_username),
+          cardcom_api_password_encrypted = COALESCE($17, cardcom_api_password_encrypted),
 
           cardcom_clearing_company = $18,
           cardcom_invoice_name = $19,
@@ -932,9 +934,9 @@ exports.updateEntity =
           data.monthly_goal,
           data.yearly_goal,
 
-          data.cardcom_terminal_number,
-          data.cardcom_api_username,
-          data.cardcom_api_password_encrypted,
+          data.cardcom_terminal_number || null,
+          data.cardcom_api_username || null,
+          data.cardcom_api_password_encrypted || null,
 
           data.cardcom_clearing_company,
           data.cardcom_invoice_name,

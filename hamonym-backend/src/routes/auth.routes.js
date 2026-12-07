@@ -1,3 +1,5 @@
+const { safeErrorMeta } = require('../middleware/safe-log');
+
 const {
   OAuth2Client
 } = require(
@@ -142,7 +144,7 @@ router.post(
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[auth] request failed', safeErrorMeta(err));
 
       res.status(500).json({
         error: 'Register failed'
@@ -265,7 +267,9 @@ router.post(
             userId: user.id,
             roleId: user.role_id,
             isSuperAdmin: user.is_super_admin,
-            platformPermissions: user.platform_permissions || []
+            platformPermissions: user.platform_permissions || [],
+            donationProofVersion: user.email_verified_at && user.donation_verified_email?.toLowerCase() === user.email.toLowerCase()
+              ? user.donation_proof_version : null
           },
 
           process.env.JWT_SECRET,
@@ -313,7 +317,7 @@ router.post(
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[auth] request failed', safeErrorMeta(err));
 
       res.status(500).json({
         error: 'Login failed'
@@ -366,7 +370,7 @@ router.post(
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[auth] request failed', safeErrorMeta(err));
 
       res.status(500).json({
         error: 'Reset failed'
@@ -387,7 +391,7 @@ router.get('/me/picture', requireAuth, async (req, res) => {
     if (!rows.length) return res.sendStatus(404);
     res.set('Cache-Control', 'no-store').json({ picture: rows[0].picture ?? null });
   } catch (err) {
-    console.error(err);
+    console.error('[auth] request failed', safeErrorMeta(err));
     res.sendStatus(500);
   }
 });
@@ -412,7 +416,7 @@ router.patch('/me', requireAuth, async (req, res) => {
 
     res.json({ user: result.rows[0] });
   } catch (err) {
-    console.error(err);
+    console.error('[auth] request failed', safeErrorMeta(err));
     res.status(500).json({ error: 'שגיאה בעדכון הפרופיל' });
   }
 });
@@ -440,7 +444,7 @@ router.post('/me/change-password', requireAuth, async (req, res) => {
 
     res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    console.error('[auth] request failed', safeErrorMeta(err));
     res.status(500).json({ error: 'שגיאה בעדכון הסיסמה' });
   }
 });
@@ -664,7 +668,7 @@ router.post(
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[auth] request failed', safeErrorMeta(err));
 
       res.status(500).json({
         error: 'Google login failed'
@@ -674,6 +678,17 @@ router.post(
 
   }
 );
+
+router.get('/me/donation-verification', requireAuth, async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT email, (email_verified_at IS NOT NULL AND LOWER(donation_verified_email) = LOWER(email)
+      AND donation_proof_version::text = $2) AS verified
+     FROM users WHERE id = $1 AND is_active AND deleted_at IS NULL`,
+    [req.user.id, req.user.donationProofVersion]
+  );
+  if (!rows[0]) return res.sendStatus(401);
+  res.set('Cache-Control', 'no-store').json({ email: rows[0].email, verified: rows[0].verified === true });
+});
 
 router.post('/me/donation-verification', requireAuth, async (req,res) => {
   try { await require('../modules/donations/donor-ownership.service').requestVerification(req.user.id, req.body?.lang); res.json({ sent:true }); }

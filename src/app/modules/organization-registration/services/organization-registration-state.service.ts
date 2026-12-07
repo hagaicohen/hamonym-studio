@@ -70,6 +70,7 @@ export interface OrganizationRegistrationState {
   apiUsername: string;
 
   apiPassword: string;
+  cardcomConfigured?: boolean;
 
   useExistingTerminal: boolean;
 
@@ -246,7 +247,9 @@ export function stepGatePasses(step: number, state: OrganizationRegistrationStat
         state.organizationDescription.trim().length > 10
       );
     case 4:
-      return state.useExistingTerminal || !!(
+      if (state.useExistingTerminal) return true;
+      if (state.cardcomConfigured && !state.terminalNumber && !state.apiUsername && !state.apiPassword) return true;
+      return !!(
         state.provider &&
         state.terminalNumber.trim() &&
         state.apiUsername.trim() &&
@@ -460,9 +463,10 @@ export class OrganizationRegistrationStateService {
       logoPreview: entity.logo_url || '',
       monthlyGoal: entity.monthly_goal != null ? String(entity.monthly_goal) : '',
       yearlyGoal: entity.yearly_goal != null ? String(entity.yearly_goal) : '',
-      terminalNumber: entity.cardcom_terminal_number || '',
-      apiUsername: entity.cardcom_api_username || '',
-      apiPassword: entity.cardcom_api_password_encrypted || '',
+      terminalNumber: '',
+      apiUsername: '',
+      apiPassword: '',
+      cardcomConfigured: entity.cardcom_configured === true,
       connectionSuccess: entity.cardcom_connection_status === 'success',
       connectionAttempted: entity.cardcom_connection_status && entity.cardcom_connection_status !== 'not_tested',
       useExistingTerminal: entity.cardcom_connection_status === 'skipped',

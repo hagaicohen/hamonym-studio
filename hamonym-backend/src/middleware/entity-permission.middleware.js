@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('./safe-log');
 const db = require('../db/db');
 
 // Single source of truth for "does this authenticated user manage this
@@ -41,7 +42,7 @@ function requireEntityOwnershipFrom(getEntityId, missingMessage) {
       if (!ok) return res.status(403).json({ error: 'Unauthorized' });
       next();
     } catch (err) {
-      console.error('[requireEntityOwnership] error:', err.message);
+      console.error('[requireEntityOwnership] error:', safeErrorMeta(err));
       res.status(500).json({ error: 'Authorization check failed' });
     }
   };

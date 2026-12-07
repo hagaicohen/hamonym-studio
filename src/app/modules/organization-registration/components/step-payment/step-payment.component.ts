@@ -27,6 +27,7 @@ export class StepPaymentComponent {
 
   provider = 'cardcom';
 
+  registrationConfigured = false;
   terminalNumber = '';
 
   apiUsername = '';
@@ -58,6 +59,7 @@ export class StepPaymentComponent {
 
     this.provider = state.provider;
 
+    this.registrationConfigured = state.cardcomConfigured === true;
     this.terminalNumber = state.terminalNumber;
 
     this.apiUsername = state.apiUsername;
@@ -102,6 +104,12 @@ export class StepPaymentComponent {
       return true;
     }
 
+    return this.hasCardcomCredentials || (
+      this.registrationConfigured && !this.terminalNumber && !this.apiUsername && !this.apiPassword
+    );
+  }
+
+  get hasCardcomCredentials(): boolean {
     return !!(
       this.provider &&
       this.terminalNumber.trim() &&

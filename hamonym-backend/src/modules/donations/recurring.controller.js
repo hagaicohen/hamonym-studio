@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
 const recurringService = require('./recurring.service');
 
 // Personal Area. Every route here is requireAuth + scoped to req.user.id —
@@ -10,7 +11,7 @@ exports.getMyRecurring = async (req, res) => {
     const instructions = await recurringService.getMyRecurringInstructions(req.user.id, req.user.donationProofVersion);
     res.json({ instructions });
   } catch (err) {
-    console.error('[recurring.controller.getMyRecurring]', err.message);
+    console.error('[recurring.controller.getMyRecurring]', safeErrorMeta(err));
     res.status(500).json({ error: 'שגיאה בטעינת הוראות הקבע' });
   }
 };
@@ -23,7 +24,7 @@ exports.getHistory = async (req, res) => {
     const history = await recurringService.getRecurringDonationHistory(req.params.id);
     res.json({ history });
   } catch (err) {
-    console.error('[recurring.controller.getHistory]', err.message);
+    console.error('[recurring.controller.getHistory]', safeErrorMeta(err));
     res.status(500).json({ error: 'שגיאה בטעינת היסטוריית חיובים' });
   }
 };
@@ -44,7 +45,7 @@ exports.pause = async (req, res) => {
     const result = await recurringService.pauseRecurring(req.params.id);
     res.json(result);
   } catch (err) {
-    console.error('[recurring.controller.pause]', err.message);
+    console.error('[recurring.controller.pause]', safeErrorMeta(err));
     res.status(400).json({ error: err.message });
   }
 };
@@ -57,7 +58,7 @@ exports.resume = async (req, res) => {
     const result = await recurringService.resumeRecurring(req.params.id);
     res.json(result);
   } catch (err) {
-    console.error('[recurring.controller.resume]', err.message);
+    console.error('[recurring.controller.resume]', safeErrorMeta(err));
     res.status(400).json({ error: err.message });
   }
 };
@@ -70,7 +71,7 @@ exports.cancel = async (req, res) => {
     const result = await recurringService.cancelRecurring(req.params.id);
     res.json(result);
   } catch (err) {
-    console.error('[recurring.controller.cancel]', err.message);
+    console.error('[recurring.controller.cancel]', safeErrorMeta(err));
     res.status(400).json({ error: err.message });
   }
 };

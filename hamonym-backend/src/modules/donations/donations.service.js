@@ -223,7 +223,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language }) => {
+exports.createDonation = async ({ campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -447,14 +447,16 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
 
   // 2. Save pending donation
   const donationRes = await db.query(
-    `INSERT INTO donations (
+    `${guestTermsVersion ? 'WITH new_donation AS (' : ''}INSERT INTO donations (
        campaign_id, entity_id, amount,
        donor_name, donor_email, donor_phone, donor_id_number, donor_address,
        postal_code, is_anonymous,
        rewards, status,
        utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency
      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18)
-     RETURNING id`,
+     RETURNING id${guestTermsVersion ? `)
+       INSERT INTO legal_terms_acceptances (version, donation_id)
+       SELECT $19, id FROM new_donation RETURNING donation_id AS id` : ''}`,
     [
       campaignId,
       campaign.entity_id,
@@ -477,6 +479,7 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
       // flow); this is its first donor-facing use.
       note || null,
       donationCurrency,
+      ...(guestTermsVersion ? [guestTermsVersion] : []),
     ]
   );
   const donationId = donationRes.rows[0].id;
@@ -586,24 +589,6 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
       Products: products,
     },
   };
-
-  // TEMPORARY — confirming what actually goes out on the wire to Cardcom,
-  // specifically whether WebHookUrl is present and well-formed (secret
-  // masked so it doesn't land in plaintext in Render's logs). Remove once
-  // the "why is no webhook arriving" investigation is closed — see
-  // docs/CARDCOM_INTEGRATION.md.
-  //
-  // ApiName redacted too (2026-08-31, Donation Engine closure WP6) — it was
-  // previously logged in plaintext. CardCom's own v11 docs describe ApiName
-  // as "Api Name for authentication", i.e. a credential, not a public
-  // identifier — the prior redaction of only ApiPassword left half the
-  // credential pair exposed in every LowProfile/Create log line.
-  console.log('[createDonation] Cardcom LowProfile/Create payload:', {
-    ...payload,
-    ApiName: '***',
-    ApiPassword: '***',
-    WebHookUrl: payload.WebHookUrl?.replace(/secret=[^&]*/, 'secret=***'),
-  });
 
   // 5. Call Cardcom
   let cardcomData;
@@ -896,7 +881,8 @@ exports.getDonationPublic = async (donationId) => {
 
 async function getDonationPublicRow(donationId) {
   const res = await db.query(
-    `SELECT d.id, d.amount, d.currency, d.created_at, d.status, d.donor_name,
+    `SELECT d.id, d.amount, d.currency, d.created_at, d.status,
+            CASE WHEN d.is_anonymous IS TRUE THEN NULL ELSE d.donor_name END AS donor_name,
             (d.donor_user_id IS NOT NULL) AS has_account,
             c.id AS campaign_id, c.title AS campaign_title, c.slug AS campaign_slug,
             c.cover_image_url, e.display_name AS entity_name, e.logo_url AS entity_logo,

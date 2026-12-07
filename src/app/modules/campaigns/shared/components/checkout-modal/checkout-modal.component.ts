@@ -1,4 +1,6 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject } from '@angular/core';
+import { environment } from '../../../../../../environments/environment';
+import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
+import { Component, Input, Output, EventEmitter, OnInit, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -35,11 +37,14 @@ export interface PendingRegistration {
 @Component({
   selector: 'app-checkout-modal',
   standalone: true,
-  imports: [HmIconComponent, CommonModule, FormsModule],
+  imports: [LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './checkout-modal.component.html',
   styleUrls: ['./checkout-modal.component.css'],
 })
-export class CheckoutModalComponent implements OnInit {
+export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit {
+  private static nextFieldId = 0;
+  readonly fieldIdPrefix = 'checkout-modal-' + ++CheckoutModalComponent.nextFieldId;
+  @ViewChild('checkoutDialog') private checkoutDialog?: ElementRef<HTMLDialogElement>;
   @Input() draft!: CampaignDraft;
   @Input() amount = 0;
   @Input() cartOfferings: Offering[] = [];
@@ -250,7 +255,17 @@ export class CheckoutModalComponent implements OnInit {
     this.cleared.emit();
   }
 
+  ngAfterViewInit(): void {
+    this.checkoutDialog?.nativeElement.showModal();
+  }
+
+  ngOnDestroy(): void {
+    this.checkoutDialog?.nativeElement.close();
+    document.body.style.overflow = '';
+  }
+
   close(): void {
+    this.checkoutDialog?.nativeElement.close();
     document.body.style.overflow = '';
     if (this.isRegistrationCheckout && this.hasAnyValidParticipant) {
       this.participantsSaved.emit({
@@ -282,7 +297,13 @@ export class CheckoutModalComponent implements OnInit {
     return Object.keys(params).length > 0 ? params : undefined;
   }
 
+  guestTermsAccepted = false;
+
   onSubmit(): void {
+    if (environment.legalReview && !localStorage.getItem('token') && !this.guestTermsAccepted) {
+      this.errorMsg = "יש לאשר את תנאי השימוש לפני המשך הבדיקה.";
+      return;
+    }
     this.submitted = true;
     if (!this.isValid || this.loading) return;
 
@@ -329,6 +350,7 @@ export class CheckoutModalComponent implements OnInit {
 
     const df = this.donorFields;
     this.donationService.create({
+      ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {
         name:       this.name.trim(),
@@ -356,6 +378,11 @@ export class CheckoutModalComponent implements OnInit {
         }, res.url);
       },
       error: (err) => {
+        if (err.error?.error === 'TERMS_ACCEPTANCE_REQUIRED') {
+          this.errorMsg = "יש לאשר את תנאי השימוש בקישור שבטופס ולנסות שוב.";
+          this.loading = false;
+          return;
+        }
         this.loading  = false;
         this.errorMsg = err?.error?.error || 'שגיאה בעיבוד הבקשה, נסו שנית';
       },

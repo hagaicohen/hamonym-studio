@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 import {
   NavigationCancel,
@@ -6,6 +7,7 @@ import {
   NavigationStart,
   Router,
   RouterOutlet,
+  RouterLink,
 } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PortalSettingsService } from './modules/onboarding/pages/portal-home/portal-settings.service';
@@ -41,11 +43,12 @@ function workspaceKey(url: string): string | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent],
+  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
+  readonly legalReview = environment.legalReview;
   private readonly loader = inject(AppLoaderService);
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);

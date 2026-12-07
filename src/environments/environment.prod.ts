@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
+  legalReview: false,
 
   apiUrl: 'https://hamonym-studio.onrender.com',
 

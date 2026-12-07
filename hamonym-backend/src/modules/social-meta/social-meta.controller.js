@@ -2,7 +2,8 @@ const service = require('./social-meta.service');
 
 exports.campaignMeta = async (req, res) => {
   try {
-    const { status, html } = await service.renderCampaignMeta(req.params.slug);
+    const { status, html } = await service.renderCampaignMeta(req.params.slug, req.params.alias === 'view' ? undefined : req.params.alias);
+    if (status !== 200) res.set('X-Robots-Tag', 'noindex');
     res.status(status).type('html').send(html);
   } catch (err) {
     console.error('[social-meta] campaignMeta error:', err.message);

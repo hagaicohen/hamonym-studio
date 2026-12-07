@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import { DonationService, MyDonation } from '../../services/donation.service';
 import {
@@ -24,6 +24,7 @@ export class MyDonationsComponent implements OnInit {
   private donationService = inject(DonationService);
   private recurringService = inject(RecurringService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
   private destroyRef = inject(DestroyRef);
 
@@ -82,7 +83,70 @@ export class MyDonationsComponent implements OnInit {
     this.totalsByCurrency = [...totals].map(([currency, cents]) => ({ currency, cents }));
   }
 
+  verificationEmail = '';
+  verificationStatus: 'loading' | 'required' | 'verified' | 'unavailable' = 'loading';
+  verificationBusy = false;
+  verificationNotice = '';
+  verificationError = '';
+
   ngOnInit(): void {
+    const token = this.route.snapshot.queryParamMap.get('verification');
+    if (token) {
+      this.verificationBusy = true;
+      this.auth.verifyDonationOwnership(token).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.verificationNotice = 'כתובת הדוא״ל אומתה והתרומות המשויכות נטענות.';
+          this.finishVerification();
+        },
+        error: (err) => {
+          if (err.status === 401) {
+            const returnUrl = this.router.url;
+            localStorage.removeItem('token');
+            void this.router.navigate(['/login'], { queryParams: { returnUrl }, replaceUrl: true });
+            return;
+          }
+          this.verificationError = 'לא ניתן להשלים את האימות. בדקו שנכנסתם עם כתובת הדוא״ל שקיבלה את הקישור, או בקשו קישור חדש.';
+          this.finishVerification();
+        },
+      });
+      return;
+    }
+    this.loadAccount();
+  }
+
+  sendVerification(): void {
+    if (this.verificationBusy) return;
+    this.verificationBusy = true;
+    this.verificationNotice = '';
+    this.verificationError = '';
+    this.auth.requestDonationVerification().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.verificationBusy = false;
+        this.verificationNotice = 'קישור אימות נשלח לכתובת הדוא״ל של החשבון.';
+      },
+      error: (err) => {
+        this.verificationBusy = false;
+        this.verificationError = err.status === 429
+          ? 'יש להמתין דקה לפני שליחת קישור נוסף.'
+          : 'לא ניתן לשלוח קישור אימות כרגע. נסו שוב מאוחר יותר.';
+      },
+    });
+  }
+
+  private finishVerification(): void {
+    this.verificationBusy = false;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { verification: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.loadAccount();
+  }
+
+  private loadAccount(): void {
+    this.auth.donationVerificationStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ email, verified }) => {
+        this.verificationEmail = email;
+        this.verificationStatus = verified ? 'verified' : 'required';
+      },
+      error: () => { this.verificationStatus = 'unavailable'; },
+    });
     this.donationService.getMyDonations().subscribe({
       next: (donations) => {
         this.setPaidDonations(donations);

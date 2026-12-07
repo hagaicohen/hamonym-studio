@@ -1,3 +1,4 @@
+import { LegalNoticeComponent } from '../../../../legal/legal-notice.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { Component, EventEmitter, Output } from '@angular/core';
 
@@ -22,7 +23,7 @@ import { RegistrationIdentityCheckComponent, IdentityCheckState } from '../../..
 @Component({
   selector: 'app-step-entity',
   standalone: true,
-  imports: [DropdownComponent, DropdownOptionComponent, CommonModule, FormsModule, RegistrationIdentityCheckComponent, CategorySelectorComponent, CategorySuggestComponent],
+  imports: [LegalNoticeComponent, DropdownComponent, DropdownOptionComponent, CommonModule, FormsModule, RegistrationIdentityCheckComponent, CategorySelectorComponent, CategorySuggestComponent],
   templateUrl: './step-entity.component.html',
   styleUrls: ['./step-entity.component.css'],
 })

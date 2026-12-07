@@ -4,6 +4,7 @@ const path = require('node:path');
 const {publishedStaticPath,archivePathFromRequest} = require('./tools/hist11a/portal-public-assets.cjs');
 const publishedSettings = path.join(__dirname,'tools/hist11a/local/portal-home-settings.json');
 const api = 'https://hamonym-studio.onrender.com';
+const legalLocal = process.env.HAMONYM_LEGAL_LOCAL_REVIEW === '1';
 const localPortalPublish = process.env.HAMONYM_LOCAL_PORTAL_PUBLISH === '1';
 const enableReadOnlyReview = process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1';
 const deny = () => false;
@@ -41,6 +42,7 @@ function reviewBypass(request) {
 }
 
 module.exports = [
+  ...(legalLocal ? [{ context: ['/api/legal-review', '/api/legal-review/**', '/api/donations', '/api/donations/**', '/api/recurring', '/api/recurring/**', '/auth', '/auth/**'], target: 'http://127.0.0.1:3000' }] : []),
   {
     // The loopback catalogue server authorizes private reads and local edits.
     context: ['/api/local/historical-campaigns', '/api/local/historical-campaigns/**'],

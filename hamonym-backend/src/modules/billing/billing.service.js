@@ -57,18 +57,6 @@ exports.createBilling =
 
       );
 
-    // Outcome only: the response carries the reusable card token, which must
-    // never reach the logs.
-    console.log(
-      'GET LP RESULT',
-      JSON.stringify({
-        responseCode: response.data?.ResponseCode,
-        description: response.data?.Description,
-        operation: response.data?.Operation,
-        hasToken: !!(response.data?.TokenInfo?.Token || response.data?.TranzactionInfo?.Token),
-      })
-    );
-
     const result =
       response.data;
 
@@ -215,11 +203,6 @@ exports.deleteBilling =
 
 exports.handleCardcomCallback =
   async (payload) => {
-
-    console.log(
-      'CARDCOM CALLBACK',
-      payload
-    );
 
     return {
       success: true

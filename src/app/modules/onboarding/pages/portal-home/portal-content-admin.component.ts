@@ -1,3 +1,4 @@
+import helpGuides from './portal-help-guides.json';
 import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { DatePipe } from '@angular/common';
@@ -17,6 +18,13 @@ import { CONTENT_TYPES, ContentBlock, ContentDocument, ContentRow, PortalContent
   templateUrl:'./portal-content-admin.component.html', styleUrls:['./portal-content-admin.component.css','./portal-content-select.css'],
 })
 export class PortalContentAdminComponent implements OnInit, OnDestroy {
+  isHelpGuide(slug: string): boolean { return helpGuides.some(guide => guide.slug === slug); }
+
+  helpAwaitingAcceptance(doc: ContentDocument): boolean {
+    return this.isHelpGuide(doc.slug) && /ממתין לבדיקת קבלה|ממתינה לבדיקת קבלה/.test(
+      JSON.stringify(doc).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+    );
+  }
   readonly store = inject(PortalContentService);
   readonly homeAreaVisible = input(false);
   readonly changed = output<void>();
@@ -331,7 +339,9 @@ export class PortalContentAdminComponent implements OnInit, OnDestroy {
         : 'הפעולה הושלמה בהצלחה.';
     } catch (error) {
       this.saveError = true;
-      this.message = error instanceof HttpErrorResponse && error.status === 409
+      this.message = error instanceof HttpErrorResponse && error.error?.error === 'help-acceptance-pending'
+        ? 'המדריך כולל פעולות שממתינות לבדיקת קבלה. בדקו ועדכנו את התוכן לפני הפרסום.'
+        : error instanceof HttpErrorResponse && error.status === 409
         ? 'הגרסה השתנתה בשרת. העריכה הנוכחית נשארה פתוחה.'
         : 'השמירה נכשלה. התוכן שהזנתם נשמר בעורך ואפשר לנסות שוב.';
     } finally {

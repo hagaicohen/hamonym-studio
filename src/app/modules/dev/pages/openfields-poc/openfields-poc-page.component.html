@@ -64,14 +64,16 @@
              which fires before this event) -- see component's own header
              comment for the race this fixes. Visually hidden via opacity
              until ready; never removed from the DOM. -->
-        <iframe
-          id="CardComCardNumber"
-          name="CardComCardNumber"
-          src="https://secure.cardcom.solutions/api/openfields/cardNumber"
-          class="poc-field-frame"
-          [class.poc-frame-visible]="initState === 'initialized'"
-          (load)="onCardFrameLoad()">
-        </iframe>
+        @if (scriptReady) {
+          <iframe
+            id="CardComCardNumber"
+            name="CardComCardNumber"
+            src="https://secure.cardcom.solutions/api/openfields/cardNumber"
+            class="poc-field-frame"
+            [class.poc-frame-visible]="initState === 'initialized'"
+            (load)="onCardFrameLoad()">
+          </iframe>
+        }
       </div>
 
       <div class="poc-field-row">
@@ -92,14 +94,16 @@
         </div>
         <!-- name MUST be exactly CardComCvv -- same reasoning as
              CardComCardNumber above. -->
-        <iframe
-          id="CardComCvv"
-          name="CardComCvv"
-          src="https://secure.cardcom.solutions/api/openfields/CVV"
-          class="poc-field-frame"
-          [class.poc-frame-visible]="initState === 'initialized'"
-          (load)="onCvvFrameLoad()">
-        </iframe>
+        @if (scriptReady) {
+          <iframe
+            id="CardComCvv"
+            name="CardComCvv"
+            src="https://secure.cardcom.solutions/api/openfields/CVV"
+            class="poc-field-frame"
+            [class.poc-frame-visible]="initState === 'initialized'"
+            (load)="onCvvFrameLoad()">
+          </iframe>
+        }
       </div>
 
       <!-- Always present (needed for postMessage), never visible -- name
@@ -108,7 +112,9 @@
            window.parent.frames["CardComMasterFrame"] for Enter-key/
            validation relay, independent of our own direct
            contentWindow.postMessage() calls to it. -->
-      <iframe id="CardComMasterFrame" name="CardComMasterFrame" src="https://secure.cardcom.solutions/api/openfields/master" class="poc-master-frame"></iframe>
+      @if (scriptReady) {
+        <iframe id="CardComMasterFrame" name="CardComMasterFrame" src="https://secure.cardcom.solutions/api/openfields/master" class="poc-master-frame"></iframe>
+      }
 
       <label class="poc-confirm-row">
         <input type="checkbox" [(ngModel)]="confirmRealCharge" />

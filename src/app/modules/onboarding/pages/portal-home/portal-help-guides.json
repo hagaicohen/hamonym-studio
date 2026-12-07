@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "help-donors",
+    "audience": "תורמים",
+    "summary": "תרומה, קבלות והוראות חודשיות",
+    "icon": "heart",
+    "file": "DONORS_HE.md"
+  },
+  {
+    "slug": "help-ambassadors",
+    "audience": "שגרירים",
+    "summary": "הצטרפות לקמפיין ושיתוף הקישור האישי",
+    "icon": "users",
+    "file": "AMBASSADORS_HE.md"
+  },
+  {
+    "slug": "help-campaign-managers",
+    "audience": "מנהלי קמפיינים",
+    "summary": "ניהול קמפיין, שגרירים ועדכונים",
+    "icon": "flag",
+    "file": "CAMPAIGN_MANAGERS_HE.md"
+  },
+  {
+    "slug": "help-organizations",
+    "audience": "מנהלי עמותות וארגונים",
+    "summary": "הצטרפות וניהול הארגון",
+    "icon": "building",
+    "file": "ORGANIZATION_MANAGERS_HE.md"
+  },
+  {
+    "slug": "help-simple-studio",
+    "audience": "משתמשי Simple Studio",
+    "summary": "עריכה, שמירה ותצוגה מקדימה",
+    "icon": "palette",
+    "file": "SIMPLE_STUDIO_HE.md"
+  }
+]

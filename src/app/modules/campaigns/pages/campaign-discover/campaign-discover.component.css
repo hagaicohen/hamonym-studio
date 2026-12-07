@@ -45,3 +45,108 @@ button:disabled { opacity:.55; cursor:default; }
   .category,.clear { font-size:12px; }
   .tabs button { padding-inline:12px; }
 }
+
+/* The public discovery bar uses the shared field tokens at the compact size. */
+.filter-bar--compact {
+  container-type: inline-size;
+  --hm-control-height: 36px;
+  --hm-control-radius: 6px;
+  --hm-category-control-height: 34px;
+  --hm-compact-control-padding-inline: 12px;
+  --hm-category-control-padding: 0 var(--hm-compact-control-padding-inline);
+  --hm-category-control-font-size: var(--hm-control-font-size);
+  --hm-compact-control-line-height: 1.125;
+  --hm-category-control-line-height: var(--hm-compact-control-line-height);
+  --hm-category-control-border: var(--hm-control-border);
+  --hm-category-control-radius: var(--hm-control-radius);
+  --hm-category-control-focus: var(--hm-control-focus);
+}
+.filter-bar--compact .filters {
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 12px 0;
+  padding-block: 10px;
+  border-block: 1px solid #e6e8eb;
+}
+.filter-bar--compact .tabs {
+  box-sizing: border-box;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-block-size: var(--hm-control-height);
+  padding: 3px;
+  border-radius: 7px;
+  background: #f4f5f7;
+}
+.filter-bar--compact .tabs button {
+  display: grid;
+  place-items: center;
+  min-block-size: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.filter-bar--compact .tabs button[aria-pressed=true] {
+  background: #eae5f7;
+  color: #51419a;
+}
+.filter-bar--compact .tabs button:focus-visible,
+.filter-bar--compact .clear:focus-visible {
+  outline: 2px solid var(--hm-control-focus);
+  outline-offset: 2px;
+}
+.filter-bar--compact .filter-options {
+  flex-basis: auto;
+  gap: 8px;
+}
+.filter-bar--compact :is(.sort-field, app-category-selector) {
+  flex: 0 0 184px;
+  inline-size: 184px;
+  min-inline-size: 0;
+}
+.filter-bar--compact .sort-field { position: relative; }
+.filter-bar--compact .sort-field select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--hm-control-height);
+  text-align: start;
+}
+@supports not (appearance: base-select) {
+  .filter-bar--compact .sort-field select { appearance: none; }
+}
+.sort-chevron {
+  display: inline-flex;
+  position: absolute;
+  inset-inline-end: var(--hm-compact-control-padding-inline);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.filter-bar--compact .clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: var(--hm-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--hm-control-border);
+  border-radius: var(--hm-control-radius);
+  color: inherit;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.filter-bar--compact .clear:disabled { color: var(--hm-control-muted); opacity: 1; }
+@container (max-width: 760px) {
+  .filter-bar--compact .tabs { flex-basis: 100%; }
+  .filter-bar--compact .tabs button { flex: 1; }
+  .filter-bar--compact .filter-options { flex-basis: 100%; }
+  .filter-bar--compact :is(.sort-field, app-category-selector) {
+    flex: 1 1 min(100%, 162px);
+    inline-size: auto;
+  }
+  .filter-bar--compact .clear { margin-inline-start: auto; }
+}

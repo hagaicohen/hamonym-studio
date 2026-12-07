@@ -9,6 +9,6 @@ const controller = require('./social-meta.controller');
 // known bot user-agents can point straight at this route with no path
 // rewriting needed. See server.js for the mount point and the note on why
 // this can't be wired to intercept real traffic yet.
-router.get('/campaigns/:slug', controller.campaignMeta);
+router.get(['/campaigns/:slug', '/campaigns/:slug/view'], controller.campaignMeta);
 
 module.exports = router;

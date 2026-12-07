@@ -211,6 +211,10 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   private pollSlug    = '';
   private pollLookback = '';
   private pollInterval: ReturnType<typeof setInterval> | null = null;
+  private liveRequest?: Subscription;
+  private readonly resumeLivePolling = () => {
+    if (document.visibilityState === 'visible') this.pollLive();
+  };
   // Snapshot moment of the current_amount we loaded — the live-poll lookback
   // window (used for toasts) can reach further back than this and re-surface
   // a donation already baked into that snapshot, so only items newer than
@@ -358,7 +362,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.routeRequests.unsubscribe();
     this.routeRequests = new Subscription();
     this.membershipRequest?.unsubscribe();
-    if (this.pollInterval) clearInterval(this.pollInterval);
+    this.stopLivePolling();
     this.stored = null;
     this.currentAmbassador = this.myAmbassador = null;
     this.ambassadorLookupReady = false;
@@ -545,19 +549,33 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.pollSlug     = slug;
     // since param passed from success page; default 5-min lookback for fresh viewers
     this.pollLookback = since ?? new Date(Date.now() - 5 * 60_000).toISOString();
+    document.addEventListener('visibilitychange', this.resumeLivePolling);
     this.pollInterval = setInterval(() => this.pollLive(), 5000);
   }
 
+  private stopLivePolling(): void {
+    document.removeEventListener('visibilitychange', this.resumeLivePolling);
+    if (this.pollInterval !== null) clearInterval(this.pollInterval);
+    this.pollInterval = null;
+    this.liveRequest?.unsubscribe();
+    this.liveRequest = undefined;
+  }
+
   private pollLive(): void {
+    if (this.pollInterval === null || document.visibilityState !== 'visible' ||
+        (this.liveRequest && !this.liveRequest.closed)) return;
     const since = this.pollLookback;
     // Overlap each window a few seconds past the poll interval: since is
     // advanced client-side before the request round-trips, a donation that
     // completes in that gap must not permanently fall between two
     // non-overlapping windows. lastSeenAt (below) dedupes the overlap.
-    this.pollLookback = new Date(Date.now() - 8000).toISOString();
+    const nextSince = new Date(Date.now() - 8000).toISOString();
 
-    this.routeRequests.add(this.donationSvc.getLive(this.pollSlug, since).subscribe({
+    this.liveRequest = this.donationSvc.getLive(this.pollSlug, since).subscribe({
       next: items => {
+        // A full response may leave older donations to fetch after a long pause.
+        // The live endpoint returns the first ten entries in completion order.
+        this.pollLookback = items.length === 10 ? items[9].completedAt.toISOString() : nextSince;
         const newItems = items.filter(item => item.completedAt > this.lastSeenAt);
         if (newItems.length === 0) return;
 
@@ -582,7 +600,8 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
           this.toast?.add(item);
         }
       },
-    }));
+      error: () => {},
+    });
   }
 
   ngOnDestroy(): void {
@@ -590,7 +609,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.ambassadorRouteRequest?.unsubscribe();
     this.routeRequests.unsubscribe();
     this.membershipRequest?.unsubscribe();
-    if (this.pollInterval) clearInterval(this.pollInterval);
+    this.stopLivePolling();
     if (this.goalCelebrationTimer) clearTimeout(this.goalCelebrationTimer);
   }
 

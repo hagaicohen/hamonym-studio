@@ -1,13 +1,15 @@
+import { environment } from '../../../../../../environments/environment';
+import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
 import { paymentConfirmation } from './payment-confirmation';
 import { Subscription as PaymentSubscription } from 'rxjs';
 import {AmountCardComponent} from '../amount-card.component';
 import { minimalTextStyle } from '../../../utils/minimal-text-style';
 import { CampaignLanguagePickerComponent } from '../../../../../shared/components/campaign-language-picker/campaign-language-picker.component';
 import { HmAmountButtonsDirective } from '../../../utils/amount-buttons';
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, HostBinding, ViewChild, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, HostBinding, ViewChild, inject, AfterViewInit, AfterViewChecked, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import {
   CampaignDraft, Offering,
@@ -78,11 +80,14 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
 @Component({
   selector: 'app-checkout-v2',
   standalone: true,
-  imports: [AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
+  imports: [LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
   templateUrl: './checkout-v2.component.html',
   styleUrl: './checkout-v2.component.css',
 })
-export class CheckoutV2Component implements OnInit, OnDestroy {
+export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
+  private static nextFieldId = 0;
+  readonly fieldIdPrefix = 'checkout-v2-' + ++CheckoutV2Component.nextFieldId;
+  @ViewChild('checkoutDialog') private checkoutDialog?: ElementRef<HTMLDialogElement>;
   // 'drawer' (default) — the original overlay-on-top-of-a-page presentation,
   // used by CampaignPreviewComponent (full campaigns) exactly as before.
   // 'page' (2026-09-24) — IS the donation page itself: no backdrop, no
@@ -161,7 +166,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
   private donationService = inject(DonationService);
   private analytics       = inject(AnalyticsService);
   private sanitizer       = inject(DomSanitizer);
-  private router          = inject(Router);
 
   // Same sanitize-then-bypass pattern MinimalDonationPageComponent already
   // uses for this exact field (its own richHtml()) — reused verbatim.
@@ -205,7 +209,28 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
     window.addEventListener('message', this.boundHostedCheckoutMessage);
   }
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private focusedStep = this.step;
+
+  ngAfterViewInit(): void {
+    this.focusedStep = this.step;
+    if (this.presentation === 'drawer') this.checkoutDialog?.nativeElement.showModal();
+  }
+
+  ngAfterViewChecked(): void {
+    if (this.focusedStep === this.step) return;
+    this.focusedStep = this.step;
+    this.host.nativeElement
+      .querySelector<HTMLElement>('.cv2-step--active .cv2-step-label')?.focus();
+  }
+
+  onCancel(event: Event): void {
+    event.preventDefault();
+    if (this.paymentState !== 'processing' && this.paymentState !== 'confirming') this.close();
+  }
+
   ngOnDestroy(): void {
+    if (this.presentation === 'drawer') this.checkoutDialog?.nativeElement.close();
     if (this.presentation === 'drawer') document.body.style.overflow = '';
     window.removeEventListener('message', this.boundHostedCheckoutMessage);
     this.confirmation?.unsubscribe();
@@ -227,27 +252,10 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
     if (event.origin !== window.location.origin) return;
     if (!event.data || event.data.source !== 'hamonym-donation-return') return;
 
-    if (event.data.status === 'success') {
-      if (!this.donationId) return;
-      this.paymentSucceeded.emit({ offeringIds: this.cartOfferings.map(o => o.id) });
-      this.router.navigate(['/campaigns', this.draft.slug, 'success'], {
-        queryParams: { ref: this.donationId, amount: this.chargeAmount, ...(this.currency !== 'ILS' ? { currency: this.currency } : {}) },
-      });
-      return;
-    }
-
-    if (event.data.status === 'failed') {
-      // Don't silently retry the same (now-spent) LowProfile — back to
-      // Step 2 with a visible error; clicking "המשך לתשלום" again creates
-      // a fresh donation/LowProfile through the existing, unmodified flow.
-      // The old pending row is left abandoned, exactly as already
-      // tolerated for the pre-Checkout-V2 redirect flow (see
-      // canReuseExistingDonation's own doc comment).
-      this.hostedCheckoutUrl = null;
-      this.donationId = null;
-      this.createdTermsSnapshot = null;
-      this.createDonationError = 'התשלום נכשל, נסו שוב';
-      this.step = 2;
+    if (!CHECKOUT_V2_OPENFIELDS_ENABLED && this.draft.id && this.donationId &&
+        (event.data.status === 'success' || event.data.status === 'failed')) {
+      this.donationService.beginPayment(this.draft.id, this.donationId);
+      this.startPaymentConfirmation();
     }
   }
 
@@ -637,6 +645,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
     this.clearConfirmPoll();
     this.paymentState = 'idle';
     this.lowProfileId = null;
+    this.hostedCheckoutUrl = null;
     this.donationId = null;
     this.createdTermsSnapshot = null;
     this.createDonationError = 'התשלום נכשל, נסו שוב';
@@ -660,6 +669,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
       if (this.donationId !== donationId) return;
       if (!update.result) { this.paymentState = update.state === 'uncertain' ? 'uncertain' : 'confirming'; return; }
       const res = update.result;
+      if (this.draft.id) this.donationService.clearPayment(this.draft.id, donationId);
         if (res.status === 'paid') {
           this.paymentState = 'paid';
           this.receiptId = res.receipt_id;
@@ -723,9 +733,27 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
       && s.offeringIds === this.offeringIdsKey;
   }
 
-  goToStep3(): void {
+  guestTermsAccepted = false;
+
+  async goToStep3(): Promise<void> {
+    if (environment.legalReview && !localStorage.getItem('token') && !this.guestTermsAccepted) {
+      this.createDonationError = "יש לאשר את תנאי השימוש לפני המשך הבדיקה.";
+      return;
+    }
     this.submitted = true;
     if (!this.step2Valid || this.creatingDonation) return;
+    const campaignId = this.draft.id;
+    if (campaignId) {
+      this.creatingDonation = true;
+      const previous = await this.donationService.previousPayment(campaignId);
+      this.creatingDonation = false;
+      if (previous) {
+        this.createDonationError = previous === 'paid'
+          ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.'
+          : 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.';
+        return;
+      }
+    }
     if (this.canReuseExistingDonation()) {
       this.step = 3;
       return;
@@ -744,6 +772,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
     const df = this.donorFields;
 
     this.donationService.create({
+      ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {
         name:       this.name.trim(),
@@ -814,6 +843,11 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
         this.step = 3;
       },
       error: (err) => {
+        if (err.error?.error === 'TERMS_ACCEPTANCE_REQUIRED') {
+          this.createDonationError = "יש לאשר את תנאי השימוש בקישור שבטופס ולנסות שוב.";
+          this.creatingDonation = false;
+          return;
+        }
         this.creatingDonation = false;
         this.createDonationError = err?.error?.error || 'שגיאה בעיבוד הבקשה, נסו שנית';
       },
@@ -846,15 +880,23 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
   // a false "failed" is exactly how a duplicate charge would happen).
   async submitOpenFieldsPayment(): Promise<void> {
     if (this.paymentState !== 'idle' || !this.openfieldsForm) return;
+    const campaignId = this.draft.id;
+    const donationId = this.donationId;
+    if (!campaignId || !donationId) return;
+    if (!this.donationService.beginPayment(campaignId, donationId)) {
+      this.createDonationError = 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.';
+      return;
+    }
     this.paymentState = 'processing';
     this.createDonationError = '';
-    const success = await this.openfieldsForm.tokenize();
+    const form = this.openfieldsForm;
+    const outcome = await form.tokenize().then(() => form.lastOutcome, () => 'uncertain' as const);
 
-    if (!success) {
+    if (outcome === 'idle' || outcome === 'declined') {
+      this.donationService.clearPayment(campaignId, donationId);
       this.resetAfterCardComDecline();
       return;
     }
-    if (!this.donationId) return;
     this.startPaymentConfirmation();
   }
 
@@ -868,6 +910,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy {
   }
 
   close(): void {
+    if (this.presentation === 'drawer') this.checkoutDialog?.nativeElement.close();
     if (this.presentation === 'drawer') document.body.style.overflow = '';
     this.closed.emit();
   }

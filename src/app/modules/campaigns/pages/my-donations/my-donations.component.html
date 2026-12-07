@@ -14,6 +14,19 @@
     <p class="md-subtitle">כל התרומות שלך במקום אחד</p>
   </div>
 
+  <section class="md-verification" [attr.aria-label]="verificationStatus === 'required' || verificationStatus === 'unavailable' ? 'אימות דוא״ל לתרומות' : null">
+    @if (verificationStatus === 'required' || verificationStatus === 'unavailable') {
+      <h2 id="md-verification-title">אימות דוא״ל לתרומות</h2>
+      <p>אימות כתובת הדוא״ל מאפשר לצפות בתרומות שבוצעו עם אותה כתובת ולנהל את הוראות הקבע המשויכות.</p>
+      @if (verificationEmail) { <p dir="ltr">{{ verificationEmail }}</p> }
+      <button type="button" class="md-action-btn md-action-resume" [disabled]="verificationBusy" (click)="sendVerification()">
+        {{ verificationBusy ? 'שולח קישור…' : 'שליחת קישור אימות' }}
+      </button>
+    }
+    @if (verificationNotice) { <p role="status">{{ verificationNotice }}</p> }
+    @if (verificationError) { <p role="alert">{{ verificationError }}</p> }
+  </section>
+
   @if (loading) {
     <div class="md-loading">טוען...</div>
   } @else if (error) {

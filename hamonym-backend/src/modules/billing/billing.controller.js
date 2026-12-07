@@ -1,3 +1,6 @@
+const { isEntityMember } = require('../../middleware/entity-permission.middleware');
+const { safeErrorMeta } = require('../../middleware/safe-log');
+
 // billing.controller.js
 
 const service =
@@ -21,7 +24,7 @@ exports.getEntityBilling =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 
@@ -48,7 +51,7 @@ exports.createBilling =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(400).json({
 
@@ -76,7 +79,7 @@ exports.deleteBilling =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 
@@ -106,7 +109,7 @@ exports.createLowProfile =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 
@@ -139,7 +142,7 @@ exports.cardcomCallback =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 
@@ -165,7 +168,7 @@ exports.testCardcomConnection =
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 
@@ -192,11 +195,19 @@ exports.testCardcomConnection =
 
           );
 
-      res.json(result);
+      // This legacy lookup takes a provider ID instead of an entity ID.
+      // Trust only the entity association returned by the provider.
+      const entityId = result?.ReturnValue;
+      if (typeof entityId !== 'string' ||
+          !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(entityId) ||
+          !await isEntityMember(req.user?.id, entityId)) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+      res.json({ ResponseCode: result.ResponseCode });
 
     } catch (error) {
 
-      console.error(error);
+      console.error('[payment] request failed', safeErrorMeta(error));
 
       res.status(500).json({
 

@@ -1,5 +1,6 @@
-<div class="checkout-overlay" (click)="onOverlayClick($event)">
-  <div class="checkout-modal" role="dialog" aria-modal="true">
+<dialog #checkoutDialog class="checkout-overlay"
+  [attr.aria-label]="formTitle" (cancel)="$event.preventDefault(); close()" (click)="onOverlayClick($event)">
+  <div class="checkout-modal">
 
     <!-- CLOSE -->
     <button class="checkout-close" type="button" (click)="close()" aria-label="סגור">✕</button>
@@ -156,6 +157,7 @@
       </div>
 
       <form class="checkout-form" (ngSubmit)="onSubmit()" novalidate>
+          <app-legal-notice context="donation" (confirmed)="guestTermsAccepted = $event" />
 
         <!-- Participants repeater — Registration checkout only. Each
              participant is an independent unit: name + one Offering (race)
@@ -181,12 +183,16 @@
                   [(ngModel)]="p.name" [name]="'participantName' + i"
                   [attr.aria-label]="'שם משתתף ' + (i + 1)"
                   placeholder="שם מלא"
-                  [class.field-error]="submitted && p.name.trim().length < 2">
+                  [class.field-error]="submitted && p.name.trim().length < 2"
+                  [attr.aria-invalid]="submitted && p.name.trim().length < 2 ? true : null"
+                  [attr.aria-describedby]="submitted && p.name.trim().length < 2 ? fieldIdPrefix + '-participants-error' : null">
 
                 <select class="field-input field-select row-input row-input--option"
                   [(ngModel)]="p.optionId" [name]="'participantOption' + i"
                   [attr.aria-label]="registrationFieldLabel"
-                  [class.field-error]="submitted && !p.optionId">
+                  [class.field-error]="submitted && !p.optionId"
+                  [attr.aria-invalid]="submitted && !p.optionId ? true : null"
+                  [attr.aria-describedby]="submitted && !p.optionId ? fieldIdPrefix + '-participants-error' : null">
                   <option value="" disabled>בחרו</option>
                   <option *ngFor="let o of registrationOptions" [value]="o.id">
                     {{ o.title }} — ₪{{ o.price.toLocaleString('he-IL') }}
@@ -207,7 +213,8 @@
             </div>
 
             <p class="participants-empty-hint" *ngIf="participants.length === 0">עדיין לא נוספו משתתפים</p>
-            <span class="error-msg" *ngIf="submitted && !participantsValid">נא להוסיף לפחות משתתף אחד ולמלא שם ו{{ registrationFieldLabel }} עבור כל משתתף</span>
+            <span class="error-msg" *ngIf="submitted && !participantsValid"
+              [id]="fieldIdPrefix + '-participants-error'" role="alert">נא להוסיף לפחות משתתף אחד ולמלא שם ו{{ registrationFieldLabel }} עבור כל משתתף</span>
 
             <button type="button" class="add-participant-btn" (click)="addParticipant()">+ הוסף משתתף</button>
 
@@ -233,19 +240,21 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label">שם מלא <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-name'">שם מלא <span class="required">*</span></label>
           <input class="field-input"
             type="text"
             [(ngModel)]="name"
             name="name"
             placeholder="ישראל ישראלי"
             autocomplete="name"
-            [class.field-error]="submitted && name.trim().length < 2">
-          <span class="error-msg" *ngIf="submitted && name.trim().length < 2">נא להזין שם מלא</span>
+            [class.field-error]="submitted && name.trim().length < 2"
+              [id]="fieldIdPrefix + '-name'" aria-required="true" [attr.aria-invalid]="submitted && name.trim().length < 2 ? true : null"
+              [attr.aria-describedby]="submitted && name.trim().length < 2 ? fieldIdPrefix + '-name-error' : null">
+          <span class="error-msg" *ngIf="submitted && name.trim().length < 2" [id]="fieldIdPrefix + '-name-error'" role="alert">נא להזין שם מלא</span>
         </div>
 
         <div class="field-group">
-          <label class="field-label">כתובת אימייל <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-email'">כתובת אימייל <span class="required">*</span></label>
           <input class="field-input"
             type="email"
             [(ngModel)]="email"
@@ -253,12 +262,14 @@
             placeholder="israel@gmail.com"
             autocomplete="email"
             dir="ltr"
-            [class.field-error]="submitted && !isValidEmail">
-          <span class="error-msg" *ngIf="submitted && !isValidEmail">נא להזין כתובת אימייל תקינה</span>
+            [class.field-error]="submitted && !isValidEmail"
+              [id]="fieldIdPrefix + '-email'" aria-required="true" [attr.aria-invalid]="submitted && !isValidEmail ? true : null"
+              [attr.aria-describedby]="submitted && !isValidEmail ? fieldIdPrefix + '-email-error' : null">
+          <span class="error-msg" *ngIf="submitted && !isValidEmail" [id]="fieldIdPrefix + '-email-error'" role="alert">נא להזין כתובת אימייל תקינה</span>
         </div>
 
         <div class="field-group">
-          <label class="field-label">מספר טלפון <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-phone'">מספר טלפון <span class="required">*</span></label>
           <input class="field-input"
             type="tel"
             [(ngModel)]="phone"
@@ -266,13 +277,15 @@
             placeholder="050-0000000"
             autocomplete="tel"
             dir="ltr"
-            [class.field-error]="submitted && phone.trim().length < 9">
-          <span class="error-msg" *ngIf="submitted && phone.trim().length < 9">נא להזין מספר טלפון</span>
+            [class.field-error]="submitted && phone.trim().length < 9"
+              [id]="fieldIdPrefix + '-phone'" aria-required="true" [attr.aria-invalid]="submitted && phone.trim().length < 9 ? true : null"
+              [attr.aria-describedby]="submitted && phone.trim().length < 9 ? fieldIdPrefix + '-phone-error' : null">
+          <span class="error-msg" *ngIf="submitted && phone.trim().length < 9" [id]="fieldIdPrefix + '-phone-error'" role="alert">נא להזין מספר טלפון</span>
         </div>
 
         <!-- תעודת זהות — אופציונלי -->
         <div class="field-group" *ngIf="donorFields.showIdNumber">
-          <label class="field-label">תעודת זהות <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-idNumber'">תעודת זהות <span class="required">*</span></label>
           <div class="field-input-wrap">
             <input class="field-input"
               type="text"
@@ -283,31 +296,35 @@
               maxlength="9"
               dir="ltr"
               [class.field-error]="(submitted || idLiveState === 'invalid') && !isValidId"
-              [class.field-valid]="idLiveState === 'valid'">
+              [class.field-valid]="idLiveState === 'valid'"
+              [id]="fieldIdPrefix + '-idNumber'" aria-required="true" [attr.aria-invalid]="(submitted || idLiveState === 'invalid') && !isValidId ? true : null"
+              [attr.aria-describedby]="(submitted || idLiveState === 'invalid') && !isValidId ? fieldIdPrefix + '-idNumber-error' : null">
             <span class="field-status-icon" *ngIf="idLiveState === 'valid'">✓</span>
             <span class="field-status-icon field-status-icon--bad" *ngIf="idLiveState === 'invalid'">✕</span>
           </div>
-          <span class="error-msg" *ngIf="(submitted || idLiveState === 'invalid') && !isValidId">
+          <span class="error-msg" *ngIf="(submitted || idLiveState === 'invalid') && !isValidId" [id]="fieldIdPrefix + '-idNumber-error'" role="alert">
             מספר ת.ז אינו תקין
           </span>
         </div>
 
         <!-- כתובת — אופציונלי -->
         <div class="field-group" *ngIf="donorFields.showAddress">
-          <label class="field-label">כתובת <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-address'">כתובת <span class="required">*</span></label>
           <input class="field-input"
             type="text"
             [(ngModel)]="address"
             name="address"
             placeholder="רחוב, מספר, עיר"
             autocomplete="street-address"
-            [class.field-error]="submitted && address.trim().length <= 2">
-          <span class="error-msg" *ngIf="submitted && address.trim().length <= 2">נא להזין כתובת</span>
+            [class.field-error]="submitted && address.trim().length <= 2"
+              [id]="fieldIdPrefix + '-address'" aria-required="true" [attr.aria-invalid]="submitted && address.trim().length <= 2 ? true : null"
+              [attr.aria-describedby]="submitted && address.trim().length <= 2 ? fieldIdPrefix + '-address-error' : null">
+          <span class="error-msg" *ngIf="submitted && address.trim().length <= 2" [id]="fieldIdPrefix + '-address-error'" role="alert">נא להזין כתובת</span>
         </div>
 
         <!-- מיקוד — אופציונלי -->
         <div class="field-group" *ngIf="donorFields.showPostalCode">
-          <label class="field-label">מיקוד <span class="required">*</span></label>
+          <label class="field-label" [attr.for]="fieldIdPrefix + '-postalCode'">מיקוד <span class="required">*</span></label>
           <input class="field-input"
             type="text"
             [(ngModel)]="postalCode"
@@ -317,12 +334,14 @@
             maxlength="7"
             dir="ltr"
             autocomplete="postal-code"
-            [class.field-error]="submitted && postalCode.trim().length < 4">
-          <span class="error-msg" *ngIf="submitted && postalCode.trim().length < 4">נא להזין מיקוד תקין</span>
+            [class.field-error]="submitted && postalCode.trim().length < 4"
+              [id]="fieldIdPrefix + '-postalCode'" aria-required="true" [attr.aria-invalid]="submitted && postalCode.trim().length < 4 ? true : null"
+              [attr.aria-describedby]="submitted && postalCode.trim().length < 4 ? fieldIdPrefix + '-postalCode-error' : null">
+          <span class="error-msg" *ngIf="submitted && postalCode.trim().length < 4" [id]="fieldIdPrefix + '-postalCode-error'" role="alert">נא להזין מיקוד תקין</span>
         </div>
 
         <div class="pay-btn-wrap">
-          <div class="api-error" *ngIf="errorMsg">{{ errorMsg }}</div>
+          <div role="alert" class="api-error" *ngIf="errorMsg">{{ errorMsg }}</div>
           <button class="pay-btn" type="submit" [disabled]="loading">
             <span class="pay-btn-inner" [class.pay-btn-inner--hidden]="loading">
               <span class="pay-lock"><app-icon name="lock" /></span>
@@ -355,4 +374,4 @@
     </div>
 
   </div>
-</div>
+</dialog>

@@ -52,9 +52,9 @@
           <td data-label="תאריך יצירה">{{item.createdAt ? (item.createdAt | date:'dd/MM/yyyy HH:mm') : '—'}}</td>
           <td data-label="פקיעה">{{item.draft.expiresOn | date:'dd/MM/yyyy'}} @if (!item.draft.expiresOn) { ללא הגבלה }</td>
           <td data-label="דף הבית"><input type="checkbox" [attr.aria-label]="'הצגה בדף הבית: '+item.draft.title"
-            [checked]="item.draft.showOnHome" [disabled]="busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showOnHome',$event)"></td>
+            [checked]="item.draft.showOnHome" [disabled]="isHelpGuide(item.draft.slug) || busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showOnHome',$event)"></td>
           <td data-label="פס ההודעות"><input type="checkbox" [attr.aria-label]="'הצגה בפס: '+item.draft.title"
-            [checked]="!!item.draft.showInStrip" [disabled]="busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showInStrip',$event)"></td>
+            [checked]="!!item.draft.showInStrip" [disabled]="isHelpGuide(item.draft.slug) || busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showInStrip',$event)"></td>
           <td data-label="מצב"><span class="publication-tag">{{status(item)}}</span>
             <small class="publication-meta">{{visibilityState(item) === 'expired' ? 'פג תוקף' : visibilityState(item) === 'visible' ? 'מיועד להצגה' : 'מוסתר'}}</small>
           </td>
@@ -131,8 +131,8 @@
         <input type="date" [ngModel]="doc.expiresOn ?? ''" (ngModelChange)="doc.expiresOn=$event || undefined;sync()">
       </label>
       <small>ללא תאריך פקיעה, הפרסום נשאר זמין עד להסתרתו.</small>
-      <label class="content-check"><input type="checkbox" [(ngModel)]="doc.showOnHome" (ngModelChange)="sync()"> הצגה בדף הבית</label>
-      <label class="content-check"><input type="checkbox" [ngModel]="doc.showInStrip ?? false" (ngModelChange)="doc.showInStrip=$event;sync()"> הצגה בפס ההודעות</label>
+      <label class="content-check"><input type="checkbox" [disabled]="isHelpGuide(doc.slug)" [(ngModel)]="doc.showOnHome" (ngModelChange)="sync()"> הצגה בדף הבית</label>
+      <label class="content-check"><input type="checkbox" [disabled]="isHelpGuide(doc.slug)" [ngModel]="doc.showInStrip ?? false" (ngModelChange)="doc.showInStrip=$event;sync()"> הצגה בפס ההודעות</label>
       <label class="content-check"><input type="checkbox" [(ngModel)]="doc.pinned" (ngModelChange)="sync()"> נעיצה</label>
       <app-portal-content-icon-settings [publicationControls]="true" [settings]="doc" (update)="doc.icon=$event.icon; doc.iconTone=$event.iconTone; sync()" />
       <span>תמונת כיסוי</span>
@@ -146,7 +146,7 @@
       }
       <details>
         <summary>הגדרות מתקדמות</summary>
-        <label>כתובת ידידותית<input maxlength="100" dir="auto" [ngModel]="doc.slug" (change)="updateSlug($any($event.target).value)"></label>
+        <label>כתובת ידידותית<input maxlength="100" dir="auto" [readOnly]="isHelpGuide(doc.slug)" [ngModel]="doc.slug" (change)="updateSlug($any($event.target).value)"></label>
         @if (doc.slug) { <small dir="ltr">/news/{{doc.slug}}</small> }
         <label>תאריך מיועד<input type="date" [(ngModel)]="doc.intendedDate" (ngModelChange)="sync()"></label>
         <label>מקור קמפיין<select class="publication-select" [ngModel]="doc.campaign?.source ?? ''"
@@ -158,9 +158,12 @@
       </details>
       <p class="publication-meta">{{row ? status(row) : 'טרם פורסם'}}</p>
       @if (row) {
-        <button type="button" class="fit-control" [disabled]="busy || removedEditor || !store.publicationEnabled()" (click)="save('publish')">פרסום גרסה שמורה</button>
+        <button type="button" class="fit-control" [disabled]="busy || removedEditor || !store.publicationEnabled() || helpAwaitingAcceptance(row.draft)" (click)="save('publish')">פרסום גרסה שמורה</button>
         @if (row.public) { <button type="button" class="fit-control" [disabled]="busy || removedEditor || !store.publicationEnabled()" (click)="save('unpublish')">ביטול פרסום</button> }
         <button type="button" class="fit-control" [disabled]="busy || removedEditor || (!!row.public && !store.publicationEnabled())" (click)="save('archive')">ארכוב</button>
+      }
+      @if (row && helpAwaitingAcceptance(row.draft)) {
+        <small>יש לאמת את הפעולות המסומנות ולעדכן את המדריך לפני הפרסום.</small>
       }
       <small>שמירה בעורך אינה פרסום לציבור.</small>
     </section>

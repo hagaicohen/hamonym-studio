@@ -1,4 +1,6 @@
+import { sanitizeStudioRichHtml } from '../../../../../../shared/utils/sanitize-rich-html';
 import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
+import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import {StoryVideoComponent} from '../../media/story-video.component';
 import { activeSections, displayStoryMode, StoryContent, StoryMode, StorySection } from '../../story-builder/story-sections';
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, Input, OnChanges, OnDestroy, Output, EventEmitter, TemplateRef, ViewEncapsulation, inject } from '@angular/core';
@@ -19,7 +21,7 @@ const fit = storyFit;
 export class StoryHtmlDirective implements OnChanges {
   private readonly el = inject(ElementRef<HTMLElement>);
   @Input({ required: true }) hamStoryHtml = '';
-  ngOnChanges(): void { this.el.nativeElement.innerHTML = this.hamStoryHtml; } // legacy-dom-ok: a text block's own HTML (content)
+  ngOnChanges(): void { this.el.nativeElement.innerHTML = sanitizeStudioRichHtml(this.hamStoryHtml); } // legacy-dom-ok: a text block's own HTML (content)
 }
 
 /**
@@ -33,10 +35,11 @@ export class StoryHtmlDirective implements OnChanges {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.class]': '"sb-gallery " + (n["galleryStyle"] || "grid")', '[attr.style]': '"--sb-image-fit:" + fit', '[attr.data-sb-seconds]': 'seconds', '[attr.data-sb-slideshow]': 'slides ? n["id"] : null' },
-  template: `@for (u of images; track $index) {<img [attr.class]="slides && $index === index ? 'sb-gallery-active' : ''" [attr.src]="u" [attr.loading]="archive ? 'lazy' : null" [attr.alt]="'תמונת גלריה ' + ($index + 1)">} @empty {<div class="sb-empty">הוסיפו תמונות לגלריה</div>}@if (slides && images.length > 1) {<button type="button" class="sb-gallery-nav sb-gallery-prev" data-sb-slide="prev" aria-label="תמונה קודמת">❮</button><button type="button" class="sb-gallery-nav sb-gallery-next" data-sb-slide="next" aria-label="תמונה הבאה">❯</button><span class="sb-gallery-count">{{ index + 1 }} / {{ images.length }}</span>}`
+  template: `@for (u of images; track $index) {<img [attr.class]="slides && $index === index ? 'sb-gallery-active' : ''" [attr.src]="u" [attr.loading]="deferImages ? 'lazy' : null" [attr.alt]="'תמונת גלריה ' + ($index + 1)">} @empty {<div class="sb-empty">הוסיפו תמונות לגלריה</div>}@if (slides && images.length > 1) {<button type="button" class="sb-gallery-nav sb-gallery-prev" data-sb-slide="prev" aria-label="תמונה קודמת">❮</button><button type="button" class="sb-gallery-nav sb-gallery-next" data-sb-slide="next" aria-label="תמונה הבאה">❯</button><span class="sb-gallery-count">{{ index + 1 }} / {{ images.length }}</span>}`
 })
 export class StoryGalleryComponent extends PagePart implements OnChanges, OnDestroy {
   readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
+  readonly deferImages = !!this.archive || !!inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   private readonly slidesService = inject(StorySlidesService);
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   @Input({ required: true }) n!: Node;
@@ -216,10 +219,10 @@ export class StorySectionsViewComponent implements OnChanges {
   host: { '[attr.class]': 'parts.partClass("story", cls)', 'data-part': 'story' },
   template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.class]="'story-block ' + (n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
   @case ('text') {@if (link(n.linkUrl); as href) {<a class="sb-block-link" [href]="href">{{ linkLabel(n) }}</a>} @else if (n.presentation === 'badge') {<span class="sb-text-badge" [style.background-color]="parts.campaign.theme?.primary">{{ linkLabel(n) }}</span>} @else if (rich(n)) {<div class="sb-rich" [hamStoryHtml]="parts.safe(n.value)"></div>} @else {<div class="sb-rich">{{ n.value || '' }}</div>}}
-  @case ('image') {@if (url(n.value); as src) {<div class="sb-image-frame" [attr.style]="'--image-fit:' + fit(n) + imageSizing(n, true)"><img class="sb-image" [attr.loading]="archive ? 'lazy' : null" [attr.style]="'object-fit:' + fit(n) + ';object-position:center ' + vpos(n) + '%' + imageSizing(n, false)" [attr.src]="src" alt="תמונת סיפור"></div>} @else {<div class="sb-empty">בחרו תמונה במאפיינים</div>}}
+  @case ('image') {@if (url(n.value); as src) {<div class="sb-image-frame" [attr.style]="'--image-fit:' + fit(n) + imageSizing(n, true)"><img class="sb-image" [attr.loading]="deferImages ? 'lazy' : null" [attr.style]="'object-fit:' + fit(n) + ';object-position:center ' + vpos(n) + '%' + imageSizing(n, false)" [attr.src]="src" alt="תמונת סיפור"></div>} @else {<div class="sb-empty">בחרו תמונה במאפיינים</div>}}
   @case ('sections') {<ham-story-sections-view [sections]="sectionList(n)" [config]="n" [content]="nodes" [device]="device" />}
   @case ('gallery') {<div ham-story-gallery [n]="n"></div>}
-  @case ('video') {<ham-story-video [source]="url(n.value)" />}
+  @case ('video') {<ham-story-video [source]="url(n.value)" [deferFile]="deferImages" />}
   @case ('divider') {<hr class="sb-divider" [attr.style]="divider(n)">}
   @case ('spacer') {<div class="sb-spacer" [attr.style]="'height:' + spacer(n) + 'px'"></div>}
   @case ('container') {<div [attr.class]="'sb-grid cols-' + (n.layout || '2') + ' ' + (equal(n) ? 'sb-equal-height' : '')" [attr.style]="columns(n)">@if (n.children?.length) {<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />} @else {<div class="sb-empty">בחרו את הקונטיינר והוסיפו אליו רכיב</div>}</div>}
@@ -227,6 +230,7 @@ export class StorySectionsViewComponent implements OnChanges {
 })
 export class StoryPartComponent extends PagePart {
   readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
+  readonly deferImages = !!this.archive || !!inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   @Input() cls = '';
 
   s!: CardData;

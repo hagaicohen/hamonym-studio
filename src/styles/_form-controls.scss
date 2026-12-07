@@ -24,7 +24,7 @@ html body #{$native} {
   height: var(--hm-control-height);
   border: 1px solid var(--hm-control-border);
   border-radius: var(--hm-control-radius);
-  padding-block: 10px;
+  padding-block: var(--hm-control-padding-block, 10px);
   font-family: inherit;
   font-size: var(--hm-control-font-size);
   line-height: 1.5;
@@ -121,7 +121,21 @@ input[type="file"]::file-selector-button {
    a campaign page uses its own theme color. */
 $dropdown: 'select:not([multiple], [size]):not(:where(app-openfields-form *, [data-form-style="custom"], .editor-toolbar *, .tse-toolbar *))';
 
+/* An opt-in size for a native select beside compact content-based controls.
+   Keep the default padding and picker geometry on existing forms. */
+html body #{$dropdown}.hm-select--compact {
+  --hm-control-padding-block: 0px;
+  padding-inline: var(--hm-compact-control-padding-inline, 12px)
+    calc(var(--hm-compact-control-padding-inline, 12px) + 22px);
+  line-height: var(--hm-compact-control-line-height, 1.125);
+}
+
 @supports (appearance: base-select) {
+  html body #{$dropdown}.hm-select--compact {
+    display: flex;
+    align-items: center;
+  }
+
   html body #{$dropdown} {
     --hm-select-accent-color: var(--hm-select-accent, var(--hm-control-focus));
     appearance: base-select;

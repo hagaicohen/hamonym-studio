@@ -1,3 +1,4 @@
+const { entityResponse } = require('../entities/entity-response');
 const { assertAdminTransition, lifecycleError } = require('../entities/organization-lifecycle');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
@@ -763,7 +764,7 @@ async function setStatus(entityId, superAdminUserId, status, action, notes, reas
     }
   }
 
-  return entity;
+  return entityResponse(entity);
 }
 
 // Recipient resolution deliberately reuses billing-setup-notification
@@ -873,7 +874,7 @@ exports.setAiAccess = async (entityId, superAdminUserId, enabled, ip) => {
     );
 
     await client.query('COMMIT');
-    return result.rows[0];
+    return entityResponse(result.rows[0]);
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

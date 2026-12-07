@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('../../../middleware/safe-log');
 const db = require('../../../db/db');
 const emailService = require('../../email/email.service');
 
@@ -71,7 +72,7 @@ async function queueRecurringFailureEmail({ instruction, donationId, rawStatus, 
       idempotencyKey: `RECURRING_PAYMENT_FAILED:${instruction.id}:${providerReference}`,
     });
   } catch (err) {
-    console.error('[detail-recurring] failed to queue donor failure email:', err.message);
+    console.error('[detail-recurring] failed to queue donor failure email:', safeErrorMeta(err));
   }
 }
 

@@ -3,6 +3,7 @@
 import { Component, Input, OnInit, OnDestroy, OnChanges, SimpleChanges, inject } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { loadCardcom3ds } from './cardcom-3ds';
 
 import { BillingApiService } from '../../services/billing-api.service';
 
@@ -154,8 +155,27 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
   private cvvFrameLoaded = false;
   private failTimer: ReturnType<typeof setTimeout> | null = null;
 
-  async ngOnInit(): Promise<void> {
+  scriptReady = false;
+  private destroyed = false;
+
+  ngOnInit(): void {
     window.addEventListener('message', this.boundMessageHandler);
+    void this.prepareOpenFields();
+  }
+
+  private async prepareOpenFields(): Promise<void> {
+    this.initError = false;
+    try {
+      await loadCardcom3ds();
+    } catch {
+      if (!this.destroyed) {
+        this.initState = 'failed';
+        this.initError = true;
+      }
+      return;
+    }
+    if (this.destroyed) return;
+    this.scriptReady = true;
 
     // Donation checkout supplies an already-created LowProfileId directly —
     // skip the self-fetch entirely and go straight to the frame handshake.
@@ -172,12 +192,13 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
 
     try {
       const config: any = await this.billingApi.initOpenFields(this.entityId).toPromise();
+      if (this.destroyed) return;
       this.lowProfileId = config.lowProfileId;
       this.terminalNumber = config.terminalNumber;
       this.apiName = config.apiName;
       this.startInit();
-    } catch (err) {
-      console.error('OPENFIELDS: initOpenFields() failed', err);
+    } catch {
+      console.error('OPENFIELDS: initOpenFields() failed');
       this.initState = 'failed';
       this.initError = true;
     }
@@ -194,13 +215,14 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
   // on why readiness flags are preserved across attempts.
   ngOnChanges(changes: SimpleChanges): void {
     const change = changes['lowProfileId'];
-    if (change && !change.firstChange && change.currentValue && change.currentValue !== change.previousValue) {
+    if (this.scriptReady && change && !change.firstChange && change.currentValue && change.currentValue !== change.previousValue) {
       this.donationMode = true;
       this.startInit();
     }
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     // Invalidates every in-flight callback/timer belonging to this
     // instance (iframe load handlers, postMessage handler checks, the fail
     // timer) so a destroyed instance can never mutate state a future
@@ -267,7 +289,8 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
   // the iframes already finished loading immediately re-sends init instead
   // of waiting for load events that cannot fire again.
   retryInit(): void {
-    this.startInit();
+    if (this.lowProfileId && this.scriptReady) this.startInit();
+    else void this.prepareOpenFields();
   }
 
   // Native iframe `load` events (see this class's header comment). Fire
@@ -314,14 +337,14 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
       cardFieldCSS: `
         body{margin:0;padding:0;background:transparent;overflow:hidden;}
         .cardNumber{width:100%;height:54px;border:1px solid #dbe2ea;border-radius:16px;background:#ffffff;padding:0 16px;margin:0;box-sizing:border-box;font-size:17px;font-family:Arial,sans-serif;font-weight:500;color:#0f172a;direction:rtl;text-align:right;outline:none;line-height:54px;background-position:left 14px center !important;}
-        .cardNumber:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.08);}
+        .cardNumber:focus{border-color:#1d4ed8;box-shadow:inset 0 0 0 2px #1d4ed8;}
         .cardNumber.invalid{border-color:#dc2626;}
       `,
 
       cvvFieldCSS: `
         body{margin:0;padding:0;background:transparent;overflow:hidden;}
         .cvvField{width:100%;height:54px;border:1px solid #dbe2ea;border-radius:16px;background:#ffffff;padding:0 16px;margin:0;box-sizing:border-box;font-size:17px;font-family:Arial,sans-serif;font-weight:500;color:#0f172a;direction:rtl;text-align:right;outline:none;line-height:54px;}
-        .cvvField:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.08);}
+        .cvvField:focus{border-color:#1d4ed8;box-shadow:inset 0 0 0 2px #1d4ed8;}
         .cvvField.invalid{border-color:#dc2626;}
       `,
 
@@ -418,7 +441,8 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
           // remains the only thing that ever writes donations.status='paid',
           // exactly as before this component was reused here.
           if (this.donationMode) {
-            this.lastOutcome = result?.IsSuccess === true ? 'accepted' : 'declined';
+            this.lastOutcome = result?.IsSuccess === true ? 'accepted'
+              : result?.IsSuccess === false ? 'declined' : 'uncertain';
             resolve(result?.IsSuccess === true);
             return;
           }
@@ -448,7 +472,7 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
               },
 
               error: (err: any) => {
-                console.error(err);
+                console.error('OPENFIELDS: token verification failed');
 
                 this.lastError = err?.error?.error || null;
 
@@ -467,7 +491,7 @@ export class OpenfieldsFormComponent implements OnInit, OnDestroy, OnChanges {
 
           window.removeEventListener('message', listener);
 
-          console.error('CARDCOM ERROR', msg);
+          console.error('OPENFIELDS: Cardcom reported a field error');
 
           resolve(false);
 

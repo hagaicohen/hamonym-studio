@@ -1,3 +1,5 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
+
 // cardcom.service.js
 
 const axios =
@@ -47,16 +49,6 @@ exports.createOpenFieldsLowProfile =
         entityId
     };
 
-    console.log(
-      'SUCCESS URL',
-      payload.SuccessRedirectUrl
-    );
-
-    console.log(
-      'OPENFIELDS PAYLOAD',
-      payload
-    );
-
     try {
 
       const response =
@@ -66,24 +58,6 @@ exports.createOpenFieldsLowProfile =
 
           payload
         );
-
-      console.log(
-        'OPENFIELDS RESPONSE',
-        response.data
-      );
-
-      console.log(
-        JSON.stringify(
-          response.data,
-          null,
-          2
-        )
-      );
-
-      console.log(
-        'LOW PROFILE URL',
-        `https://secure.cardcom.solutions/External/LowProfile.aspx?LowProfileId=${response.data.LowProfileId}`
-      );
 
       return {
 
@@ -106,17 +80,7 @@ exports.createOpenFieldsLowProfile =
           };
 
     } catch (error) {
-
-      console.log(
-        'CARDCOM ERROR RESPONSE',
-        error.response?.data
-      );
-
-      console.log(
-        'CARDCOM ERROR MESSAGE',
-        error.message
-      );
-
+      console.error('[CardCom] tokenization request failed', safeErrorMeta(error));
       throw error;
     }
 

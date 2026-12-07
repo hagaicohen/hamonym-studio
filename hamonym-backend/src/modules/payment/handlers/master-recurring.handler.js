@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('../../../middleware/safe-log');
 const db = require('../../../db/db');
 const { recordFinding } = require('../../../jobs/reconciliation-findings');
 const adminNotifications = require('../../email/admin-notification.service');
@@ -117,7 +118,7 @@ async function recordUnexplainedDeactivation(instruction, recurringId) {
     // Observability must never break webhook processing: the status update
     // above is already committed and is the authoritative outcome of this
     // webhook.
-    console.error('[master-recurring] failed to record unexplained deactivation:', err.message);
+    console.error('[master-recurring] failed to record unexplained deactivation:', safeErrorMeta(err));
   }
 }
 

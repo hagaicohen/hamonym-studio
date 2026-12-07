@@ -8,7 +8,7 @@ import {resolveVideoSource, VideoSource} from './video-source';
   styles: [`:host{display:block} iframe{display:block;border:0;width:100%;aspect-ratio:16/9}`],
   template: `
     @if (video?.kind === 'file') {
-      <video class="sb-video" controls preload="metadata" [src]="video!.url" (error)="failed = true"></video>
+      <video class="sb-video" controls [attr.preload]="deferFile ? 'none' : 'metadata'" [src]="video!.url" (error)="failed = true"></video>
     } @else if (embed) {
       <iframe title="סרטון במקטע הסיפור" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen [src]="embed"></iframe>
       <p>אם הסרטון חסום, יש לבדוק את הרשאת ההטמעה אצל ספק הווידאו.</p>
@@ -20,6 +20,7 @@ import {resolveVideoSource, VideoSource} from './video-source';
 })
 export class StoryVideoComponent implements OnChanges {
   @Input() source: unknown;
+  @Input() deferFile = false;
   private readonly sanitizer = inject(DomSanitizer);
   video: VideoSource | null = null;
   embed: SafeResourceUrl | null = null;

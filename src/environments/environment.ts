@@ -1,5 +1,6 @@
 export const environment = {
   production: false,
+  legalReview: false,
 
   //apiUrl: 'http://localhost:3000',
   apiUrl: 'https://hamonym-studio.onrender.com',

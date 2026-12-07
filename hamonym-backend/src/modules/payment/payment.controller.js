@@ -1,3 +1,5 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
+
 const paymentService =
   require('./payment.service');
 
@@ -61,9 +63,9 @@ exports.handleWebhook =
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[payment] request failed', safeErrorMeta(err));
 
-      await auditService.recordProcessed(eventId, { error: err.message });
+      await auditService.recordProcessed(eventId, { error: JSON.stringify(safeErrorMeta(err)) });
 
       res.status(500).json({ error: 'Webhook processing failed' });
     }
@@ -119,9 +121,9 @@ exports.handleRecurringWebhook =
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[payment] request failed', safeErrorMeta(err));
 
-      await auditService.recordProcessed(eventId, { error: err.message });
+      await auditService.recordProcessed(eventId, { error: JSON.stringify(safeErrorMeta(err)) });
 
       res.status(500).json({ error: 'Recurring webhook processing failed' });
     }
@@ -136,11 +138,11 @@ exports.testCardcomConnection =
         await paymentService
           .testCardcomConnection(req.body);
 
-      res.json(result);
+      res.json({ success: result.success === true, ...(!result.success && { message: 'CardCom connection failed' }) });
 
     } catch (err) {
 
-      console.error(err);
+      console.error('[payment] request failed', safeErrorMeta(err));
 
       res.status(500).json({
         success: false,

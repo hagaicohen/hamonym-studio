@@ -13,7 +13,7 @@ import { Subscription } from 'rxjs';
 import { DonationService } from '../services/donation.service';
 import { Ambassador, AmbassadorMembership, AmbassadorService } from '../services/ambassador.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
-import { PublicStudioCheckout, SimpleStudioCheckoutService } from './simple-studio-checkout.service';
+import type { PublicStudioCheckout, SimpleStudioCheckoutService } from './simple-studio-checkout.service';
 import { STUDIO_CHECKOUT } from './studio-checkout';
 import { CampaignStateService } from './vendor-v462/core/campaign-state.service';
 import { EditorService } from './vendor-v462/core/editor.service';
@@ -33,7 +33,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignJoinDialogComponent],
   template: `<div id="preview" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
-    @if (joining) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> }
+    @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
     app-simple-studio-public-page { display:block; position:relative; }
@@ -91,7 +91,6 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private readonly toast = inject(ToastService);
   private readonly parent = inject(EnvironmentInjector);
   private readonly platform = inject(CampaignStudioStateService);
-  private readonly checkout = inject(SimpleStudioCheckoutService);
   private readonly donations = inject(DonationService);
   private readonly ambassadors = inject(AmbassadorService);
   private readonly element = inject(ElementRef);
@@ -100,6 +99,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private session?: StudioSession;
   private sheet?: HTMLLinkElement;
   private payment?: ReturnType<SimpleStudioCheckoutService['paymentAdapter']>;
+  private paymentLoading?: Promise<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>>;
   private checkoutContext?: PublicStudioCheckout;
   private subscription?: Subscription;
   private readonly requests = new Subscription();
@@ -124,13 +124,12 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       if (this.destroyed) return;
       if (!this.archiveReadOnly) {
         this.checkoutContext={draft:this.draft,amount:0};
-        this.payment = this.checkout.paymentAdapter(this.checkoutContext);
       }
       this.environment = createEnvironmentInjector([...STUDIO_SERVICES, {
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{
-        provide: STUDIO_CHECKOUT, useValue: { submit: this.payment!.submit, enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked }
+        provide: STUDIO_CHECKOUT, useValue: { submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked }
       }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
@@ -343,7 +342,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       const reward=draft.offerings.find(row=>row.id===item.businessId);
       if(reward){item.amount=reward.minimumAmount;item.stockEnabled=reward.stock!==null;item.quantity=reward.stock ?? 0;}
     }
-    this.requests.add(this.donations.getRewardCounts(draft.slug).subscribe({next:counts=>{
+    if (draft.offerings.some(reward => reward.stock != null)) this.requests.add(this.donations.getRewardCounts(draft.slug).subscribe({next:counts=>{
       for(const item of document.content.rewards?.items || []){
         const reward=draft.offerings.find(row=>row.id===item.businessId);
         if(reward?.stock!==null && reward?.stock!==undefined)item.quantity=Math.max(0,reward.stock-(counts[reward.id]||0));
@@ -367,6 +366,16 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     const device = this.mobile.matches ? 'mobile' : 'desktop';
     if (editor.device() !== device) { editor.setDeviceOnly(device); editor.renderPublicPage(); }
     else editor.syncDonationCtas();
+  }
+
+  private loadPayment(): Promise<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>> {
+    return this.paymentLoading ??= import('./simple-studio-checkout.service').then(({ SimpleStudioCheckoutService }) => {
+      if (this.destroyed || !this.checkoutContext) throw new Error('Checkout closed');
+      return this.payment = this.parent.get(SimpleStudioCheckoutService).paymentAdapter(this.checkoutContext);
+    }).catch(error => {
+      this.paymentLoading = undefined;
+      throw error;
+    });
   }
 
   ngOnDestroy(): void {

@@ -1,3 +1,4 @@
+import { ChevronDown, LucideAngularModule } from 'lucide-angular';
 import { LIVE_PREVIEW_QUERY, receivePortalPreview } from '../../../onboarding/pages/portal-home/portal-live-preview';
 import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
 import { CategorySelectorComponent } from '../../../../shared/ui/category-picker/category-selector.component';
@@ -19,7 +20,7 @@ import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../../onboarding/p
 type Sort = 'newest' | 'popular' | 'ending_soon';
 
 @Component({
-  selector:'app-campaign-discover', standalone:true, imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,HmIconComponent,PortalHeroComponent,PortalCampaignCardComponent],
+  selector:'app-campaign-discover', standalone:true, imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,LucideAngularModule,HmIconComponent,PortalHeroComponent,PortalCampaignCardComponent],
   templateUrl:'./campaign-discover.component.html', styleUrl:'./campaign-discover.component.css',
 })
 export class CampaignDiscoverComponent {
@@ -44,6 +45,7 @@ export class CampaignDiscoverComponent {
   readonly featuredCategories = computed(() =>
     portalDisplayCategoryTiles(this.privatePreview()?.settings ?? this.settings()).slice(0,6));
   readonly labelOverride = categoryLabelOverride;
+  readonly ChevronDown = ChevronDown;
   readonly statuses = [['all','הכול'],['active','פעילים'],['ended','הסתיימו']] as const;
   readonly sorts = [['newest','החדשים ביותר'],['popular','הפופולריים ביותר'],['ending_soon','מסתיימים בקרוב']] as const;
   campaigns: DiscoverCampaign[] = [];
@@ -63,7 +65,13 @@ export class CampaignDiscoverComponent {
   get historicalRows(): PortalHistoricalCard[] {
     return this.page === 1 ? this.matchingHistoricalRows : [];
   }
-  get resultCount(): number { return this.total + this.matchingHistoricalRows.length + this.publishedRows.length; }
+  get hasFilters(): boolean {
+    return !!this.search.trim() || !!this.category || !!this.organizer || this.status !== 'all' || this.sort !== 'newest';
+  }
+  get resultCount(): number {
+    return this.isPrivate ? this.total + this.matchingHistoricalRows.length
+      : this.campaigns.length + this.historicalRows.length + this.publishedRows.length;
+  }
   get publishedRows() {
     if (this.isPrivate || this.ambassador || this.status === 'active' || this.page > 1) return [];
     const visible = this.settings().publicArchiveIds ?? [];
@@ -138,5 +146,8 @@ export class CampaignDiscoverComponent {
       mode:this.ambassador ? 'ambassador' : null,draft:this.isDraft ? 1 : null,live:this.liveId,page:null,...changes,
     }});
   }
-  clear() { this.update({search:null,category:null,organizer:null,status:null,sort:null}); }
+  clear() {
+    this.search = '';
+    this.update({search:null,category:null,organizer:null,status:null,sort:null});
+  }
 }

@@ -8,6 +8,7 @@ import { CartStoreService } from './cart-store.service';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
 import { CartIconComponent } from './cart-icon.component';
 import { CART_KIND_LABEL, CartEntry, DonationAmbassador, lineTotal } from './cart.types';
+import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
 import { STUDIO_CHECKOUT } from '../../studio-checkout';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../services/donation.service';
@@ -16,7 +17,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cart-dialog.component.css'],
   styles: [':host{display:contents}.ham-payment-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hamPaymentSpin .7s linear infinite}@keyframes hamPaymentSpin{to{transform:rotate(360deg)}}'],
@@ -107,6 +108,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
           }
           <p>פרטי הקשר להזמנה</p>
           <form #checkoutForm id="hamCartCheckoutForm" class="ham-cart-form" (submit)="$event.preventDefault(); finish()">
+            @if (payment && !payment.preview) { <app-legal-notice context="donation" [nativeGuestValidation]="true" /> }
             <label>שם מלא<input autocomplete="name" name="fullName" required minlength="2" [value]="donorValue()?.name || ''" placeholder="שם פרטי ומשפחה"></label>
             <label>טלפון<input type="tel" autocomplete="tel" name="phone" required minlength="7" [value]="donorValue()?.phone || ''" placeholder="050-0000000"></label>
             <label>דוא״ל לקבלת סיכום<input type="email" autocomplete="email" name="email" required [value]="donorValue()?.email || ''" placeholder="name@example.com"></label>
@@ -355,7 +357,8 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.paymentRecurring.set(this.selectedEntries().some(this.isMonthly));
       const note = this.hasDonation()
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
-      const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note);
+      const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
+        fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined);
       if (this.destroyed) return;
       this.submitting.set(false);
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }

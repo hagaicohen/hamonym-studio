@@ -87,7 +87,7 @@
     <button
       type="button"
       class="test-connection-btn"
-      [disabled]="isCheckingConnection"
+      [disabled]="isCheckingConnection || !canSave"
       (click)="testConnection.emit(model)"
     >
       <span *ngIf="isCheckingConnection" class="btn-spinner"> </span>

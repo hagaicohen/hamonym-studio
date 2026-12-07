@@ -10,6 +10,14 @@
 // Run: node scripts/test-recurring-payment-reconciliation.js
 
 const assert = require('assert');
+
+// Loading the donation service must not warm up the application database.
+const dbId = require.resolve('../src/db/db');
+require.cache[dbId] = {
+  id: dbId, filename: dbId, loaded: true,
+  exports: { query: async () => assert.fail('Unexpected application database query') },
+};
+
 const { reconcileAllActiveInstructions, reconcileInstruction, alreadyRepresented } = require('../src/jobs/recurring-payment-reconciliation.job');
 
 let passed = 0;

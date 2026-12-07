@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('../../../middleware/safe-log');
 const { getDonationProvider } = require('../donation-provider');
 const donationsService = require('../../donations/donations.service');
 const { evaluateGateV1 } = require('../verification-gate');
@@ -127,7 +128,7 @@ exports.handle = async (payload) => {
   try {
     await require('../../donations/recurring.service').completeSignup(donationId);
   } catch (err) {
-    console.error('[payment.handler] completeSignup failed:', err.message);
+    console.error('[payment.handler] completeSignup failed:', safeErrorMeta(err));
   }
 
   return { outcome: markResult.updated ? 'paid' : 'already_paid', donationId };

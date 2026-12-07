@@ -1,5 +1,12 @@
 # Entity Lifecycle, SEO/Analytics & Perf — Session Context
 
+## SEO-01-B ? public HTTP acceptance
+
+The optional public web mount in the existing backend serves a built Angular shell with initial public HTML and metadata. Enable it together with `HAMONYM_PUBLIC_WEB_ROOT` (the directory containing the built `index.html`), `HAMONYM_PUBLIC_PORTAL_DIRECTORY` (the approved portal release directory with archive selection, reviewed source aliases and published content), and `FRONTEND_URL` (the canonical HTTPS origin). Route the public domain's page requests and the old domain's `/campaign/*` requests to that mount during an approved rollout. API-only configurations retain the standalone metadata endpoints.
+
+For a loopback read-only review of the local portal release use `node tools/hist11a/public-seo-preview.cjs`, then open `http://127.0.0.1:4212/`. This preview intentionally uses no live campaign database. Run `node --test tools/hist11a/public-seo.test.cjs` for active-campaign and public/private HTTP coverage with fixtures. Public-domain routing, HTTPS images, and an actual share preview remain deployment acceptance checks.
+
+
 Full summary of this session's work, for continuity in a new chat. Everything described here is implemented and smoke-tested against the real DB (with throwaway test rows, cleaned up afterward — real data was never touched). Commits noted per section; anything marked **uncommitted** is still pending your `PUSH`.
 
 ## Project Stack (recap)

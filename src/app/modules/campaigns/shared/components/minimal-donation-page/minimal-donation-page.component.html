@@ -93,6 +93,7 @@
       <input class="mdp-custom-amount"
         type="text"
         inputmode="numeric"
+        [attr.aria-label]="'publicPage.campaignPreview.otherAmount' | hmPublic"
         [placeholder]="'publicPage.campaignPreview.otherAmount' | hmPublic"
         [value]="amountDisplay"
         (input)="onCustomAmountInput($event)">
@@ -117,6 +118,7 @@
         <div class="mdp-installments-custom-wrap">
           <input class="mdp-installments-custom"
             type="text" inputmode="numeric"
+            [attr.aria-label]="'publicPage.checkoutV2.forHowManyMonthsWould' | hmPublic"
             [placeholder]="'publicPage.checkoutV2.otherNumber' | hmPublic"
             [value]="customInstallmentsInput"
             (input)="onCustomInstallmentsInput($event)">

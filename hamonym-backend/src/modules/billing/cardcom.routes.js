@@ -1,3 +1,5 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
+
 const express =
   require('express');
 
@@ -47,13 +49,6 @@ router.post(
       console.log(
         'TEST CARDCOM CONNECTION'
       );
-
-      console.log({
-
-        terminalNumber,
-
-        environment
-      });
 
       /* =========================
          PAYLOAD
@@ -125,14 +120,6 @@ router.post(
           }
         );
 
-      console.log(
-        'CARDCOM RESPONSE',
-        {
-          responseCode: response.data?.ResponseCode,
-          description: response.data?.Description
-        }
-      );
-
       /* =========================
          SUCCESS
       ========================= */
@@ -159,41 +146,14 @@ router.post(
         success: false,
 
         message:
-
-          response.data
-            ?.Description ||
-
           'שגיאה בחיבור לקארדקום'
       });
 
     } catch (err) {
 
       // CardCom answers a rejected login (e.g. 603) with HTTP 401, which
-      // axios throws. Only the code and description are logged: the axios
-      // error itself carries the request body, including ApiPassword.
-      const cardcomError =
-        err?.response?.data;
-
-      console.error(
-        'CARDCOM TEST ERROR',
-        {
-          status: err?.response?.status,
-          code: err?.code,
-          responseCode: cardcomError?.ResponseCode,
-          description: cardcomError?.Description
-        }
-      );
-
-      if (cardcomError?.Description) {
-
-        return res.json({
-
-          success: false,
-
-          message:
-            `${cardcomError.Description} (קוד ${cardcomError.ResponseCode})`
-        });
-      }
+      // axios throws. The axios error can carry the request body.
+      console.error('CARDCOM TEST ERROR', safeErrorMeta(err));
 
       if (err?.response || err?.code) {
 

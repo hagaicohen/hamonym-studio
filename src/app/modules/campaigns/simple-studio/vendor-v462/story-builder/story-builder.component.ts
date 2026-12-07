@@ -1,3 +1,4 @@
+import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
 import {StoryVideoComponent} from '../media/story-video.component';
 import { StorySectionsViewComponent } from '../public-page/parts/story-part.component';
 import { SectionsNode } from './story-sections';
@@ -32,7 +33,7 @@ export class StoryRichDirective implements OnChanges {
   private readonly sb = inject(StoryBuilderService);
   @Input({ required: true }) sbRich = '';
   @Input() sbRichRevision = 0;
-  ngOnChanges(): void { if (this.el.innerHTML !== this.sbRich) this.sb.renderer.setProperty(this.el, 'innerHTML', this.sbRich); } // legacy-dom-ok: a text block's own HTML (content)
+  ngOnChanges(): void { const html = sanitizeStudioRichHtml(this.sbRich); if (this.el.innerHTML !== html) this.sb.renderer.setProperty(this.el, 'innerHTML', html); } // legacy-dom-ok: a text block's own HTML (content)
 }
 
 /** A gallery on the canvas (old `sbRenderNode`, editing): the first image after a render, then the slideshows' slide. */

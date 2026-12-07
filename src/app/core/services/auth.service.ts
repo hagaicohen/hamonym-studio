@@ -78,6 +78,10 @@ export class AuthService {
     );
   }
 
+  donationVerificationStatus(): Observable<{ email: string; verified: boolean }> {
+    return this.http.get<{ email: string; verified: boolean }>(`${this.apiUrl}/auth/me/donation-verification`, this.authHeaders());
+  }
+
   requestDonationVerification(): Observable<{ sent: boolean }> {
     return this.http.post<{ sent: boolean }>(`${this.apiUrl}/auth/me/donation-verification`, {}, this.authHeaders());
   }

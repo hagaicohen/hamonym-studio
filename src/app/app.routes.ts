@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 // app.routes.ts
 
 import { inject } from '@angular/core';
@@ -183,6 +184,11 @@ export const routes: Routes = [
      מחליף את Cardcom בסביבת פיתוח
   ======================================== */
   {
+    path: 'legal-review/:document',
+    canMatch: [() => environment.legalReview],
+    loadComponent: () => import('./legal/legal-review.component').then(m => m.LegalReviewComponent),
+  },
+  {
     path: 'mock-payment',
     loadComponent: () =>
       import('./modules/campaigns/pages/mock-payment-page/mock-payment-page.component').then(
@@ -228,6 +234,7 @@ export const routes: Routes = [
         .then(m => m.PortalHomeComponent) },
       { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
         .then(m => m.CampaignDiscoverComponent) },
+      { path: 'help', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-help.component').then(m => m.PortalHelpComponent) },
       { path: 'news/:slug', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-content-render.component').then(m => m.PortalContentPageComponent) },
       { path: 'platform/portal/preview', canActivate: [portalAdminGuard], data: {privatePortal:true},
         loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-home.component').then(m => m.PortalHomeComponent) },

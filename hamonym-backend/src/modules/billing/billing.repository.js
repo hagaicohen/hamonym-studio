@@ -52,11 +52,6 @@ exports.getByEntityId =
 exports.create =
   async (data) => {
 
-    console.log(
-      'CREATE BILLING START',
-      { entity_id: data.entity_id, provider: data.provider, has_token: !!data.token }
-    );
-
     const query = `
 
       INSERT INTO entity_billing (
@@ -118,21 +113,11 @@ exports.create =
 
     ];
 
-    console.log(
-      'CREATE VALUES',
-      { entity_id: values[0], provider: values[1], has_token: !!values[2] }
-    );
-
     const result =
       await pool.query(
         query,
         values
       );
-
-    console.log(
-      'NEW BILLING CREATED',
-      result.rows[0]
-    );
 
     return result.rows[0];
 
@@ -244,10 +229,5 @@ exports.deactivateEntityBilling =
         [entityId]
 
       );
-
-    console.log(
-      'DEACTIVATED BILLINGS',
-      result.rows
-    );
 
   };

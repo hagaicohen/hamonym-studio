@@ -6,6 +6,15 @@ const {randomUUID} = require('node:crypto');
 const {parseFragment, serialize} = require('parse5');
 const {projectContentCard,validIcon,validIconTone,isPortalContentExpired} = require('../../src/app/modules/onboarding/pages/portal-home/portal-content-card.cjs');
 
+const helpSlugs = new Set(require('../../src/app/modules/onboarding/pages/portal-home/portal-help-guides.json').map(guide => guide.slug));
+const isHelpGuide = slug => helpSlugs.has(slug);
+
+function helpAwaitingAcceptance(document) {
+  if (!isHelpGuide(document?.slug)) return false;
+  const copy = JSON.stringify(document).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  return /ממתין לבדיקת קבלה|ממתינה לבדיקת קבלה/.test(copy);
+}
+
 const contentTypes = ['announcement', 'post', 'article', 'success'];
 const blockTypes = ['text', 'heading', 'image', 'gallery', 'video', 'link', 'divider', 'split'];
 const assetPattern = /^[a-f0-9]{64}\.(?:webp|png|jpg)$/;
@@ -181,14 +190,39 @@ function createPortalContent(directory, media, release = () => ({})) {
     let storyNodes;
     try { if (doc.storyNodes !== undefined) storyNodes = cleanStory(doc.storyNodes,asset); }
     catch { return null; }
-    const {slug,type,showOnHome,pinned,sortOrder,intendedDate} = doc;
-    return {slug,type,showOnHome,pinned,sortOrder,intendedDate,...(expiry ? {expiresOn:expiry} : {}),...(doc.showInStrip ? {showInStrip:true} : {}),icon:doc.icon ?? null,iconTone:doc.iconTone ?? null,blocks:storyNodes ? [] : blocks,...(storyNodes ? {storyNodes} : {}),title:doc.title.trim(),
+    const {slug,type,pinned,sortOrder,intendedDate} = doc;
+    const showOnHome = !isHelpGuide(slug) && doc.showOnHome;
+    return {slug,type,showOnHome,pinned,sortOrder,intendedDate,...(expiry ? {expiresOn:expiry} : {}),...(!isHelpGuide(slug) && doc.showInStrip ? {showInStrip:true} : {}),icon:doc.icon ?? null,iconTone:doc.iconTone ?? null,blocks:storyNodes ? [] : blocks,...(storyNodes ? {storyNodes} : {}),title:doc.title.trim(),
       summary:doc.summary.trim(),cover:doc.cover || '',coverAlt:doc.coverAlt.trim(),
       campaign:campaign ? {source:campaign.source,id:campaign.id} : null};
   }
+  function cleanSavedRichText(document) {
+    if (!document) return document;
+    const clean = structuredClone(document);
+    for (const block of clean.blocks ?? []) {
+      if (['text', 'split'].includes(block.type) && typeof block.text === 'string') {
+        block.text = richText(block.text);
+      }
+    }
+    const pending = [...(clean.storyNodes ?? [])];
+    while (pending.length) {
+      const node = pending.pop();
+      if (node.type === 'text' && typeof node.value === 'string' && node.value.startsWith('<')) {
+        node.value = richText(node.value);
+      }
+      for (const child of node.children ?? []) pending.push(child);
+      for (const section of node.sections ?? []) {
+        for (const child of section.blocks ?? []) pending.push(child);
+      }
+    }
+    return clean;
+  }
   function publicVersion(row, state) {
     const item = state[row.id];
-    return item && item.revision >= (row.publicRevision ?? 0) ? item.document : row.public;
+    const document = item && item.revision >= (row.publicRevision ?? 0) ? item.document : row.public;
+    if (helpAwaitingAcceptance(document)) return null;
+    const clean = cleanSavedRichText(document);
+    return isHelpGuide(clean?.slug) ? { ...clean, showOnHome: false, showInStrip: false } : clean;
   }
   const published = () => {
     const state = release();
@@ -210,10 +244,11 @@ function createPortalContent(directory, media, release = () => ({})) {
     for (const {id,revision} of selection) {
       const row = rows.get(id);
       if (!row || row.deletedAt || row.revision !== revision) return {status:409,error:'stale-content'};
+      if (helpAwaitingAcceptance(row.draft)) return {status:422,error:'help-acceptance-pending'};
       if (row.archived || references(row.draft).some(ref=>ref && !asset(ref))) {
         return {status:422,error:'content-release-blocked'};
       }
-      next[id] = {revision,document:{...row.draft,publishedAt}};
+      next[id] = {revision,document:{...cleanSavedRichText(row.draft),publishedAt}};
     }
     return {state:next};
   }
@@ -263,6 +298,12 @@ function createPortalContent(directory, media, release = () => ({})) {
     const draft = action === 'save' ? document && sanitize(document) : {...old.draft,
       ...(action === 'visibility' && showOnHome !== undefined ? {showOnHome} : {}),
       ...(action === 'visibility' && showInStrip !== undefined ? {showInStrip} : {})};
+    if (isHelpGuide(old?.draft.slug) && draft?.slug !== old.draft.slug) return {status:422,error:'fixed-help-slug'};
+    if (isHelpGuide(draft?.slug)) {
+      draft.showOnHome = false;
+      draft.showInStrip = false;
+      if (action === 'publish' && helpAwaitingAcceptance(draft)) return {status:422,error:'help-acceptance-pending'};
+    }
     if (!draft || rows.some(row => row !== old && [row.draft.slug,publicVersion(row,state)?.slug].includes(draft.slug))) {
       return {status:422,error:'invalid-content-or-duplicate-slug'};
     }
@@ -271,7 +312,7 @@ function createPortalContent(directory, media, release = () => ({})) {
       : {author:old?.author ?? author, id:old?.id ?? randomUUID(), revision:revision+1, draft,
       createdAt:old?.createdAt ?? now, updatedAt:now,
       publicRevision:['publish','unpublish','archive'].includes(action) ? revision+1 : old?.publicRevision, archived:action === 'archive' || (action === 'visibility' && old.archived),
-      public:action === 'publish' ? {...draft,publishedAt:now} :
+      public:action === 'publish' ? {...cleanSavedRichText(draft),publishedAt:now} :
         ['unpublish','archive'].includes(action) ? null : old?.public ?? null};
     fs.mkdirSync(directory,{recursive:true});
     const temp = file + '.' + randomUUID();
@@ -290,8 +331,8 @@ function createPortalContent(directory, media, release = () => ({})) {
   }
   return {readAdmin:()=>{
     const state = release();
-    return read().filter(row=>!row.deletedAt).map(row=>({...row,public:publicVersion(row,state)}));
-  },write,stageRelease,stageManagedRelease,publicList,
+    return read().filter(row=>!row.deletedAt).map(row=>({...row,draft:cleanSavedRichText(row.draft),public:publicVersion(row,state)}));
+  },write,stageRelease,stageManagedRelease,publicList, publicDocuments: published,
     publicDetail:slug => {
       const doc = published().find(doc => doc.slug === slug);
       if (!doc) return null;

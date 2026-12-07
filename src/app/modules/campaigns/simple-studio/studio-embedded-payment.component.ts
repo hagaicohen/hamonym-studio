@@ -23,7 +23,7 @@ import { DonationPayload } from '../services/donation.service';
         <button type="button" class="pay" [disabled]="busy() || submitted() || !fields()?.isReady" (click)="pay()">{{ busy() ? 'התשלום מתבצע…' : submitted() ? 'ממתינים לאישור התשלום' : 'בצע תשלום מאובטח' }}</button>
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (!recurring() && !submitted()) {
-          <details><summary>אמצעי תשלום נוספים הזמינים במסוף</summary><p>רק אמצעי התשלום שהופעלו במסוף יוצגו. חלקם מחייבים מעבר לאפליקציה או חלון נפרד.</p><a [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
+          <details><summary>אמצעי תשלום נוספים הזמינים במסוף</summary><p>רק אמצעי התשלום שהופעלו במסוף יוצגו. חלקם מחייבים מעבר לאפליקציה או חלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
         }
       } @else { <p role="status">בודקים את אישור התשלום מול השרת… אין לשלם שוב עד לקבלת התוצאה.</p> }
       @if (state() === 'uncertain') { <p role="status">לאחר השלמת התשלום בטופס אפשר לבדוק את האישור כאן. אין לשלם שוב אם התוצאה אינה ברורה.</p><button type="button" (click)="recheck()">בדוק אישור תשלום</button> }
@@ -57,13 +57,35 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
 
   async pay(): Promise<void> {
     if (this.busy() || this.submitted() || !this.fields()?.isReady) return;
+    const { campaignId, donationId } = this.session();
+    if (!this.api.beginPayment(campaignId, donationId)) {
+      this.error.set('קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
+      return;
+    }
     this.busy.set(true); this.locked.emit(true); this.error.set('');
-    const accepted = await this.fields()!.tokenize();
+    const form = this.fields()!;
+    const outcome = await form.tokenize().then(() => form.lastOutcome, () => 'uncertain' as const);
+    const accepted = outcome === 'accepted';
     this.busy.set(false);
     // A timeout is uncertain, not permission to create another charge.
     if (!accepted) { this.error.set(this.fields()?.lastError || 'לא התקבל אישור מ־Cardcom. יש לבדוק את תוצאת התשלום לפני ניסיון נוסף.'); }
-    if (!accepted && this.fields()?.lastOutcome !== 'uncertain') {this.locked.emit(false);return;}
+    if (outcome === 'idle' || outcome === 'declined') {
+      this.api.clearPayment(campaignId, donationId);
+      this.locked.emit(false);
+      return;
+    }
     this.hideFields.set(accepted);
+    this.submitted.set(true);
+    this.watch();
+  }
+
+  openHosted(event: MouseEvent): void {
+    const { campaignId, donationId } = this.session();
+    if (!this.api.beginPayment(campaignId, donationId)) {
+      event.preventDefault();
+      this.error.set('קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
+      return;
+    }
     this.submitted.set(true);
     this.watch();
   }
@@ -71,6 +93,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   private watch(): void {
     this.subscription?.unsubscribe();
     this.subscription = paymentConfirmation(this.api, this.session().donationId).subscribe(result => {
+      if (result.result) this.api.clearPayment(this.session().campaignId, this.session().donationId);
       this.state.set(result.state);
       this.locked.emit(result.state==='confirming');
       this.changed.emit(result.state);

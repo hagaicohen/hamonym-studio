@@ -48,7 +48,8 @@
   gap: 8px;
 }
 
-.field label {
+.field label,
+.field .card-frame-label {
   margin: 0;
 
   font-size: 14px;
@@ -367,4 +368,11 @@ body {
   line-height: 54px;
 
   user-select: none;
+}
+
+.exp-input:focus-visible,
+.openfields-init-error button:focus-visible,
+.card-frame-shell:focus-within {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
 }

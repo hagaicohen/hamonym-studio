@@ -1,3 +1,4 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
 const express =
   require('express');
 
@@ -57,7 +58,7 @@ async function requireBillingRecordOwnership(req, res, next) {
 
   } catch (err) {
 
-    console.error('[requireBillingRecordOwnership] error:', err.message);
+    console.error('[requireBillingRecordOwnership] error:', safeErrorMeta(err));
 
     res.status(500).json({ error: 'Authorization check failed' });
 

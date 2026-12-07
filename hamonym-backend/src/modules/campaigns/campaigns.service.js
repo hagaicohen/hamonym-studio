@@ -1,3 +1,4 @@
+const { sanitizeStoryLayout } = require('./studio-rich-text');
 const { AMBASSADOR_COUNT, HAS_AMBASSADOR_MODULE, SHOW_PUBLIC_AMBASSADOR_COUNT } = require('../ambassadors/public-ambassador-sql');
 function validateCampaignSlug(value) {
   if (typeof value !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}-]{1,68}[\p{L}\p{N}]$/u.test(value) || value.includes('--')) throw new Error('Invalid campaign slug');
@@ -79,7 +80,7 @@ function sanitizeUpdateData(
 
   for (const key of Object.keys(data)) {
     if (UPDATABLE_CAMPAIGN_COLUMNS.has(key)) {
-      clone[key] = data[key];
+      clone[key] = key === 'layout' ? sanitizeStoryLayout(data[key]) : data[key];
     }
   }
 
@@ -478,7 +479,7 @@ exports.createCampaign =
             ),
 
             JSON.stringify(
-              data.layout || {}
+              sanitizeStoryLayout(data.layout) || {}
             ),
 
             data.registration_field_label || null,

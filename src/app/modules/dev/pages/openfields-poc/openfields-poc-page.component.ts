@@ -33,6 +33,7 @@
 // Safe to delete this whole directory + its route entry + devOnlyGuard +
 // the backend module once the investigation closes.
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { loadCardcom3ds } from '../../../billing/components/openfields-form/cardcom-3ds';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -146,7 +147,9 @@ export class OpenfieldsPocPageComponent implements OnInit, OnDestroy {
     this.startAutoInit();
   }
 
-  private startAutoInit(): void {
+  scriptReady = false;
+
+  private async startAutoInit(): Promise<void> {
     if (!this.entityId) {
       this.log('error', 'No entityId set -- cannot start initialization');
       return;
@@ -162,6 +165,17 @@ export class OpenfieldsPocPageComponent implements OnInit, OnDestroy {
     this.resetForNewGeneration();
     this.initState = 'creatingLowProfile';
     this.log('info', `[gen ${generation}] Starting automatic initialization (entityId=${this.entityId})`);
+
+    try {
+      await loadCardcom3ds();
+    } catch {
+      if (generation !== this.generation) return;
+      this.initState = 'failed';
+      this.initError = 'CardCom 3DS failed to load';
+      return;
+    }
+    if (generation !== this.generation) return;
+    this.scriptReady = true;
 
     const headers = new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('token')}` });
     this.http.post<any>(`${environment.apiUrl}/api/dev/openfields-poc/init`, { entityId: this.entityId }, { headers })

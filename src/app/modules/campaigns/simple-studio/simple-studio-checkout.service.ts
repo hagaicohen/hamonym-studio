@@ -59,17 +59,17 @@ export class SimpleStudioCheckoutService {
   }
 
   /** Shared by the public page's native cart and the legacy public checkout entry point. */
-  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string) => Promise<StudioPaymentSession>; destroy(): void } {
+  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance']) => Promise<StudioPaymentSession>; destroy(): void } {
     let disposed = false;
     const cancelled = new Subject<void>();
     const submit = this.paymentSubmit(options, cancelled, () => disposed);
     return { submit, destroy: () => { disposed = true; cancelled.next(); cancelled.complete(); } };
   }
 
-  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string) => Promise<StudioPaymentSession> {
+  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance']) => Promise<StudioPaymentSession> {
     let pending = false;
     let existing: { session: StudioPaymentSession; terms: string; note?: string } | undefined;
-    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string): Promise<StudioPaymentSession> => {
+    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance']): Promise<StudioPaymentSession> => {
       if (disposed()) throw new Error('חלון התשלום נסגר. יש לפתוח אותו מחדש.');
       if (pending) throw new Error('פתיחת התשלום כבר מתבצעת.');
       pending = true;
@@ -119,6 +119,8 @@ export class SimpleStudioCheckoutService {
         new URLSearchParams(location.search).forEach((value, key) => { if (key.startsWith('utm_')) utmParams[key] = value; });
         const dedication = note?.trim() || undefined;
         if (dedication && dedication.length > DONATION_DEDICATION_MAX_LENGTH) throw new Error('הברכה ארוכה מדי.');
+        const previous = await this.donations.previousPayment(campaign.id!);
+        if (previous) throw new Error(previous === 'paid' ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.' : 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
         const terms = JSON.stringify({ entries, donor, ambassadorId });
         if (existing) {
           const status = await firstValueFrom(this.donations.getStatus(existing.session.donationId).pipe(takeUntil(cancelled)));
@@ -132,11 +134,11 @@ export class SimpleStudioCheckoutService {
         if (disposed()) throw new Error('חלון התשלום נסגר.');
         const result = await firstValueFrom(this.donations.create({ campaignId: campaign.id!, donor, amount, rewards, participants,
           currency: options.currency || 'ILS', recurring: monthly.length ? true : undefined,
-          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, note: dedication }).pipe(takeUntil(cancelled)));
+          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, note: dedication, termsAcceptance }).pipe(takeUntil(cancelled)));
         const url = new URL(result.url);
         if (!result.donationId || !result.lowProfileId || url.protocol !== 'https:' || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('לא התקבלה כתובת תשלום מאובטחת ותקינה. לא התקבל אישור לתשלום.');
         // Keep the hosted LowProfile form inside the current drawer. The backend alone confirms payment.
-        existing = { session: { ...result, url: url.href }, terms, note: dedication };
+        existing = { session: { ...result, campaignId: campaign.id!, url: url.href }, terms, note: dedication };
         return existing.session;
       } finally { pending = false; }
     };

@@ -1,3 +1,6 @@
+const { safeErrorMeta } = require('../../middleware/safe-log');
+const legalReview = require('../legal/legal.routes');
+const requireAuth = require('../../middleware/require-auth');
 ﻿const donationsService = require('./donations.service');
 
 // Donor-facing translation for createDonation's internal error messages —
@@ -45,7 +48,8 @@ exports.getDonationPublic = async (req, res) => {
     if (!donation) return res.status(404).json({ error: 'Not found' });
     res.json(donation);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('[getDonationPublic] error:', safeErrorMeta(err));
+    res.status(500).json({ error: 'Unable to load donation' });
   }
 };
 
@@ -71,6 +75,11 @@ exports.getMyDonations = async (req, res) => {
   }
 };
 
+exports.donationTerms = (req, res, next) => {
+  if (!legalReview.enabled() || !req.headers.authorization) return next();
+  return requireAuth(req, res, next);
+};
+
 exports.createDonation = async (req, res) => {
   try {
     const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, note, language } = req.body;
@@ -79,16 +88,30 @@ exports.createDonation = async (req, res) => {
       return res.status(400).json({ error: 'campaignId, donor and amount are required' });
     }
 
+    let guestTermsVersion;
+    if (legalReview.enabled()) {
+      if (req.user?.impersonatedBy) return res.sendStatus(403);
+      if (req.user) {
+        if (!await legalReview.hasAccepted(req.user.id)) return res.status(409).json({ error: 'TERMS_ACCEPTANCE_REQUIRED' });
+      } else {
+        if (req.body.termsAcceptance?.version !== legalReview.version || req.body.termsAcceptance?.accepted !== true) {
+          return res.status(409).json({ error: 'TERMS_ACCEPTANCE_REQUIRED' });
+        }
+        await legalReview.ensureVersion();
+        guestTermsVersion = legalReview.version;
+      }
+    }
+
     const ipAddress = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip;
     const userAgent = req.headers['user-agent'] || null;
 
     const result = await donationsService.createDonation({
       campaignId, donor, amount, currency, rewards, participants,
-      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language,
+      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion,
     });
     res.json(result);
   } catch (err) {
-    console.error('createDonation error:', err.message);
+    console.error('createDonation error:', safeErrorMeta(err));
     res.status(err.code === 'CAMPAIGN_NOT_PUBLISHED' ? 403 : 400).json({ error: getDonationErrorMessage(err) });
   }
 };
@@ -161,7 +184,7 @@ exports.getEntityDonations = async (req, res) => {
     });
     res.json(result);
   } catch (err) {
-    console.error('[getEntityDonations] error:', err.message);
+    console.error('[getEntityDonations] error:', safeErrorMeta(err));
     res.status(500).json({ error: err.message });
   }
 };
@@ -178,7 +201,7 @@ exports.getEntityDonors = async (req, res) => {
     const result = await donationsService.getEntityDonors(entityId, { campaignId, search, sortBy, sortDir, page, limit, ambassadorName, keepUnidentifiedSeparate: req.query.workspace === '1' });
     res.json(result);
   } catch (err) {
-    console.error('[getEntityDonors] error:', err.message);
+    console.error('[getEntityDonors] error:', safeErrorMeta(err));
     res.status(500).json({ error: err.message });
   }
 };
@@ -194,7 +217,7 @@ exports.createManualDonation = async (req, res) => {
     );
     res.json(result);
   } catch (err) {
-    console.error('[createManualDonation] error:', err.message);
+    console.error('[createManualDonation] error:', safeErrorMeta(err));
     // Stable code, not message-matching — same convention as
     // PAYMENT_NOT_CONFIGURED (2026-08-21). A payload mismatch on a reused
     // idempotency key is a real conflict, not a generic validation error.
@@ -220,7 +243,7 @@ exports.handleReturn = async (req, res) => {
 
     res.redirect(result.redirectUrl);
   } catch (err) {
-    console.error('handleReturn error:', err.message);
+    console.error('handleReturn error:', safeErrorMeta(err));
     const frontBase = process.env.FRONTEND_URL || 'http://localhost:4200';
     res.redirect(`${frontBase}?payment=error`);
   }

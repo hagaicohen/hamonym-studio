@@ -138,7 +138,7 @@
         <button
           type="button"
           class="test-connection-btn"
-          [disabled]="isCheckingConnection || !canContinue"
+          [disabled]="isCheckingConnection || !hasCardcomCredentials"
           (click)="testConnection()"
         >
           <span *ngIf="isCheckingConnection" class="btn-spinner"> </span>

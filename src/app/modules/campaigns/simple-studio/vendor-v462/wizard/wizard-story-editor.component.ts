@@ -1,3 +1,4 @@
+import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 
 /**
@@ -15,8 +16,8 @@ export class WizardStoryEditorComponent implements AfterViewInit {
   @ViewChild('editor', {static: true}) editor!: ElementRef<HTMLDivElement>;
   ngAfterViewInit(): void {
     // Trusted HTML from the local campaign story (produced by the Story Builder).
-    this.editor.nativeElement.innerHTML = this.initialHtml;
+    this.editor.nativeElement.innerHTML = sanitizeStudioRichHtml(this.initialHtml);
   }
   get element(): HTMLDivElement { return this.editor.nativeElement; }
-  emit(): void { this.htmlChange.emit(this.editor.nativeElement.innerHTML); }
+  emit(): void { this.htmlChange.emit(sanitizeStudioRichHtml(this.editor.nativeElement.innerHTML)); }
 }

@@ -29,3 +29,12 @@ export function sanitizeRichHtml(html: string): string {
   // to override it.
   return DOMPurify.sanitize(html || '', { ALLOWED_TAGS, ALLOWED_ATTR });
 }
+
+/** Simple Studio uses native rich-text editing and can emit legacy formatting tags. */
+export function sanitizeStudioRichHtml(html: string): string {
+  return DOMPurify.sanitize(html || '', {
+    ALLOWED_TAGS: [...ALLOWED_TAGS, 'b', 'i', 'strike', 'font', 'hr'],
+    ALLOWED_ATTR: [...ALLOWED_ATTR, 'dir', 'color', 'face', 'size', 'start'],
+    ALLOW_DATA_ATTR: false,
+  });
+}
