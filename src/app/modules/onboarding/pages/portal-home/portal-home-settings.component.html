@@ -7,10 +7,23 @@
   <div class="actions">
     <button type="button" [disabled]="!draft" aria-haspopup="dialog" (click)="openFullPreview()"><app-icon name="eye" [size]="17" /> תצוגה מקדימה</button>
     <button type="button" aria-haspopup="dialog" [disabled]="!draft" (click)="openVersions()"><app-icon name="clock" [size]="17" /> גרסאות</button>
-    <button type="button" [disabled]="!release?.publicationEnabled || !draft" (click)="confirming=!confirming">פרסום</button>
-    <button class="save" type="button" [disabled]="catalogue || !draft || saving || uploading || loading" (click)="save()"><app-icon name="save" [size]="17" /> שמירת טיוטה</button>
+    <button type="button" [disabled]="catalogue || !draft || saving || uploading || loading || publishing" (click)="save()" [attr.aria-busy]="savingPortalChanges" aria-live="polite">
+      @if (savingPortalChanges) { <span class="portal-release-spinner" aria-hidden="true"></span> שומר שינויים… }
+      @else { <app-icon name="save" [size]="17" /> שמירת שינויים }
+    </button>
+    <button class="save" type="button" [disabled]="!draft || loading || saving || publishing || !release?.publicationEnabled" (click)="publishSaved()"
+      [attr.aria-busy]="publishing">
+      @if (publishing) { <span class="portal-release-spinner" aria-hidden="true"></span> מפרסם… }
+      @else { פרסום באתר }
+    </button>
   </div>
 </header>
+@if (draft && pendingPublication) {
+  <p class="portal-release-status" role="status"><app-icon name="clock" [size]="16" /> קיימים שינויים שטרם פורסמו באתר</p>
+}
+@if (release?.publicationEnabled === false) {
+  <p class="portal-release-status">הפרסום מושבת בסביבת הקבלה. אפשר לשמור שינויים ולבדוק אותם בתצוגה המקדימה.</p>
+}
 <nav class="portal-subnav" aria-label="ניהול הפורטל">
   @for (item of tiles; track item.tab) {
     <a routerLink="/platform/portal" [queryParams]="{tab:item.tab}" [attr.aria-current]="!catalogue && tab===item.tab ? 'page' : null"><app-icon [name]="item.icon" [size]="17" />{{item.label}}</a>
@@ -29,7 +42,19 @@
 @if (status) { <p role="status">{{ status }}</p> }
 @if (loadWarning) { <p role="alert">{{ loadWarning }}</p> }
 @if (!loading && (!draft || loadWarning)) { <button class="retry" type="button" (click)="load()">נסה שוב</button> }
-@if ((!catalogue ? draft : undefined); as settings) {
+@let settings = !catalogue ? draft : undefined;
+@if (tab === 'content' && !catalogue) {
+  @defer (on immediate) {
+    <app-portal-content-admin [homeAreaVisible]="draft?.sections?.some(newsSectionMatch) ?? false" (changed)="queuePreview()" (preview)="openContentPreview()" (homePreview)="openFullPreview()" />
+  } @placeholder {
+    <p role="status">טוען את ממשק התוכן והפרסומים…</p>
+  } @loading {
+    <p role="status">טוען את ממשק התוכן והפרסומים…</p>
+  } @error {
+    <p role="alert">טעינת ממשק התוכן והפרסומים נכשלה.</p>
+    <button class="retry" type="button" (click)="reloadContentView()">נסה שוב</button>
+  }
+} @else if (settings) {
   <fieldset [disabled]="saving || uploading || loading" style="border:0;padding:0;margin:0;min-width:0">
     @switch (tab) {
       @case ('overview') {
@@ -83,13 +108,41 @@
             </div>
           }
         </section>
+        <fieldset class="news-strip-settings">
+          <legend>פס הודעות מתחת ל־HERO</legend>
+          <label class="check-label">
+            <input type="checkbox" [ngModel]="newsStripSettings.enabled" (ngModelChange)="updateNewsStrip({enabled:$event})">
+            הצגת פס ההודעות
+          </label>
+          <app-portal-content-icon-settings [settings]="newsStripSettings" [publicationControls]="true" (update)="updateNewsStrip($event)" />
+          <label>סגנון תנועה
+            <select class="publication-select" [ngModel]="stripMotion" (ngModelChange)="setStripMotion($event)">
+              <option value="slide">הודעות מתחלפות</option><option value="ticker">טקסט רץ</option><option value="static">הודעה סטטית</option>
+            </select>
+          </label>
+          @if (stripMotion === 'slide') {
+            <label>זמן להצגת הודעה
+              <select class="publication-select" [ngModel]="newsStripSettings.seconds"
+                (ngModelChange)="updateNewsStrip({seconds:$event})">
+                <option [ngValue]="5">5 שניות</option><option [ngValue]="7">7 שניות</option><option [ngValue]="10">10 שניות</option>
+              </select>
+            </label>
+          }
+          @if (newsStripSettings.enabled && !settings.sections.some(newsSectionMatch)) {
+            <p>כדי להציג את הפס, הפעילו את אזור ״הודעות ועדכונים״ ברשימת אזורי הדף.</p>
+          }
+          @if (newsStripSettings.enabled) {
+            <small>הפס הציבורי מציג פרסומים שאושרו לפרסום וסומנו לדף הבית ולפס בגרסה הציבורית. גם הגדרות דף הבית דורשות פרסום.</small>
+            @if (release?.publicationEnabled === false) { <small>הפרסום מושבת בסביבת הקבלה. אפשר לבדוק את השינויים בתצוגה המקדימה.</small> }
+          }
+        </fieldset>
         @if (editingHero && settings.hero; as hero) {
           <div class="drawer-backdrop" (click)="editingHero=false"></div>
           <section class="drawer" role="dialog" aria-label="עריכת HERO" (keydown.escape)="editingHero=false">
             <header class="section-heading"><h2>HERO וחיפוש</h2><button type="button" (click)="editingHero=false">סגירה</button></header>
             <div class="setting">
               <label class="check-label"><input type="checkbox" [ngModel]="hero.visible !== false" (ngModelChange)="hero.visible=$event"> הצגת HERO</label>
-              <label>מיקום בין האזורים <input type="number" min="0" max="7" [ngModel]="hero.position ?? 0" (ngModelChange)="hero.position=$event ?? 0"></label>
+              <label>מיקום בין האזורים <input type="number" min="0" [max]="settings.sections.length" [ngModel]="hero.position ?? 0" (ngModelChange)="hero.position=$event ?? 0"></label>
               <label>כותרת <input [(ngModel)]="hero.title"  maxlength="300"></label>
               <label>תיאור <input [(ngModel)]="hero.description" maxlength="300"></label>
               <label>תמונה
@@ -99,6 +152,10 @@
                   @if (hero.image!=='default' && hero.image!=='none') { <option [value]="hero.image">תמונה שהועלתה לטיוטה</option> }
                 </select>
               </label>
+              @if (hero.image !== 'default' && hero.image !== 'none') {
+                <label class="check-label"><input type="checkbox" [ngModel]="hero.approvedImage === hero.image"
+                  (ngModelChange)="hero.approvedImage=$event ? hero.image : undefined"> אישור שימוש בתמונת ה־HERO באתר</label>
+              }
               <label>העלאת תמונת טיוטה <input type="file" accept="image/webp,image/png,image/jpeg" (change)="chooseHero($event)"></label>
             </div>
           </section>
@@ -109,6 +166,20 @@
             <header class="section-heading"><h2>{{labels[row.id]}}</h2><button type="button" (click)="editingSection=undefined">סגירה</button></header>
             <label>כותרת <input [(ngModel)]="row.title" maxlength="300"></label>
             <label>תיאור <textarea [(ngModel)]="row.description" maxlength="300"></textarea></label>
+            @if (row.id === 'news') {
+              <label class="check-label"><input type="checkbox" [(ngModel)]="row.visible" (ngModelChange)="queuePreview()"> הצגת האזור בדף הבית</label>
+              <app-portal-content-icon-settings [settings]="row" (update)="row.icon=$event.icon; row.iconTone=$event.iconTone; queuePreview()" />
+              <label>מספר פריטים <input type="number" min="1" max="24" [(ngModel)]="row.limit" (ngModelChange)="queuePreview()"></label>
+              <label>פריסה <select [ngModel]="row.contentLayout ?? 'grid'" (ngModelChange)="row.contentLayout=$event;queuePreview()">
+                <option value="grid">גריד</option><option value="carousel">קרוסלה</option><option value="list">רשימה</option>
+              </select></label>
+              <label>מיון <select [ngModel]="row.contentSort ?? 'pinned'" (ngModelChange)="row.contentSort=$event;queuePreview()">
+                <option value="pinned">נעוצים תחילה</option><option value="date">החדשים ביותר תחילה</option><option value="manual">סדר ידני</option>
+              </select></label>
+              @for (type of contentTypes; track type[0]) {
+                <label><input type="checkbox" [checked]="row.contentTypes?.includes(type[0]) ?? true" (change)="updateContentType(row,type[0],$any($event.target).checked)">{{type[1]}}</label>
+              }
+            }
             @if (row.id === 'historical') { <label>מספר פריטים <input type="number" min="1" max="192" [(ngModel)]="settings.historicalHomeCount"></label> }
             @if (row.id === 'active' || row.id === 'categories' || row.id === 'organizations') {
               <label>מספר פריטים <input type="number" min="1" max="192" [(ngModel)]="row.limit"></label>
@@ -304,23 +375,6 @@
         </section>
       }
     }
-    @if (confirming) {
-      <section class="panel">
-        <h2>פרסום הטיוטה השמורה</h2>
-        @if (release?.publicationEnabled) {
-          <p>גרסת טיוטה {{ settings.revision }} תחליף את הגרסה הציבורית {{ release?.publishedRevision }}. שינויים שטרם נשמרו לא ייכללו.</p>
-          @if (releaseBlockers.length) {
-            <p role="alert">{{releaseBlockers.length}} קמפיינים נבחרים עדיין חסומים לפרסום.</p>
-            <ul>@for (row of releaseBlockers; track row.id) { <li>{{names.get(row.id) ?? row.id}}</li> }</ul>
-          }
-          <div class="actions">
-            <label class="check-label"><input type="checkbox" [(ngModel)]="confirmed"> אני מאשר להחיל את הטיוטה השמורה בפורטל הציבורי</label>
-            <label class="check-label"><input type="checkbox" [(ngModel)]="confirmedHero"> אני מאשר שימוש ציבורי בתמונת HERO שהועלתה</label>
-            <button type="button" class="save" [disabled]="!confirmed || !!releaseBlockers.length" (click)="publishSaved()">אישור פרסום</button>
-          </div>
-        } @else { <p>פרסום מושבת בסביבת הקבלה הנוכחית.</p> }
-      </section>
-    }
   </fieldset>
 }
 </div>
@@ -386,8 +440,8 @@
 </div>
 </div>
 @if (dialogMode) {
-  <dialog #workspaceDialog class="workspace-dialog" [class.preview-dialog]="dialogMode==='preview'" [attr.aria-label]="dialogMode==='preview' ? 'תצוגה מקדימה' : 'גרסאות'" (close)="closeWorkspaceDialog()">
-    <div class="actions dialog-close"><button type="button" autofocus (click)="closeWorkspaceDialog()"><app-icon name="x" [size]="16" /> סגירה</button></div>
+  <dialog #workspaceDialog class="workspace-dialog" [class.preview-dialog]="dialogMode==='preview'" [attr.aria-label]="dialogMode==='preview' ? 'תצוגה מקדימה' : 'גרסאות'" (cancel)="publishing && $event.preventDefault()" (close)="closeWorkspaceDialog()">
+    <div class="actions dialog-close"><button type="button" autofocus [disabled]="publishing" (click)="closeWorkspaceDialog()"><app-icon name="x" [size]="16" /> סגירה</button></div>
     @if (dialogMode==='preview') {
       <ng-container *ngTemplateOutlet="previewContent" />
     } @else {

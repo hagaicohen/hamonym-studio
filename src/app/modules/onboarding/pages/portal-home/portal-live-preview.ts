@@ -1,10 +1,14 @@
 import { DestroyRef, signal } from '@angular/core';
 import type { PortalHistoricalCard, PortalSettings } from './portal-settings.service';
 
+import type { ContentDocument } from './portal-content.service';
+
 export const LIVE_PREVIEW_QUERY = 'live';
 export interface PortalPreviewSnapshot {
   settings: PortalSettings;
   rows: PortalHistoricalCard[];
+  content?: ContentDocument[];
+  editingContent?: ContentDocument|null;
 }
 export type PortalPreviewMessage =
   | { type: 'request' }
@@ -40,7 +44,7 @@ export function receivePortalPreview(id: string | null, destroy: DestroyRef) {
         const prior = previous.get(row.id);
         return prior && JSON.stringify(prior) === JSON.stringify(row) ? prior : row;
       });
-      snapshot.set({settings:next.settings,rows});
+      snapshot.set({...next,rows});
     }
     if (event.data?.type === 'closed') closed.set(true);
     if (event.data?.type === 'unavailable') unavailable.set(true);

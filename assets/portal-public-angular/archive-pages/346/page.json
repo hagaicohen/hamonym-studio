@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "שומרים על מידה",
+          "subtitle": "",
+          "mediaType": "image",
+          "image": "hamonymmedia:asset-88c94876d95b072d4e6e7592",
+          "orgLogo": "hamonymmedia:asset-e69d16dc4afc05e43eb37ed5",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "",
+          "videoPoster": "",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "תרמו לנו כדי שנוכל להמשיך להשמיע את הקול שלכם, להגן על החירות, לשמור על האינטרס הישראלי, ולהמשיך להיות גאים במדינת ישראל ובהישגיה"
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "story-sections",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "section-c7e52409a23d2f4b33181735",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-81f343f58f36857e20dbd556",
+                      "type": "text",
+                      "value": "<h2>שומרים על מידה</h2>"
+                    },
+                    {
+                      "id": "block-7aa2ca90a354cb1e9c4bd1e3",
+                      "type": "text",
+                      "value": "<p>[campaign_banner] </p>"
+                    },
+                    {
+                      "id": "block-f6bde327114cbb944f2e1194",
+                      "type": "text",
+                      "value": "<p>[campaign_content] </p>"
+                    },
+                    {
+                      "id": "block-6f338f67202b67c25c912b3f",
+                      "type": "text",
+                      "value": "<h2>בואו להיות שותפים במידה - חתמו על מנוי</h2>"
+                    },
+                    {
+                      "id": "block-2216ea44cea7bf698fcabe23",
+                      "type": "text",
+                      "value": "<p>יש עוד דרך לתמוך בנו. קחו חלק בהפצת המסר הלאומי-ליברלי; תנו כתף למי שמשמיע את הקול שלכם. חתמו על מנוי למידה. </p>"
+                    },
+                    {
+                      "id": "block-7a0bf8d1cf1dbc91c3fdaf72",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-88c94876d95b072d4e6e7592",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 276,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 276,
+                          "align": "center"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-14951ac71fa9e69504a657a3",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-14951ac71fa9e69504a657a3-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-5333188d5ac647f24ed626c3",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-5333188d5ac647f24ed626c3-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "section-479cce6b74432d79015db174",
+                  "title": "על הקמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-3434d4502fd9ad66fb6e6a8b",
+                      "type": "text",
+                      "value": "<p>במשך שש שנים הייתה מידה הפה של הימין בישראל. האתר נתן במה לרעיונות עומק ימניים, חשף שערוריות, הציג עובדות ונתונים – ושינה את השיח בישראל. פוליטיקאים ועיתונאים נדרשו לתת תשובה לשאלות שהוצגו במידה, וזוויות ראיה חדשות הוכנסו לשיח, לצערן הרב של אליטות השמאל. עד היום היינו פה בשבילכם, קוראינו ותומכינו. כעת אנחנו זקוקים לעזרתכם. בלי התמיכה שלכם, מידה לא תוכל להמשיך ולהשפיע. אז אם אתה ציוני, אם אתה מאמין בחירות הפרט, אם אתה רוצה ישראל בטוחה ומשגשגת, אם אתה חושב שצריך לעזור לימין לשלוט – תרום למידה. אנחנו פה בדיוק בשביל זה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-b626771196fb393c3c1bfe53"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5fe5a7d41f7f3b0749766cbf"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-dad616930beb7ea2f0e414e6"
+      }
+    ],
+    "bindings": {
+      "hamonymmedia:asset-5fe5a7d41f7f3b0749766cbf": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-88c94876d95b072d4e6e7592": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b626771196fb393c3c1bfe53": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-dad616930beb7ea2f0e414e6": {
+        "role": "gallery",
+        "ordinal": 99003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-e69d16dc4afc05e43eb37ed5": {
+        "role": "gallery",
+        "ordinal": 99004,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "2554"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "manager": "aviad priel",
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99003,
+      "file": "gallery-99003.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99004,
+      "file": "gallery-99004.webp"
+    }
+  ],
+  "embeds": []
+}

@@ -8,9 +8,11 @@ import { environment } from '../../../../../environments/environment';
 import { AuthService } from '../../../../core/services/auth.service';
 import type { ArchiveMedia } from '../../../campaigns/simple-studio/archive-api.service';
 
+import type { ContentIconSettings, ContentType } from './portal-content.service';
+
 export const HOME_SECTIONS = {
   categories:'קטגוריות', active:'קמפיינים פעילים', historical:'קמפיינים שעשו שינוי',
-  funding:'אפשרויות גיוס', organizations:'עמותות וארגונים', support:'מידע ותמיכה', cta:'הקמת קמפיין',
+  news:'הודעות ועדכונים', funding:'אפשרויות גיוס', organizations:'עמותות וארגונים', support:'מידע ותמיכה', cta:'הקמת קמפיין',
 } as const;
 export type HomeSection = keyof typeof HOME_SECTIONS;
 export const PORTAL_ICONS = ['heart','building','users','gift','sprout','palette','flag','globe','shield','file','target','handshake','image'] as const satisfies readonly HmIconName[];
@@ -20,9 +22,23 @@ export interface PortalCategory {
   id: string; label: string; icon: typeof PORTAL_ICONS[number]; home: boolean; accent: string | null;
 }
 export interface PortalCampaignSetting { id: string; selected: boolean; accent: string | null; includeInBundle?: boolean; }
-export interface PortalCopy { limit?: number; title?: string; description?: string; }
-export interface PortalHeroSettings extends PortalCopy { image: string; visible?: boolean; position?: number; }
+export interface PortalCopy extends ContentIconSettings { limit?: number; title?: string; description?: string; contentTypes?: ContentType[]; contentLayout?: 'grid'|'carousel'|'list'; contentSort?: 'manual'|'date'|'pinned'; }
+export interface PortalHeroSettings extends PortalCopy { image: string; approvedImage?:string; visible?: boolean; position?: number; }
+export type PortalNewsStripMode = 'slide'|'ticker'|'static';
+export interface PortalNewsStripSettings extends ContentIconSettings {
+  enabled: boolean;
+  automatic: boolean;
+  mode?: PortalNewsStripMode;
+  seconds: 5|7|10;
+}
+export const DEFAULT_NEWS_STRIP: PortalNewsStripSettings = {
+  enabled:false,automatic:true,mode:'slide',seconds:7,icon:'megaphone',iconTone:null,
+};
+export const newsStripMode = (settings:PortalNewsStripSettings): PortalNewsStripMode =>
+  settings.mode ?? (settings.automatic ? 'slide' : 'static');
 export interface PortalSettings {
+  newsStrip?: PortalNewsStripSettings;
+  layoutConfigured?: boolean;
   revision: number; defaultAccent: string; sections: ({id: HomeSection; visible: boolean} & PortalCopy)[];
   historicalHomeCount?: number;
   hero?: PortalHeroSettings;
@@ -46,7 +62,7 @@ export interface PortalHistoricalCard {
 
 export const defaultPortalSettings = (): PortalSettings => ({
   revision:0, defaultAccent:PORTAL_PALETTE[0],
-  sections:(Object.keys(HOME_SECTIONS) as HomeSection[]).map(id=>({id,visible:true})),
+  sections:(Object.keys(HOME_SECTIONS) as HomeSection[]).map(id=>({id,visible:true,...(id === 'news' ? {icon:'megaphone' as const} : {})})),
   categories:[], active:[], historical:[],
 });
 
@@ -69,8 +85,10 @@ export function portalCategoryIconOverride(row: PortalCategory): PortalCategory[
   return row.icon === defaultPortalCategoryIcon(row.id) ? null : row.icon;
 }
 
+export const usesCustomPortalLayout = (settings:PortalSettings) => settings.layoutConfigured ?? !!settings.revision;
+
 export function portalCategoryTiles(settings: PortalSettings): PortalCategory[] {
-  if (settings.revision) return settings.categories.filter(item => item.home);
+  if (usesCustomPortalLayout(settings)) return settings.categories.filter(item => item.home);
   return CATEGORY_CATALOG.filter(item => item.campaign).slice(0,6).map(item => ({
     id:item.id,label:item.campaign!.label,icon:defaultPortalCategoryIcon(item.id),home:true,accent:null,
   }));
@@ -124,9 +142,9 @@ export class PortalSettingsService {
   history(token: string) {
     return this.http.get<PortalHistory>(this.endpoint + '/settings/history',this.auth(token));
   }
-  publish(expectedDraftRevision: number, expectedPublishedRevision: number, heroApproved: boolean, token: string) {
+  publish(expectedDraftRevision:number, expectedPublishedRevision:number, token:string) {
     return this.http.post<PortalSettings>(this.endpoint + '/settings/publish',{
-      expectedDraftRevision,expectedPublishedRevision,confirmed:true,heroApproved,usePortalSelection:true,
+      expectedDraftRevision,expectedPublishedRevision,confirmed:true,managed:true,
     },this.auth(token)).pipe(tap(() => { this.publicRead = undefined; }));
   }
   restore(source: PortalVersion, expectedDraftRevision: number, token: string) {

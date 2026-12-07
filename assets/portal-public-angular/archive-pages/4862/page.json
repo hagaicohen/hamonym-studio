@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "הגלה נא",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-2605f8908033a8ed55cd864b",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-def974533d5e7166bd4cf70b",
+          "videoPoster": "hamonymmedia:asset-7754ef30db9cf3cd5a9ff083",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "עשר שנים מאז \"אות לאות\" וחמש אחרי \"דבר אליי באדמית\" הגיע הזמן לאלבום חדש! היוצר יוני גנוט, יחד עם חבורה של מוזיקאים נפלאים, ישיק בע״ה בקרוב את אלבומו השלישי ״הגלה נא״, ומזמין אתכם להיות שותפים ולקחת חלק."
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-7fab303027047b91fbd6df01",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-c1d5fc41e592e5cee975f5bb",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 383,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 383,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-2085442c458b26597cd8676d",
+                      "type": "text",
+                      "value": "<p>בע&quot;ה</p>"
+                    },
+                    {
+                      "id": "block-6a62cc094770c8b1abe27be6",
+                      "type": "text",
+                      "value": "<h2><strong>הגלה נא</strong></h2>"
+                    },
+                    {
+                      "id": "block-8ecacbd2cae87d66104aac2b",
+                      "type": "text",
+                      "value": "<h3><strong>יוני גנוט באלבום שלישי</strong></h3>"
+                    },
+                    {
+                      "id": "block-accff57b3a4e89ecbf2aeb18",
+                      "type": "text",
+                      "value": "<p>עשר שנים מאז &quot;אות לאות&quot; וחמש אחרי &quot;דבר אליי באדמית&quot; הגיע הזמן לאלבום חדש!</p>"
+                    },
+                    {
+                      "id": "block-38f4217a6ef8c4bc52108a60",
+                      "type": "text",
+                      "value": "<p>כדרכי יש פה הרבה מהמקורות לצד הרבה מקוריות. חדש וישן. שמתחדש ומתקדש...</p>"
+                    },
+                    {
+                      "id": "block-87ed54ed475da2e6818bf863",
+                      "type": "text",
+                      "value": "<p>חיפשתי הרבה זמן נתיבים מרעננים,</p>"
+                    },
+                    {
+                      "id": "block-d0fc9aba0ff6e3510cd04c6d",
+                      "type": "text",
+                      "value": "<p>עברתי תהליכים לא פשוטים</p>"
+                    },
+                    {
+                      "id": "block-49d80203edcd21efe0c8fd6b",
+                      "type": "text",
+                      "value": "<p>הרגשתי צורך לנסות לשיר &quot;שיר חדש&quot; לעולם. לעצמי. לאלוקים</p>"
+                    },
+                    {
+                      "id": "block-0cf0df9ed8185d688ec903dc",
+                      "type": "text",
+                      "value": "<p>לאט לאט נאספו השירים...</p>"
+                    },
+                    {
+                      "id": "block-6977d4e5a7a8fc9c95a98219",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-17b69f6e924e0108d4372688",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 607,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 607,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-f09ce86703c1f84d862726c8",
+                      "type": "text",
+                      "value": "<p>לאט לאט נמצאו הצינורות המתאימים לעיבודם ולהפקתם...</p>"
+                    },
+                    {
+                      "id": "block-ae00a5a5993f24d8d333f43f",
+                      "type": "text",
+                      "value": "<p>והיום ברוך ה&#x27; האלבום כבר נמצא בעשייה מתקדמת ולוקחים בו חלק מוזיקאים נפלאים שתרמו בחדוות יצירה מניסיונם וכשרונם המבורך.</p>"
+                    },
+                    {
+                      "id": "block-32e6d74f3b01e5d12fa3d1be",
+                      "type": "text",
+                      "value": "<p>מה שנשאר זה לסיים ולהוציא לאור העולם את האלבום!</p>"
+                    },
+                    {
+                      "id": "block-d997102bdc29109b0c00a97e",
+                      "type": "text",
+                      "value": "<p>ועל מנת שזה יקרה בצורה המושקעת והנאותה כיאה ליצירה מרגשת זו,</p>"
+                    },
+                    {
+                      "id": "block-ef28a8e1510d20b9a52be126",
+                      "type": "text",
+                      "value": "<p>על מנת לתת לשירים ולאלבום את ההזדמנות להגיע ולגעת בכמה שיותר אנשים</p>"
+                    },
+                    {
+                      "id": "block-ea1e10f6c64cefe47cc737fd",
+                      "type": "text",
+                      "value": "<p>אני פונה אליכם לקחת חלק ולתמוך ברוחב לב.</p>"
+                    },
+                    {
+                      "id": "block-0757c12e7af616678c39239a",
+                      "type": "text",
+                      "value": "<p>שלי – שלכם.</p>"
+                    },
+                    {
+                      "id": "block-c24fd5ecc14585168e69a6de",
+                      "type": "text",
+                      "value": "<p>באהבה רבה</p>"
+                    },
+                    {
+                      "id": "block-a8962a6c95ecb62d74860256",
+                      "type": "text",
+                      "value": "<p>יוני</p>"
+                    },
+                    {
+                      "id": "block-375b06d417b954ae2eff028f",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-13e56ab32d380732b0d458a3",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 427,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 427,
+                          "align": "center"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "section-6921939086631e0db63ff829",
+                  "title": "צרו קשר עם יוני",
+                  "blocks": [
+                    {
+                      "id": "source-5d0819ac86cfcaaf6e72c846",
+                      "type": "text",
+                      "value": "<p><strong>צרו איתי קשר:</strong></p>"
+                    },
+                    {
+                      "id": "source-16e193379b8501b3cc6cdd56",
+                      "type": "text",
+                      "value": "<p>במידה ותרצו ליצור קשר עם יוני לפני רכישה כדי לתאם תאריך (לפריצה לחתונה לדוג') שלחו מייל לכתובת: [email protected]</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-3e99f75250c0d6448c116619",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-3e99f75250c0d6448c116619-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-41548fefc97938815aedfce0",
+        "name": "אלבום דיגיטלי",
+        "amount": 40,
+        "description": "אתם הראשונים לקבל את האלבום כולו אצלכם במייל. · נתון היסטורי: 100 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-5b9f3b41490f01447fcc0134",
+        "name": "מופע בנעלי בית בעשרת ימי תשובה- כרטיס יחיד",
+        "amount": 50,
+        "description": "בואו להרים כוסית לרגל יציאת האלבום החדש ולכבוד השנה החדשה - 160 לזוג כולל האלבום עם הקדשה · נתון היסטורי: 13 רוכשים מתוך 50",
+        "image": ""
+      },
+      {
+        "id": "reward-e71d6b5257fa20d445fa95cd",
+        "name": "אלבום פיזי",
+        "amount": 60,
+        "description": "יש עוד דבר כזה... המחיר כולל משלוח. האלבום יישלח אליכם בתום הקמפיין. · נתון היסטורי: 35 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-8d7738de0a163b82b1b02e02",
+        "name": "אלבום פיזי עם הקדשה אישית",
+        "amount": 80,
+        "description": "אלבום פיזי עם הקדשה אישית ממני. האלבום יישלח אליכם בתום הקמפיין. · נתון היסטורי: 30 רוכשים מתוך 250",
+        "image": ""
+      },
+      {
+        "id": "reward-a863a21c4eb110fba7955f62",
+        "name": "אלבום פיזי עם הקדשה+ האלבום הקודם \"דבר אליי באדמית\"",
+        "amount": 100,
+        "description": "אלבום פיזי עם הקדשה+ האלבום הקודם \"דבר אליי באדמית\" · נתון היסטורי: 30 רוכשים מתוך 150",
+        "image": ""
+      },
+      {
+        "id": "reward-21cc1d2c2fbe533a27445edc",
+        "name": "כרטיס זוגי למופע טרום השקה ב\"גולה\" פ\"ת",
+        "amount": 100,
+        "description": "כרטיס זוגי למופע טרום השקה ב״גולה״ פתח תקווה. ההופעה במוצש 2.4 בשעה תשע בערב. הוסיפו עוד 30 שקלים וקבלו את האלבום כשייצא (ניתן הוסיף בשלב הבא). · נתון היסטורי: 6 רוכשים מתוך 6",
+        "image": ""
+      },
+      {
+        "id": "reward-72b6890c275a9b08660d8843",
+        "name": "מופע בנעלי בית בעשרת ימי תשובה- כרטיס זוגי",
+        "amount": 160,
+        "description": "בואו להרים כוסית לרגל יציאת האלבום החדש ולכבוד השנה החדשה - 160 לזוג כולל האלבום עם הקדשה · נתון היסטורי: 29 רוכשים מתוך 50",
+        "image": ""
+      },
+      {
+        "id": "reward-bfcb8b77077876ccdcc40d51",
+        "name": "כרטיס זוגי להשקה החגיגית",
+        "amount": 180,
+        "description": "כרטיס זוגי להשקה החגיגית בהרכב מלא. אלבום פיזי עם הקדשה אישית ממני. מיקום ותארכים למופעי ההשקה: יום שני, 24/10 בית היוצר תל אביב; יום רביעי 02/11 נוקטורנו ירושלים. · נתון היסטורי: 49 רוכשים מתוך 150",
+        "image": ""
+      },
+      {
+        "id": "reward-a9dbeb1aee0f3a81598c1484",
+        "name": "כרטיס זוגי+הקדשת שיר לבחירתכם במופע",
+        "amount": 360,
+        "description": "בחרו שיר שאהוב עליכם והקדישו אותו למישהו שאהוב עליכם.  אני אקרא את ההקדשה לפני השיר על הבמה באחד ממופעי ההשקה אליו תקנו כרטיס. בנוסף אלבום פיזי עם הקדשה אישית ממני. תאריך יתואם בסוף ההקמפיין. · נתון היסטורי: 2 רוכשים מתוך 10",
+        "image": ""
+      },
+      {
+        "id": "reward-f1ac32fe879a554b508c7e9c",
+        "name": "עוטפים באהבה",
+        "amount": 500,
+        "description": "התחברתם ממש? משהו ממה שזכיתי לעשות נגע בכם עמוקות? או שאתם פשוט חברים טובים ובא לכם לפרגן בנדיבות? קבלו הקדשה וברכה אישית באלבום הפיזי. · נתון היסטורי: 4 רוכשים מתוך 5",
+        "image": ""
+      },
+      {
+        "id": "reward-b0291df7242261e3b2c406b7",
+        "name": "סשן גיטרות לשיר שלכם עם מושיק לנדאו",
+        "amount": 500,
+        "description": "סשן גיטרות חלומי לשיר שלכם, עם המפיק והגיטריסט המעולה מושיק לנדאו. · נתון היסטורי: רוכש אחד מתוך 1",
+        "image": ""
+      },
+      {
+        "id": "reward-a64311e977272d83d951e0ff",
+        "name": "פגישת יעוץ למוזיקאים ויוצרים",
+        "amount": 700,
+        "description": "חושבים להיכנס לתחום? עשיתם כבר צעדים ראשונים? רוצים להפגש להשמיע חומרים ולחשוב ביחד לאן הולכים מכאן? אשמח לחשוב ביחד ולסייע במה שניתן. מקום ותאריך יתואמו בסוף הקמפיין. · נתון היסטורי: 3 רוכשים מתוך 5",
+        "image": ""
+      },
+      {
+        "id": "reward-753274c0c96e548063da1292",
+        "name": "הכנה רוחנית ומעשית לבר מצווה",
+        "amount": 1000,
+        "description": "ארבעה מפגשי הכנה לקריאה בתורה והנחת תפילין, בביתי שבמושב תרום או בביתכם אם הוא באזור המרכז/ ירושלים. תאריך ומקום יתואמו בסוף הקמפיין. · נתון היסטורי: רוכש אחד מתוך 3",
+        "image": ""
+      },
+      {
+        "id": "reward-449913f306a03b4c45615120",
+        "name": "בדרך לאלבום ... עוצרים אצלכם למופע סלון",
+        "amount": 2000,
+        "description": "לא כולל נגנים נוספים (כמו כן המחיר יכול להשתנות לפי מספר המשתתפים ואופי האירוע... צרו קשר ונתאם) בנוסף אלבום פיזי עם הקדשה אישית ממני. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      },
+      {
+        "id": "reward-d8fad622370ee6caf4a5dfad",
+        "name": "\"פריצה\" לחתונה",
+        "amount": 2000,
+        "description": "הופעה אורח באירוע שלכם עם השירים שתבחרו. פרטי קשר מצורפים בעמוד הקמפיין, ליצירת קשר ולתאום תאריך טרם התרומה. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      },
+      {
+        "id": "reward-fb3012716af592541b2f1b1a",
+        "name": "ליווי אירוע פרטי",
+        "amount": 2500,
+        "description": "יוני גנוט יגיע לאירוע שלכם וילווה אותו בהופעה מוסיקלית. לציון מסיבת הודיה, מלווה מלכה , יום הולדת חגיגי במיוחד ועוד...  המחיר אינו כולל הגברה ונגנים נוספים.  פרטי קשר מצורפים בעמוד הקמפיין, ליצירת קשר ולתאום תאריך טרם התרומה. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      },
+      {
+        "id": "reward-db788604d406431e76999f98",
+        "name": "שיר במתנה",
+        "amount": 2500,
+        "description": "הלחנת שיר שלכם או כתיבה משותפת של שיר אתכם. כדאי ליצור קשר לפני הרכישה ע\"מ לתאם ולבדוק את החיבור בינינו. המחיר אינו כולל עלויות אולפן ונגנים נוספים. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      },
+      {
+        "id": "reward-e9a0fc5dc1f470ddee9613b7",
+        "name": "קליפ מילים מקורי מבית היוצר של אוהד אלימלך.",
+        "amount": 2500,
+        "description": "אהבתם את הקליפ של \"הגלה נא\" ו\"עוד ישמע קולי\"? אז היוצר המוכשר והמוערך אוהד אלימלך, שעבד בין השאר עם רבקה זוהר, פבלו רוזנברג, אדם ועוד... החליט לתרום לפרויקט הפקת קליפ ליצירה שלכם! · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      },
+      {
+        "id": "reward-6a9aac893a75712af08f38a9",
+        "name": "ליווי שבת (לקהילה או לאירוע פרטי)",
+        "amount": 3000,
+        "description": "כולל \"קבלת שבת\" עם גיטרה, מלווה מלכה, אפשרות לשיחה/ מפגש-התוועדות לנוער/ מבוגרים. מועד ופרטים יתואמו במהלך הקמפיין. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-13e56ab32d380732b0d458a3": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-17b69f6e924e0108d4372688": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-2605f8908033a8ed55cd864b": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7754ef30db9cf3cd5a9ff083": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c1d5fc41e592e5cee975f5bb": {
+        "role": "gallery",
+        "ordinal": 99003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-def974533d5e7166bd4cf70b": {
+        "role": "video",
+        "ordinal": 20005,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "39851.5"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "50000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "349"
+      }
+    ],
+    "progress": 79.7,
+    "progressExact": "79.7",
+    "fill": 79.7
+  },
+  "attributes": {
+    "manager": "יוני גנוט",
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99003,
+      "file": "gallery-99003.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20005,
+      "url": "https://www.youtube.com/embed/lYI4dSDbJrY"
+    }
+  ]
+}

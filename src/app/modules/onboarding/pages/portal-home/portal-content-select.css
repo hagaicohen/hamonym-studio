@@ -1,0 +1,29 @@
+.publication-select {
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  inline-size:100%;
+  min-inline-size:0;
+  max-inline-size:100%;
+  block-size:var(--hm-control-height);
+  padding-block:7px;
+  padding-inline:12px 30px;
+  margin:0;
+  font-size:var(--hm-control-font-size);
+  line-height:20px;
+  direction:rtl;
+  text-align:start;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2360697b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position:left 10px center;
+  background-repeat:no-repeat;
+}
+.publication-select:is(:focus,:open) {
+  padding-block:6px;
+  padding-inline:11px 29px;
+  background-position:left 9px center;
+}
+@supports not (appearance:base-select) {
+  .publication-select { appearance:none; }
+}

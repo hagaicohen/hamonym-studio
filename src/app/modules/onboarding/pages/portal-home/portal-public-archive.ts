@@ -34,5 +34,5 @@ export function publicArchiveAccent(campaign: PublicArchiveCard, settings: Porta
   const overrides = settings.publicArchiveAccents;
   const campaignAccent = overrides && Object.hasOwn(overrides,campaign.id) ? overrides[campaign.id] : campaign.accent;
   return campaign.studioAccent ?? campaignAccent ?? categoryAccent ??
-    (settings.revision ? settings.defaultAccent : PUBLIC_ARCHIVE_DEFAULT_ACCENT);
+    ((settings.layoutConfigured ?? !!settings.revision) ? settings.defaultAccent : PUBLIC_ARCHIVE_DEFAULT_ACCENT);
 }

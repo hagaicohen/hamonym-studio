@@ -21,13 +21,16 @@ import { CampaignApiService, DiscoverCampaign } from '../../../campaigns/service
 import { PUBLIC_ARCHIVE_CARDS } from './portal-public-archive';
 import { campaignDisplayText } from '../../../../shared/utils/campaign-display-text';
 import { historicalSourceOrganizer } from '../../../platform/pages/platform-campaigns-page/historical-campaign-source';
-import { HOME_SECTIONS, PORTAL_ICONS, PORTAL_PALETTE, PortalCampaignSetting, PortalHistoricalCard, PortalHistory, PortalSettings, PortalSettingsService, PortalVersion, defaultPortalCategoryIcon, portalCategoryIconOverride, portalCategoryTiles } from './portal-settings.service';
+import { PortalContentIconSettingsComponent } from './portal-content-icon-settings.component';
+import { PortalContentAdminComponent } from './portal-content-admin.component';
+import { CONTENT_TYPES, ContentRow, ContentType, PortalContentService } from './portal-content.service';
+import { DEFAULT_NEWS_STRIP, newsStripMode, PortalNewsStripMode, PortalNewsStripSettings, HOME_SECTIONS, PORTAL_ICONS, PORTAL_PALETTE, PortalCampaignSetting, PortalHistoricalCard, PortalHistory, PortalSettings, PortalSettingsService, PortalVersion, defaultPortalCategoryIcon, portalCategoryIconOverride, portalCategoryTiles } from './portal-settings.service';
 
 @Component({
   selector:'app-portal-home-settings', standalone:true,
-  imports:[DecimalPipe, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule, NgTemplateOutlet, RouterLink],
+  imports:[PortalContentIconSettingsComponent, PortalContentAdminComponent, DecimalPipe, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl:'./portal-home-settings.component.html',
-  styleUrl:'./portal-home-settings.component.css',
+  styleUrls:['./portal-home-settings.component.css','./portal-content-select.css'],
 })
 export class PortalHomeSettingsComponent {
   private cataloguePage = false;
@@ -98,6 +101,28 @@ export class PortalHomeSettingsComponent {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   readonly labels = HOME_SECTIONS;
+  readonly content = inject(PortalContentService);
+  readonly newsSectionMatch = (section:PortalSettings['sections'][number]) => section.id === 'news' && section.visible;
+  get newsStripSettings() { return this.draft?.newsStrip ?? DEFAULT_NEWS_STRIP; }
+  get stripMotion() { return newsStripMode(this.newsStripSettings); }
+  setStripMotion(mode:PortalNewsStripMode) { this.updateNewsStrip({mode,automatic:mode!=='static'}); }
+  updateNewsStrip(change: Partial<PortalNewsStripSettings>) {
+    if (!this.draft) return;
+    this.draft.newsStrip = {...this.newsStripSettings,...change};
+    this.queuePreview();
+  }
+
+  readonly contentTypes = Object.entries(CONTENT_TYPES) as [ContentType,string][];
+
+  updateContentType(row: PortalSettings['sections'][number], type: ContentType, checked: boolean) {
+    const types = row.contentTypes ?? this.contentTypes.map(entry=>entry[0]);
+    row.contentTypes = checked ? [...new Set([...types,type])] : types.filter(item=>item !== type);
+    this.queuePreview();
+  }
+  openContentPreview() {
+    this.openFullPreview(true);
+    this.queuePreview();
+  }
   readonly categoryIconOverride = portalCategoryIconOverride;
   readonly defaultCategoryIcon = defaultPortalCategoryIcon;
   readonly icons = PORTAL_ICONS;
@@ -107,9 +132,10 @@ export class PortalHomeSettingsComponent {
     {tab:'home',label:'דף הבית',icon:'house'},
     {tab:'campaigns',label:'קמפיינים',icon:'flag'},
     {tab:'organizations',label:'עמותות וארגונים',icon:'building'},
+    {tab:'content',label:'תוכן ופרסומים',icon:'file'},
     {tab:'categories',label:'עיצוב והגדרות',icon:'settings'},
   ] as const;
-  tab: 'overview'|'home'|'campaigns'|'categories'|'organizations'|'versions' = 'overview';
+  tab: 'overview'|'home'|'campaigns'|'categories'|'organizations'|'content'|'versions' = 'overview';
   draft?: PortalSettings;
   names = new Map<string,string>();
   private readonly campaignCategories = new Map<string,string>();
@@ -122,9 +148,8 @@ export class PortalHomeSettingsComponent {
   saving = false;
   uploading = false;
   release?: PortalHistory;
-  confirming = false;
-  confirmed = false;
-  confirmedHero = false;
+  publishing = false;
+  private savedDraftSignature = '';
   restoring?: PortalVersion;
   readonly bulk = new Set<string>();
   bulkColor = '#5239ba';
@@ -151,7 +176,7 @@ export class PortalHomeSettingsComponent {
   };
   readonly sectionIcons: Record<string,HmIconName> = {
     hero:'image',categories:'list',active:'flag',historical:'clock',funding:'target',
-    support:'info',organizations:'building',cta:'sparkles',
+    news:'file',support:'info',organizations:'building',cta:'sparkles',
   };
 
   resetCampaignFilters(): void {
@@ -162,16 +187,21 @@ export class PortalHomeSettingsComponent {
     this.bulk.clear();
   }
 
-  openFullPreview(): void {
+  openFullPreview(content = false): void {
     this.ensurePreviewChannel();
+    this.contentPreview = content;
     if (this.previewFrameUrl) this.dialogMode = 'preview';
+    this.queuePreview();
   }
 
   openVersions(): void { this.dialogMode = 'versions'; }
 
   closeWorkspaceDialog(): void {
+    if (this.publishing) return;
     this.dialog()?.nativeElement.close();
     this.dialogMode = null;
+    this.contentPreview = false;
+    this.queuePreview();
   }
 
   formatAmount(value: string | number | null | undefined, currency?: string | null): string {
@@ -243,6 +273,8 @@ export class PortalHomeSettingsComponent {
     const width = this.previewRenderWidth;
     return Math.min(1,(this.previewAvailable() || width) / width);
   }
+  contentPreview = false;
+  reloadContentView(): void { globalThis.location.reload(); }
   previewUrl?: string;
   previewFrameUrl?: SafeResourceUrl;
   private previewChannel?: BroadcastChannel;
@@ -455,7 +487,7 @@ export class PortalHomeSettingsComponent {
     return this.campaignOrder === 'name' ? rows.sort((a,b)=>this.campaignName(a.kind,a.row.id).localeCompare(this.campaignName(b.kind,b.row.id),'he')) : rows;
   }
 
-  private activePublic?: PortalSettings;
+  activePublic?: PortalSettings;
   isPublished(kind: 'active'|'historical', row: PortalCampaignSetting): boolean {
     if (!this.activePublic) return false;
     return kind === 'historical' ? this.publishedIds.has(row.id) :
@@ -485,6 +517,7 @@ export class PortalHomeSettingsComponent {
   private ensurePreviewChannel(): void {
     if (!this.previewChannel) {
       const id = globalThis.crypto.randomUUID();
+      void this.content.load().then(() => this.queuePreview()).catch(() => {});
       const channel = portalPreviewChannel(id);
       if (!channel) {
         this.status = 'הדפדפן אינו תומך בתצוגת טיוטה חיה.';
@@ -514,7 +547,7 @@ export class PortalHomeSettingsComponent {
 
   private syncPreview(force = false): void {
     if (!this.previewChannel || !this.auth.getToken()) return;
-    if (!this.draft || !this.campaignDataReady) {
+    if (!this.draft) {
       if (!this.loading && this.campaignFailed) {
         this.previewChannel.postMessage({type:'unavailable'} satisfies PortalPreviewMessage);
       }
@@ -523,7 +556,10 @@ export class PortalHomeSettingsComponent {
     const settings = structuredClone(this.draft);
     if (!this.manualActive && !this.draft.active.some(row => row.selected)) settings.active = [];
     const rows = this.draft.historical.filter(row => row.selected).flatMap(row => this.historicalCards.get(row.id) ?? []);
-    const snapshot: PortalPreviewSnapshot = {settings,rows};
+    const editing = this.content.editing();
+    const content = this.content.rows().filter(row=>!row.archived && row.id !== this.content.editingId())
+      .map(row=>({...row.draft,contentId:row.id,publishedAt:row.public?.publishedAt,createdAt:row.createdAt,updatedAt:row.updatedAt}));
+    const snapshot: PortalPreviewSnapshot = {settings,rows,content:editing ? [...content,editing] : content,editingContent:this.contentPreview ? editing : null};
     const signature = JSON.stringify(snapshot);
     if (!force && signature === this.lastPreview) return;
     this.lastPreview = signature;
@@ -607,7 +643,7 @@ export class PortalHomeSettingsComponent {
       const tab = params.get('tab');
       this.campaignFilter = params.get('selection') ?? 'selected';
       if (tab === 'organizations') void this.searchOrganizations();
-      const next = tab === 'home' || tab === 'categories' || tab === 'campaigns' || tab === 'organizations' ? tab : 'overview';
+      const next = tab === 'home' || tab === 'categories' || tab === 'campaigns' || tab === 'organizations' || tab === 'content' ? tab : 'overview';
       if (next !== this.tab) {
         this.closeWorkspaceDialog();
         this.editorViewport()?.nativeElement.scrollTo({top:0});
@@ -643,6 +679,7 @@ export class PortalHomeSettingsComponent {
     this.loading = true;
     this.campaignDataReady = false;
     this.campaignFailed = false;
+    void this.content.load().catch(() => {});
     this.status = '';
     this.loadWarning = '';
     try {
@@ -739,6 +776,7 @@ export class PortalHomeSettingsComponent {
           });
         }
       }
+      this.savedDraftSignature = this.draftSignature();
       this.campaignDataReady = !this.campaignFailed;
       this.api.privatePreview(true).pipe(timeout(15000),takeUntilDestroyed(this.destroy)).subscribe({
         next: ({rows}) => {
@@ -786,27 +824,107 @@ export class PortalHomeSettingsComponent {
   }
 
   get releaseBlockers(): PortalCampaignSetting[] {
-    return this.draft?.historical.filter(row=>row.selected && (!this.bundledIds.has(row.id) || !!this.archiveInfo.get(row.id)?.blockers)) ?? [];
+    return this.draft?.historical.filter(row=>row.selected && !this.bundledIds.has(row.id)) ?? [];
   }
 
+  private draftSignature() {
+    return JSON.stringify(this.draft);
+  }
+  get unsavedPortalChanges() {
+    return !!this.savedDraftSignature && this.draftSignature() !== this.savedDraftSignature;
+  }
+  get unpublishedContent() {
+    return this.content.rows().filter(row => {
+      if (row.archived) return false;
+      if (!row.public) return true;
+      const {publishedAt,...publicDocument} = row.public;
+      return JSON.stringify(row.draft) !== JSON.stringify(publicDocument);
+    });
+  }
+  get pendingPublication() {
+    return this.unsavedPortalChanges || this.releaseChanges.length > 0 ||
+      (!!this.activePublic && this.newsChanges.length > 0) || this.unpublishedContent.length > 0;
+  }
+  get newsChanges() {
+    if (!this.draft || !this.activePublic) return [];
+    const fields = (value:PortalSettings,id:string) => value.sections.find(section=>section.id===id);
+    const changed = (a:unknown,b:unknown) => JSON.stringify(a) !== JSON.stringify(b);
+    return [
+      ...(changed(fields(this.draft,'news'),fields(this.activePublic,'news')) ? ['הגדרות אזור ההודעות'] : []),
+      ...(changed(this.draft.newsStrip,this.activePublic.newsStrip) ? ['הגדרות פס ההודעות'] : []),
+    ];
+  }
+  get releaseChanges() {
+    const draft = this.draft, published = this.activePublic;
+    if (!draft || !published) return [];
+    const changed = (a:unknown,b:unknown) => JSON.stringify(a) !== JSON.stringify(b);
+    const selection = (rows:PortalCampaignSetting[]) => rows.filter(row=>row.selected || row.accent)
+      .map(({id,selected,accent})=>({id,selected,accent}));
+    return [
+      ...(changed(draft.hero,published.hero) ? ['HERO וחיפוש'] : []),
+      ...(draft.defaultAccent !== published.defaultAccent ? ['צבע הפורטל'] : []),
+      ...(changed(draft.sections.map(row=>row.id),published.sections.map(row=>row.id)) ||
+          changed(draft.sections.filter(row=>row.id!=='news'),published.sections.filter(row=>row.id!=='news')) ? ['פריסה, סדר ונראות אזורים'] : []),
+      ...(changed(draft.categories,published.categories) ? ['קטגוריות וצבעים'] : []),
+      ...(changed(selection(draft.active),selection(published.active)) ? ['בחירה וסדר קמפיינים פעילים'] : []),
+      ...(draft.historicalHomeCount !== published.historicalHomeCount ||
+          changed(draft.historical.filter(row=>row.selected).map(row=>row.id),[...(published.publicArchiveIds ?? this.bundledIds)]) ||
+          draft.historical.some(row=>row.selected && row.accent !== (published.publicArchiveAccents?.[row.id] ?? null))
+          ? ['בחירה, סדר או מכסה של קמפיינים היסטוריים'] : []),
+      ...(changed(draft.organizations,published.organizations) ? ['עמותות וארגונים'] : []),
+    ];
+  }
   async publishSaved() {
+    if (this.publishing || this.saving || this.loading || this.uploading) return;
     const token = this.auth.getToken();
-    if (!token || !this.draft || !this.release?.publicationEnabled || !this.confirmed || this.saving || this.releaseBlockers.length) return;
-    this.saving = true;
+    if (!token || !this.draft || !this.release?.publicationEnabled) {
+      this.status = 'הפרסום אינו זמין. בדקו שהתחברתם ושסביבת הפרסום פעילה.';
+      return;
+    }
+    const expectedRelease = this.release;
+    this.publishing = true;
+    this.status = '';
     try {
-      const published = await firstValueFrom(this.api.publish(this.draft.revision,this.release.publishedRevision,this.confirmedHero,token));
-      this.status = 'פורסמה גרסת פורטל ' + published.revision + '.';
-      await this.refreshHistory(token);
-      this.activePublic = await firstValueFrom(this.api.publicSettings());
-      this.publishedIds.clear();
-      for (const id of this.activePublic.publicArchiveIds ?? this.bundledIds) this.publishedIds.add(id);
-      this.publishedArchiveCount = this.publishedIds.size;
-      this.confirming = false;
+      if (this.content.editorDirty() && !await this.content.saveOpenEditor?.()) {
+        this.status = 'לא ניתן לשמור את הפרסום הפתוח. בדקו את השדות ואת הודעת השגיאה בעורך.';
+        return;
+      }
+      if ((this.unsavedPortalChanges || !this.draft.revision) && !await this.save(true)) return;
+      const published = await firstValueFrom(this.api.publish(this.draft.revision,expectedRelease.publishedRevision,token));
+      this.release = {...expectedRelease,publishedRevision:published.revision};
+      this.status = 'השינויים פורסמו בהצלחה באתר';
+      void Promise.allSettled([this.refreshHistory(token),this.content.load(),firstValueFrom(this.api.publicSettings()).then(settings => {
+        this.activePublic = settings;
+        this.publishedIds.clear();
+        for (const id of settings.publicArchiveIds ?? this.bundledIds) this.publishedIds.add(id);
+        this.publishedArchiveCount = this.publishedIds.size;
+      })]);
     } catch (error) {
-      this.status = (error as {status?:number}).status === 409
-        ? 'הטיוטה או הגרסה הציבורית השתנו. טענו שוב את מסך הניהול.'
-        : 'הפרסום לא בוצע. ודאו שהטיוטה נשמרה ושמדיית ה־HERO אושרה.';
-    } finally { this.saving = false; this.confirmed = false; this.confirmedHero = false; }
+      const {status,error:response} = error as {status?:number;error?:{error?:string}};
+      switch (response?.error) {
+        case 'archive-approval-required':
+          this.status = this.releaseBlockers.length
+            ? 'הפרסום נעצר: '+this.releaseBlockers.length+' קמפיינים היסטוריים שנבחרו חסומים לפרסום. בדקו את אישורי המדיה והמוכנות בקטלוג.'
+            : 'הפרסום נעצר: אחד הקמפיינים ההיסטוריים שנבחרו אינו מאושר לפרסום.';
+          break;
+        case 'hero-approval-required':
+          this.status = 'הפרסום נעצר: יש לאשר את תמונת ה־HERO לשימוש באתר או לבחור תמונה מאושרת.';
+          break;
+        case 'content-release-blocked':
+          this.status = 'הפרסום נעצר: מדיה הנדרשת לאחד הפרסומים שנבחרו חסרה. בדקו את המדיה בפרסומים.';
+          break;
+        case 'publication-disabled':
+          this.status = 'הפרסום מושבת בסביבת העבודה הנוכחית.';
+          break;
+        case 'draft-not-saved':
+          this.status = 'הפרסום נעצר: לא נמצאה גרסה שמורה של הפורטל.';
+          break;
+        default:
+          this.status = status === 409 ? 'הגרסה השתנתה בשרת. רעננו את הנתונים ונסו לפרסם שוב.'
+            : status === 401 || status === 403 ? 'הפרסום נדחה. בדקו את ההתחברות ואת הרשאת מנהל הפלטפורמה.'
+            : 'שרת הפרסום לא השלים את הפעולה. בדקו את החיבור ונסו שוב.';
+      }
+    } finally { this.publishing = false; }
   }
 
   async restoreVersion() {
@@ -953,23 +1071,29 @@ export class PortalHomeSettingsComponent {
     } catch { this.status = 'הפקת המניפסט נכשלה.'; }
   }
 
-  async save(): Promise<void> {
+  savingPortalChanges = false;
+
+  async save(forPublish = false): Promise<boolean> {
     const token = this.auth.getToken();
-    if (!token || !this.draft || this.saving) return;
+    if (!token || !this.draft || this.saving) return false;
     this.saving = true;
+    this.savingPortalChanges = !forPublish;
     try {
       const configured = this.manualActive || this.draft.active.some(row => row.selected || row.accent);
       const next = {...this.draft, active:configured ? this.draft.active : []};
-      const saved = await firstValueFrom(this.api.save(next,token));
+      const saved = await firstValueFrom(this.api.save(next,token)).finally(() => { this.savingPortalChanges = false; });
       this.cache.invalidateCatalogue();
       this.manualActive = saved.active.length > 0;
       this.draft = {...saved, active:configured ? saved.active : this.draft.active};
-        this.status = 'טיוטת הפורטל נשמרה בשרת המקומי.';
+      this.savedDraftSignature = this.draftSignature();
+      if (!forPublish) this.status = 'השינויים נשמרו.';
       await this.refreshHistory(token);
       this.queuePreview();
+      return true;
     } catch (error) {
       this.status = (error as {status?:number}).status === 409
         ? 'ההגדרות השתנו מאז הפתיחה. טענו אותן מחדש.' : 'שמירת ההגדרות נכשלה.';
-    } finally { this.saving = false; }
+      return false;
+    } finally { this.savingPortalChanges = false; this.saving = false; }
   }
 }

@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
+import { PortalContentService } from './portal-content.service';
 import { PortalHomeSettingsComponent } from './portal-home-settings.component';
 
 @Component({
@@ -18,6 +19,16 @@ import { PortalHomeSettingsComponent } from './portal-home-settings.component';
 })
 export class PortalAdminPageComponent {
   constructor() { inject(HistoricalCatalogCache).warmSelected(); }
+
+  private readonly content = inject(PortalContentService);
+
+  allowContentNavigation(url:string) {
+    const target = this.router.parseUrl(url);
+    const path = target.root.children['primary']?.segments.map(segment=>segment.path).join('/');
+    if (path === 'platform/portal' && target.queryParams['tab'] === 'content') return true;
+    if (this.content.preventEditorExit()) return false;
+    return !this.content.editorDirty() || window.confirm('יש שינויים שלא נשמרו בפרסום. לצאת בלי לשמור?');
+  }
 
   private readonly router = inject(Router);
   readonly catalogue = toSignal(this.router.events.pipe(

@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const {gzipSync} = require('node:zlib');
 const {createHash} = require('node:crypto');
 const {createPackagedMedia} = require('./packaged-media.cjs');
+const {createPortalContent, slugPattern} = require('./portal-content.cjs');
 const {createMetadataReview} = require('./portal-metadata-review.cjs');
 const {createAcceptanceCache} = require('./acceptance-media-cache.cjs');
 const { createPortalStore, historicalMetrics } = require('./portal-store.cjs');
 const { createPortalSettings, privatePreviewLimit, acceptancePreviewLimit } = require('./portal-settings.cjs');
-const {campaigns:publicArchive} = require('../../src/app/modules/onboarding/pages/portal-home/portal-public-archive.json');
+const {readyArchiveCards} = require('./portal-public-assets.cjs');
 const catalogFile = path.join(__dirname,'catalog.json');
 const catalog = fs.existsSync(catalogFile) ? JSON.parse(fs.readFileSync(catalogFile,'utf8')) :
   {campaigns:[],exclusions:[],located:0,snapshot:null};
@@ -99,7 +100,7 @@ async function verifySuperAdmin(authorization) {
 
 function createServer(verify = verifySuperAdmin, directory = path.join(__dirname, 'local'), {
   publicationEnabled = process.env.HAMONYM_LOCAL_PORTAL_PUBLISH === '1',
-  approvedArchive = publicArchive,
+  approvedArchive = readyArchiveCards(),
 } = {}) {
   const supplementalPath = path.join(directory, 'reviewed-source.json');
   const additional = fs.existsSync(supplementalPath) ? JSON.parse(fs.readFileSync(supplementalPath, 'utf8')) : [];
@@ -115,9 +116,12 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     return totals;
   }, {});
   const store = createPortalStore(directory, catalogueRows, readArchive);
-  const previewLimit = process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1' && !publicationEnabled
+  const previewLimit = process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1'
     ? acceptancePreviewLimit : privatePreviewLimit;
   const home = createPortalSettings(directory, {previewLimit});
+  const contentDirectory = path.join(directory, "content");
+  const contentMedia = createPortalSettings(contentDirectory);
+  const content = createPortalContent(contentDirectory, contentMedia, ()=>home.releaseState().content);
   const lookupOrganization = async(id,authorization)=>{
     const response = await readArchive(new URL('/api/platform/organizations/'+id,authorizationUrl).href,authorization);
     if (response.status !== 200) return null;
@@ -225,6 +229,56 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     res.setHeader('Vary', 'Origin, Accept-Encoding');
     const factsRoute = new RegExp('^' + endpoint + '/(?:([a-f0-9-]{36})|local-([0-9]+)(-r[234567]|-sample)?)/hero$').exec(req.url);
     const request = new URL(req.url,origin);
+    const contentRoute = /^\/portal\/content\/(public|admin)(?:\/(media)(?:\/([a-f0-9]{64}\.(?:webp|jpg|png)))?|\/([a-zA-Z0-9%-]{1,1200}))?$/.exec(request.pathname.slice(endpoint.length));
+    if (request.pathname.startsWith(endpoint + '/portal/content/') && contentRoute) {
+      const [, access, media, assetId, encodedSlug] = contentRoute;
+      let slug;
+      if (encodedSlug) {
+        try { slug = decodeURIComponent(encodedSlug); } catch { return res.writeHead(404).end(); }
+        if (slug.length > 100 || !slugPattern.test(slug)) return res.writeHead(404).end();
+      }
+      res.setHeader('Cache-Control','no-store');
+      if (request.search || (req.headers.origin && req.headers.origin !== origin)) return res.writeHead(403).end();
+      try {
+        if (access === 'admin') {
+          const token = req.headers.authorization;
+          if (!token || !/^Bearer [\w.-]+$/.test(token)) return res.writeHead(401).end();
+          const status = await (media && req.method === 'GET' ? verifyMedia(token) : verify(token));
+          if (status !== 200) return res.writeHead([401,403].includes(status) ? status : 503).end();
+          if (req.method === 'POST' && media && !assetId) {
+            const data = await bytes(req);
+            const asset = data && contentMedia.saveHero(data);
+            return asset ? json(res,{asset},201) : json(res,{error:'invalid-content-image'},422);
+          }
+          if (req.method === 'POST' && !media && !slug) {
+            let author = null;
+            try {
+              const subject = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()).sub;
+              if (typeof subject === 'string' && /^[a-zA-Z0-9-]{1,128}$/.test(subject)) author = subject;
+            } catch { /* The existing verifier also accepts opaque credentials. */ }
+            const result = content.write(await body(req),publicationEnabled,author);
+            return json(res,result.value ?? {error:result.error},result.status);
+          }
+          if (req.method === 'GET' && !media && !slug) return json(res,{rows:content.readAdmin(),publicationEnabled});
+        }
+        if (req.method !== 'GET') return res.writeHead(405).end();
+        if (media && assetId) {
+          const asset = access === 'public' ? content.publicAsset(assetId) : contentMedia.readHero(assetId);
+          if (!asset) return res.writeHead(404).end();
+          return res.writeHead(200,{'Content-Type':asset.mime,'Content-Length':asset.bytes.length,
+            'X-Content-Type-Options':'nosniff'}).end(asset.bytes);
+        }
+        if (access === 'public' && !assetId) {
+          const publicSlug = slug ?? media;
+          if (!publicSlug) return json(res,content.publicList());
+          const doc = content.publicDetail(publicSlug);
+          return doc ? json(res,doc) : res.writeHead(404).end();
+        }
+        return res.writeHead(404).end();
+      } catch {
+        return json(res,{error:'content-unavailable'},503);
+      }
+    }
     const palette = req.method === 'GET' ? request.searchParams.get('portalPalette') : null;
     const paletteMode = palette === 'draft' || palette === 'saved' ? palette : null;
     const colorOnly = !!paletteMode && request.searchParams.get('colorOnly') === '1';
@@ -275,7 +329,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     }
     if (publicHome) {
       try {
-        return json(res,home.publicSettings(approvedArchive,id=>store.isPlanned(id)));
+        return json(res,home.publicSettings(approvedArchive));
       }
       catch { return json(res, {error:'settings-unavailable'}, 503); }
     }
@@ -402,7 +456,11 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
       if (publishRoute || restoreRoute) {
         if (publishRoute && !publicationEnabled) return json(res,{error:'publication-disabled'},403);
         const input = await body(req);
-        const result = publishRoute ? home.publish(input,new Set(approvedArchive.map(row=>row.id))) : home.restore(input);
+        if (publishRoute && input?.confirmed !== true) return json(res,{error:'confirmation-required'},422);
+        const stage = publishRoute ? (input.managed === true ? content.stageManagedRelease() : content.stageRelease(input.publications)) : null;
+        if (stage?.status) return json(res,{error:stage.error},stage.status);
+        const result = publishRoute ? home.publish(input.managed === true ? {...input,newsOnly:false,usePortalSelection:true,heroApproved:false} : input,
+          new Set(approvedArchive.map(row=>row.id)),stage.state) : home.restore(input);
         return json(res,result.settings ?? {error:result.error},result.status);
       }
       if (settingsRoute || draftRoute) {

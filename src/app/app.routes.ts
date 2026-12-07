@@ -16,6 +16,8 @@ import { aiFeatureGuard } from './core/guards/ai-feature.guard';
 // Campaign Builder Studio: leaving with unsaved edits asks first.
 const studioLeaveGuard = (page: { canLeave?: () => boolean } | null) => page?.canLeave ? page.canLeave() : true;
 const simpleStudioLeaveGuard: CanDeactivateFn<{ leave: (url: string) => boolean | Promise<boolean> }> = (page, _route, _state, next) => page.leave(next.url);
+const portalContentLeaveGuard: CanDeactivateFn<{ allowContentNavigation: (url: string) => boolean }> =
+  (page, _route, _state, next) => page.allowContentNavigation(next.url);
 import { devOnlyGuard } from './core/guards/dev-only.guard';
 import { DEV_ONLY_ROUTES } from './modules/dev/dev-only.routes';
 
@@ -226,6 +228,7 @@ export const routes: Routes = [
         .then(m => m.PortalHomeComponent) },
       { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
         .then(m => m.CampaignDiscoverComponent) },
+      { path: 'news/:slug', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-content-render.component').then(m => m.PortalContentPageComponent) },
       { path: 'platform/portal/preview', canActivate: [portalAdminGuard], data: {privatePortal:true},
         loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-home.component').then(m => m.PortalHomeComponent) },
       { path: 'platform/portal/preview/campaigns', canActivate: [portalAdminGuard], data: {privatePortal:true},
@@ -692,6 +695,8 @@ export const routes: Routes = [
       },
       {
         path: 'platform/portal',
+        canDeactivate: [portalContentLeaveGuard],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         canActivate: [portalAdminGuard],
         canActivateChild: [portalAdminGuard],
         loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-admin-page.component').then(m => m.PortalAdminPageComponent),

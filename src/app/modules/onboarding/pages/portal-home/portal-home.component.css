@@ -54,3 +54,5 @@ h2 { color:#182132; font-size:clamp(21px, 2vw, 26px); line-height:1.25; margin:0
   .categories button { font-size: 13px; }
   .why .feature + .feature { border-inline-start: 0; border-block-start: 1px solid #e1e7e2; }
 }
+
+app-portal-news-strip + :is(.categories,.portal-categories-title,.portal-categories-description){margin-block-start:6px}

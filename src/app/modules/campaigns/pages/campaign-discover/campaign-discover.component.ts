@@ -66,8 +66,8 @@ export class CampaignDiscoverComponent {
   get resultCount(): number { return this.total + this.matchingHistoricalRows.length + this.publishedRows.length; }
   get publishedRows() {
     if (this.isPrivate || this.ambassador || this.status === 'active' || this.page > 1) return [];
-    const visible = this.settings().publicArchiveIds;
-    const rows = visible ? visible.flatMap(id=>PUBLIC_ARCHIVE_CARDS.find(card=>card.id===id) ?? []) : PUBLIC_ARCHIVE_CARDS;
+    const visible = this.settings().publicArchiveIds ?? [];
+    const rows = visible.flatMap(id=>PUBLIC_ARCHIVE_CARDS.find(card=>card.id===id) ?? []);
     const query = this.search.trim().toLocaleLowerCase('he');
     return rows.filter(row => (!this.category || row.category === this.category) &&
       (!this.organizer || row.organizer?.trim().toLocaleLowerCase('he') === this.organizer) &&

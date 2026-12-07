@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "עוד הדרך רבה מתגייסים למען חולי ה- ALS",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-827aef5dbbacf173d049751f",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-9c54017538d0e4ec6a6e5f66",
+          "videoPoster": "hamonymmedia:asset-edfd66428da9e6e2f099ee3c",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "מלחמת \"חרבות ברזל\" הוסיפה נדבך של חירום לשגרת הפעילות שלנו. אנחנו עושים את עבודתנו בכוח אדם חסר בגלל המלחמה, ובמשאבים פחותים כי מרוץ החברים, שהיה אמור להתקיים ב-26 באוקטובר 2023 בוטל. המציאות האכזרית כפתה עלינו השלכות כלכליות דרמטיות, כיוון שהמרוץ הוא עוגן עיקרי בתקציב העמותה, שמתקיימת מכספי תרומות. עזרו לנו להמשיך לסייע וללוות את קהילת ה- ALS! "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-4dc697222940d815ac7e5bbc",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-7ade8d6a4d0d2a91cef54d33",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 725
+                        },
+                        "mobile": {
+                          "height": 725
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-319b98cf0fcfde422b9700a0",
+                      "type": "text",
+                      "value": "<p><strong>&quot;עם האור נוסיף ללכת הלאה, עוד הדרך רבה, המסע עדיין לא תם.&quot;</strong></p>"
+                    },
+                    {
+                      "id": "block-854e712d9b56738b378de8e5",
+                      "type": "text",
+                      "value": "<p><strong>מתגייסים לתמוך בחולי ה-ALS ובמשפחותיהם במלחמתם היומיומית במחלה. </strong></p>"
+                    },
+                    {
+                      "id": "block-77d54030817d697124704372",
+                      "type": "text",
+                      "value": "<p>מלחמת &quot;חרבות ברזל&quot; הוסיפה נדבך של חירום לשגרת הפעילות שלנו בעמותה: לאחר בירור צרכים מהיר שערכנו אחרי ה-7 באוקטובר, התחלנו להעניק מענה לצרכים חדשים ודחופים שאיתרנו בקהילת ה-ALS. סייענו במציאת מגורים נגישים למשפחות חולים שפונו מבתיהן. רכשנו ותרמנו גנרטורים מצילי חיים לחולים מונשמים שביטאו חשש מפני הפסקות חשמל ממושכות. הענקנו כתרומה לוחות תקשורת ידניים, כדי שחולים יוכלו להמשיך לתקשר בממ&quot;ד בעיתות חירום. ציידנו את המטפלים הזרים שמטפלים במסירות בחולים, בכלים להתמודדות בעת הזו. אנחנו ממשיכים להעניק מידע ותמיכה בנושאי התנהלות בעת חירום והתמודדות עם המתח והחרדה. אפילו הרכב שלנו, שמסיע בשגרה משפחות חולים, גויס למשימות מלחמה, ביחד עם הנהג המסור מנשה שמיע. בגלל המלחמה הפעילות שלנו נעשית בכוח אדם חסר, ובמשאבים פחותים. מרוץ החברים, שהיה אמור להתקיים ב-26 באוקטובר 2023 בוטל. המציאות האכזרית טרפדה את תוכניותינו וכפתה עלינו השלכות כלכליות דרמטיות, כיוון שהמרוץ הוא עוגן עיקרי בתקציב העמותה, שמתקיימת מכספי תרומות. </p>"
+                    },
+                    {
+                      "id": "block-cd7798d3921404e606d69831",
+                      "type": "text",
+                      "value": "<p>אהובה זילברשטיין, אשתו של חולה ALS: &quot;מאד התרגשנו מהרצון לסייע ברכישת גנרטור. הצורך כמובן גדול מאד בימים אלו, ומצד שני העלות גבוהה כך שההצעה שלכם הגיעה אלינו בתזמון מושלם ושימחה אותנו מאד!&quot;</p>"
+                    },
+                    {
+                      "id": "block-1f95100af072712196cdcbea",
+                      "type": "text",
+                      "value": "<p>אבי סיבוני, חולה ALS: &quot;נתתם לנו המון ביטחון בימים של אי ודאות.&quot;</p>"
+                    },
+                    {
+                      "id": "block-34121a9d1efa9f17ec200353",
+                      "type": "text",
+                      "value": "<h3>&quot;עוד הדרך רבה, המסע עדיין לא תם&quot; יענקלה רוטבליט</h3>"
+                    },
+                    {
+                      "id": "block-9d7abdc389c3e03c913eb543",
+                      "type": "text",
+                      "value": "<p>את השיר &quot;לא קלה דרכנו&quot; כתב המשורר יענקלה רוטבליט לאשתו אורנה ז&quot;ל, כשחלתה ב-ALS. מילות השיר, שהפכו להמנון עמותת ישראלס, מעוררות היום הזדהות, תחושת שותפות גורל וערבות הדדית, אצל כל אחד ואחת מאיתנו. </p>"
+                    },
+                    {
+                      "id": "block-0308eaec8a363552769d0428",
+                      "type": "text",
+                      "value": "<p><strong>כדי שנוכל להמשיך ללוות את קהילת ה-ALS ולתמוך בה, </strong></p>"
+                    },
+                    {
+                      "id": "block-31742ebd347df146010eba11",
+                      "type": "text",
+                      "value": "<p><strong>אנחנו יוצאים בקמפיין גיוס תרומות, שיאפשר לעמותה להמשיך לפעול וזקוקים לעזרתכם ולתרומותיכם.</strong></p>"
+                    },
+                    {
+                      "id": "block-71921ce2b415b5a7907adf5a",
+                      "type": "text",
+                      "value": "<p>עמותת ישראלס מלווה את חולי ה-ALS ובני משפחותיהם במסעם. אנחנו הראשונים לתמוך במאובחנים החדשים ובבני המשפחות, כשהם בעלטה ובכאוס, סמוך לאבחון. צוות העמותה מציע אוזן קשבת ולב גדול, ברגישות ובמסירות. מרגע פנייתם החולים והמשפחות מבינים שהם כבר לא לבד. העמותה תומכת ומאפשרת תמיכה רגשית, עזרה בקבלת החלטות, בקבוצות תמיכה, בדיון בנושא הארכת חיים ובליווי אל סוף החיים. וגם בשירות הנגשת תקשורת, מיצוי זכויות ואפילו בשירות הסעות למשפחות שאין ברשותן רכב מונגש.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-90169ba9b2dae5685db101f4",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-90169ba9b2dae5685db101f4-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-97588b6ec2a833cde5db3030",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-97588b6ec2a833cde5db3030-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-7ade8d6a4d0d2a91cef54d33": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-827aef5dbbacf173d049751f": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-9c54017538d0e4ec6a6e5f66": {
+        "role": "video",
+        "ordinal": 20002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-edfd66428da9e6e2f099ee3c": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "93600"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "180000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "288"
+      }
+    ],
+    "progress": 52,
+    "progressExact": "52",
+    "fill": 52
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20002,
+      "url": "https://www.youtube.com/embed/CYXIMJ_QfUo"
+    }
+  ]
+}

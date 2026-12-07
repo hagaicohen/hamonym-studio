@@ -1,0 +1,206 @@
+<section class="publication-workspace" dir="rtl">
+  <header class="publication-line publication-between">
+    <div><h2>תוכן ופרסומים</h2><p class="publication-meta">ניהול הודעות, פוסטים ומאמרים</p></div>
+    <button #newButton type="button" class="content-primary" [disabled]="busy" (click)="openNew()">
+      <app-icon name="plus" [size]="16" /> פרסום חדש
+    </button>
+  </header>
+  @if (!homeAreaVisible()) {
+    <p class="publication-notice">אזור ההודעות כבוי או טרם נטען. <a routerLink="/platform/portal" [queryParams]="{tab:'home'}">להגדרות דף הבית</a></p>
+  }
+  <div class="publication-filters">
+    <input aria-label="חיפוש פרסומים" placeholder="חיפוש פרסומים" [(ngModel)]="query">
+    <select class="publication-select" aria-label="סוג פרסום" [(ngModel)]="typeFilter">
+      <option value="">כל הסוגים</option>
+      @for (type of types; track type[0]) { <option [value]="type[0]">{{type[1]}}</option> }
+    </select>
+    <select class="publication-select" aria-label="נראות" [(ngModel)]="statusFilter">
+      <option value="">כל המצבים</option><option value="visible">מיועד להצגה</option>
+      <option value="hidden">מוסתר</option><option value="expired">פג תוקף</option>
+    </select>
+    <select class="publication-select" aria-label="מיון" [(ngModel)]="order">
+      <option value="newest">תאריך יצירה — חדש לישן</option><option value="oldest">תאריך יצירה — ישן לחדש</option>
+      <option value="title">כותרת</option>
+    </select>
+    <button type="button" (click)="resetFilters()">איפוס</button>
+    <button type="button" [disabled]="loading() || visibilityPending().size > 0" (click)="load()">רענון</button>
+  </div>
+  @if (loading()) { <p class="publication-meta" role="status">טוען פרסומים…</p> }
+  @if (deleteNotice()) { <p class="publication-meta" role="status">{{deleteNotice()}}</p> }
+  @if (loadError()) { <p class="publication-error" role="alert">{{loadError()}}</p> }
+  <table class="publication-table" aria-label="פרסומים">
+    <thead>
+      <tr>
+        <th scope="col">כותרת הפרסום</th><th scope="col">סוג</th>
+        <th scope="col" [attr.aria-sort]="order === 'newest' ? 'descending' : order === 'oldest' ? 'ascending' : 'none'">
+          <button class="publication-sort" type="button" (click)="order=order === 'newest' ? 'oldest' : 'newest'">
+            תאריך יצירה @if (order !== 'title') { {{order === 'newest' ? '↓' : '↑'}} }
+          </button>
+        </th>
+        <th scope="col">פקיעה</th><th scope="col">דף הבית</th><th scope="col">פס ההודעות</th><th scope="col">מצב</th><th scope="col">פעולות</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of rows; track item.id) {
+        <tr [class.is-active]="row?.id === item.id && !!document">
+          <td class="publication-table-title" data-label="פרסום"><strong>{{item.draft.title}}</strong>
+            @if (visibilityPending().has(item.id)) { <small class="publication-meta" role="status">שומר…</small> }
+            @if (visibilitySaved().has(item.id)) { <small class="publication-meta" role="status">נשמר בטיוטה</small> }
+            @if (visibilityErrors()[item.id]; as error) { <small class="publication-error" role="alert">{{error}}</small> }
+          </td>
+          <td data-label="סוג">{{typeLabels[item.draft.type]}}</td>
+          <td data-label="תאריך יצירה">{{item.createdAt ? (item.createdAt | date:'dd/MM/yyyy HH:mm') : '—'}}</td>
+          <td data-label="פקיעה">{{item.draft.expiresOn | date:'dd/MM/yyyy'}} @if (!item.draft.expiresOn) { ללא הגבלה }</td>
+          <td data-label="דף הבית"><input type="checkbox" [attr.aria-label]="'הצגה בדף הבית: '+item.draft.title"
+            [checked]="item.draft.showOnHome" [disabled]="busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showOnHome',$event)"></td>
+          <td data-label="פס ההודעות"><input type="checkbox" [attr.aria-label]="'הצגה בפס: '+item.draft.title"
+            [checked]="!!item.draft.showInStrip" [disabled]="busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showInStrip',$event)"></td>
+          <td data-label="מצב"><span class="publication-tag">{{status(item)}}</span>
+            <small class="publication-meta">{{visibilityState(item) === 'expired' ? 'פג תוקף' : visibilityState(item) === 'visible' ? 'מיועד להצגה' : 'מוסתר'}}</small>
+          </td>
+          <td data-label="פעולות">
+            <div class="publication-item-tools">
+              <button class="publication-icon-button" type="button" [attr.aria-label]="'עריכת '+item.draft.title" title="עריכה"
+                [disabled]="busy || visibilityPending().has(item.id)" (click)="edit(item)"><app-icon name="pencil" [size]="16" /></button>
+              <button class="publication-icon-button" type="button" [attr.aria-label]="'תצוגה מקדימה של '+item.draft.title" title="תצוגה מקדימה"
+                [disabled]="busy" (click)="previewRow(item)"><app-icon name="eye" [size]="16" /></button>
+              <button class="publication-icon-button publication-delete" type="button" [attr.aria-label]="'מחיקת '+item.draft.title" title="מחיקת פרסום"
+                [disabled]="busy || visibilityPending().has(item.id)" (click)="openDelete(item)"><app-icon name="trash" [size]="15" /></button>
+            </div>
+            @if (item.public) { <a class="publication-public-link" [href]="'/news/'+item.public.slug" target="_blank" rel="noopener">גרסה ציבורית</a> }
+          </td>
+        </tr>
+      } @empty {
+        @if (!loading() && !loadError()) { <tr><td colspan="8" class="publication-meta">אין פרסומים מתאימים.</td></tr> }
+      }
+    </tbody>
+  </table>
+
+  <dialog #editorDrawer class="publication-drawer" [class.is-expanded]="expanded" aria-labelledby="publication-editor-heading" (cancel)="close($event)">
+  @if (document; as doc) {
+    <section class="publication-main publication-panel">
+      <header class="publication-editor-head">
+        <p class="publication-meta">תוכן ופרסומים / {{advanced ? 'עריכה מתקדמת' : 'עריכה מהירה'}}</p>
+        <div class="publication-line publication-between">
+          <h2 #editorHeading id="publication-editor-heading" tabindex="-1">{{doc.title || (doc.type === 'announcement' ? 'הודעה חדשה' : 'פרסום חדש')}}</h2>
+          <button class="publication-desktop-close" type="button" [disabled]="busy" (click)="close()">
+            <app-icon name="x" [size]="16" /> סגירת עורך
+          </button>
+        </div>
+        <div class="publication-line publication-actions">
+          <button class="content-primary" type="button" [disabled]="busy || removedEditor" [attr.aria-busy]="saving() ? 'true' : null" (click)="save()">
+            @if (saving()) { <span class="publication-spinner" aria-hidden="true"></span> שומר… }
+            @else { {{doc.type === 'announcement' ? 'שמירת הודעה' : 'שמירת פרסום'}} }
+          </button>
+          <button type="button" (click)="sync(); preview.emit()">תצוגה מקדימה</button>
+          <button type="button" (click)="sync(); homePreview.emit()">תצוגת דף הבית</button>
+          @if (advanced) { <button type="button" (click)="expanded=!expanded">{{expanded ? 'צמצום העורך' : 'הרחבת העורך'}}</button> <button type="button" (click)="advanced=false; expanded=false">עריכה מהירה</button> }
+          @else { <button type="button" (click)="useAdvanced()">מעבר ל־Builder</button> }
+        </div>
+        <p class="publication-meta" role="status" aria-live="polite">
+          @if (saving()) { השמירה מתבצעת… }
+          @else if (message && !saveError) { {{message}} }
+          @else if (dirty()) { יש שינויים שלא נשמרו }
+          @else if (row) { גרסה שמורה }
+          @else { טרם נשמר }
+        </p>
+        @if (message && saveError) { <p class="publication-error" role="alert">{{message}}</p> }
+      </header>
+        <label>כותרת<input maxlength="180" [ngModel]="doc.title" (ngModelChange)="updateTitle($event)"></label>
+        <label>תקציר לכרטיס בדף הבית<textarea maxlength="400" [(ngModel)]="doc.summary" (ngModelChange)="sync()"></textarea></label>
+        @if (advanced) {
+          @for (version of [editorVersion]; track version) {
+            @defer (on immediate) {
+              <app-portal-story-editor [nodes]="doc.storyNodes ?? []" (updated)="updateStory($event)"
+                (closed)="advanced=false; expanded=false" (message)="message=$event" />
+            }
+          }
+        } @else if (complex) {
+          <p>המסמך כולל פריסה או בלוקים מתקדמים. אפשר לערוך כאן את שדות הפרסום ולפתוח את ה־Builder לעריכת התוכן.</p>
+        } @else {
+          <h3>תוכן הפרסום</h3>
+          <app-rich-text-editor [ngModel]="simpleText" (ngModelChange)="setSimpleText($event)" />
+        }
+    </section>
+    <section class="publication-settings">
+      <h3>הגדרות הפרסום</h3>
+      <label>סוג<select class="publication-select" [(ngModel)]="doc.type" (ngModelChange)="sync()">
+        @for (type of types; track type[0]) { <option [value]="type[0]">{{type[1]}}</option> }
+      </select></label>
+      <label>תאריך פקיעה (אופציונלי)
+        <input type="date" [ngModel]="doc.expiresOn ?? ''" (ngModelChange)="doc.expiresOn=$event || undefined;sync()">
+      </label>
+      <small>ללא תאריך פקיעה, הפרסום נשאר זמין עד להסתרתו.</small>
+      <label class="content-check"><input type="checkbox" [(ngModel)]="doc.showOnHome" (ngModelChange)="sync()"> הצגה בדף הבית</label>
+      <label class="content-check"><input type="checkbox" [ngModel]="doc.showInStrip ?? false" (ngModelChange)="doc.showInStrip=$event;sync()"> הצגה בפס ההודעות</label>
+      <label class="content-check"><input type="checkbox" [(ngModel)]="doc.pinned" (ngModelChange)="sync()"> נעיצה</label>
+      <app-portal-content-icon-settings [publicationControls]="true" [settings]="doc" (update)="doc.icon=$event.icon; doc.iconTone=$event.iconTone; sync()" />
+      <span>תמונת כיסוי</span>
+      <label class="content-file"><span>בחירת תמונה</span>
+        <input aria-label="בחירת תמונת כיסוי" type="file" accept="image/png,image/jpeg,image/webp" (change)="image($event)">
+      </label>
+      @if (doc.cover) {
+        <app-portal-content-image [ref]="doc.cover" [alt]="doc.coverAlt" [preview]="true" />
+        <label>תיאור תמונת הכיסוי<input maxlength="200" [(ngModel)]="doc.coverAlt" (ngModelChange)="sync()"></label>
+        <button type="button" class="fit-control" (click)="doc.cover='';sync()">הסרת כיסוי</button>
+      }
+      <details>
+        <summary>הגדרות מתקדמות</summary>
+        <label>כתובת ידידותית<input maxlength="100" dir="auto" [ngModel]="doc.slug" (change)="updateSlug($any($event.target).value)"></label>
+        @if (doc.slug) { <small dir="ltr">/news/{{doc.slug}}</small> }
+        <label>תאריך מיועד<input type="date" [(ngModel)]="doc.intendedDate" (ngModelChange)="sync()"></label>
+        <label>מקור קמפיין<select class="publication-select" [ngModel]="doc.campaign?.source ?? ''"
+          (ngModelChange)="doc.campaign=$event ? {source:$event,id:doc.campaign?.id ?? ''} : null; sync()">
+          <option value="">ללא קמפיין</option><option value="active">פעיל</option><option value="historical">היסטורי</option>
+        </select></label>
+        @if (doc.campaign; as campaign) { <label>מזהה קמפיין<input [(ngModel)]="campaign.id" (ngModelChange)="sync()"></label> }
+        <label>סדר הצגה<input type="number" min="0" [(ngModel)]="doc.sortOrder" (ngModelChange)="sync()"></label>
+      </details>
+      <p class="publication-meta">{{row ? status(row) : 'טרם פורסם'}}</p>
+      @if (row) {
+        <button type="button" class="fit-control" [disabled]="busy || removedEditor || !store.publicationEnabled()" (click)="save('publish')">פרסום גרסה שמורה</button>
+        @if (row.public) { <button type="button" class="fit-control" [disabled]="busy || removedEditor || !store.publicationEnabled()" (click)="save('unpublish')">ביטול פרסום</button> }
+        <button type="button" class="fit-control" [disabled]="busy || removedEditor || (!!row.public && !store.publicationEnabled())" (click)="save('archive')">ארכוב</button>
+      }
+      <small>שמירה בעורך אינה פרסום לציבור.</small>
+    </section>
+  }
+  </dialog>
+
+  <dialog class="publication-dialog publication-delete-dialog" #deletePublication aria-labelledby="delete-publication-heading"
+    aria-describedby="delete-publication-description" (cancel)="cancelDelete($event)" (close)="onDeleteClosed()" [attr.aria-busy]="deleting()">
+    <header class="publication-line publication-between">
+      <h2 id="delete-publication-heading">מחיקת פרסום</h2>
+      <button type="button" [disabled]="deleting()" (click)="cancelDelete()"><app-icon name="x" [size]="16" /> סגירה</button>
+    </header>
+    <p id="delete-publication-description">להסיר את <strong>{{deleteTarget?.draft?.title}}</strong> מרשימת הפרסומים? התוכן והמדיה יישמרו.</p>
+    @if (deleteTarget?.public) { <p class="publication-meta">הגרסה הציבורית תישאר זמינה.</p> }
+    @if (deleteBlocked) { <p class="publication-error" role="alert">יש עריכות פתוחות בפרסום הזה. שמרו אותן או סגרו את העורך לפני המחיקה.</p> }
+    @if (deleteError()) { <p class="publication-error" role="alert">{{deleteError()}}</p> }
+    <footer class="publication-line publication-delete-actions">
+      <button type="button" autofocus [disabled]="deleting()" (click)="cancelDelete()">ביטול</button>
+      <button type="button" class="publication-danger" [disabled]="deleting() || deleteBlocked" (click)="confirmDelete()">
+        @if (deleting()) { <span class="publication-spinner" aria-hidden="true"></span> מסיר… }
+        @else { מחיקת פרסום }
+      </button>
+    </footer>
+  </dialog>
+
+  <dialog class="publication-dialog" #newPublication aria-labelledby="new-publication-heading">
+    <header class="publication-line publication-between">
+      <h2 id="new-publication-heading">פרסום חדש</h2>
+      <button type="button" autofocus (click)="cancelNew()"><app-icon name="x" [size]="16" /> סגירה</button>
+    </header>
+    <p class="publication-meta">בחרו את דרך העריכה המתאימה לכם.</p>
+    <section class="publication-choice">
+      <app-icon class="publication-choice-icon" name="pencil" [size]="18" />
+      <div><h3>הודעה פשוטה</h3><p>כותרת, טקסט עשיר, תמונת כיסוי וקישורים.</p></div>
+      <button class="content-primary" type="button" (click)="edit()">יצירת הודעה</button>
+    </section>
+    <section class="publication-choice">
+      <app-icon class="publication-choice-icon" name="columns" [size]="18" />
+      <div><h3>פרסום מתקדם</h3><p>קונטיינרים, עמודות ובלוקים ב־Simple Studio.</p></div>
+      <button class="content-primary" type="button" (click)="edit(undefined,true)">פתיחת Builder</button>
+    </section>
+  </dialog>
+</section>

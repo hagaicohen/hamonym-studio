@@ -1,6 +1,10 @@
 'use strict';
 
+const path = require('node:path');
+const {publishedStaticPath,archivePathFromRequest} = require('./tools/hist11a/portal-public-assets.cjs');
+const publishedSettings = path.join(__dirname,'tools/hist11a/local/portal-home-settings.json');
 const api = 'https://hamonym-studio.onrender.com';
+const localPortalPublish = process.env.HAMONYM_LOCAL_PORTAL_PUBLISH === '1';
 const enableReadOnlyReview = process.env.HAMONYM_ACCEPTANCE_READ_ONLY === '1';
 const deny = () => false;
 const readOnly = request => request.method === 'GET' || request.method === 'HEAD';
@@ -48,9 +52,13 @@ module.exports = [
       const localPatch = /^\/api\/local\/historical-campaigns(?:\/portal\/settings\/draft|\/local-\d+-(?:batch|template(?:-r2)?)\/preview)?$/;
       const localPost = /^\/api\/local\/historical-campaigns\/portal\/settings\/draft\/(?:hero|restore)$/;
       if (!enableReadOnlyReview) return false;
+      const content = /^\/api\/local\/historical-campaigns\/portal\/content\/(?:public|admin)(?:\/(?:media(?:\/[a-f0-9]{64}\.(?:jpg|png|webp))?|[a-zA-Z0-9%-]{1,1200}))?$/;
+      if (content.test(path) && path === request.url &&
+          (request.method === 'GET' || request.method === 'POST' && /\/admin(?:\/media)?$/.test(path))) return undefined;
       if (readOnly(request) && (view.test(path) || portal.test(path))) return undefined;
       if (path !== request.url) return false;
       if (request.method === 'PATCH' && localPatch.test(path)) return undefined;
+      if (request.method === 'POST' && localPortalPublish && path === '/api/local/historical-campaigns/portal/settings/publish') return undefined;
       if (request.method === 'POST' && localPost.test(path)) return undefined;
       return false;
     },
@@ -68,5 +76,21 @@ module.exports = [
       });
     },
     bypass: enableReadOnlyReview ? reviewBypass : deny,
+  },
+  {
+    // Gate approved archive files before Vite reads their Angular asset paths.
+    context: ['^/'],
+    target: 'http://127.0.0.1:4201',
+    bypass: request => {
+      const url = request.url;
+      if (!url) return false;
+      let pathname;
+      try { pathname = decodeURIComponent(new URL(url,'http://localhost').pathname).replace(/\\/g,'/'); }
+      catch { return false; }
+      const asset = archivePathFromRequest(path.posix.normalize(pathname));
+      if (asset === null) return url;
+      return asset && enableReadOnlyReview && readOnly(request) &&
+        publishedStaticPath(asset,publishedSettings) ? url : false;
+    },
   },
 ];

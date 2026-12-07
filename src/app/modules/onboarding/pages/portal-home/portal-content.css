@@ -1,0 +1,45 @@
+.content-workspace,.content-editor,.content-block{padding:14px;border:1px solid var(--portal-border,#dce2ec);border-radius:8px;background:#fff}
+.content-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:8px}
+.content-tools h2,.content-tools h3{margin:0;margin-inline-end:auto}
+.content-fields,.content-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.content-workspace label{display:grid;gap:5px}
+.content-workspace .content-check{display:flex;align-items:center}
+.content-workspace input:not([type=checkbox]),.content-workspace textarea,.content-workspace select,.content-workspace button{box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--portal-border,#dce2ec);border-radius:6px;background:#fff;color:inherit;font:inherit}
+.content-items{list-style:none;padding:0}.content-items li{padding:8px;border-block-end:1px solid var(--portal-border,#dce2ec)}
+.content-block{margin-block:8px}.content-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.content-detail{max-width:860px;margin-inline:auto;padding:24px 16px}.content-detail img{max-width:100%;height:auto}
+.content-carousel{display:grid;grid-auto-flow:column;grid-auto-columns:min(80%,300px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}
+.content-carousel>*{scroll-snap-align:start}.content-card{border:1px solid #dce2ec;border-radius:8px;padding:12px;min-width:0}
+.content-list{display:grid;gap:8px}.content-video{width:100%;aspect-ratio:16/9;border:0}
+.content-home{margin-block:16px}.content-home h2,.content-card h3{margin-block:0 8px}
+.content-card p{color:var(--portal-muted,#515d6d)}
+.content-list .content-card app-portal-content-image{max-width:180px}
+
+.content-home h2,.content-home h3{display:flex;align-items:center;gap:8px}
+.content-home .content-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:14px;overflow-wrap:anywhere}
+.content-home .content-card :is(p,h3){margin:0}
+.content-home .content-card app-portal-content-image{width:100%}
+.content-home .content-meta{font-size:12px;color:var(--portal-muted,#687587)}
+.content-home .content-carousel{grid-auto-columns:min(85%,280px);padding-block-end:8px}
+.content-home .content-card-copy{width:100%;max-block-size:6em;overflow:hidden;font-size:14px;line-height:1.5}
+.content-home .content-card-copy:empty,.content-home .content-card-copy:has(p:empty){display:none}
+.content-home .content-external{color:var(--content-accent);font-size:13px}
+.content-home .content-read{box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:32px;
+  border:1px solid var(--content-accent);border-radius:999px;padding:4px 12px;background:#fff;color:var(--content-accent);
+  font:inherit;font-size:13px;text-decoration:none;cursor:pointer;margin-block-start:3px}
+.content-home .content-read:hover{background:color-mix(in srgb,var(--content-accent) 7%,white)}
+.content-home .content-read:focus-visible,.content-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.content-dialog{box-sizing:border-box;width:min(700px,94vw);max-height:90dvh;overflow:auto;border:1px solid #dce0e7;
+  border-radius:10px;padding:16px;color:#263345;background:#fff}
+.content-dialog::backdrop{background:#20263866}
+.content-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.content-dialog button{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid #dce0e7;border-radius:6px;
+  padding:4px 10px;background:white;color:inherit;font:inherit;cursor:pointer}
+@media(max-width:600px),(pointer:coarse){.content-home .content-read,.content-dialog button{min-height:44px}}
+.content-detail-title{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+
+.content-home .content-card[data-publication-key]{scroll-margin-block-start:16px}
+.content-home .content-card[data-publication-key]:focus{outline:2px solid var(--content-accent);outline-offset:-2px}
+
+.content-home .content-card:hover{cursor:pointer}
+.content-home .content-card:hover,.content-home .content-card:focus-within{border-color:color-mix(in srgb,var(--content-accent) 30%,#dce2ec);background:color-mix(in srgb,var(--content-accent) 3%,white)}

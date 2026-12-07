@@ -1,0 +1,687 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "מרוץ העשור - חברים למען חולי ALS ימים אחרונים!",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-779bf767be3f5a8cdedc88a9",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-23571a148d10228d459ec705",
+          "videoPoster": "hamonymmedia:asset-3599dae1b15eeac94565a86d",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "#אתם_חברים_10! ביום חמישי ה-21.10.21 בשעה 17:30 נקיים את מרוץ העשור, מרוץ החברים ה-10 למען חולי הALS, מייסודו של שי ראשוני ז\"ל. מזמינים אתכם להצטרף אלינו לאירוע בלתי נשכח, שנקיים במתכונת היברידית. כלומר, אתם בוחרים אם לרוץ ביחד איתנו באירוע המרכזי ברמת השרון, או לרוץ היכן שנוח לכם – בארץ ובעולם - ולהשתתף בשידור החי בזום. מתכננים לכם אירוע מלא – הרבה יותר מתמיד, כי בכל זאת מרוץ העשור – בהתרגשויות ובהפתעות. תיכף נספר לכם לפרטי פרטים איך המרוץ יעבוד השנה, אבל לפני כן יש לנו בקשה אחת מכם: #אתם_חברים_10! הצטרפו אלינו בהמוניכם, וצרפו לפחות עוד חבר/ה אחד/ת לקהילה שלנו, כדי שיחד נגיע ליעד ואף מעבר לו. כדי שנמשיך לקדם את המחקר, לתמוך בחולים ובמשפחות, ונפתח תכניות נוספות שמקלות על החולים והמשפחות לאורך כל השנה."
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "block-7109f07df1f01257d1e18b29",
+              "type": "image",
+              "value": "hamonymmedia:asset-678eed8c440d8831a8cbc8f6",
+              "imageFit": "contain"
+            },
+            {
+              "id": "block-eea967b1089b462326d55f3d",
+              "type": "text",
+              "value": "<h2>מרוץ העשור - חברים למען חולי ALS</h2>"
+            },
+            {
+              "id": "block-2d0146934f522ae671ada74f",
+              "type": "text",
+              "value": "<h3>**האירוע יתקיים בהתאם להנחיות משרד הבריאות שתהיינה בתוקף ביום המירוץ**</h3>"
+            },
+            {
+              "id": "block-36539c7e6dd37d7e114e6ff0",
+              "type": "text",
+              "value": "<p><strong>ביום חמישי ה-21.10.21 בשעה 17:30 נקיים את מרוץ החברים ה-10 למען חולי ה-ALS, מייסודו של שי ראשוני ז&quot;ל. השנה אתם בוחרים אם לרוץ יחד באירוע המרכזי ברמת השרון, או לרוץ איפה שנוח לכם ולהשתתף בשידור החי בזום. </strong></p>"
+            },
+            {
+              "id": "block-13d1b72901ecafaa21323540",
+              "type": "image",
+              "value": "hamonymmedia:asset-fd2cac75f34d04ccf33a8574",
+              "imageFit": "contain"
+            },
+            {
+              "id": "block-f106cc9e4a31a6a66d06a276",
+              "type": "text",
+              "value": "<h3>הופעת אורח במרוץ: רן דנקר!</h3>"
+            },
+            {
+              "id": "block-700e2326a03f14f4e3d67a7f",
+              "type": "text",
+              "value": "<h3>איך זה יעבוד?</h3>"
+            },
+            {
+              "id": "block-f65ce000d362d617e0acf418",
+              "type": "text",
+              "value": "<p><strong>ריצה ביחד בשטח</strong> - לפני הריצה תשתתפו בהפנינג המרגש שלנו ברמת השרון. למרוץ שני מסלולים: מסלול של 2 ק&quot;מ מונגש ומיועד להליכה או לריצה ומסלול של 4.2 לריצה. אתם בוחרים האם לרוץ או ללכת במסלולים העוברים בין שדות התותים. <strong>השתתפות במרוץ מכל מקום בארץ ובעולם</strong> – אתם בוחרים היכן לרוץ, אתם גם בוחרים אם לרוץ, או ללכת, לרקוד, לקפוץ, לדלג, מכל מקום ועם מי שתרצו. בכל מקרה נהיה יחד על המסך הגדול של משתתפי הזום במרוץ ברמת השרון. את האירוע ברמת השרון נשדר בשידור חי וגם הפעם זה יהיה שידור מלא בהפתעות! (כל הפרטים בלשונית &quot;שאלות ותשובות&quot;). </p>"
+            },
+            {
+              "id": "block-bb2403cdb9c92cae43e26e16",
+              "type": "image",
+              "value": "hamonymmedia:asset-b135eaac9af3a1d2ee1015b4",
+              "imageFit": "contain"
+            },
+            {
+              "id": "block-1fe967b1790d23023a4c2d88",
+              "type": "text",
+              "value": "<h2>השנה היעד שלנו הוא 1,000,000 ₪ - עזרו לנו להגיע אליו</h2>"
+            },
+            {
+              "id": "block-527f99ed0b0083dc1c509330",
+              "type": "text",
+              "value": "<p>בשנה שעברה שברנו שיא כשגייסנו כ-670,000 ₪. בזכות תרומתכם: </p>"
+            },
+            {
+              "id": "block-d5fc03798fbcc302e3e1eb78",
+              "type": "text",
+              "value": "<ul><li>אנחנו מצליחים ליזום ולהפעיל תוכניות תמיכה ולקדם מחקר.</li><li>מימנו ריצוף מלא של 220 דגימות DNA של חולים.</li><li>הסענו 120 חולים ברכב ההסעות הייעודי שלנו.</li><li>הצלחנו לערוך 150 ביקורים של הנגשת תקשורת בשנה.</li><li>חולי ה- ALS- זוכים להרבה יותר תמיכה מצוות העו&quot;סים שלנו, שמלווה את המשפחות מיום האבחון, כמעט יום יום, לאורך ההתמודדות הקשה עם המחלה. אפשרתם לנו להפעיל קבוצות תמיכה פרונטאליות ומקוונות, לתת הדרכה להורים איך מדברים עם הילדים על המחלה, לקיים מפגשי משפחות, לעזור במיצוי זכויות ועוד.</li></ul>"
+            },
+            {
+              "id": "block-ed5d9610ad93d540d264a2ab",
+              "type": "text",
+              "value": "<p>[metaslider id=&quot;2773&quot;] </p>"
+            },
+            {
+              "id": "block-ea07929ce7833b612b6be220",
+              "type": "text",
+              "value": "<h2>בעזרתכם נקבע שיא תרומות חדש ונמשיך לפעול למען חולי ה-ALS ומשפחותיהם</h2>"
+            },
+            {
+              "id": "block-098abceb1ea71a4556fdd67b",
+              "type": "text",
+              "value": "<p><strong>איך עושים זאת? בקלות!</strong> נרשמים למרוץ ו/או פותחים דף קמפיין אישי &gt; מציבים לעצמכם יעד גיוס לקמפיין לדוגמא: 1000 ₪ &gt; כותבים במילים שלכם מדוע חשוב לכם להירתם ולתרום למען חולי ה-ALS וכמה קל לעשות זאת באמצעות הקמפיין הפרטי שלכם &gt; משתפים את חבריכם! </p>"
+            },
+            {
+              "id": "block-7ab75e1d34239601f5587603",
+              "type": "text",
+              "value": "<h3>על מחלת ה-ALS ופעילות העמותה</h3>"
+            },
+            {
+              "id": "block-69edf63b7c08ddf91716aac6",
+              "type": "text",
+              "value": "<p>&quot;אני רוצה להודות לכם ולברך אתכם על הפעילות שאתם עושים מכל הלב. כשגילינו שאמה חולה חרב עלינו עולמנו. בזכותכם הצלחנו קצת להתרומם. נתתם לנו כוחות להמשיך, לא לוותר ואת הרצון לחקור וללמוד עוד דברים שיקלו על אמא ועלינו. בעיקר תודה על כך שלא השארתם אותנו לבד&quot;.</p>"
+            },
+            {
+              "id": "block-ad9c133436f9be013e2358ff",
+              "type": "text",
+              "value": "<p>עמותת ישראלס הוקמה לפני 16 שנים. לפני הקמתה משפחות נאלצו להתמודד לבדן עם המחלה ללא גישה למידע אמין ומקצועי שיכוון אותן, חולים נשארו ללא תקשורת כי לא היה מי שינגיש להם טכנולוגיות מתאימות. רבים מהם היו רתוקים למיטתם בבדידות, ללא אפשרות לצאת מביתם. היום, עם צוות מסור של 4 עובדים סוציאליים שמלווה את החולים ובני משפחותיהם מיום האבחון המצב שונה לחלוטין. פיתחנו תוכניות רבות למען החולים ובני משפחותיהם, ביניהן: שרות הנגשת תקשורת, שרות הסעות, תכנית מאובחנים חדשים, תכנית על הנשמה, תכנית הדרכת הורים, מיצוי זכויות ועוד. לפני שהעמותה הוקמה לא היו חוקרי ALS באקדמיה הישראלית. היום תחום ה-ALS בארץ פורה ועשיר בזכות פעילות העמותה. העמותה מקדמת את חקר המחלה בישראל באמצעות מענקי מחקר לחוקרים באקדמיה, מלגות לפוסט דוקטורנטים, עריכת כנסים ועבודה בשיתוף פעולה הדוק עם חברות המפתחות תרופה למחלה. </p>"
+            },
+            {
+              "id": "block-6dd6fe2a6fd0631dcbdc4706",
+              "type": "text",
+              "value": "<h3>אנחנו עומדים לרשותכם ונשמח לעזור לכל אחד ואחת ב[פרט הושמט]</h3>"
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-9ff693d72becb650b86092f5"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5432df048798f376089a2c20"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-2b6e8cd7fcad594183bbcb4f"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-a8681dd240e5b2921547a39e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-f410a55641a11f4b5471bab6"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-009417d4b2e6f7299cdd9ede"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7d88dd13bb4ac9d89461b764"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-b95aa5fec9a2cd6c0e6ef1e2"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c20afd9e23bc4f1f480ea65c"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c880c6069c53b85af5f9f8a1"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-f174c095d7de7d902b05516e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-8bf4e86501a6f457d1adaae2"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7922a6910b81d9964394ebc3"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-0decf5f217555a2ef1cb36e4"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c68f7bb01e7955a05ada3d90"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-d5d92059f77acccce641bed3"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-d50f6b21f9826b941b27256b"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5e2a47cf8944aa6286356008"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-8084a80b167ab3bd89d6d1fa"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-789bde8a30f78bdb57baa690"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-9758a10832d208a77b20b768"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-dd0fa2ed2a80274f5bf1a6a4"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-0dc5169e9489f64ec409530e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7df838399aa56e027f489356"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7c7b4f376edfe103c709641e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-471be4191bf975fe8b39acbf"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7347060ab3a808eb10f2a60d"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5f1f53af52b7a5362682e63b"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-4a9c2f4e2ae0db9f8b73777e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-772124bdf05c3b7ea8c97c54"
+      }
+    ],
+    "bindings": {
+      "hamonymmedia:asset-009417d4b2e6f7299cdd9ede": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-0dc5169e9489f64ec409530e": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-0decf5f217555a2ef1cb36e4": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-23571a148d10228d459ec705": {
+        "role": "video",
+        "ordinal": 20003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-2b6e8cd7fcad594183bbcb4f": {
+        "role": "gallery",
+        "ordinal": 99004,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-3599dae1b15eeac94565a86d": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-471be4191bf975fe8b39acbf": {
+        "role": "gallery",
+        "ordinal": 99005,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-4a9c2f4e2ae0db9f8b73777e": {
+        "role": "gallery",
+        "ordinal": 99006,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5432df048798f376089a2c20": {
+        "role": "gallery",
+        "ordinal": 99007,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5e2a47cf8944aa6286356008": {
+        "role": "gallery",
+        "ordinal": 99008,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5f1f53af52b7a5362682e63b": {
+        "role": "gallery",
+        "ordinal": 99009,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-678eed8c440d8831a8cbc8f6": {
+        "role": "gallery",
+        "ordinal": 99010,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7347060ab3a808eb10f2a60d": {
+        "role": "gallery",
+        "ordinal": 99011,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-772124bdf05c3b7ea8c97c54": {
+        "role": "gallery",
+        "ordinal": 99012,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-779bf767be3f5a8cdedc88a9": {
+        "role": "gallery",
+        "ordinal": 99013,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-789bde8a30f78bdb57baa690": {
+        "role": "gallery",
+        "ordinal": 99014,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7922a6910b81d9964394ebc3": {
+        "role": "gallery",
+        "ordinal": 99015,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7c7b4f376edfe103c709641e": {
+        "role": "gallery",
+        "ordinal": 99016,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7d88dd13bb4ac9d89461b764": {
+        "role": "gallery",
+        "ordinal": 99017,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7df838399aa56e027f489356": {
+        "role": "gallery",
+        "ordinal": 99018,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-8084a80b167ab3bd89d6d1fa": {
+        "role": "gallery",
+        "ordinal": 99019,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-8bf4e86501a6f457d1adaae2": {
+        "role": "gallery",
+        "ordinal": 99020,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-9758a10832d208a77b20b768": {
+        "role": "gallery",
+        "ordinal": 99021,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-9ff693d72becb650b86092f5": {
+        "role": "gallery",
+        "ordinal": 99022,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-a8681dd240e5b2921547a39e": {
+        "role": "gallery",
+        "ordinal": 99023,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b135eaac9af3a1d2ee1015b4": {
+        "role": "gallery",
+        "ordinal": 99024,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b95aa5fec9a2cd6c0e6ef1e2": {
+        "role": "gallery",
+        "ordinal": 99025,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c20afd9e23bc4f1f480ea65c": {
+        "role": "gallery",
+        "ordinal": 99026,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c68f7bb01e7955a05ada3d90": {
+        "role": "gallery",
+        "ordinal": 99027,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c880c6069c53b85af5f9f8a1": {
+        "role": "gallery",
+        "ordinal": 99028,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d50f6b21f9826b941b27256b": {
+        "role": "gallery",
+        "ordinal": 99029,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d5d92059f77acccce641bed3": {
+        "role": "gallery",
+        "ordinal": 99030,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-dd0fa2ed2a80274f5bf1a6a4": {
+        "role": "gallery",
+        "ordinal": 99031,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f174c095d7de7d902b05516e": {
+        "role": "gallery",
+        "ordinal": 99032,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f410a55641a11f4b5471bab6": {
+        "role": "gallery",
+        "ordinal": 99033,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-fd2cac75f34d04ccf33a8574": {
+        "role": "gallery",
+        "ordinal": 99034,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "107056"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "650000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "351"
+      }
+    ],
+    "progress": 16.5,
+    "progressExact": "16.5",
+    "fill": 16.5
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99004,
+      "file": "gallery-99004.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99005,
+      "file": "gallery-99005.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99006,
+      "file": "gallery-99006.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99007,
+      "file": "gallery-99007.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99008,
+      "file": "gallery-99008.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99009,
+      "file": "gallery-99009.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99010,
+      "file": "gallery-99010.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99011,
+      "file": "gallery-99011.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99012,
+      "file": "gallery-99012.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99013,
+      "file": "gallery-99013.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99014,
+      "file": "gallery-99014.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99015,
+      "file": "gallery-99015.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99016,
+      "file": "gallery-99016.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99017,
+      "file": "gallery-99017.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99018,
+      "file": "gallery-99018.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99019,
+      "file": "gallery-99019.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99020,
+      "file": "gallery-99020.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99021,
+      "file": "gallery-99021.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99022,
+      "file": "gallery-99022.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99023,
+      "file": "gallery-99023.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99024,
+      "file": "gallery-99024.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99025,
+      "file": "gallery-99025.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99026,
+      "file": "gallery-99026.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99027,
+      "file": "gallery-99027.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99028,
+      "file": "gallery-99028.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99029,
+      "file": "gallery-99029.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99030,
+      "file": "gallery-99030.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99031,
+      "file": "gallery-99031.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99032,
+      "file": "gallery-99032.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99033,
+      "file": "gallery-99033.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99034,
+      "file": "gallery-99034.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20003,
+      "url": "https://www.youtube.com/embed/hvYal7YFn7g"
+    }
+  ]
+}

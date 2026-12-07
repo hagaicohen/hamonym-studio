@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "כל ישראלס חברים לא משאירים את חולי ה-ALS לבד",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-cc62a0a16295211730e63cf8",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-fbc039f87a3792cf026a6830",
+          "videoPoster": "hamonymmedia:asset-f3234b874af3295362bdefb3",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "אנחנו בישראלס רוצים להמשיך לעמוד לצד החולים והמשפחות, שזקוקים לנו כעת אף יותר ולהוסיף לתמוך במחקר למציאת תרופה. לכן, אנחנו קוראים לכם לתמוך בעמותה, כדי שנוכל להוסיף להעניק בנדיבות למשפחות ה-ALS גם לאחר שהקורונה תיעלם מחיינו."
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "block-ae4ecb4e735359c737e888e4",
+              "type": "image",
+              "value": "hamonymmedia:asset-4457af2298a3a746a6f34896",
+              "imageFit": "contain"
+            },
+            {
+              "id": "block-df7ccc90ca02b684b991b338",
+              "type": "text",
+              "value": "<h3>בידוד, סגר ואי יכולת לחבק היא מציאות שחולי ALS מכירים היטב.</h3>"
+            },
+            {
+              "id": "block-235f320b9757e7055164c372",
+              "type": "text",
+              "value": "<p>בימים אלו, כל קושי מתעצם אצל החולים והמשפחות: החרדות הנפשיות, הסיכון המוחשי והחרדה לבריאותם ולחייהם, והפגיעה הכלכלית במפרנס היחיד ובמטפל העיקרי. הצוות הקטן והמסור של עמותת ישראלס מלווה, יום יום, את החולים והמשפחות. הליווי ניתן מרגע האבחון, בתמיכה רגשית ומקצועית, בהתאמות טכנולוגיות לתקשר עם העולם, בשירות הסעות ובכל התלבטות שהמחלה מביאה עימה – במקצועיות ועם חיוך וחיבוק גדול, בוודאי בימים סוערים אלה. </p>"
+            },
+            {
+              "id": "block-6a4bc5f321e1054623981377",
+              "type": "text",
+              "value": "<h3>על פי תכנית העבודה שלנו, היינו כעת בעיצומן של ההכנות למרוץ החברים ה-9...</h3>"
+            },
+            {
+              "id": "block-a666da97ef761e17ef38ac13",
+              "type": "text",
+              "value": "<p>במציאות הקורונה, אנחנו לא יודעים מתי נוכל לקיימו ועומדים <strong>בפני סכנה מוחשית לקיומה של העמותה</strong>. אנחנו בישראלס רוצים להמשיך לעמוד לצד החולים והמשפחות, שזקוקים לנו כעת אף יותר, ולהוסיף לתמוך במחקר למציאת תרופה. ולכן אנחנו קוראים לכם לתמוך בעמותה, כדי שנוכל להוסיף להעניק בנדיבות למשפחות ה-ALS גם אחרי שהקורונה תיעלם מחיינו. כל שקל תרומה יעזור לנו לעזור לחולי ה-ALS. בתרומות שלכם נוכל לממן: קבוצות תמיכה לבני משפחה של החולים, תמיכה רגשית לחולים ולבני זוגם, שירות הסעות וביקורי הנגשת תקשורת. בנוסף, העמותה תומכת בחקר המחלה על מנת לקדם את מציאת התרופה. </p>"
+            },
+            {
+              "id": "block-555906f45b98e59abe221bb0",
+              "type": "text",
+              "value": "<h2>העלות הכספית</h2>"
+            },
+            {
+              "id": "block-04ab98cf88c0c9b07f2736ee",
+              "type": "text",
+              "value": "<p>-תרומה של 90 ש&quot;ח תעזור לנו לשלוח דגימות דנא של חולי ALS לריצוף גנטי מלא על מנת לקדם את הבנת המחלה בישראל ואת מציאת התרופה. - תרומה של 180 ש&quot;ח תסייע לנו לקיים מפגשים של קבוצות תמיכה לבני משפחה של חולי ALS - תרומה של 250 ש&quot;ח תממן ליווי רגשי של חולה או ו/או בן זוגו בפגישה אישית או מקוונת עם צוות העו&quot;סים המנוסה של העמותה. - תרומה של 500 ש&quot;ח תממן הסעה של חולי ALS שאין באפשרותם לצאת מהבית הלוך חזור מביתם למרפאה/תור לרופא/אירוע משפחתי או חברתי -תרומה של 1000 ש&quot;ח תממן ביקור הנגשת תקשורת אצל חולים שאיבדו את היכולת לדבר ולכתוב, על מנת להתאים להם טכנולוגיה שתאפשר להם להמשיך ולתקשר עם אהוביהם. ביקורי ההנגשה מתבצעים על ידי צוות של מרפאות בעיסוק שמתמחות בתקשורת תומכת חלופית. </p>"
+            },
+            {
+              "id": "block-fe8efccc2e8ab813661b0269",
+              "type": "text",
+              "value": "<h3>עזרו לנו להמשיך את המלאכה גם בימים אלו! כל ישראלס חברים!</h3>"
+            },
+            {
+              "id": "block-3f0e98793f925187afa266f0",
+              "type": "text",
+              "value": "<h3>ליצירת קשר ולתרומה באמצעים אחרים</h3>"
+            },
+            {
+              "id": "block-da8afc6b33371249f7f4f95c",
+              "type": "text",
+              "value": "<p>כתובת: שד&#x27; אבא חושי 13 , חיפה כתובת למשלוח דואר: ת.ד 55075, חיפה 3491275 טלפון: [פרט הושמט] דוא&quot;ל: [פרט הושמט]</p>"
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-fb1fdac523cdb37388f2bc32",
+        "name": "לא משאירים את חולי ה-ALS לבד",
+        "amount": 18,
+        "description": "",
+        "image": ""
+      },
+      {
+        "id": "reward-0c17af09718ad76535ed86a7",
+        "name": "בזכותכם נוכל להמשיך ללוות את חולי ה-ALS ובני משפחותיהם",
+        "amount": 36,
+        "description": "",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-4457af2298a3a746a6f34896": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-cc62a0a16295211730e63cf8": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f3234b874af3295362bdefb3": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-fbc039f87a3792cf026a6830": {
+        "role": "video",
+        "ordinal": 20003,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "154285.55"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "180000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "531"
+      }
+    ],
+    "progress": 85.7,
+    "progressExact": "85.7",
+    "fill": 85.7
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20003,
+      "url": "https://www.youtube.com/embed/KV9SsJWF6_Y"
+    }
+  ]
+}

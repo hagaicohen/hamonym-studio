@@ -23,7 +23,7 @@ test('public archive bundle contains only approved card fields and compressed lo
     assert.match(value,color);
   }
   assert.equal(new Set(manifest.campaigns.map(card=>card.id)).size,manifest.campaigns.length);
-  const assets = path.resolve(__dirname,'../../public/portal/archive-covers');
+  const assets = path.resolve(__dirname,'../../assets/portal-public-angular/archive-covers');
   for (const card of manifest.campaigns) {
     assert.deepEqual(Object.keys(card).sort(),cardFields);
     assert.match(card.id,/^\d+$/);
@@ -61,7 +61,7 @@ test('public archive bundle contains only approved card fields and compressed lo
 });
 
 test('local archive pages match a public approval and contain only declared local media', () => {
-  const root = path.resolve(__dirname,'../../public/portal/archive-pages');
+  const root = path.resolve(__dirname,'../../assets/portal-public-angular/archive-pages');
   const pages = manifest.campaigns.filter(card => card.storyPath);
   const slugs = pages.map(card => card.storyPath.slice('/archive/'.length));
   assert.equal(new Set(slugs).size,slugs.length);
@@ -94,4 +94,49 @@ test('local archive pages match a public approval and contain only declared loca
       assert.equal(binding.reviewedForPrivatePreview,undefined);
     }
   }
+});
+
+test('approved Angular archive assets are served only for campaigns in the published selection', t => {
+  const os = require('node:os');
+  const {archivePathFromRequest,readyArchiveCards,publishedStaticPath} = require('./portal-public-assets.cjs');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'portal-archive-gate-'));
+  const settings = path.join(directory,'published.json');
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  assert.equal(readyArchiveCards().length,23);
+  const [chosen,unselected] = readyArchiveCards();
+  const page = '/portal/archive-pages/'+chosen.id+'/page.json';
+  const cover = '/portal/archive-covers/'+chosen.cover.file;
+  assert.equal(publishedStaticPath(page,settings),false);
+  fs.writeFileSync(settings,JSON.stringify({historical:[{id:chosen.id,selected:true}]}));
+  assert.equal(publishedStaticPath(page,settings),false);
+  fs.writeFileSync(settings,JSON.stringify({historical:[{id:chosen.id,includeInBundle:true}]}));
+  const rewritten = logicalPath => '/@fs/'+path.resolve(
+    __dirname,'../../assets/portal-public-angular',logicalPath.slice('/portal/'.length),
+  ).split(path.sep).join('/');
+  assert.equal(publishedStaticPath(archivePathFromRequest(rewritten(page)),settings),page);
+  assert.equal(publishedStaticPath(archivePathFromRequest(rewritten(cover)),settings),cover);
+  const unselectedPage = '/portal/archive-pages/'+unselected.id+'/page.json';
+  assert.equal(publishedStaticPath(archivePathFromRequest(rewritten(unselectedPage)),settings),false);
+  assert.equal(archivePathFromRequest('/@fs/C:/other/r134-public-release-candidate/public/portal/archive-pages/1018/page.json'),false);
+  assert.equal(publishedStaticPath(page,settings),page);
+  assert.equal(publishedStaticPath(cover,settings),cover);
+  assert.equal(publishedStaticPath('/portal/archive-pages/'+unselected.id+'/page.json',settings),false);
+  assert.equal(publishedStaticPath('/portal/archive-pages/'+chosen.id+'/private.json',settings),false);
+});
+
+test('the 23 approved campaigns pass the managed publication gate together', t => {
+  const os = require('node:os');
+  const {createPortalSettings} = require('./portal-settings.cjs');
+  const {readyArchiveCards} = require('./portal-public-assets.cjs');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'portal-archive-release-'));
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const portal = createPortalSettings(directory,{previewLimit:192});
+  const cards = readyArchiveCards();
+  const selected = cards.map(({id})=>({id,selected:true,accent:null}));
+  assert.equal(portal.saveDraft({...portal.read(true),historical:selected}).status,200);
+  assert.deepEqual(portal.publicSettings(cards).publicArchiveIds,[]);
+  const result = portal.publish({expectedDraftRevision:1,expectedPublishedRevision:0,confirmed:true,usePortalSelection:true},
+    new Set(cards.map(card=>card.id)));
+  assert.equal(result.status,200);
+  assert.deepEqual(portal.publicSettings(cards).publicArchiveIds,selected.map(row=>row.id));
 });

@@ -1,0 +1,23 @@
+:host{display:block;margin-block-start:6px}
+.news-strip{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-inline-size:0;block-size:38px;
+  padding-inline:10px;border:1px solid color-mix(in srgb,var(--strip-accent) 20%,#fff);border-radius:7px;
+  background:color-mix(in srgb,var(--strip-accent) 4%,#fff);color:#343044}
+.strip-divider{inline-size:1px;block-size:16px;flex:none;background:color-mix(in srgb,var(--strip-accent) 20%,#fff)}
+.strip-title{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;
+  block-size:34px;padding:0;background:transparent;border:0;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.strip-title span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip-title:hover{text-decoration:underline}
+.strip-title.ticker{position:relative;container-type:inline-size}
+
+.strip-pause{display:grid;place-items:center;inline-size:28px;block-size:28px;flex:none;padding:0;
+  border:0;border-radius:4px;color:var(--strip-accent);background:transparent;cursor:pointer}
+.strip-pause:hover{background:color-mix(in srgb,var(--strip-accent) 9%,#fff)}
+@media(prefers-reduced-motion:no-preference){
+  .strip-title.slide span{animation:strip-text-in .4s ease-out}
+  .strip-title.ticker span{position:absolute;inset-inline-start:0;inset-block-start:50%;inline-size:max-content;overflow:visible;animation:strip-ticker 12s linear infinite}
+  .motion-paused .strip-title span{animation-play-state:paused}
+  .strip-title.ticker:focus-visible span{animation:none;transform:translateY(-50%);max-inline-size:100%;overflow:hidden}
+  @keyframes strip-text-in{from{transform:translateX(24px);opacity:0}to{transform:translateX(0);opacity:1}}
+  @keyframes strip-ticker{from{transform:translate(100%,-50%)}to{transform:translate(-100cqi,-50%)}}
+}
+@media(max-width:800px){.news-strip{padding-inline:6px;gap:5px}}

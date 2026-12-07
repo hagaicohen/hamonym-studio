@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "על המשמעות - הפודקאסט של תמיר דורטל באתר מידה",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-0f46e0d8f03168c9f77ec4b6",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-b8bf1d505e95af2e186afc0e",
+          "videoPoster": "hamonymmedia:asset-d51943490f3e1090d304931b",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "מאמינים לתקשורת הממוסדת? כבר לא יודעים מה העובדות הנכונות, ומתי עושים לך הנדסת תודעה? רוצים לראות את התמונה הגדולה? היו שותפים: תמכו בנו ועזרו לנו להפיץ את התכנים שלנו."
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "block-7dd65add256254f61b6f22a7",
+              "type": "image",
+              "value": "hamonymmedia:asset-c1c89eb4b0f477dc7182296d",
+              "imageFit": "contain"
+            },
+            {
+              "id": "block-a1cbb458cbae2aef6683353c",
+              "type": "text",
+              "value": "<h2>מאמינים לתקשורת הממוסדת?</h2>"
+            },
+            {
+              "id": "block-5728452b56eca157cbd82c59",
+              "type": "text",
+              "value": "<p>כבר לא יודעים מה העובדות הנכונות, ומתי עושים לך הנדסת תודעה? רוצים לראות את התמונה הגדולה?</p>"
+            },
+            {
+              "id": "block-4eb42de890c8764f41152735",
+              "type": "text",
+              "value": "<p>להם יש את הקרן החדשה, סורוס והאיחוד האירופי, ולנו יש אתכם.</p>"
+            },
+            {
+              "id": "block-bd58fe89232ffa62d54823a5",
+              "type": "text",
+              "value": "<h2>היו שותפים: תמכו בנו ועזרו לנו להפיץ את התכנים שלנו.</h2>"
+            },
+            {
+              "id": "block-4b0f5d4a2df87b188da304ad",
+              "type": "text",
+              "value": "<p>הצטרפו עוד היום כמנויים שלנו וקבלו הרבה יותר תוכן נוסף, ניתוחי עומק אקטואליים,</p>"
+            },
+            {
+              "id": "block-9ca5524506194d4081eee9b9",
+              "type": "text",
+              "value": "<p>פודקאסט שבועי וקבוצות דיונים למנויים בלבד – כדי להבין את העולם שסביבנו.</p>"
+            },
+            {
+              "id": "block-49c30e06b81ce29d17cfbf18",
+              "type": "text",
+              "value": "<p>בזכות התמיכה הנדיבה והשותפות שלכם אני אוכל להמשיך להשקיע את הזמן</p>"
+            },
+            {
+              "id": "block-81bc9dbfdabe2028c5c494b4",
+              "type": "text",
+              "value": "<p>והמשאבים הנדרשים כדי לייצר עוד תוכן ובאיכות גבוהה יותר.</p>"
+            },
+            {
+              "id": "block-a397a02bccfcbc9a0d861b97",
+              "type": "text",
+              "value": "<p>אני מזמין אתכם להצטרף לאחת מתכניות המנויים-שותפים שלי,</p>"
+            },
+            {
+              "id": "block-151af9d86d8d6f44586f3608",
+              "type": "text",
+              "value": "<p>ולקחת חלק במהפכה רעיונית שתשפיע על החברה הישראלית.</p>"
+            },
+            {
+              "id": "block-4a4090aa425e9c6be24fb140",
+              "type": "text",
+              "value": "<p>לתמיכה או שאלות פנו לתמיר דורטל [פרט הושמט] או במייל [פרט הושמט]</p>"
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-0f46e0d8f03168c9f77ec4b6": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b8bf1d505e95af2e186afc0e": {
+        "role": "video",
+        "ordinal": 20001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c1c89eb4b0f477dc7182296d": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d51943490f3e1090d304931b": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "27461"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "512"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "manager": "עו״ד תמיר דורטל",
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20001,
+      "url": "https://www.youtube.com/embed/T62Q2v_yOGU"
+    }
+  ]
+}

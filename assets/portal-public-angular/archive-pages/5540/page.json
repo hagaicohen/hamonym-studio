@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "״שומר סף״ באתר מידה",
+          "subtitle": "",
+          "mediaType": "image",
+          "image": "hamonymmedia:asset-a8a654f33dbd865f64965729",
+          "orgLogo": "hamonymmedia:asset-aab3ed456f8a6be5b8f1cfef",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "videoPoster": "",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "גדי טאוב, ״שומר סף״ חובר לאתר מידה! היו שותפים בבניית תקשורת עצמאית שאינה כפופה להשתקות, חרמות ודה-לגיטימציה. "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-1cb27b086fdc8e3d3add44a4",
+                      "type": "text",
+                      "value": "<h2>בלי תקשורת עצמאית לא תהיה לנו תקומה</h2>"
+                    },
+                    {
+                      "id": "block-4f66d0733576b554903acfbe",
+                      "type": "text",
+                      "value": "<p>אם למישהו זה לא היה ברור, בא המאבק על הרפורמה והזכיר לנו את זה, כמו סטירת לחי מצלצלת.</p>"
+                    },
+                    {
+                      "id": "block-ce4f8043863cbc5697b67ad1",
+                      "type": "text",
+                      "value": "<p>אם חפצי חיים אנחנו, עלינו לבנות במה תקשורתית יציבה לעמוד עליה.</p>"
+                    },
+                    {
+                      "id": "block-468582c0432a6f7e9b67e872",
+                      "type": "text",
+                      "value": "<p>בעבור זה חובר הפודקאסט &quot;<strong>שומר סף</strong>&quot; לאתר <strong>מידה</strong>.</p>"
+                    },
+                    {
+                      "id": "block-1f8bcd47afd205bf922c2eb5",
+                      "type": "text",
+                      "value": "<p>אבל אני זקוק לעזרתכם כדי לקיים אותו באקלים הזה של חרמות, ודה-לגיטימציה.</p>"
+                    },
+                    {
+                      "id": "block-427f17da445478b7b0a8c51f",
+                      "type": "text",
+                      "value": "<p>אל תתנו להם להשתיק אותנו.</p>"
+                    },
+                    {
+                      "id": "block-0dab0df34f1fd7fad173c28e",
+                      "type": "text",
+                      "value": "<p>בונה עליכם, גדי</p>"
+                    },
+                    {
+                      "id": "block-dd7b876e355d17e00f6396e9",
+                      "type": "text",
+                      "value": "<h2>כי צריך שומר סף שישמור על השומרים</h2>"
+                    },
+                    {
+                      "id": "block-964e2d3a5ece7fd8c5d36be7",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-cc43ffc48cf0ef59a4f06496",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 512,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 512,
+                          "align": "center"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-a07d55e81ea8eadfb949d148",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-a07d55e81ea8eadfb949d148-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-74205a15471fef67cb01a22c",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-74205a15471fef67cb01a22c-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-14c32f701ad4317609a96122",
+        "name": "שקל ליום- ״שומר סף״ באתר מידה",
+        "amount": 30,
+        "description": "תמיכה חודשית בהמשך הפעילות של הפודקסט שומר סף של דר' גדי טאוב, ותרומה לפעילות של אתר מידה. · נתון היסטורי: 1124 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-7b75bbb07fd98f2ea0d49961",
+        "name": "שנקל ליום- ״שומר סף״ באתר מידה",
+        "amount": 60,
+        "description": "תמיכה חודשית ותרומה משמעותית לפעילות הפודקאסט שומר סף והשתתפות בהמשך הצמיחה וההשפעה של אתר \"מידה\" בנוף התקשורת והדעות בישראל. החבילה מקנה לכם הזמנה לסדרת ההרצאות והאירועים וכן גישה לאזור המנויים של אתר מידה. · נתון היסטורי: 325 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-1288ff4607f3d5cc6f6a1e3d",
+        "name": "ארבעה שקלים ליום - ״שומר סף״ באתר מידה",
+        "amount": 120,
+        "description": "תמיכה חודשית ותרומה משמעותית לפעילות הפודקאסט שומר סף ב'מידה' והשתתפות ההמשך הצמיחה וההשפעה של אתר \"מידה\" בנוף התקשורת והדעות בישראל. החבילה מקנה לכם הזמנה לסדרת ההרצאות והאירועים וכן גישה לאזור המנויים של אתר מידה והשתתפות במפגשי זום סגורים. · נתון היסטורי: 149 רוכשים",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-a8a654f33dbd865f64965729": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-aab3ed456f8a6be5b8f1cfef": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-cc43ffc48cf0ef59a4f06496": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "1595"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "manager": "ד״ר גדי טאוב",
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    }
+  ],
+  "embeds": []
+}

@@ -1,13 +1,18 @@
+import { PortalContentRenderComponent } from './portal-content-render.component';
+import { PortalNewsStripComponent } from './portal-news-strip.component';
+import type { ContentCardCopy } from './portal-content-card.cjs';
+import { ContentCard, ContentDocument, orderPortalContent, PortalContentService } from './portal-content.service';
+import { PortalContentHomeComponent } from './portal-content-home.component';
 import { LIVE_PREVIEW_QUERY, receivePortalPreview } from './portal-live-preview';
 import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import type { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
 import { campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
-import { defaultPortalSettings, HomeSection, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
+import { DEFAULT_NEWS_STRIP, usesCustomPortalLayout, defaultPortalSettings, HomeSection, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
 import { isCurrentPortalCampaign, PortalCampaignCardComponent } from './portal-campaign-card.component';
 import { PortalHeroComponent } from './portal-hero.component';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
@@ -19,7 +24,7 @@ import {
 @Component({
   selector: 'app-portal-home',
   standalone: true,
-  imports: [CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
+  imports: [PortalNewsStripComponent, PortalContentRenderComponent, PortalContentHomeComponent, CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
   templateUrl: './portal-home.component.html',
   styleUrl: './portal-home.component.css',
 })
@@ -33,6 +38,11 @@ export class PortalHomeComponent {
   readonly liveId = this.isDraft ? this.route.snapshot.queryParamMap.get(LIVE_PREVIEW_QUERY) : null;
   readonly live = !!this.liveId;
   private readonly liveSession = this.live ? receivePortalPreview(this.liveId,inject(DestroyRef)) : undefined;
+  readonly editedContent = computed(() => this.liveSession?.snapshot()?.editingContent);
+  private readonly content = inject(PortalContentService);
+  readonly draftContent = computed(() => this.live
+    ? this.liveSession?.snapshot()?.content
+    : this.content.rows().filter(row => !row.archived).map(row => ({...row.draft,contentId:row.id,publishedAt:row.public?.publishedAt,createdAt:row.createdAt,updatedAt:row.updatedAt})));
   readonly liveClosed = computed(() => this.liveSession?.closed() ?? false);
   readonly liveUnavailable = computed(() => this.liveSession?.unavailable() ?? false);
   get discoveryPath() { return this.isPrivate ? '/platform/portal/preview/campaigns' : '/campaigns/discover'; }
@@ -54,20 +64,32 @@ export class PortalHomeComponent {
   });
   readonly sections = computed(() => {
     const settings = this.settings();
-    const sections = settings.revision ? settings.sections :
-      ['categories','active','historical','funding','support','organizations','cta']
+    const sections = usesCustomPortalLayout(settings) || this.isDraft ? settings.sections :
+      ['categories','active','historical','news','funding','support','organizations','cta']
       .flatMap(id => settings.sections.find(section => section.id === id) ?? []);
-    if (!this.isPrivate) return sections.map(section => !settings.revision && section.id === 'historical'
+    if (!this.isPrivate) return sections.map(section => !usesCustomPortalLayout(settings) && section.id === 'historical'
       ? {...section,visible:PUBLIC_ARCHIVE_VISIBLE} : section);
     if (this.isDraft) return sections;
     return sections.filter(section => section.id !== 'historical').flatMap(section => section.id === 'active'
       ? [section,{id:'historical' as const,visible:true}] : [section]);
   });
+  readonly newsTarget = signal<{key:string}|undefined>(undefined);
+  readonly newsSection = computed(() => this.sections().find(section=>section.id==='news' && section.visible &&
+    (this.isPrivate || !!this.settings().revision)));
+  private readonly publishedNews = toSignal(toObservable(this.newsSection).pipe(
+    map(section => !!section && !this.isPrivate),distinctUntilChanged(),
+    switchMap(enabled => enabled ? this.content.publicList().pipe(catchError(() => of([]))) : of([])),
+  ),{initialValue:[]});
+  readonly newsRows = computed(() => {
+    const section = this.newsSection();
+    return section ? orderPortalContent<ContentDocument | (ContentCard & ContentCardCopy)>(this.isPrivate ? this.draftContent() ?? [] : this.publishedNews(),section) : [];
+  });
+  readonly newsStrip = computed(() => this.settings().newsStrip ?? DEFAULT_NEWS_STRIP);
+  readonly stripRows = computed(() => this.newsStrip().enabled ? this.newsRows().filter(row=>row.showInStrip) : []);
   readonly categories = computed(() => portalCategoryTiles(this.settings()).slice(0,this.sectionLimit('categories')));
   readonly publicArchiveRows = computed(() => {
     if (this.isPrivate) return [];
-    const visible = this.settings().publicArchiveIds;
-    if (!visible) return PUBLIC_ARCHIVE_CARDS.slice(0,this.settings().historicalHomeCount ?? 9);
+    const visible = this.settings().publicArchiveIds ?? [];
     const cards = new Map(PUBLIC_ARCHIVE_CARDS.map(card=>[card.id,card]));
     return visible.flatMap(id=>cards.get(id) ?? []).slice(0,this.settings().historicalHomeCount ?? 9);
   });
@@ -96,6 +118,7 @@ export class PortalHomeComponent {
   category = '';
 
   constructor() {
+    if (this.isDraft && !this.live) void this.content.load().catch(() => {});
     const activity = inject(PortalActivityService);
     const destroy = inject(DestroyRef);
     effect(cleanup => {

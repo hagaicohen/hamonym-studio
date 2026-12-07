@@ -1,0 +1,22 @@
+@if (selected(); as row) {
+  <section class="news-strip" dir="rtl" aria-label="פס הודעות" [style.--strip-accent]="accent()" [class.motion-paused]="stopped()"
+    (mouseenter)="hovering.set(true)" (mouseleave)="hovering.set(false)"
+    (focusin)="focused.set(true)" (focusout)="focusOut($event)">
+    @if (config().icon; as icon) {
+      <app-icon [name]="icon" [size]="17" [style.color]="iconColor(config().iconTone,accent())" />
+    }
+    @if (motion()) {
+      <button type="button" class="strip-pause" [attr.aria-label]="paused() ? 'המשך תנועת ההודעות' : 'השהיית תנועת ההודעות'"
+        [attr.title]="paused() ? 'המשך' : 'השהיה'" (click)="paused.set(!paused())">
+        <app-icon [name]="paused() ? 'play' : 'pause'" [size]="14" />
+      </button>
+    }
+    @if (config().icon) { <span class="strip-divider" aria-hidden="true"></span> }
+    <button type="button" class="strip-title" [attr.title]="row.title" (click)="open(row)"
+      [class.slide]="motion() && mode() === 'slide'" [class.ticker]="motion() && mode() === 'ticker'">
+      @for (headline of [row]; track keyFor(headline)) {
+        <span (animationiteration)="tickerCycle()">{{headline.title}}</span>
+      }
+    </button>
+  </section>
+}

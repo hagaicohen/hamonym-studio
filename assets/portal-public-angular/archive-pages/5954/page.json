@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "קהילה. שותפות. תקווה.",
+          "subtitle": "",
+          "mediaType": "image",
+          "image": "hamonymmedia:asset-7d1dfe81c5c4024e9427597d",
+          "orgLogo": "hamonymmedia:asset-352212f20265806c80991454",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "videoPoster": "",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "קהילה. שותפות. תקווה.  שמחים להזמין אתכם לאירוע השנתי של עמותת ישראלס למען קהילת ה-ALS בישראל , ערב חגיגי שבמרכזו מופע של שלום חנוך האחד והיחיד. יום רביעי, 11.11.2026 | 19:30 | מוזיאון תל אביב לאמנות.  הצטרפו אלינו לאירוע או תרמו לעמותה – ובכל דרך שתבחרו, תהיו שותפים לעשייה שלנו למען קהילת ה-ALS בישראל. "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-afa5649a697eb3c994f75125",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-14d8f126907818ec374415dd",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 974,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 974,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-ff7d903623c5b9d145fa90b5",
+                      "type": "text",
+                      "value": "<h2>קהילה. שותפות. תקווה.</h2>"
+                    },
+                    {
+                      "id": "block-fe958659b22cd2418336ec26",
+                      "type": "text",
+                      "value": "<p>אנו שמחים להזמין אתכם לאירוע השנתי של עמותת ישראלס למען קהילת ה-ALS בישראל. האירוע ייערך<strong> ביום רביעי, 1</strong><strong>1.11.2026</strong><strong>, בשעה 19:30</strong>, במוזיאון תל אביב לאמנות. כל הכנסות הערב יוקדשו לתמיכה בחולי ה-ALS ובבני משפחותיהם ולקידום המחקר למציאת טיפול ותרופה למחלה. עמותת ישראלס מלווה את חולי ה-ALS ובני משפחותיהם מרגע האבחון ולאורך ההתמודדות עם המחלה, במעטפת מקצועית ואנושית – כדי שאף חולה ואף משפחה לא יישארו לבד. במקביל, אנו מקדמים את חקר ה-ALS בישראל ותומכים במחקרים פורצי דרך לקידום חקר המחלה. פעם בשנה אנחנו מתכנסים – חולים ובני משפחות, חברים, תומכים ושותפים לדרך – לערב שמחבר בין הקהילה שלנו לבין התקווה שמניעה אותנו להמשיך. מחכה לנו ערב חגיגי עם <strong>שלום חנוך</strong>, מאגדות הרוק הישראלי ומהיוצרים הגדולים, המשפיעים והאהובים במוזיקה הישראלית. עם הקול שאין לטעות בו, היצירה שהפכה לחלק בלתי נפרד מהתרבות הישראלית והשירים שהם כבר מזמן חלק מפסקול חיינו – צפוי לנו ערב של מוזיקה גדולה, אנרגיה, רגש ונשמה. </p>"
+                    },
+                    {
+                      "id": "block-68696c3970466abd73902bc1",
+                      "type": "text",
+                      "value": "<h3>השנה אנו זקוקים לכם יותר מתמיד.</h3>"
+                    },
+                    {
+                      "id": "block-e2f0d32c2d922b4f46c5cd61",
+                      "type": "text",
+                      "value": "<p>המציאות המורכבת של השנים האחרונות פגעה משמעותית במשאבי העמותה, ותמיכתכם חיונית כדי שנוכל להבטיח את המשך פעילותנו ולהמשיך להיות שם עבור חולי ה-ALS ובני משפחותיהם. היו שותפים לעשייה שלנו – הצטרפו אלינו לאירוע או תרמו לעמותת ישראלס. בכל דרך שתבחרו, התמיכה שלכם תסייע לנו להמשיך בעשייה החיונית למען קהילת ה-ALS בישראל. <strong>נשמח לעמוד לרשותכם בכל שאלה: </strong></p>"
+                    },
+                    {
+                      "id": "block-382a34068dbd76712ba43e6b",
+                      "type": "text",
+                      "value": "<ul><li>אפרת כרמי, מנכ&quot;לית עמותת ישראלס וצוות העמותה</li><li>משרדי העמותה :[פרט הושמט] [פרט הושמט]</li><li>אפרת כרמי: [פרט הושמט] [פרט הושמט]</li></ul>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-e17d2de9fd9bae88cb7cd8a7",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-e17d2de9fd9bae88cb7cd8a7-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-ae550eaa043086bcdb6a0e76",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-ae550eaa043086bcdb6a0e76-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-cacfdc5bd10d109f62de9eea",
+        "name": "כרטיס כניסה - כסף",
+        "amount": 500,
+        "description": "כרטיס כניסה להופעה של שלום חנוך ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: 27 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-618324f2c5dbd8b12e5a2a92",
+        "name": "כרטיס כניסה - זהב",
+        "amount": 1000,
+        "description": "כרטיס כניסה להופעה של שלום חנוך ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: 5 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-f0c4e02e7ba5353e6eadd183",
+        "name": "כרטיס כניסה - יהלום",
+        "amount": 2500,
+        "description": "כרטיס כניסה להופעה של שלום חנוך ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: היו הראשונים לרכוש",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-14d8f126907818ec374415dd": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-352212f20265806c80991454": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7d1dfe81c5c4024e9427597d": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "129"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    }
+  ],
+  "embeds": []
+}

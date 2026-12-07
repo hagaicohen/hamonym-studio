@@ -82,7 +82,8 @@
               "sourceMap": false,
               "assets": [
                 { "glob": "**/*", "input": "public" },
-                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" }
+                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" },
+                { "glob": "**/*", "input": "assets/portal-public-angular", "output": "/portal" }
               ],
               "fileReplacements": [
                 {

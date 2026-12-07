@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { InjectionToken, Injectable, OnDestroy, inject } from '@angular/core';
 import { studioClearInterval, studioInterval } from '../../core/studio-session';
 
 /** A gallery the page renders (StoryGalleryComponent): shows a slide itself, instead of the DOM being changed. */
@@ -20,8 +20,11 @@ const STEPPABLE = '.sb-gallery.slideshow[data-sb-slideshow],.sb-gallery.carousel
  * that the page renders (registered by StoryGalleryComponent) shows the slide itself; any other (the canvas, still
  * the core's markup, and copies of the page) gets the classes and the count written, as before.
  */
+export const STORY_SLIDES_ROOT = new InjectionToken<() => ParentNode>('Story gallery scope');
+
 @Injectable({ providedIn: 'root' })
 export class StorySlidesService implements OnDestroy {
+  private readonly root = inject(STORY_SLIDES_ROOT, {optional:true}) ?? (()=>document);
   private readonly state = new Map<string, SlideState>();
   private readonly views = new Map<Element, SlideView>();
   private clock: ReturnType<typeof setInterval> | null = null;
@@ -69,7 +72,7 @@ export class StorySlidesService implements OnDestroy {
     st.nextAt = now + seconds * 1000;
     st.seconds = seconds;
     this.state.set(id, st);
-    document.querySelectorAll<HTMLElement>(STEPPABLE).forEach(other => { if (other.dataset['sbSlideshow'] === id) this.apply(other, st.index); });
+    this.root().querySelectorAll<HTMLElement>(STEPPABLE).forEach(other => { if (other.dataset['sbSlideshow'] === id) this.apply(other, st.index); });
   }
 
   /**
@@ -78,7 +81,7 @@ export class StorySlidesService implements OnDestroy {
    * again). A carousel gets no state until its arrow is used, and the clock does not advance it.
    */
   init(): void {
-    const galleries = Array.from(document.querySelectorAll<HTMLElement>(STEPPABLE));
+    const galleries = Array.from(this.root().querySelectorAll<HTMLElement>(STEPPABLE));
     const now = performance.now();
     const live = new Set<string>();
     for (const g of galleries) {
@@ -101,7 +104,7 @@ export class StorySlidesService implements OnDestroy {
         const now = performance.now();
         for (const [id, st] of this.state) {
           if (!st.auto || now < st.nextAt) continue;
-          const related = Array.from(document.querySelectorAll<HTMLElement>(SLIDESHOWS)).filter(g => g.dataset['sbSlideshow'] === id && g.querySelectorAll('img').length > 1);
+          const related = Array.from(this.root().querySelectorAll<HTMLElement>(SLIDESHOWS)).filter(g => g.dataset['sbSlideshow'] === id && g.querySelectorAll('img').length > 1);
           if (!related.length) { this.state.delete(id); continue; }
           const count = related[0].querySelectorAll('img').length;
           st.index = (st.index + 1) % count;

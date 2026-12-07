@@ -6,6 +6,9 @@ const path = require('node:path');
 const os = require('node:os');
 const { once } = require('node:events');
 const { test } = require('node:test');
+const {parseFragment} = require('parse5');
+const cardProjection = require('../../src/app/modules/onboarding/pages/portal-home/portal-content-card.cjs').projectContentCard;
+const projectContentCard = doc => cardProjection(doc,parseFragment);
 const { outcome, createServer, privatePortalAccent } = require('./catalog-server.cjs');
 const catalogPath = path.join(__dirname,'catalog.json');
 const catalog = fs.existsSync(catalogPath) ? JSON.parse(fs.readFileSync(catalogPath,'utf8')) : null;
@@ -147,8 +150,9 @@ test('portal drafts persist independently and the public route cannot expose dra
   assert.equal((await fetch(image)).status,401);
   assert.equal((await fetch(image,{headers})).headers.get('Content-Type'),'image/webp');
   const initial = await (await fetch(root + '/settings/draft',{headers})).json();
-  const draft = {...initial,hero:{image:asset,title:'Private heading'},sections:initial.sections.map(
-    section=>section.id==='active' ? {...section,title:'Private section',visible:false} : section),
+  const draft = {...initial,newsStrip:{enabled:true,automatic:false,seconds:5,icon:'megaphone',iconTone:'green'},hero:{image:asset,title:'Private heading'},sections:initial.sections.map(
+    section=>section.id==='active' ? {...section,title:'Private section',visible:false} : section.id==='news' ?
+      {...section,icon:'bell',iconTone:'green',contentLayout:'list',contentSort:'date',limit:4,contentTypes:['announcement']} : section),
     historical:[{id:'608',selected:true,includeInBundle:true,accent:'#334455'}]};
   const patch = endpoint => fetch(root + endpoint,{method:'PATCH',headers,body:JSON.stringify(draft)});
   assert.equal((await patch('/settings')).status,405);
@@ -159,8 +163,16 @@ test('portal drafts persist independently and the public route cannot expose dra
   assert.equal(preview.settings.sections.find(row=>row.id==='active').visible,false);
   const reopened = await (await fetch(root + '/settings/draft',{headers})).json();
   assert.equal(reopened.hero.title,'Private heading');
+  assert.deepEqual(reopened.newsStrip,draft.newsStrip);
+  assert.deepEqual(preview.settings.newsStrip,draft.newsStrip);
+  assert.deepEqual(reopened.sections.find(row=>row.id==='news'),{
+    id:'news',visible:true,limit:4,contentLayout:'list',contentSort:'date',icon:'bell',iconTone:'green',contentTypes:['announcement'],
+  });
+  assert.deepEqual(preview.settings.sections.find(row=>row.id==='news'),reopened.sections.find(row=>row.id==='news'));
   const publicHome = await (await fetch(root + '/home')).json();
   assert.equal(publicHome.hero,undefined);
+  assert.equal(publicHome.newsStrip,undefined);
+  assert.notEqual(publicHome.sections.find(row=>row.id==='news').icon,'bell');
   assert.equal(publicHome.sections.find(row=>row.id==='active').visible,true);
   assert.equal((await fetch(root + '/settings/draft/bundle')).status,401);
   const bundle = await (await fetch(root + '/settings/draft/bundle',{headers})).json();
@@ -194,7 +206,11 @@ test('publication requires confirmation and both revisions, and restore only cha
     {id:'608',selected:false,includeInBundle:true,accent:null},
     {id:'99',selected:true,includeInBundle:true,accent:'#FFFFFF'},
   ];
-  const saved = await write('/settings/draft',{...draft,historical:choices},'PATCH');
+  const strip = {enabled:true,automatic:true,mode:'ticker',seconds:7,icon:'megaphone',iconTone:null};
+  const invalidStrip = await write('/settings/draft',{...draft,newsStrip:{...strip,seconds:2}},'PATCH');
+  assert.equal(invalidStrip.status,422);
+  assert.equal((await write('/settings/draft',{...draft,newsStrip:{...strip,mode:'unsupported'}},'PATCH')).status,422);
+  const saved = await write('/settings/draft',{...draft,historical:choices,newsStrip:strip},'PATCH');
   assert.equal(saved.status,200);
   const command = {confirmed:true,expectedDraftRevision:1,expectedPublishedRevision:0};
   assert.equal((await write('/settings/publish',command,'POST',{'Content-Type':'application/json'})).status,401);
@@ -204,6 +220,7 @@ test('publication requires confirmation and both revisions, and restore only cha
   assert.equal((await write('/settings/publish',command)).status,409);
   const live = await (await get('/home',{})).json();
   assert.deepEqual(live.publicArchiveIds,['2144','608']);
+  assert.deepEqual(live.newsStrip,strip);
   assert.deepEqual(live.publicArchiveAccents,{2144:'#123456',608:null});
   assert.deepEqual(live.historical,[]);
   const history = await (await get('/settings/history')).json();
@@ -212,6 +229,7 @@ test('publication requires confirmation and both revisions, and restore only cha
   assert.equal(restored.status,200);
   assert.equal((await restored.json()).revision,2);
   assert.deepEqual(await (await get('/home',{})).json(),live);
+  assert.equal((await (await get('/settings/draft')).json()).newsStrip,undefined);
 });
 
 catalogTest('decisions, manual metadata and outcomes persist atomically and reject stale writes', async t => {
@@ -300,4 +318,192 @@ catalogTest('decisions, manual metadata and outcomes persist atomically and reje
   assert.equal((await list()).find(row=>row.id===target.id).hasCardImage,false);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, 'admin-state.json'), 'utf8'))[first.id].fields,
     {title: 'כותרת מתוקנת'});
+});
+
+test('news cards distinguish extra material from equivalent copy, covers and displayed links', () => {
+  const doc = {type:'announcement',title:'<strong>Update</strong>',summary:'Hello&nbsp;there',cover:'the-cover',
+    publishedAt:'2026-12-06T12:00:00.000Z',blocks:[]};
+  const copy = blocks => projectContentCard({...doc,blocks});
+  assert.deepEqual(copy([{type:'text',text:'<h2>Update</h2><p>2026-12-06</p><p>Hello <em>there</em></p><p>&nbsp;</p>'},
+    {type:'image',images:['the-cover']}]), {cardTitle:'Update',cardText:'Hello there',cardLinks:[],summaryRepeats:true,hasMore:false});
+  assert.equal(copy([{type:'text',text:'<p> </p><script>doNotShow()</script>'},{type:'gallery',images:['other']}]).hasMore,true);
+  assert.equal(projectContentCard({...doc,type:'article',blocks:[{type:'text',text:'Hello there. The second paragraph.'}]}).hasMore,true);
+  assert.equal(copy([{type:'link',text:'Open site',url:'https://example.test/'}]).hasMore,false);
+  assert.deepEqual(copy([{type:'link',text:'Open site',url:'https://example.test/'}]).cardLinks,
+    [{label:'Open site',url:'https://example.test/'}]);
+  assert.equal(projectContentCard({...doc,summary:'<a href="https://example.test/">Open site</a>',
+    blocks:[{type:'link',text:'Open site',url:'https://example.test/'}]}).hasMore,false);
+  assert.equal(projectContentCard({...doc,storyNodes:[{type:'container',children:[{type:'text',value:'<p>&nbsp;</p>'}]}]}).hasMore,false);
+  assert.equal(projectContentCard({...doc,storyNodes:[{type:'container',children:[{type:'video',value:'https://player.vimeo.com/video/123'}]}]}).hasMore,true);
+});
+
+test('publication expiry uses the Jerusalem midnight boundary in summer and winter', () => {
+  const {isPortalContentExpired} = require('../../src/app/modules/onboarding/pages/portal-home/portal-content-card.cjs');
+  assert.equal(isPortalContentExpired(undefined,Date.parse('2026-12-07T22:00:00Z')),false);
+  assert.equal(isPortalContentExpired('2026-12-07',Date.parse('2026-12-07T21:59:59.999Z')),false);
+  assert.equal(isPortalContentExpired('2026-12-07',Date.parse('2026-12-07T22:00:00Z')),true);
+  assert.equal(isPortalContentExpired('2026-07-07',Date.parse('2026-07-07T20:59:59.999Z')),false);
+  assert.equal(isPortalContentExpired('2026-07-07',Date.parse('2026-07-07T21:00:00Z')),true);
+});
+
+catalogTest('content API protects drafts and media and keeps the saved public revision isolated', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'hamonym-content-'));
+  const server = createServer(async token => token === 'Bearer admin' ? 200 : 403,directory,{publicationEnabled:true});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); fs.rmSync(directory,{recursive:true,force:true}); });
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/local/historical-campaigns/portal/content';
+  const headers = {Authorization:'Bearer admin','Content-Type':'application/json'};
+  const write = data => fetch(url+'/admin',{method:'POST',headers,body:JSON.stringify(data)});
+  const slug = '\u05db\u05ea\u05d1\u05d4-\u05dc\u05e7\u05d1\u05dc\u05d4';
+  const detail = () => fetch(url+'/public/'+encodeURIComponent(slug));
+  assert.equal((await fetch(url+'/admin')).status,401);
+  assert.equal((await fetch(url+'/admin',{headers:{Authorization:'Bearer regular'}})).status,403);
+  const image = await fetch(url+'/admin/media',{method:'POST',headers,
+    body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRPoAAAAASUVORK5CYII=', 'base64')});
+  assert.equal(image.status,201);
+  const {asset} = await image.json();
+  const doc = {slug,type:'article',title:'Current title',summary:'Excerpt',cover:asset,coverAlt:'',
+    campaign:null,showOnHome:true,showInStrip:true,pinned:true,sortOrder:1,icon:'bell',iconTone:'green',intendedDate:'2026-12-25',
+    blocks:[{id:'body',type:'text',text:'<p onclick="bad()">Hello <strong>world</strong><script>bad()</script><a href="javascript:bad()">link</a></p>',images:[],url:'',alt:''}]};
+  doc.storyNodes = [{id:'two-columns',type:'container',layout:'2',mobileLayout:'stack',
+    style:{desktop:{padding:8,background:'#abcabc'},mobile:{padding:4,background:'url(https://example.invalid)'}},
+    children:[{id:'image',type:'image',value:asset},
+      {id:'text',type:'text',value:doc.blocks[0].text}]}];
+  const saved = await write({action:'save',revision:0,document:doc});
+  assert.equal(saved.status,200);
+  const {id,revision,draft} = await saved.json();
+  assert.equal(draft.storyNodes[0].children[1].value,'<p>Hello <strong>world</strong><a>link</a></p>');
+  assert.equal(draft.storyNodes[0].children[0].value,asset);
+  assert.deepEqual(draft.storyNodes[0].style.mobile,{padding:4});
+  assert.deepEqual(await (await fetch(url+'/public')).json(),[]);
+  assert.equal((await detail()).status,404);
+  assert.equal((await fetch(url+'/public/media/'+asset)).status,404);
+  assert.equal((await fetch(url+'/admin/media/'+asset)).status,401);
+  assert.equal((await fetch(url+'/admin/media/'+asset,{headers})).status,200);
+  assert.equal((await write({action:'publish',id,revision})).status,422);
+  assert.equal((await write({action:'publish',id,revision,confirmed:true})).status,200);
+  assert.equal((await fetch(url+'/public/media/'+asset)).status,200);
+  const cards = await (await fetch(url+'/public')).json();
+  assert.equal(cards.length,1);
+  assert.equal(cards[0].icon,'bell');
+  assert.equal(cards[0].showInStrip,true);
+  assert.equal(cards[0].contentId,id);
+  assert.equal(cards[0].iconTone,'green');
+  assert.equal(cards[0].hasMore,true);
+  assert.ok(!('blocks' in cards[0]) && !('intendedDate' in cards[0]) && !('storyNodes' in cards[0]));
+  assert.equal((await write({action:'save',id,revision,document:doc})).status,409);
+  assert.equal((await write({action:'save',id,revision:revision+1,document:{...doc,title:'New draft'}})).status,200);
+  assert.equal((await (await detail()).json()).title,'Current title');
+  const visibility = await write({action:'visibility',id,revision:revision+2,showOnHome:false});
+  assert.equal(visibility.status,200);
+  const hidden = await visibility.json();
+  assert.equal(hidden.draft.showOnHome,false);
+  assert.equal(hidden.draft.showInStrip,true);
+  assert.equal(hidden.draft.title,'New draft');
+  assert.equal(hidden.public.showOnHome,true);
+  assert.equal((await (await fetch(url+'/public')).json()).length,1);
+  assert.equal((await write({action:'unpublish',id,revision:revision+3})).status,200);
+  assert.equal((await detail()).status,404);
+  assert.equal((await fetch(url+'/public/media/'+asset)).status,404);
+});
+
+catalogTest('confirmed soft deletion hides the admin record, retaining the draft, public version, and media', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'portal-content-delete-'));
+  const server = createServer(async auth => auth === 'Bearer admin' ? 200 : 403,directory,{publicationEnabled:true});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+    fs.rmSync(directory,{recursive:true,force:true});
+  });
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/local/historical-campaigns/portal/content';
+  const headers = {Authorization:'Bearer admin','Content-Type':'application/json'};
+  const post = (input, auth=headers) => fetch(url+'/admin',{method:'POST',headers:auth,body:JSON.stringify(input)});
+  const upload = await fetch(url+'/admin/media',{method:'POST',headers,
+    body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRPoAAAAASUVORK5CYII=', 'base64')});
+  const {asset} = await upload.json();
+  const doc = {slug:'kept-public',type:'announcement',title:'Published headline',summary:'Summary',cover:asset,coverAlt:'',
+    campaign:null,showOnHome:true,pinned:false,sortOrder:1,intendedDate:'',blocks:[]};
+  const created = await (await post({action:'save',document:doc,revision:0})).json();
+  const published = await (await post({action:'publish',id:created.id,revision:1,confirmed:true})).json();
+  const edit = await (await post({action:'save',id:created.id,revision:2,document:{...doc,title:'Private revision'}})).json();
+  const removal = {action:'delete',id:created.id,revision:edit.revision,confirmed:true};
+  assert.equal((await post(removal,{'Content-Type':'application/json'})).status,401);
+  assert.equal((await post(removal,{...headers,Authorization:'Bearer regular'})).status,403);
+  assert.equal((await post({...removal,confirmed:false})).status,422);
+  assert.equal((await post({...removal,revision:2})).status,409);
+  const prior = await (await fetch(url+'/admin',{headers})).json();
+  assert.equal(prior.rows.length,1);
+  assert.equal((await post(removal)).status,200);
+  assert.deepEqual((await (await fetch(url+'/admin',{headers})).json()).rows,[]);
+  assert.equal((await post({action:'save',id:created.id,revision:edit.revision+1,document:doc})).status,404);
+  assert.deepEqual((await (await fetch(url+'/public')).json()).map(row=>row.slug),['kept-public']);
+  assert.equal((await (await fetch(url+'/public/kept-public')).json()).title,published.public.title);
+  assert.equal((await fetch(url+'/public/media/'+asset)).status,200);
+  const [stored] = JSON.parse(fs.readFileSync(path.join(directory,'content','portal-content.json'),'utf8'));
+  assert.ok(stored.deletedAt);
+  assert.equal(stored.revision,edit.revision+1);
+  assert.deepEqual(stored.draft,edit.draft);
+  assert.deepEqual(stored.public,published.public);
+});
+
+catalogTest('local news release commits the approved content and settings together without releasing other portal changes', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'portal-news-release-'));
+  const server = createServer(async value=>value==='Bearer admin' ? 200 : 403,directory,{publicationEnabled:true,approvedArchive:[]});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+    fs.rmSync(directory,{recursive:true,force:true});
+  });
+  const url = 'http://127.0.0.1:'+server.address().port+'/api/local/historical-campaigns/portal';
+  const headers = {Authorization:'Bearer admin','Content-Type':'application/json'};
+  const get = async (route, options) => (await fetch(url+route,options)).json();
+  const write = (route,input,method='POST')=>fetch(url+route,{method,headers,body:JSON.stringify(input)});
+  const draft = await get('/settings/draft',{headers});
+  const newsStrip = {enabled:true,automatic:true,seconds:7,mode:'slide',icon:'megaphone',iconTone:null};
+  const historical = [{id:'2144',selected:true,accent:null}];
+  assert.equal((await write('/settings/draft',{...draft,historical,newsStrip},'PATCH')).status,200);
+  const doc = {slug:'approved-notice',type:'announcement',title:'Allowed notice',summary:'Summary',cover:'',coverAlt:'',
+    campaign:null,showOnHome:true,showInStrip:true,pinned:false,sortOrder:0,intendedDate:'',blocks:[]};
+  const saved = await (await write('/content/admin',{action:'save',revision:0,document:doc})).json();
+  await write('/content/admin',{action:'save',revision:0,document:{...doc,slug:'private-notice',title:'Private notice',showOnHome:false}});
+  const plan = {confirmed:true,newsOnly:true,usePortalSelection:true,expectedDraftRevision:1,expectedPublishedRevision:0,
+    publications:[{id:saved.id,revision:saved.revision}]};
+  assert.equal((await write('/settings/publish',{...plan,confirmed:false})).status,422);
+  assert.equal((await write('/settings/publish',{...plan,newsOnly:false})).status,422);
+  assert.equal((await write('/settings/publish',{...plan,publications:[{...plan.publications[0],revision:0}]})).status,409);
+  assert.equal((await get('/home')).revision,0);
+  assert.deepEqual(await get('/content/public'),[]);
+  assert.equal((await write('/settings/publish',plan)).status,200);
+  const live = await get('/home');
+  assert.deepEqual(live.newsStrip,newsStrip);
+  assert.equal(live.layoutConfigured,false);
+  assert.equal(live.contentRelease,undefined);
+  assert.deepEqual(live.historical,[]);
+  assert.deepEqual((await get('/settings/draft',{headers})).historical,historical);
+  assert.deepEqual((await get('/content/public')).map(row=>row.slug),[doc.slug]);
+  assert.equal((await get('/content/public/'+doc.slug)).title,doc.title);
+  assert.equal((await get('/content/admin',{headers})).rows.find(row=>row.id===saved.id).public.title,doc.title);
+  assert.equal((await write('/settings/draft',{...draft,historical,revision:1,newsStrip:{...newsStrip,enabled:false}},'PATCH')).status,200);
+  assert.equal((await write('/settings/publish',{...plan,expectedDraftRevision:2,expectedPublishedRevision:1,publications:[]})).status,200);
+  assert.equal((await get('/home')).newsStrip.enabled,false);
+  assert.equal((await write('/content/admin',{action:'unpublish',id:saved.id,revision:saved.revision})).status,200);
+  assert.deepEqual(await get('/content/public'),[]);
+  const managed = {confirmed:true,managed:true,expectedDraftRevision:2,expectedPublishedRevision:2};
+  assert.equal((await write('/settings/publish',managed)).status,422);
+  assert.equal((await get('/home')).revision,2);
+  assert.deepEqual(await get('/content/public'),[]);
+  assert.equal((await write('/settings/draft',{...draft,historical:[],revision:2,newsStrip},'PATCH')).status,200);
+  assert.equal((await write('/settings/publish',{...managed,expectedDraftRevision:3})).status,200);
+  assert.deepEqual((await get('/content/public')).map(row=>row.slug),[doc.slug]);
+  const current = (await get('/content/admin',{headers})).rows.find(row=>row.id===saved.id);
+  await write('/content/admin',{action:'save',id:saved.id,revision:current.revision,
+    document:{...current.draft,showOnHome:false,title:'Private change after hiding'}});
+  assert.equal((await write('/settings/publish',{...managed,expectedDraftRevision:3,expectedPublishedRevision:3})).status,200);
+  assert.deepEqual(await get('/content/public'),[]);
+  assert.equal((await get('/content/public/'+doc.slug)).title,doc.title);
 });

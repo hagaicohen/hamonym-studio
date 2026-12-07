@@ -1,0 +1,51 @@
+<article class="content-detail" dir="rtl">
+  @if (!preview()) {
+    <div class="content-tools"><a routerLink="/">לדף הבית</a><button type="button" (click)="share()">שיתוף פרסום</button></div>
+    @if (shareStatus()) { <p role="status" dir="auto">{{shareStatus()}}</p> }
+  }
+  <p>{{types[document().type]}}</p>
+  <h1 class="content-detail-title">
+    @if (document().icon; as icon) { <app-icon [name]="icon" [size]="20" [style.color]="iconColor(document().iconTone,accent())" /> }
+    {{copy().cardTitle}}
+  </h1>
+  @if (document().summary && !copy().summaryRepeats) { <p>{{document().summary}}</p> }
+  @if (document().cover) { <app-portal-content-image [ref]="document().cover" [alt]="document().coverAlt" [preview]="preview()" /> }
+  @if (document().storyNodes; as nodes) {
+    @defer (on immediate) { <app-portal-story-view [nodes]="nodes" [preview]="preview()" /> }
+  } @else {
+  @for (block of document().blocks; track block.id) {
+    @switch (block.type) {
+      @case ('text') { <div [innerHTML]="block.text"></div> }
+      @case ('heading') { <h2>{{block.text}}</h2> }
+      @case ('image') {
+        @if (block.images[0]; as ref) { <app-portal-content-image [ref]="ref" [alt]="block.alt" [preview]="preview()" /> }
+      }
+      @case ('gallery') {
+        <div class="content-grid">
+          @for (ref of block.images; track $index) { <app-portal-content-image [ref]="ref" [alt]="block.alt" [preview]="preview()" /> }
+        </div>
+      }
+      @case ('split') {
+        <div class="content-grid">
+          @if (block.images[0]; as ref) { <app-portal-content-image [ref]="ref" [alt]="block.alt" [preview]="preview()" /> }
+          <div [innerHTML]="block.text"></div>
+        </div>
+      }
+      @case ('video') {
+        @if (player(block.id,block.url); as playerUrl) {
+          <iframe class="content-video" title="נגן וידאו" [src]="playerUrl" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        } @else if (block.url) { <button type="button" (click)="play(block.id,block.url)">ניגון וידאו</button> }
+      }
+      @case ('link') {
+        @if (link(block.url); as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">{{block.text || url}}</a> }
+      }
+      @case ('divider') { <hr> }
+    }
+  }
+  }
+  @if (document().campaign; as campaign) {
+    @if (campaign.source==='active') { <a [routerLink]="['/campaigns',campaign.id,'view']">לקמפיין</a> }
+    @else if (preview()) { <a [routerLink]="['/archive-preview',campaign.id,'v2']" [queryParams]="{launch:1,portalPalette:'draft'}">לקמפיין</a> }
+    @else { @if (archivePath(campaign.id); as path) { <a [routerLink]="path">לקמפיין</a> } }
+  }
+</article>

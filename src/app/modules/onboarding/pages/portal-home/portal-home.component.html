@@ -1,5 +1,8 @@
+@let editing = editedContent();
 @if (live && !privatePreview()) {
   <p class="portal-draft-note" role="status">{{liveClosed() ? 'יש לפתוח את התצוגה מתוך ניהול הפורטל.' : liveUnavailable() ? 'טעינת הטיוטה נכשלה. אפשר לנסות שוב ממסך ניהול הפורטל.' : 'ממתין לטיוטה ממסך ניהול הפורטל…'}}</p>
+} @else if (editing) {
+  @defer (on immediate) { <app-portal-content-render [document]="editing" [preview]="true" [accent]="settings().defaultAccent" /> }
 } @else {
 <div>
   @if (liveUnavailable()) { <p class="portal-draft-note" role="alert">עדכון הטיוטה נכשל. מוצגת התצוגה האחרונה שהתקבלה.</p> }
@@ -17,6 +20,11 @@
         @case ('funding') { <ng-container *ngTemplateOutlet="fundingSection" /> }
         @case ('cta') { <ng-container *ngTemplateOutlet="ctaSection" /> }
         @case ('categories') { <ng-container *ngTemplateOutlet="categoriesSection" /> }
+        @case ('news') {
+          @if (isPrivate || settings().revision) {
+            @defer (on idle) { <app-portal-content-home [section]="section" [accent]="settings().defaultAccent" [rows]="newsRows()" [revealTarget]="newsTarget()" [privateMode]="isPrivate" /> }
+          }
+        }
         @case ('historical') { <ng-container *ngTemplateOutlet="historicalSection" /> }
         @case ('organizations') { <ng-container *ngTemplateOutlet="organizationsSection" /> }
         @case ('support') { <ng-container *ngTemplateOutlet="supportSection" /> }
@@ -29,6 +37,9 @@
 <ng-template #heroSection>
   <app-portal-hero [(query)]="query" (submitted)="search()" [title]="settings().hero?.title"
     [subtitle]="settings().hero?.description" [image]="heroImage()" />
+  @if (stripRows().length) {
+    <app-portal-news-strip [rows]="stripRows()" [config]="newsStrip()" [accent]="settings().defaultAccent" (reveal)="newsTarget.set({key:$event})" />
+  }
 </ng-template>
 
 
@@ -72,8 +83,8 @@
 </ng-template>
 <ng-template #categoriesSection>
   @if (categories().length) {
-    @if (sectionText('categories','title'); as title) { <h2>{{ title }}</h2> }
-    @if (sectionText('categories','description'); as description) { <p>{{ description }}</p> }
+    @if (sectionText('categories','title'); as title) { <h2 class="portal-categories-title">{{ title }}</h2> }
+    @if (sectionText('categories','description'); as description) { <p class="portal-categories-description">{{ description }}</p> }
     <nav class="categories" aria-label="קטגוריות קמפיינים">@for(row of categories();track row.id){<button type="button" (click)="searchCategory(row.id)">@if (categoryIconOverride(row); as icon) { <app-icon [name]="icon" [size]="24" />{{row.label}} } @else { <app-category-label [id]="row.id" [label]="row.label" [size]="24" /> }</button>}</nav>
   }
 </ng-template>

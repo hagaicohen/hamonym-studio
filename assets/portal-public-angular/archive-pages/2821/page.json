@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "חזקים מהקורונה, גדולים מהחיים",
+          "subtitle": "גדולים מהחיים",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-d2db29c25907dc4e7db6dc44",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-9e669f0ea02422ddf0bf6467",
+          "videoPoster": "hamonymmedia:asset-31de1389f4312b1f9f6be58e",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "ילדי ומשפחות גדולים מהחיים זקוקים לכם עכשיו במיוחד. אם המלחמה בסרטן לא מספיקה, הגיעה הקורונה שמעמידה את הילדים בסכנת חיים מוחשית, הביאה את המשפחות לקריסה כלכלית ומחייבת היערכות מחודשת לאור המצב. אנו בגדולים מהחיים עומדים לצידם ומגייסים עבור המשפחות תמיכה וסיוע שיעזרו להם לעבור את המגיפה - חזקים מהקורונה, גדולים מהחיים. "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-c9f179d3e2840e4a060c8e75",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-e9b384c3bc91635fefe36dfa",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 200,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 200,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-246b709ebe9249cd18974e63",
+                      "type": "text",
+                      "value": "<h2>דווקא עכשיו הם צריכים אתכם, כדי לצאת חזקים מהקורונה</h2>"
+                    },
+                    {
+                      "id": "block-a714dab114a7f524d972379e",
+                      "type": "text",
+                      "value": "<p>לאור מגיפת הקורונה והמצב השורר בארץ, משפחות של ילדים חולי סרטן מתמודדות עם מציאות קשה הרבה יותר מיתר האוכלוסייה. דמיינו כמה קשה למשפחה רגילה להתמודד, ועכשיו דמיינו איך זה להתמודד עם החרדות הממשיות והקשיים הכלכליים כשיש בבית ילד חולה סרטן. </p>"
+                    },
+                    {
+                      "id": "block-791f27e67917b6a2bee9d489",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-e1f688c5a064e2a60905df5a",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 568,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 568,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-29df5512c5370fcf8b01dcc7",
+                      "type": "text",
+                      "value": "<h3>במיוחד עכשיו הם צריכים אותנו יותר מתמיד ועמותת &quot;גדולים מהחיים&quot; נרתמת לסייע במצב החירום שנוצר.</h3>"
+                    },
+                    {
+                      "id": "block-5bcaf8f1b7228380d3860a7b",
+                      "type": "text",
+                      "value": "<ol><li>וירוס מהווה סכנת חיים מיידית ומוחשית לילדים בעלי מערכת חיסונית חלשה.</li><li>ילדי גדולים מהחיים נמצאים בבידוד לאורך כל השנה ועכשיו הם בבידוד יותר מוקפד ונמצאים בהסגר מוחלט, כולל חשש אמיתי מכל יציאה מהבית כדי להצטייד במזון ובתרופות.</li><li>משפחות שנפגעו כלכלית בגלל מחלת הסרטן והצורך להישאר עם הילד, נפגעות שוב בגלל הקיצוצים במשק, ונותרות במצוקה כלכלית קשה.</li><li>לא ניתן להגיע לטיפולים בתחבורה הציבורית והמשפחות נזקקות להסעה לבתי החולים.</li><li>ילדים ומשפחות נמצאים בחרדה גבוהה הרבה יותר מכלל האוכלוסייה ונזקקים לתמיכה פסיכולוגית.</li></ol>"
+                    },
+                    {
+                      "id": "block-488597be4e60740d2426d3f8",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-71ec7febfb461366d3a853eb",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 383,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 383,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-ac7e156890fb7b664c6d8566",
+                      "type": "text",
+                      "value": "<p>&quot;גדולים מהחיים&quot; עומדת לצד הילדים והמשפחות עכשיו ביתר שאת, בודקת באופן מיידי את הצרכים העולים מן השטח ומספקת פתרונות הכוללים תמיכה כלכלית הומניטרית, סיוע פסיכולוגי, מימון מוניות לבתי החולים, מתן מחשבים וטאבלטים לילדים המבודדים ומענה שוטף לכל צורך פרטני. </p>"
+                    },
+                    {
+                      "id": "block-5ec4f827b43c02439af37ea2",
+                      "type": "text",
+                      "value": "<h3>מה העלות הכספית?</h3>"
+                    },
+                    {
+                      "id": "block-433bef75d1c5e2844cddabc8",
+                      "type": "text",
+                      "value": "<ul><li>תמיכה פסיכולוגית להתמודדות עם חרדות של ילדים חולים והורים – 250 ₪</li><li>מימון מוניות לטיפול רפואי בבית החולים למשפחה ללא רכב –500 ₪</li><li>סיוע הומניטרי תמיכה כלכלית למשפחה של ילד חולה סרטן – 1000 ₪</li></ul>"
+                    },
+                    {
+                      "id": "block-6f02af65783a03a0ce9f7932",
+                      "type": "text",
+                      "value": "<h3>במיוחד עכשיו, הם צריכים אתכם!</h3>"
+                    },
+                    {
+                      "id": "block-a81c9d8f951c4edc3e5af465",
+                      "type": "text",
+                      "value": "<p>אנו מגייסים סכום של 250,000 ש&quot;ח במטרה לתמוך במשפחות לילדים חולי סרטן הנפגעות מהקורונה ולאפשר להן לעבור את התקופה הזו בבטחה. כל שקל שתתרמו יעזור למשפחות במצב חסר תקדים שכמוהו לא ידענו. </p>"
+                    },
+                    {
+                      "id": "block-e01311f37c25d264d711b048",
+                      "type": "text",
+                      "value": "<h2>כל שקל נחשב - חזקים מהקורונה, גדולים מהחיים!</h2>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-a1da8c481e36db313efb35f0",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-a1da8c481e36db313efb35f0-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-ffa12cfdda62b579114f34f3",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-ffa12cfdda62b579114f34f3-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "גדולים מהחיים",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-9500fef70842640b1842fd39",
+        "name": "כל שקל נספר - חזקים מהקורונה, גדולים מהחיים",
+        "amount": 18,
+        "description": ""
+      },
+      {
+        "id": "reward-01e3a7125c0360baf2fa24bf",
+        "name": "בזכות תרומתכם נוכל לסייע למשפחות לעבור את התקופה הזו בבטחה",
+        "amount": 36,
+        "description": ""
+      },
+      {
+        "id": "reward-91ed13e005960c2a9451e534",
+        "name": "ח\"י שקלים",
+        "amount": 18,
+        "description": "כל שקל נספר - חזקים מהקורונה, גדולים מהחיים · נתון היסטורי: 116 רוכשים מתוך 1000",
+        "image": ""
+      },
+      {
+        "id": "reward-8da79ede2cb899f22c380e24",
+        "name": "פעמים ח\"י",
+        "amount": 36,
+        "description": "בזכות תרומתכם נוכל לסייע למשפחות לעבור את התקופה הזו בבטחה · נתון היסטורי: 237 רוכשים מתוך 1000",
+        "image": ""
+      },
+      {
+        "id": "reward-69f3fd1d4d8695dec77b2cd6",
+        "name": "90 שקלים - השתתפות במימון טאבלטים ומחשבים ניידים",
+        "amount": 90,
+        "description": "תרומתכם תסייע לנו לרכוש טאבלטים ומחשבים ניידים הנחוצים בתקופה זו לשמירה על קשר וניהול שגרת לימודים · נתון היסטורי: 242 רוכשים מתוך 500",
+        "image": ""
+      },
+      {
+        "id": "reward-a72f5a4cb38235aa9caaffb3",
+        "name": "180 שקלים - השתתפות במימון תלושי מזון למשפחות",
+        "amount": 180,
+        "description": "תרומתכם תסייע לנו להבטיח ביטחון תזונתי למשפחות בתקופת המשבר באמצעות מתן תלושי מזון · נתון היסטורי: 309 רוכשים מתוך 500",
+        "image": ""
+      },
+      {
+        "id": "reward-a2da23a9114de55409f926c2",
+        "name": "תמיכה פסיכולוגית להתמודדות עם חרדות של ילדים חולים והורים",
+        "amount": 250,
+        "description": "בזכות תרומתכם נוכל להמשיך ולשמר את רצף התמיכה פסיכולוגית להתמודדות עם חרדות של ילדים חולים והורים · נתון היסטורי: 65 רוכשים מתוך 200",
+        "image": ""
+      },
+      {
+        "id": "reward-f8dd60a1821c7c35a47d37b3",
+        "name": "מימון מוניות לטיפול רפואי בבית החולים למשפחה ללא רכב",
+        "amount": 500,
+        "description": "תרומתכם הנדיבה תאפשר לנו לממן מוניות לטיפול רפואי בבית החולים למשפחה ללא רכב · נתון היסטורי: 31 רוכשים מתוך 100",
+        "image": ""
+      },
+      {
+        "id": "reward-0a3dd6d0a36f373a0ddd3d06",
+        "name": "תמיכה כלכלית במשפחת ילד חולה סרטן",
+        "amount": 1000,
+        "description": "תרומתכם הנדיבה תאפשר לנו לתמוך כלכלית במשפחה של ילד או ילדה החולים בסרטן ותסייע להם להתמודד עם העומס החריג בתקופה הקרובה · נתון היסטורי: 28 רוכשים מתוך 50",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-31de1389f4312b1f9f6be58e": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-71ec7febfb461366d3a853eb": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-9e669f0ea02422ddf0bf6467": {
+        "role": "video",
+        "ordinal": 20002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d2db29c25907dc4e7db6dc44": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-e1f688c5a064e2a60905df5a": {
+        "role": "gallery",
+        "ordinal": 99003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-e9b384c3bc91635fefe36dfa": {
+        "role": "gallery",
+        "ordinal": 99004,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "264677"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "250000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "1530"
+      }
+    ],
+    "progress": 105.9,
+    "progressExact": "105.9",
+    "fill": 100
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99003,
+      "file": "gallery-99003.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99004,
+      "file": "gallery-99004.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20002,
+      "url": "https://www.youtube.com/embed/a954xhtkdAA"
+    }
+  ]
+}

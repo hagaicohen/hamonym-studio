@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "משמר הסף - אולפן שישי של אתר מידה",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-77a5a1d75585de09b9bbdf67",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-0b18e54eed21139b61bbb018",
+          "videoPoster": "hamonymmedia:asset-763a46e407f069dbc28aab0f",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "התוכן כבר נמצא, אולפן עדיין אין לנו, אבל הוא ממש בהישג יד - ואלה הידיים שלכם. 1000 איש יתנו כתף וכבר נוכל להרים את זה. תנו לנו שקל אחד ביום, ואנחנו ניתן לכם טלוויזיה איכותית ועצמאית!"
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-d5f5445fbc205435d1dcd7c5",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-cb29ab3da014c2cf0843287d",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 253,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 253,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-696cca3d264756eb551bbdff",
+                      "type": "text",
+                      "value": "<p>התוכן כבר נמצא, אולפן עדיין אין לנו. אבל הוא ממש בהישג יד!</p>"
+                    },
+                    {
+                      "id": "block-9086f3976be1cc8662841df6",
+                      "type": "text",
+                      "value": "<p>ואלה הידיים שלכם: 1000 איש יתנו כתף, וכבר נוכל להרים את זה.</p>"
+                    },
+                    {
+                      "id": "block-186f03adf4eb9b481509f701",
+                      "type": "text",
+                      "value": "<h2>תנו לנו שקל אחד ביום, ואנחנו ניתן לכם טלוויזיה איכותית ועצמאית.</h2>"
+                    },
+                    {
+                      "id": "block-8dbb3dda339838b2c1e38bdb",
+                      "type": "text",
+                      "value": "<p>עשו את החשבון בעצמכם: אם אלף איש יתנו כתף, <strong>אפילו רק שקל אחד ליום</strong>, אנחנו כבר שם.</p>"
+                    },
+                    {
+                      "id": "block-a437cc4686f82e413b9c3629",
+                      "type": "text",
+                      "value": "<h3>בלי עופרה שטראוס, ובלי הממשלה, בלי חרמות, ובלי לדפוק חשבון לאף אחד.</h3>"
+                    },
+                    {
+                      "id": "block-4760b7fd5bd81f50f198dff7",
+                      "type": "text",
+                      "value": "<p>נקודת רייטינג זה בערך 30K. אנחנו צריכים 3% מנקודת רייטינג אחת בשביל להרים את זה - וזה ממש לא בשמיים.</p>"
+                    },
+                    {
+                      "id": "block-6104675f2111314d996dbbd8",
+                      "type": "text",
+                      "value": "<p>ואם תרצו זו לא תהיה אגדה</p>"
+                    },
+                    {
+                      "id": "block-9ff0c77628089f2af35b4798",
+                      "type": "text",
+                      "value": "<h3>ועם ישראל יקבל מהדורת סיכום שבוע בשישי שהוא יכול לצפות בה בלי למרוט את השערות מתסכול.</h3>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-6dd2aa5f047530fd0d62c844",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-6dd2aa5f047530fd0d62c844-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-ea441fbcff4c180bc15ada69",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-ea441fbcff4c180bc15ada69-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-cf1af855c0357f130cd7fc02",
+        "name": "שקל ליום - ״משמר סף״ - אולפן שישי באתר מידה",
+        "amount": 30,
+        "description": "תמיכה חודשית ותרומה משמעותית שתסייע לנו להקים את אולפן שישי באתר מידה ותעניק לכם סיכום שבועי שתוכלו לצפות בו בלי למרוט את השערות מתסכול. · נתון היסטורי: 474 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-0bb1c7199062723fbfda12a1",
+        "name": "שנקל ליום - ״משמר סף״ - אולפן שישי באתר מידה",
+        "amount": 60,
+        "description": "תמיכה חודשית ותרומה משמעותית שתסייע לנו להקים את אולפן שישי באתר מידה ותעניק לכם סיכום שבועי שתוכלו לצפות בו בלי למרוט את השערות מתסכול. · נתון היסטורי: 110 רוכשים",
+        "image": ""
+      },
+      {
+        "id": "reward-ab8a29b70c54b98bf24171a6",
+        "name": "ארבעה שקלים ליום - ״משמר סף״ - אולפן שישי באתר מידה",
+        "amount": 120,
+        "description": "תמיכה חודשית ותרומה משמעותית שתסייע לנו להקים את אולפן שישי באתר מידה ותעניק לכם סיכום שבועי שתוכלו לצפות בו בלי למרוט את השערות מתסכול. · נתון היסטורי: 33 רוכשים",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-0b18e54eed21139b61bbb018": {
+        "role": "video",
+        "ordinal": 20000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-763a46e407f069dbc28aab0f": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-77a5a1d75585de09b9bbdf67": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-cb29ab3da014c2cf0843287d": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "654"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "manager": "ד״ר גדי טאוב",
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20000,
+      "url": "https://www.youtube.com/embed/nmQxqVT-4Fw"
+    }
+  ]
+}

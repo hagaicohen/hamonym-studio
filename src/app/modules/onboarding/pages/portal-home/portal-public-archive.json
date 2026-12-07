@@ -3,5 +3,547 @@
   "historicalVisible": true,
   "defaultAccent": "#5239ba",
   "categoryAccents": {},
-  "campaigns": []
+  "campaigns": [
+    {
+      "id": "1018",
+      "approvalReference": "owner-r13-1-media",
+      "title": "הרשמה לאירוע השנתי של עמותת ישראלס 2019",
+      "organizer": "ישראלס",
+      "description": "יום שני ה-7 בינואר - אירוע ההתרמה השנתי של עמותת ישראלס 7.1.19 מוזיאון תל אביב, בערב ייחודי של נתינה ואהבה, דני סנדרסון יארח את מזי כהן, באירוע סוחף של רגעים מצחיקים ומרגשים עם מיטב הלהיטים.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "0",
+      "storyPath": "/archive/1018",
+      "cover": {
+        "file": "campaign-1018.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "2838",
+      "approvalReference": "owner-r13-1-media",
+      "title": "כל ישראלס חברים לא משאירים את חולי ה-ALS לבד",
+      "organizer": "ישראלס",
+      "description": "אנחנו בישראלס רוצים להמשיך לעמוד לצד החולים והמשפחות, שזקוקים לנו כעת אף יותר ולהוסיף לתמוך במחקר למציאת תרופה. לכן, אנחנו קוראים לכם לתמוך בעמותה, כדי שנוכל להוסיף להעניק בנדיבות למשפחות ה-ALS גם לאחר שהקורונה תיעלם מחיינו.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "154285.55",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "180000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "531",
+      "storyPath": "/archive/2838",
+      "cover": {
+        "file": "campaign-2838.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "5954",
+      "approvalReference": "owner-r13-1-media",
+      "title": "קהילה. שותפות. תקווה.",
+      "organizer": "ישראלס",
+      "description": "קהילה. שותפות. תקווה. שמחים להזמין אתכם לאירוע השנתי של עמותת ישראלס למען קהילת ה-ALS בישראל , ערב חגיגי שבמרכזו מופע של שלום חנוך האחד והיחיד. יום רביעי, 11.11.2026 | 19:30 | מוזיאון תל אביב לאמנות. הצטרפו אלינו לאירוע או תרמו לעמותה – ובכל דרך שתבחרו, תהיו שותפים לעשייה שלנו למען קהילת ה-ALS בישראל.",
+      "category": "community",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "129",
+      "storyPath": "/archive/5954",
+      "cover": {
+        "file": "campaign-5954.webp",
+        "width": 640,
+        "height": 389
+      }
+    },
+    {
+      "id": "2144",
+      "approvalReference": "owner-r13-1-media",
+      "title": "קיץ כמו כולם לילדי “גדולים מהחיים”",
+      "organizer": "גדולים מהחיים",
+      "description": "ילדי גדולים מהחיים המתמודדים עם מחלת הסרטן רוצים לחוות קיץ כייפי ומלא בפעילויות ובאטרקציות, כמו כל חבריהם. מחנות הקיץ של גדולים מהחיים מאפשרים לחוות ילדות רגילה, בליווי רפואי צמוד. הם זקוקים לעזרתכם! כל תרומה תסייע לנו להוציא עוד ילד למחנה קיץ ולהעלות חיוך על הפנים. אז קדימה, בואו נהפוך את הקיץ הזה לגדול מהחיים!",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "254080",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "250000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "1381",
+      "storyPath": "/archive/2144",
+      "cover": {
+        "file": "campaign-2144.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "2821",
+      "approvalReference": "owner-r13-1-media",
+      "title": "חזקים מהקורונה, גדולים מהחיים",
+      "organizer": "גדולים מהחיים",
+      "description": "ילדי ומשפחות גדולים מהחיים זקוקים לכם עכשיו במיוחד. אם המלחמה בסרטן לא מספיקה, הגיעה הקורונה שמעמידה את הילדים בסכנת חיים מוחשית, הביאה את המשפחות לקריסה כלכלית ומחייבת היערכות מחודשת לאור המצב. אנו בגדולים מהחיים עומדים לצידם ומגייסים עבור המשפחות תמיכה וסיוע שיעזרו להם לעבור את המגיפה - חזקים מהקורונה, גדולים מהחיים.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "264677",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "250000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "1530",
+      "storyPath": "/archive/2821",
+      "cover": {
+        "file": "campaign-2821.webp",
+        "width": 581,
+        "height": 480
+      }
+    },
+    {
+      "id": "4405",
+      "approvalReference": "owner-r13-1-media",
+      "title": "חוטים של טוב",
+      "organizer": "העמותה לפיתוח התודעה",
+      "description": "לאחר עשר שנות פעילות ועבודה בתוך הקהילה, החלטנו להרחיב את מעגל הנתינה, לפעול ולהשפיע גם מחוץ לקהילה. לשם כך הקמנו את העמותה לפיתוח התודעה – ששמה לה למטרה להנגיש את כוחה של התודעה, ולסייע לחלקים רבים ככל הניתן באוכלוסייה לחיות חיים של הגשמה, מימוש ובריאות. בשנה הקרובה, בחרנו להתמקד בשני מיזמי דגל בתחום החינוך ובתחום הרפואה, שדות בהם אנו מאמינות שיישום השיטה יכול להביא ברכה מרובה.",
+      "category": "education",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "554634",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "500000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "1567",
+      "storyPath": "/archive/4405",
+      "cover": {
+        "file": "campaign-4405.webp",
+        "width": 640,
+        "height": 214
+      }
+    },
+    {
+      "id": "4862",
+      "approvalReference": "owner-r13-1-media",
+      "title": "הגלה נא",
+      "organizer": null,
+      "description": "עשר שנים מאז \"אות לאות\" וחמש אחרי \"דבר אליי באדמית\" הגיע הזמן לאלבום חדש! היוצר יוני גנוט, יחד עם חבורה של מוזיקאים נפלאים, ישיק בע״ה בקרוב את אלבומו השלישי ״הגלה נא״, ומזמין אתכם להיות שותפים ולקחת חלק.",
+      "category": "music",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "39851.5",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "50000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "349",
+      "storyPath": "/archive/4862",
+      "cover": {
+        "file": "campaign-4862.webp",
+        "width": 640,
+        "height": 360
+      }
+    },
+    {
+      "id": "1254",
+      "approvalReference": "owner-r13-1-media",
+      "title": "הנשמה רוצה יותר - אהרן רזאל",
+      "organizer": null,
+      "description": "ימים אחרונים! בואו וקחו חלק בהוצאה לאור של האלבום ה - 12 שלי ותוכלו ליהנות מרכישה מוקדמת במחיר מיוחד! אלבום חדש שכולו היופי שאנו מקבלים בחיי היום יום.",
+      "category": "music",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "110958",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "142000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "442",
+      "storyPath": "/archive/1254",
+      "cover": {
+        "file": "campaign-1254.webp",
+        "width": 640,
+        "height": 427
+      }
+    },
+    {
+      "id": "4882",
+      "approvalReference": "owner-r13-1-media",
+      "title": "רק עוד ניגון אחד אהרן רזאל באלבום חדש!",
+      "organizer": null,
+      "description": "רק עוד ניגון אחד - אלבום חדש ליוצר אהרן רזאל! שלום חברים, אני כל-כך שמח לספר לכם על אלבום חדש שיוצא ונרגש להזמין אתכם להיות שותפים בפרויקט הגיוס החדש. אני מזמין אתכם לרכוש את האלבום, לקנות את ספרי ״החיים כניגון״, להזמין הופעה, סדנא, מפגש של יוצרים או כל אחת מהתשורות האחרות.",
+      "category": "music",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "22033",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "150000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "78",
+      "storyPath": "/archive/4882",
+      "cover": {
+        "file": "campaign-4882.webp",
+        "width": 640,
+        "height": 427
+      }
+    },
+    {
+      "id": "4459",
+      "approvalReference": "owner-r13-1-media",
+      "title": "וילכו שניהם יחדו",
+      "organizer": null,
+      "description": "קשר משמעותי בין מבוגר לילד הוא מסע, תהליך שמתמשך כל הזמן, תהליך שעובר כל הורה או מורה, מדריך, מפקד, בת שירות לאומי או מטפל רגשי. פרשות השבוע טומנות בחובן צידה למסע זה, הדרכה במסלול המרתק שעוברים מבוגרים משמעותיים עם ילדיהם. הספר \"וילכו שניהם יחדו\" מאת יחיעם שרלו דולה מתוך פרשות השבוע דברי חיזוק והעצמה לנו המבוגרים, ובייחוד לאלו העובדים עם נערים וילדים בסיכון.",
+      "category": "media",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "27250.18",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "40000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "167",
+      "storyPath": "/archive/4459",
+      "cover": {
+        "file": "campaign-4459.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "346",
+      "approvalReference": "owner-r13-1-media",
+      "title": "שומרים על מידה",
+      "organizer": "אתר מידה",
+      "description": "תרמו לנו כדי שנוכל להמשיך להשמיע את הקול שלכם, להגן על החירות, לשמור על האינטרס הישראלי, ולהמשיך להיות גאים במדינת ישראל ובהישגיה",
+      "category": "civic",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "2554",
+      "storyPath": "/archive/346",
+      "cover": {
+        "file": "campaign-346.webp",
+        "width": 640,
+        "height": 156
+      }
+    },
+    {
+      "id": "5540",
+      "approvalReference": "owner-r13-1-media",
+      "title": "״שומר סף״ באתר מידה",
+      "organizer": "אתר מידה",
+      "description": "גדי טאוב, ״שומר סף״ חובר לאתר מידה! היו שותפים בבניית תקשורת עצמאית שאינה כפופה להשתקות, חרמות ודה-לגיטימציה.",
+      "category": "civic",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "1595",
+      "storyPath": "/archive/5540",
+      "cover": {
+        "file": "campaign-5540.webp",
+        "width": 640,
+        "height": 354
+      }
+    },
+    {
+      "id": "5549",
+      "approvalReference": "owner-r13-1-media",
+      "title": "על המשמעות - הפודקאסט של תמיר דורטל באתר מידה",
+      "organizer": null,
+      "description": "מאמינים לתקשורת הממוסדת? כבר לא יודעים מה העובדות הנכונות, ומתי עושים לך הנדסת תודעה? רוצים לראות את התמונה הגדולה? היו שותפים: תמכו בנו ועזרו לנו להפיץ את התכנים שלנו.",
+      "category": "media",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "27461",
+        "currency": "ILS"
+      },
+      "target": null,
+      "comparable": false,
+      "supporters": "512",
+      "storyPath": "/archive/5549",
+      "cover": {
+        "file": "campaign-5549.webp",
+        "width": 391,
+        "height": 220
+      }
+    },
+    {
+      "id": "5586",
+      "approvalReference": "owner-r13-1-media",
+      "title": "משמר הסף - אולפן שישי של אתר מידה",
+      "organizer": "אתר מידה",
+      "description": "התוכן כבר נמצא, אולפן עדיין אין לנו, אבל הוא ממש בהישג יד - ואלה הידיים שלכם. 1000 איש יתנו כתף וכבר נוכל להרים את זה. תנו לנו שקל אחד ביום, ואנחנו ניתן לכם טלוויזיה איכותית ועצמאית!",
+      "category": "civic",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "654",
+      "storyPath": "/archive/5586",
+      "cover": {
+        "file": "campaign-5586.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "25",
+      "approvalReference": "owner-r13-1-media",
+      "title": "רצים למען חולי ה- ALS",
+      "organizer": "ישראלס",
+      "description": "רוצו איתנו כדי לנצח את מחלת ה-ALS מרוץ החברים ה-6 למען חולי ה-ALS | רמת השרון | 25.5.17 אנחנו מחכים לכם",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "0",
+      "storyPath": "/archive/25",
+      "cover": {
+        "file": "campaign-25.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "293",
+      "approvalReference": "owner-r13-1-media",
+      "title": "מירוץ החברים ה-7 למען חולי ALS",
+      "organizer": "ישראלס",
+      "description": "ההרשמה באתר נסגרה. ניתן להרשם בעמדת ההרשמה ותרומה במרוץ. לפרטים והרשמה 04-8252233 להתראות במרוץ!!! ניתן לתרום בלבד (ללא הרשמה למרוץ) דרך האתר.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "0",
+      "storyPath": "/archive/293",
+      "cover": {
+        "file": "campaign-293.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "2756",
+      "approvalReference": "owner-r13-1-media",
+      "title": "מרוץ החברים ה-9 למען חולי ה-ALS",
+      "organizer": "ישראלס",
+      "description": "יום חמישי ה-22.10.20 בשעה 17:45 נקיים את מרוץ החברים ה-9 למען חולי ה-ALS, מייסודו של שי ראשוני ז\"ל. השנה, בהתאם לנסיבות המיוחדות, ייערך המרוץ במתכונת חדשנית ושונה -מרוץ היברידי המשלב דיגיטל ושטח, ראשון מסוגו! המרוץ יהיה מפתיע, מרגש ומלא הפתעות, כמו שאתם רגילים מהמרוצים הקודמים... לראשונה, יוכל כל מי שרוצה, ללא הגבלה גיאוגרפית, להשתתף ולהיות חלק מקהילת ה-ALS. כל הפרטים כאן - הקדימו להירשם!",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "96702",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "600000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "410",
+      "storyPath": "/archive/2756",
+      "cover": {
+        "file": "campaign-2756.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "4161",
+      "approvalReference": "owner-r13-1-media",
+      "title": "Party4ALS# האירוע השנתי שלנו אצלכם בסלון!",
+      "organizer": "ישראלס",
+      "description": "ביום חמישי ה-18.3.21 בשעה 20:00 נקיים את האירוע השנתי שלנו אצלכם בסלון! עם הופעה חיה של להקת \"רוקוויל\" והפתעות שיגיעו אליכם הביתה. תתכוננו לשיר את השירים של ענקי הרוק: קווין, U2, קולדפליי , ג'ורג' מייקל, דיויד בואי, דפש מוד ועוד במסיבה ענקית אצלכם בסלון. בצל הקורונה, ובשונה מהאירוע השנתי הרגיל שלנו, תוכלו לחגוג איתנו, מכל מקום בעולם. לשמוח, להתרגש וליהנות במסיבה דיגיטלית חוצת גבולות ומאחדת לבבות. הקדימו לרכוש כרטיסים! לפרטים נוספים ורכישה/תרומה טלפונית : דליה במשרד העמותה-[פרט הושמט]",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": null,
+      "storyPath": "/archive/4161",
+      "cover": {
+        "file": "campaign-4161.webp",
+        "width": 630,
+        "height": 270
+      }
+    },
+    {
+      "id": "4557",
+      "approvalReference": "owner-r13-1-media",
+      "title": "מרוץ העשור - חברים למען חולי ALS ימים אחרונים!",
+      "organizer": "ישראלס",
+      "description": "#אתם_חברים_10! ביום חמישי ה-21.10.21 בשעה 17:30 נקיים את מרוץ העשור, מרוץ החברים ה-10 למען חולי הALS, מייסודו של שי ראשוני ז\"ל. מזמינים אתכם להצטרף אלינו לאירוע בלתי נשכח, שנקיים במתכונת היברידית. כלומר, אתם בוחרים אם לרוץ ביחד איתנו באירוע המרכזי ברמת השרון, או לרוץ היכן שנוח לכם – בארץ ובעולם - ולהשתתף בשידור החי בזום. מתכננים לכם אירוע מלא – הרבה יותר מתמיד, כי בכל זאת מרוץ העשור – בהתרגשויות ובהפתעות. תיכף נספר לכם לפרטי פרטים איך המרוץ יעבוד השנה, אבל לפני כן יש לנו בקשה אחת מכם: #אתם_חברים_10! הצטרפו אלינו בהמוניכם, וצרפו לפחות עוד חבר/ה אחד/ת לקהילה שלנו, כדי שיחד נגיע ליעד ואף מעבר לו. כדי שנמשיך לקדם את המחקר, לתמוך בחולים ובמשפחות, ונפתח תכניות נוספות שמקלות על החולים והמשפחות לאורך כל השנה.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "107056",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "650000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "351",
+      "storyPath": "/archive/4557",
+      "cover": {
+        "file": "campaign-4557.webp",
+        "width": 640,
+        "height": 290
+      }
+    },
+    {
+      "id": "5073",
+      "approvalReference": "owner-r13-1-media",
+      "title": "מרוץ החברים ה-12 למען חולי ה-ALS",
+      "organizer": "ישראלס",
+      "description": "#התקווה_חזקה_מהפחד המרוץ חוזר! ניפגש ביום חמישי, ה-22/05/25, בשעה 17:00, ונחגוג בת מצווה למרוץ החברים למען חולי ה-ALS, מייסודו של שי ראשוני ז”ל, ברמת השרון. הקדימו להירשם!",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "55730.5",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "500000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "189",
+      "storyPath": "/archive/5073",
+      "cover": {
+        "file": "campaign-5073.webp",
+        "width": 480,
+        "height": 360
+      }
+    },
+    {
+      "id": "5671",
+      "approvalReference": "owner-r13-1-media",
+      "title": "עוד הדרך רבה מתגייסים למען חולי ה- ALS",
+      "organizer": "ישראלס",
+      "description": "מלחמת \"חרבות ברזל\" הוסיפה נדבך של חירום לשגרת הפעילות שלנו. אנחנו עושים את עבודתנו בכוח אדם חסר בגלל המלחמה, ובמשאבים פחותים כי מרוץ החברים, שהיה אמור להתקיים ב-26 באוקטובר 2023 בוטל. המציאות האכזרית כפתה עלינו השלכות כלכליות דרמטיות, כיוון שהמרוץ הוא עוגן עיקרי בתקציב העמותה, שמתקיימת מכספי תרומות. עזרו לנו להמשיך לסייע וללוות את קהילת ה- ALS!",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "93600",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "180000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "288",
+      "storyPath": "/archive/5671",
+      "cover": {
+        "file": "campaign-5671.webp",
+        "width": 640,
+        "height": 290
+      }
+    },
+    {
+      "id": "5837",
+      "approvalReference": "owner-r13-1-media",
+      "title": "שני עשורים של תקווה",
+      "organizer": "ישראלס",
+      "description": "שני עשורים של תקווה. מתכבדים להזמינכם לאירוע החגיגי השנתי לציון 20 שנות עשייה מבורכת למען קהילת ה-ALS בישראל, שייערך ב-19.11.25 במוזיאון תל אביב לאומנויות. כל ההכנסות יוקדשו לתמיכה בחולים ובמשפחות ולמחקר לפיתוח תרופה למחלה.",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": null,
+      "target": null,
+      "comparable": false,
+      "supporters": "177",
+      "storyPath": "/archive/5837",
+      "cover": {
+        "file": "campaign-5837.webp",
+        "width": 640,
+        "height": 290
+      }
+    },
+    {
+      "id": "5873",
+      "approvalReference": "owner-r13-1-media",
+      "title": "מרוץ החברים ה-13 למען חולי ה-ALS",
+      "organizer": "ישראלס",
+      "description": "#קהילה. שותפות. עוצמה - תורמים וביחד משנים מציאות! מרוץ החברים ה-13 למען חולי ה-ALS יום חמישי, 4.6.26, 17:00, רמת השרון. מחכים לכם בקו הזינוק – למען החולים, למען המשפחות, למען המחר",
+      "category": "health",
+      "accent": null,
+      "studioAccent": null,
+      "raised": {
+        "value": "71000.5",
+        "currency": "ILS"
+      },
+      "target": {
+        "value": "500000",
+        "currency": "ILS"
+      },
+      "comparable": true,
+      "supporters": "264",
+      "storyPath": "/archive/5873",
+      "cover": {
+        "file": "campaign-5873.webp",
+        "width": 480,
+        "height": 360
+      }
+    }
+  ]
 }

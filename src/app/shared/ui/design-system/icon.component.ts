@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import {
   LucideAngularModule, LucideIconData,
-  Accessibility, AlarmClock, ArrowUp, Bell, Bot, Brain, Building2, Calendar, Camera, ChartColumn, Check, Circle, CircleDot, Clock,
+  Accessibility, AlarmClock, ArrowLeft, ArrowUp, Bell, Bot, Brain, Building2, Calendar, Camera, ChartColumn, Check, Circle, CircleDot, Clock,
   CloudUpload, Columns3, Construction, Copy, CreditCard, Dna, Download, Eye, EyeOff, Facebook, Factory, FileText, FileUp,
   FlaskConical, Flag, GalleryHorizontal, Gift, Globe, GraduationCap, HandCoins, Handshake, Heart, HeartPulse, Hourglass, House, Image, Info, Landmark,
-  Lightbulb, Link, List, Lock, Mail, MapPin, Megaphone, MessageCircle, Palette, PartyPopper, Paperclip, PenLine, Pencil,
+  Lightbulb, Link, List, Lock, Mail, MapPin, Megaphone, MessageCircle, Newspaper, Palette, PartyPopper, Paperclip, Pause, PenLine, Pencil,
   PencilLine, Play, Plus, Printer, Receipt, RefreshCw, Repeat, Rocket, Save, Search, Send, Settings, Shield, Soup, Sparkles,
-  Sprout, Star, Target, Ticket, Timer, Trash2, TrendingUp, TriangleAlert, User, Users, VenetianMask, X,
+  Sprout, Star, Target, Ticket, Timer, Trash2, TrendingUp, TriangleAlert, User, Users, VenetianMask, Volume2, X,
 } from 'lucide-angular';
 import { HM_ICON_STROKE } from './icons';
 
@@ -15,14 +15,14 @@ import { HM_ICON_STROKE } from './icons';
 // the user makes (CTA icons, registration field icons…) stay emojis.
 export const HM_ICONS = {
   accessibility: Accessibility, brain: Brain, 'graduation-cap': GraduationCap, 'heart-pulse': HeartPulse, soup: Soup,
-  'alarm-clock': AlarmClock, alert: TriangleAlert, 'arrow-up': ArrowUp, bell: Bell, bot: Bot, building: Building2,
+  'alarm-clock': AlarmClock, alert: TriangleAlert, 'arrow-left': ArrowLeft, 'arrow-up': ArrowUp, bell: Bell, bot: Bot, building: Building2,
   calendar: Calendar, camera: Camera, chart: ChartColumn, check: Check, clock: Clock, 'cloud-upload': CloudUpload,
   columns: Columns3, construction: Construction, copy: Copy, card: CreditCard, dna: Dna, dot: Circle, download: Download,
   eye: Eye, 'eye-off': EyeOff, facebook: Facebook, factory: Factory, file: FileText, 'file-up': FileUp, flag: Flag, flask: FlaskConical,
   gift: Gift, globe: Globe, coins: HandCoins, handshake: Handshake, heart: Heart, hourglass: Hourglass, house: House,
   image: Image, info: Info, landmark: Landmark, lightbulb: Lightbulb, link: Link, list: List, lock: Lock, mail: Mail,
-  'map-pin': MapPin, megaphone: Megaphone, message: MessageCircle, palette: Palette, party: PartyPopper,
-  paperclip: Paperclip, 'pen-line': PenLine, pencil: Pencil, 'pencil-line': PencilLine, play: Play, plus: Plus,
+  'map-pin': MapPin, megaphone: Megaphone, message: MessageCircle, newspaper: Newspaper, volume: Volume2, palette: Palette, party: PartyPopper,
+  paperclip: Paperclip, 'pen-line': PenLine, pencil: Pencil, pause: Pause, 'pencil-line': PencilLine, play: Play, plus: Plus,
   printer: Printer, receipt: Receipt, refresh: RefreshCw, repeat: Repeat, ring: CircleDot, rocket: Rocket, save: Save,
   search: Search, send: Send, settings: Settings, shield: Shield, slider: GalleryHorizontal, sparkles: Sparkles,
   sprout: Sprout, star: Star, target: Target, ticket: Ticket, timer: Timer, trash: Trash2, 'trending-up': TrendingUp,

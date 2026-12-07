@@ -1,0 +1,50 @@
+@if (cards().length) {
+  <section class="content-home" dir="rtl" aria-labelledby="portal-content-title" [style.--content-accent]="accent()">
+    <h2 id="portal-content-title">
+      @if (section().icon; as icon) {
+        <app-icon [name]="icon" [size]="20" [style.color]="iconColor(section().iconTone,accent())" />
+      }
+      {{section().title || 'מה חדש בהמונים?'}}
+    </h2>
+    @if (section().description) { <p>{{section().description}}</p> }
+    <div [class]="'content-'+(section().contentLayout || 'grid')">
+      @for (item of cards(); track key(item)) {
+        <article class="content-card" #publicationTarget [attr.data-publication-key]="key(item)" tabindex="-1">
+          @if (item.cover) { <app-portal-content-image [ref]="item.cover" [alt]="item.coverAlt" [preview]="privateMode()" /> }
+          <span class="content-meta">{{types[item.type]}} @if (item.pinned) { · נעוץ }</span>
+          <h3>
+            @if (item.icon; as icon) {
+              <app-icon [name]="icon" [size]="17" [style.color]="iconColor(item.iconTone,accent())" />
+            }
+            {{item.cardTitle}}
+          </h3>
+          <div class="content-card-copy" portalContentCutoff #copy="portalContentCutoff">
+            <p>{{item.cardText}}</p>
+          </div>
+          @for (link of item.cardLinks; track link.url) {
+            <a class="content-external" [href]="link.url" target="_blank" rel="noopener noreferrer">{{link.label || 'פתיחת הקישור'}}</a>
+          }
+          @if (item.hasMore || copy.clipped()) {
+            @if (privateMode()) {
+              <button class="content-read" type="button" (click)="open(item.slug)">
+                {{readLabel(item.type)}} <app-icon name="arrow-left" [size]="15" />
+              </button>
+            } @else {
+              <a class="content-read" [routerLink]="['/news',item.slug]">
+                {{readLabel(item.type)}} <app-icon name="arrow-left" [size]="15" />
+              </a>
+            }
+          }
+        </article>
+      }
+    </div>
+  </section>
+}
+@if (privateMode()) {
+  <dialog #fullPublication class="content-dialog" dir="rtl" aria-labelledby="content-dialog-heading" (close)="onClose()">
+    <header><strong id="content-dialog-heading">תצוגה מקדימה · פרסום מלא</strong>
+      <button type="button" (click)="close()" autofocus>סגירה <app-icon name="x" [size]="15" /></button>
+    </header>
+    @if (selected(); as doc) { <app-portal-content-render [document]="doc" [preview]="true" [accent]="accent()" /> }
+  </dialog>
+}

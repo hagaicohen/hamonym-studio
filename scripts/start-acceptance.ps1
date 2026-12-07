@@ -1,7 +1,8 @@
 param(
     [ValidateSet('Start', 'Stop', 'Status')]
     [string]$Action = 'Start',
-    [int]$TimeoutSeconds = 240
+    [int]$TimeoutSeconds = 240,
+    [switch]$EnableLocalPortalPublication
 )
 $ErrorActionPreference = 'Stop'
 $checkout = Split-Path -Parent $PSScriptRoot
@@ -85,12 +86,12 @@ if (!$pem) { throw 'Windows trusted roots could not be read.' }
 $env:NODE_EXTRA_CA_CERTS = Join-Path $runtime 'acceptance-windows-roots.pem'
 $pem | Set-Content -LiteralPath $env:NODE_EXTRA_CA_CERTS -Encoding ascii
 $env:HAMONYM_ACCEPTANCE_READ_ONLY = '1'
-$env:HAMONYM_LOCAL_PORTAL_PUBLISH = '0'
+$env:HAMONYM_LOCAL_PORTAL_PUBLISH = if ($EnableLocalPortalPublication) { '1' } else { '0' }
 $started = @()
 try {
     foreach ($service in @(
         @{name='catalogue'; arguments='tools/hist11a/catalog-server.cjs'},
-        @{name='angular'; arguments='"' + $cli + '" serve --configuration acceptance --port 4200'}
+        @{name='angular'; arguments='"' + $cli + '" serve --configuration acceptance --host 127.0.0.1 --port 4200'}
     )) {
         $options = @{
             FilePath = $node

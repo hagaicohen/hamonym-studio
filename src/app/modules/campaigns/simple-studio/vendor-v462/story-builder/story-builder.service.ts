@@ -1,9 +1,23 @@
 import { storyLink } from '../public-page/parts/story-node';
-import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
+import { ChangeDetectorRef, Injectable, InjectionToken, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
 import { canInsertStoryNode, hasLegacyStorySections, copyStoryNode, isSectionsNode, moveStorySection, newStorySection, removeStorySection, sectionNodes, SectionsNode, STORY_MODES, StoryContent, StorySectionContext, storySectionAt, storyMode, storySectionTitle } from './story-sections';
 import type { StoryNode } from '../public-page/parts/story-node';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { StorySlidesService } from '../public-page/parts/story-slides.service';
+
+export interface StoryBuilderDocumentAdapter {
+  current: { content: { story: StoryContent }; theme: { font: string } };
+  persist(): void;
+  snapshot(): void;
+  recordStoryEdit(before: string): void;
+  restore(direction: 'undo' | 'redo'): boolean;
+  syncUndo(): void;
+  element(id: string): HTMLElement | null;
+  viewNodes(nodes: StoryNode[]): StoryNode[];
+  upload(files: File[]): Promise<string[]>;
+}
+
+export const STORY_BUILDER_DOCUMENT = new InjectionToken<StoryBuilderDocumentAdapter>('Story Builder document');
 
 /** What the Story Builder's edits need from the editor (the core registers it once). */
 export interface StoryBuilderHost {
@@ -95,7 +109,8 @@ export class StoryBuilderService implements OnDestroy {
   has(el: Element, cls: string): boolean { return !!this.marks.get(el)?.has(cls); }
 
   // ---- editing (formerly the core engine's #storyBuilder listeners) ----------------------------------------------
-  private readonly state = inject(CampaignStateService);
+  private readonly adapter = inject(STORY_BUILDER_DOCUMENT, {optional:true});
+  private readonly state = this.adapter ?? inject(CampaignStateService);
   private readonly slides = inject(StorySlidesService);
   host: StoryBuilderHost | null = null;
   /** The selected node and the editing device (UI only). */
@@ -198,12 +213,13 @@ export class StoryBuilderService implements OnDestroy {
     return !sectionNodes([node]).some(isSectionsNode) || confirm('למחוק את רכיב המקטעים ואת כל תוכנו?');
   }
   private persist(): void { this.state.persist(); }
-  private props(): HTMLElement | null { return document.getElementById('sbProps'); }
-  private canvas(): HTMLElement | null { return document.getElementById('sbCanvas'); }
+  private editorElement(id: string) { return this.adapter ? this.adapter.element(id) : document.getElementById(id); }
+  private props(): HTMLElement | null { return this.editorElement('sbProps'); }
+  private canvas(): HTMLElement | null { return this.editorElement('sbCanvas'); }
 
   /** `sbRender`: a copy of the story, the selection and the device; then the canvas's slideshows. */
   redraw(): void {
-    this.render({ nodes: structuredClone(this.nodes()), selected: this.selectedId, device: this.editDevice, font: this.state.current.theme.font || 'Heebo' });
+    this.render({ nodes: this.adapter?.viewNodes(this.nodes()) ?? structuredClone(this.nodes()), selected: this.selectedId, device: this.editDevice, font: this.state.current.theme.font || 'Heebo' });
     this.slides.init();
   }
   /** `sbUpdate`: one undo step, the change, save and both renders. */
@@ -350,16 +366,17 @@ export class StoryBuilderService implements OnDestroy {
     if (!el.hasAttribute('data-sb-upload') && !el.hasAttribute('data-sb-gallery-upload')) return;
     // Images are MediaUploadService's (it handles them first); a video reaches this.
     const files: File[] = [...(el.files || [])]; if (!files.length) return;
-    if (files.some(f => f.size > 2500000)) { this.h.toast('הקובץ גדול מדי. גודל מרבי: 2.5MB.'); return; }
+    if (!this.adapter && files.some(f => f.size > 2500000)) { this.h.toast('הקובץ גדול מדי. גודל מרבי: 2.5MB.'); return; }
     const targetId = this.selectedMediaTarget(), isGallery = el.hasAttribute('data-sb-gallery-upload');
-    Promise.all(files.map(async f => {
+    const upload = this.adapter?.upload(files) ?? Promise.all(files.map(async f => {
       if (f.type.startsWith('image/')) {
         const bitmap = await createImageBitmap(f); const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
         const c = document.createElement('canvas'); c.width = Math.round(bitmap.width * scale); c.height = Math.round(bitmap.height * scale);
         c.getContext('2d')!.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close(); return c.toDataURL('image/jpeg', 0.76);
       }
       return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(f); });
-    })).then(urls => {
+    }));
+    upload.then(urls => {
       const target = targetId && this.findMediaTarget(targetId);
       if (!target) return;
       this.update(() => {
@@ -382,7 +399,7 @@ export class StoryBuilderService implements OnDestroy {
     }
     if (b.hasAttribute('data-sb-wrap-image')) { if (f.n.type !== 'image' || f.parent?.type !== 'container') return; const wrapper = this.h.create('container'); wrapper.layout = '1'; wrapper.children = [f.n, this.h.create('image')]; this.update(() => { f.items.splice(f.i, 1, wrapper); this.selectedId = wrapper.id; }); return; }
     if (b.hasAttribute('data-sb-swap-columns')) { if (f.n.type !== 'container' || (f.n.children || []).length < 2) return; this.update(() => { [f.n.children[0], f.n.children[1]] = [f.n.children[1], f.n.children[0]]; }); return; }
-    if (b.hasAttribute('data-sb-add-inside')) { if (!document.getElementById('sbInsidePicker')) return; this.togglePicker(); return; }
+    if (b.hasAttribute('data-sb-add-inside')) { if (!this.editorElement('sbInsidePicker')) return; this.togglePicker(); return; }
     if (ds['sbInsertType']) { if (f.n.type !== 'container') return; const n = this.h.create(ds['sbInsertType']); this.update(() => { f.n.children ??= []; f.n.children.push(n); this.selectedId = n.id; }); return; }
     if (b.hasAttribute('data-sb-clear-gallery')) { this.update(() => f.n.images = []); return; }
     if (b.hasAttribute('data-sb-duplicate') && canInsertStoryNode(f.n, !!this.context)) { const n = copyStoryNode(f.n, () => this.h.newId()); this.update(() => { f.items.splice(f.i + 1, 0, n); this.selectedId = n.id; }); return; }

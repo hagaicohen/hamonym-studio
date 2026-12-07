@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "הרשמה לאירוע השנתי של עמותת ישראלס 2019",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-d7773aeacc5a1b2f6cb3e890",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-3e1ed7179771eff6ac811477",
+          "videoPoster": "hamonymmedia:asset-3c9ba2824d5a2af8e7121cfc",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "יום שני ה-7 בינואר - אירוע ההתרמה השנתי של עמותת ישראלס 7.1.19 מוזיאון תל אביב, בערב ייחודי של נתינה ואהבה, דני סנדרסון יארח את מזי כהן, באירוע סוחף של רגעים מצחיקים ומרגשים עם מיטב הלהיטים."
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-774221b09e92ba8a9007de3b",
+                      "type": "text",
+                      "value": "<p>אנו מזמינים אתכם לערב מיוחד בו נציין את פעילותה של עמותת ישראלס: </p>"
+                    },
+                    {
+                      "id": "block-a9fff939d43c85ec8f0e9a2c",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-bf4bbe236a5fe1005393d972",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 377,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 377,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-85951de6925656a99fc0a7f6",
+                      "type": "text",
+                      "value": "<p>בערב ייחודי זה יארח דני סנדרסון, האמן היחידי בארץ המשלב סטנד-אפ ורוקנרול בחיוך אחד את מזי כהן, חברתו ללהקת גזוז לערב סוחף של רגעים מצחיקים ומרגשים עם מיטב הלהיטים מכל הזמנים. בישראל חיים כ- 600 חולי ALS ,מחלה ניוונית חשוכת מרפא. עמותת ישראלס פועלת למעלה מעשור לקידום חקר המחלה בישראל ולתמיכה בחולים ובני משפחותיהם, ללא הבדל גזע, דת או מין. אנו מזמינים אתכם להיות שותפים לעשייה ולרכוש כרטיסים או חסויות לערב מיוחד זה. כל ההכנסות מהאירוע מיועדות לקידום מחקר ALS ופיתוח ויישום תוכניות תמיכה למען חולי ה- ALS ובני משפחותיהם בישראל. </p>"
+                    },
+                    {
+                      "id": "block-b5bf9dc477e0bd22cd202cc8",
+                      "type": "text",
+                      "value": "<h2>כרטיסים</h2>"
+                    },
+                    {
+                      "id": "block-2e4a261aba3588893690be0a",
+                      "type": "text",
+                      "value": "<p>כרטיסי כבוד: ₪2500 כרטיסים: ₪500, ₪1000 מחירי הכרטיסים נקבעים לפי המיקום באולם </p>"
+                    },
+                    {
+                      "id": "block-7ab0db620b142822784f2dc7",
+                      "type": "text",
+                      "value": "<h2>חסויות</h2>"
+                    },
+                    {
+                      "id": "block-d16e7abe7c75f4535c81e174",
+                      "type": "text",
+                      "value": "<p>לפרטים נוספים, רכישה טלפונית ומתן חסויות- נא להתקשר למשרדי העמותה [פרט הושמט]</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-1b64f7f1ab9057a5259d8674",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-1b64f7f1ab9057a5259d8674-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-e536bb2f668f48dd8e73db57",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-e536bb2f668f48dd8e73db57-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-3c9ba2824d5a2af8e7121cfc": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-3e1ed7179771eff6ac811477": {
+        "role": "video",
+        "ordinal": 20001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-bf4bbe236a5fe1005393d972": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d7773aeacc5a1b2f6cb3e890": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "0"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20001,
+      "url": "https://www.youtube.com/embed/1HWhgD-N9Lg"
+    }
+  ]
+}

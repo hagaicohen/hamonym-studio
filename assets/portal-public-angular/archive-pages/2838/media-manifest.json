@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "2838",
+  "files": [
+    {
+      "file": "gallery-99000.webp",
+      "sha256": "81991d318a4243f0ae0d62da5e754983fa35729f2ff2c6c385b37d8629669304",
+      "bytes": 30726
+    },
+    {
+      "file": "gallery-99001.webp",
+      "sha256": "608ded14334fce97a9c1b4ed05ce57c73052375e29fdb7aaf03b24a1cdbb534c",
+      "bytes": 2488
+    },
+    {
+      "file": "poster-0.webp",
+      "sha256": "5cdf088324f98b1175fa290a94778fcbf221ccc9890f43e6fdf416a6cfc59533",
+      "bytes": 15022
+    },
+    {
+      "file": "campaign-2838.webp",
+      "sha256": "0b656605c368a6fb7299465a8643ae3de3f195faba5a399e0a919922fceb4e48",
+      "bytes": 14532
+    }
+  ]
+}

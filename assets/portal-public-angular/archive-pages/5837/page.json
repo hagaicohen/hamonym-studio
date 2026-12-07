@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "שני עשורים של תקווה",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": false,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-95620fca47e1e1f182923622",
+          "videoPoster": "hamonymmedia:asset-d0d17b58539851b8fd46f9cb",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "שני עשורים של תקווה.  מתכבדים להזמינכם לאירוע החגיגי השנתי לציון 20 שנות עשייה מבורכת למען קהילת ה-ALS בישראל, שייערך ב-19.11.25 במוזיאון תל אביב לאומנויות.  כל ההכנסות יוקדשו לתמיכה בחולים ובמשפחות ולמחקר לפיתוח תרופה למחלה. "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-7d2d166c4e288f3cc8eeb59b",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-c0ebb09ee2a0f7b621e67581",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 312,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 312,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-0022dab4d238f981eb082830",
+                      "type": "text",
+                      "value": "<h2>שני עשורים של תקווה</h2>"
+                    },
+                    {
+                      "id": "block-9c1839c20c39c2fea2f051f8",
+                      "type": "text",
+                      "value": "<p><strong>עמותת ישראלס מתכבדת להזמינכם לאירוע החגיגי השנתי </strong><strong>לציון 20 שנות עשייה מבורכת למען קהילת ה-ALS בישראל, </strong><strong>שייערך </strong><strong>ב-19.11.25</strong><strong> במוזיאון תל אביב לאומנויות. </strong></p>"
+                    },
+                    {
+                      "id": "block-00119a53d00f5c57365bafc3",
+                      "type": "text",
+                      "value": "<h3>כל ההכנסות יוקדשו לתמיכה בחולים ובמשפחות ולמחקר לפיתוח תרופה למחלה.</h3>"
+                    },
+                    {
+                      "id": "block-9d99dd69e3f43470a84b60b4",
+                      "type": "text",
+                      "value": "<p><strong>ב-20 שנות קיומה, שינתה עמותת ישראלס את פני חקר המחלה בארץ, </strong><strong>הקימה מערך תומך אדיר לחולים ובני משפחותיהם, בני כל המגזרים, </strong><strong>נאבקה למענם בזירה הציבורית וקידמה את המודעות למחלה באופן משמעותי</strong> באירוע מרגש במיוחד, נחווה את כוחה של הקהילה ואת העוצמה הטמונה בקולם של יחידים, המתכנסים ביחד למען מטרה משותפת. ביחד ניצור חוויה של חיבור, הקשבה ועשיית מה שנראה כבלתי אפשרי. בהפקה חד פעמית, נשיר עם <strong>הצוות המופלא של קולולם </strong>את שירו של ג&#x27;ון לנון - אימג&#x27;ן Imagine, ויחד נחלום, נקווה ונשאף למציאות אחרת וטובה יותר עבור קהילת ה-ALS ועבור כולנו. אנחנו מודים לכם על שנים של חברות וצעידה משותפת במסע לחיים טובים יותר לחולים ב-ALS. השנה אנו זקוקים לכם יותר מתמיד, על מנת להבטיח את המשך קיומה ופעילותה החיונית של העמותה שנפגעה קשות, לנוכח המציאות המורכבת מאוד, בה אנחנו חיים בשנתיים האחרונות. אנחנו נאבקים על האפשרות להמשיך ולהעניק לחולים ובני משפחותיהם תמיכה ויד מלווה במסעם מרגע האבחון ולאורך כל התמודדותם עם המחלה. </p>"
+                    },
+                    {
+                      "id": "block-d1bb13e21d5885b8413715c8",
+                      "type": "text",
+                      "value": "<h3>הזמינו כבר עכשיו כרטיסים ותרמו לעמותת ישראלס</h3>"
+                    },
+                    {
+                      "id": "block-00191a2520f0e8bb9a9772f1",
+                      "type": "text",
+                      "value": "<p><strong>נשמח לעמוד לרשותכם בכל שאלה: </strong></p>"
+                    },
+                    {
+                      "id": "block-ab48794d8b43b50ca66a0d9e",
+                      "type": "text",
+                      "value": "<ul><li>אפרת כרמי, מנכ&quot;לית עמותת ישראלס וצוות העמותה</li><li>משרדי העמותה :[פרט הושמט] [פרט הושמט]</li><li>אפרת כרמי: [פרט הושמט] [פרט הושמט]</li></ul>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-4349b687dce8a0ef8e4bdf0a",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-4349b687dce8a0ef8e4bdf0a-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-62d190900c04f75f098ab118",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-62d190900c04f75f098ab118-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [
+      {
+        "id": "reward-416409339b5ccba62926d312",
+        "name": "כרטיס כניסה - כסף",
+        "amount": 500,
+        "description": "כרטיס כניסה להופעה ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: 21 נרשמים ונרשמות",
+        "image": ""
+      },
+      {
+        "id": "reward-34d9a4e83bada4235a383df2",
+        "name": "כרטיס כניסה - זהב",
+        "amount": 1000,
+        "description": "כרטיס כניסה להופעה ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: 3 נרשמים ונרשמות",
+        "image": ""
+      },
+      {
+        "id": "reward-5470cfb28a0d1b620fd2a58d",
+        "name": "כרטיס כניסה - יהלום",
+        "amount": 2500,
+        "description": "כרטיס כניסה להופעה ותמיכה בהמשך פעילות העמותה. בשלב הבא ניתן להוסיף להגדיל את כמות הכרטיסים. הושבה תבוצע בנפרד. · נתון היסטורי: 2 נרשמים ונרשמות",
+        "image": ""
+      }
+    ],
+    "partners": [],
+    "bindings": {
+      "hamonymmedia:asset-95620fca47e1e1f182923622": {
+        "role": "video",
+        "ordinal": 20000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c0ebb09ee2a0f7b621e67581": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d0d17b58539851b8fd46f9cb": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "177"
+      }
+    ],
+    "progress": null,
+    "progressExact": null,
+    "fill": null
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20000,
+      "url": "https://www.youtube.com/embed/RlipLgIiSBU"
+    }
+  ]
+}

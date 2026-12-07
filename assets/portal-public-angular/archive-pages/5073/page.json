@@ -1,0 +1,686 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "מרוץ החברים ה-12 למען חולי ה-ALS",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-fb0bca2166955b2ae43a4146",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-bcec489f629006cd3d4b12ba",
+          "videoPoster": "hamonymmedia:asset-86c640a240154bdbeb1ab618",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "#התקווה_חזקה_מהפחד המרוץ חוזר! ניפגש ביום חמישי, ה-22/05/25, בשעה 17:00, ונחגוג בת מצווה למרוץ החברים למען חולי ה-ALS, מייסודו של שי ראשוני ז”ל, ברמת השרון. הקדימו להירשם! "
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "story-sections",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "section-584c4e4ac6d7481c72acaf75",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-5356a91033b59a9ca2fe6b87",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-ee8de41a9c701af87c36ce00",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 630,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 630,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-a85629a85bbd90edf8e3f9d1",
+                      "type": "text",
+                      "value": "<h2>המרוץ חוזר! מרוץ החברים למען חולי ה-ALS חוגג בת-מצווה!</h2>"
+                    },
+                    {
+                      "id": "block-dbf404fb3251ca237e7a2e3a",
+                      "type": "text",
+                      "value": "<p>ביום חמישי, ה-22/05/25, בשעה 17:00, נחגוג בת מצווה למרוץ החברים למען חולי ה-ALS, מייסודו של שי ראשוני ז”ל, ברמת השרון. את המרוץ ינחה בהתנדבות, זו השנה הרביעית, צביקה הדר, האיש שכולו לב. המשתתפים במרוץ החברים ייהנו מפעילות ועשייה ערכית, ספורטיבית ומשמחת. מרוץ החברים הוא מרוץ עממי משפחתי והפנינג חוויתי לכל המשפחה. למרוץ שני מסלולים שאורכם 2 ק”מ ו-4.2 ק”מ. המסלולים מותאמים לילדים, לעגלות ולכיסאות גלגלים. נתחיל ב-17:00 בהפנינג חגיגי. ב-18:00 נזניק את המרוץ. ב-19:00 לאחר חזרת הרצים והצועדים נערוך טקס סיום. <strong>לכבוד חגיגת בת המצווה למרוץ אנחנו מתכננים לכם הפתעות רבות. בואו והזמינו חברים להשתתף. </strong>כל הפרטים על המרוץ בלשונית “שאלות ותשובות”. </p>"
+                    },
+                    {
+                      "id": "block-217dfb3dfa152cdf9b7f2ce2",
+                      "type": "video",
+                      "value": "hamonymmedia:asset-963a539e04bda41f6cfdd1fa"
+                    },
+                    {
+                      "id": "block-1c64fa06312c0c0e18f84d57",
+                      "type": "text",
+                      "value": "<p>2024 הייתה שנה משמעותית עבורנו בליווי החולים והמשפחות. מרגע האבחון, עמותת ישראלס היא הגורם הראשון להקשיב, לחבק, לכוון וללוות. בכל יום, בכל מפגש ובכל שיחת טלפון, אנחנו עומדים לצד החולים והמשפחות - מרגע האבחון ולאורך כל הדרך, עם ניסיון מצטבר, ידע מקצועי, ומעל הכל - הבנה עמוקה למורכבות הרגשית והמעשית שהמחלה מביאה עמה. </p>"
+                    },
+                    {
+                      "id": "block-e297cea3b383117ee9f8b311",
+                      "type": "text",
+                      "value": "<ol><li>ערכנו 36 ביקורי הנגשת התקשורת כדי שחולים ימשיכו לדבר ולתקשר עם סביבתם, כשהמחלה נוטלת מהם את כושר הדיבור.</li><li>90 פעמים הסיע רכב ההסעות שלנו חולים, שאין ברשותם רכב מונגש, ומתקשים לצאת מביתם.</li><li>45 חולים ובני משפחה השתתפו בקבוצות התמיכה שלנו לחולים, לבני ובנות זוג ולילדים.</li><li>על רקע מלחמת &quot;חרבות ברזל&quot;, הענקנו 35 לוחות תקשורת לשימוש בתנאי חירום, בעת שהייה בממ&quot;ד, ורכשנו וחילקנו 32 גנרטורים לחולים מונשמים – עשייה שהיא בגדר הצלת חיים.</li></ol>"
+                    },
+                    {
+                      "id": "block-4faa3eebefd6296c01702a9a",
+                      "type": "text",
+                      "value": "<p>בדו&quot;ח סיכום שנת 2024 תוכלו להתרשם מהעשייה המרובה. </p>"
+                    },
+                    {
+                      "id": "block-ac39450cbc8c59cc8186197b",
+                      "type": "text",
+                      "value": "<h3>נרשמים למרוץ בקלות ובפשטות</h3>"
+                    },
+                    {
+                      "id": "block-fd50367f6c539aafd17a00f9",
+                      "type": "text",
+                      "value": "<p>רוצים את עזרתנו? אנחנו עומדים לרשותכם ב[פרט הושמט]</p>"
+                    },
+                    {
+                      "id": "block-94843ecfb7f29303ed3c6b0c",
+                      "type": "text",
+                      "value": "<h3>רוצים להשפיע לטובה ולהיות שגרירים שלנו?</h3>"
+                    },
+                    {
+                      "id": "block-285be0f3089c858b2fe62944",
+                      "type": "text",
+                      "value": "<p>אנחנו מזמינים אתכם לפתוח דף קמפיין אישי ולהזמין חברים ומשפחה לתרום ולהירשם למרוץ. </p>"
+                    },
+                    {
+                      "id": "block-d0983b31c14bf1b2c2b61862",
+                      "type": "text",
+                      "value": "<h4>איך עושים זאת?</h4>"
+                    },
+                    {
+                      "id": "block-4ea4b728c1ad8c06f88e8697",
+                      "type": "text",
+                      "value": "<ol><li>פותחים דף קמפיין אישי.</li><li>מציבים לעצמכם יעד גיוס לקמפיין לדוגמא: 10,000 ₪.</li><li>כותבים כמה מילים אישיות ומסבירים את הקשר שלכם למחלה, לעמותה ולמרוץ, את הערך והמשמעות שעומדים מאחורי רצונכם להיות שגרירים למען החולים והמשפחות.</li><li>משתפים משפחה, חברים, קולגות ומכרים וקוראים להם לתרום ולהירתם לעשייה המשמעותית שלכם.</li></ol>"
+                    },
+                    {
+                      "id": "block-b6866fea368af301cf6ffd15",
+                      "type": "text",
+                      "value": "<h3>זקוקים לעזרה? אנחנו עומדים לרשותכם ב[פרט הושמט]</h3>"
+                    }
+                  ]
+                },
+                {
+                  "id": "section-028280ca17b7636c370fe007",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "source-b9e74a71a396b3abe9aebdbc",
+                      "type": "text",
+                      "value": "<h3>מתי ייערך המרוץ?</h3>"
+                    },
+                    {
+                      "id": "source-6c38f1aa0c05e0fd170c0fd5",
+                      "type": "text",
+                      "value": "<p>מרוץ החברים ה-12 ייערך ב- 22/05/25.<br></p>"
+                    },
+                    {
+                      "id": "source-97a40cad76a680c665982c62",
+                      "type": "text",
+                      "value": "<h3>מה אורך מסלול המרוץ?</h3>"
+                    },
+                    {
+                      "id": "source-857df466b38c5625ef6ac734",
+                      "type": "text",
+                      "value": "<p>במרוץ שני מסלולים: הקצר של 2 ק”מ והארוך 4.2 ק”מ. המסלול הקצר מיועד להולכים ולרצים ומונגש לכיסאות גלגלים, עגלות ילדים, אופניים וכד’. המסלול הארוך מיועד לרצים בלבד. המרוץ הוא מרוץ עממי ללא מדידת זמנים.</p>"
+                    },
+                    {
+                      "id": "source-9fe059d40483a894810d5c3a",
+                      "type": "text",
+                      "value": "<h3>היכן ייערך המרוץ?</h3>"
+                    },
+                    {
+                      "id": "source-a8470d75ffc45f4b42d7c939",
+                      "type": "text",
+                      "value": "<p>המרוץ ייערך ברמת השרון. ההזנקה מהגינה שבפינת רחובות השרף והלבונה.</p>"
+                    },
+                    {
+                      "id": "source-d90ed1cb5410ad22f67f267f",
+                      "type": "text",
+                      "value": "<h3>מה אורך מסלול המרוץ?</h3>"
+                    },
+                    {
+                      "id": "source-9597c351588a8d6c03ba1600",
+                      "type": "text",
+                      "value": "<p>במרוץ שני מסלולים: הקצר של 2 ק”מ והארוך 4.2 ק”מ. המסלול הקצר מיועד להולכים ולרצים ומונגש לכיסאות גלגלים, עגלות ילדים, אופניים וכד’. המסלול הארוך מיועד לרצים בלבד.</p>"
+                    },
+                    {
+                      "id": "source-36c5b2729d3f488a08c82d05",
+                      "type": "text",
+                      "value": "<h3>איפה כדאי לחנות?</h3>"
+                    },
+                    {
+                      "id": "source-10c543405fedb9280b8d9c71",
+                      "type": "text",
+                      "value": "<p>ממליצים לחנות בחניונים הסמוכים למחנות גלילות ולאתר ההנצחה של קהילת המודיעין (כ-10 דקות הליכה ממתחם ההתכנסות שלנו). ב- Waze מחנה גלילות – חנייה. אנא הקפידו על חניה לפי החוק, תוך התחשבות בחקלאי ותושבי האזור, שמארחים את המרוץ בלב פתוח מדי שנה.</p>"
+                    },
+                    {
+                      "id": "source-c016ed9814f8ff3074f2e036",
+                      "type": "text",
+                      "value": "<h3>מה מחיר ההרשמה?</h3>"
+                    },
+                    {
+                      "id": "source-8bdf870e271e7344cc5161bd",
+                      "type": "text",
+                      "value": "<p>ילדים עד גיל 18 – 110 ש”ח.<br>\nכרטיס מבוגר תורם רגיל – 140 ש”ח<br>\nכרטיס מבוגר תורם פלוס – 180 ש”ח.<br>\nכרטיס מבוגר תורם פרימיום- 260 ש”ח<br>\nכרטיס מבוגר תורם כבוד- 360 ש”ח<br>\nכל נרשם מקבל ערכת מרוץ, ובה חולצה והפתעות נוספות.<br>\nאנו נפרסם את אופן חלוקת הערכות בסמוך למרוץ.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "section-1475c999009288045a4ee548",
+                  "title": "על ALS וישראלס",
+                  "blocks": [
+                    {
+                      "id": "source-2b80b0fa76c6a1efb3d7de53",
+                      "type": "text",
+                      "value": "<p>ALS  היא מחלה ניוונית קשה וחשוכת מרפא, המוכרת כקשה ביותר מבין משפחת המחלות הניווניות. המחלה פוגעת בתאי העצב התנועתיים וגורמת לשיתוק הדרגתי ומוחלט של כל שרירי הגוף. תוחלת החיים מרגע האבחון משתנה מחודשים ספורים ועד שנים. בישראל חיים כ-600 חולים. כ-130 חולים מאובחנים מדי שנה.</p>"
+                    },
+                    {
+                      "id": "source-f3857bae21712c321b759c66",
+                      "type": "text",
+                      "value": "<p>לפני 20 שנים, טרם הקמת עמותת ישראלס, החולים והמשפחות ניצבו בודדים בהתמודדותם עם המחלה. ללא גישה למידע אמין ומקצועי שישמש להם מגדלור, ללא תמיכה וללא יד מכוונת. החולים נשארו ללא תקשורת, כאשר איבדו את כושר הדיבור, מאחר ולא היה מי שינגיש בעבורם טכנולוגיות מתאימות. רבים מהם היו רתוקים למיטתם בבדידות, ללא אפשרות לצאת מביתם.</p>"
+                    },
+                    {
+                      "id": "source-8b3c4c00417e010a0f77fedd",
+                      "type": "text",
+                      "value": "<p>בזכות עמותת ישראלס, המצב כיום שונה לחלוטין. החולים והמשפחות מלווים על ידי צוות מסור של ארבעה עובדים סוציאליים, שעומד לרשותם מיום האבחון ולאורך מסע ההתמודדות המורכב עם המחלה. <br>\n</p>"
+                    },
+                    {
+                      "id": "source-16b0673b471856b1c8d0f4ea",
+                      "type": "text",
+                      "value": "<p>אחרי ה-7 באוקטובר 2023, נדרשנו לפעילות חירום למען החולים והמשפחות. סייענו במציאת דיור חלופי נגיש למשפחות שנאלצו להתפנות מבתיהן. רכשנו וסיפקנו 32 גנרטורים מצילי חיים לחולים מונשמים ותרמנו 35 לוחות לתקשורת בעת חירום. קיימנו הרצאות בנושא היערכות במצבי חירום והתמודדות עם חרדות. קיימנו הרצאות בשפות זרות בנושאים הללו לעובדים הזרים הסועדים את החולים.</p>"
+                    },
+                    {
+                      "id": "source-1de3cdd2d683b53f34593b85",
+                      "type": "text",
+                      "value": "<p>לאורך השנים פיתחנו תכניות רבות למען החולים והמשפחות. ביניהן: תכנית מאובחנים חדשים, מיצוי זכויות, קבוצות תמיכה, תכנית הדרכת הורים, שירות הנגשת תקשורת, תכנית הנשמה ושירות הסעות. אנחנו מנהלים את קבוצת הפייסבוק “הבית של קהילת ה-ALS\" ומעניקים באמצעותה מידע רב שניתן מידי צוות מקצועי רחב וחוכמת ההמונים לשירות החולים והמשפחות. אנחנו מיידעים את החולים והמשפחות בכל החידושים בתחום ובכל המחקרים הרלוונטיים להם. עורכים וובינרים בנושאים מקצועיים, מפגשי מומחים, מדוורים ניוזלטרים, מוציאים לאור מגזין שנתי ועוד.</p>"
+                    },
+                    {
+                      "id": "source-7f71e266565f05458c5163ab",
+                      "type": "text",
+                      "value": "<p>עמותת ישראלס, היא העמותה היחידה המקדמת את חקר המחלה בישראל באמצעות מענקי מחקר לחוקרים באקדמיה, מלגות לפוסט דוקטורנטים, עריכת כנסים ועבודה בשיתוף פעולה הדוק עם חברות המפתחות תרופות למחלה. טרם הקמת העמותה, לא היו חוקרי ALS באקדמיה הישראלית, ואילו היום, בזכות פעילות העמותה, חקר ה-ALS  בארץ פורה ועשיר.<strong> </strong></p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-2253d35d1a0fbdd9a0bafaed",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-2253d35d1a0fbdd9a0bafaed-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "section-a249185bd64a6ea190ee9637",
+                  "title": "עדכונים",
+                  "blocks": [
+                    {
+                      "id": "block-7ce40153178d42fb4c65bc03",
+                      "type": "text",
+                      "value": "<p>ALS היא מחלה ניוונית קשה וחשוכת מרפא, המוכרת כקשה ביותר מבין משפחת המחלות הניווניות. המחלה פוגעת בתאי העצב התנועתיים וגורמת לשיתוק הדרגתי ומוחלט של כל שרירי הגוף. תוחלת החיים מרגע האבחון משתנה מחודשים ספורים ועד שנים. בישראל חיים כ-600 חולים. כ-130 חולים מאובחנים מדי שנה. לפני 20 שנים, טרם הקמת עמותת ישראלס, החולים והמשפחות ניצבו בודדים בהתמודדותם עם המחלה. ללא גישה למידע אמין ומקצועי שישמש להם מגדלור, ללא תמיכה וללא יד מכוונת. החולים נשארו ללא תקשורת, כאשר איבדו את כושר הדיבור, מאחר ולא היה מי שינגיש בעבורם טכנולוגיות מתאימות. רבים מהם היו רתוקים למיטתם בבדידות, ללא אפשרות לצאת מביתם. בזכות עמותת ישראלס, המצב כיום שונה לחלוטין. החולים והמשפחות מלווים על ידי צוות מסור של ארבעה עובדים סוציאליים, שעומד לרשותם מיום האבחון ולאורך מסע ההתמודדות המורכב עם המחלה. אחרי ה-7 באוקטובר 2023, נדרשנו לפעילות חירום למען החולים והמשפחות. סייענו במציאת דיור חלופי נגיש למשפחות שנאלצו להתפנות מבתיהן. רכשנו וסיפקנו 32 גנרטורים מצילי חיים לחולים מונשמים ותרמנו 35 לוחות לתקשורת בעת חירום. קיימנו הרצאות בנושא היערכות במצבי חירום והתמודדות עם חרדות. קיימנו הרצאות בשפות זרות בנושאים הללו לעובדים הזרים הסועדים את החולים. לאורך השנים פיתחנו תכניות רבות למען החולים והמשפחות. ביניהן: תכנית מאובחנים חדשים, מיצוי זכויות, קבוצות תמיכה, תכנית הדרכת הורים, שירות הנגשת תקשורת, תכנית הנשמה ושירות הסעות. אנחנו מנהלים את קבוצת הפייסבוק “הבית של קהילת ה-ALS&quot; ומעניקים באמצעותה מידע רב שניתן מידי צוות מקצועי רחב וחוכמת ההמונים לשירות החולים והמשפחות. אנחנו מיידעים את החולים והמשפחות בכל החידושים בתחום ובכל המחקרים הרלוונטיים להם. עורכים וובינרים בנושאים מקצועיים, מפגשי מומחים, מדוורים ניוזלטרים, מוציאים לאור מגזין שנתי ועוד. עמותת ישראלס, היא העמותה היחידה המקדמת את חקר המחלה בישראל באמצעות מענקי מחקר לחוקרים באקדמיה, מלגות לפוסט דוקטורנטים, עריכת כנסים ועבודה בשיתוף פעולה הדוק עם חברות המפתחות תרופות למחלה. טרם הקמת העמותה, לא היו חוקרי ALS באקדמיה הישראלית, ואילו היום, בזכות פעילות העמותה, חקר ה-ALS בארץ פורה ועשיר. </p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-2498895becc9d5d1da5a5eb3"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c28477eeb2b5fcb649a58c2d"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-1436ac0cda262e1716ab9689"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5f1f53af52b7a5362682e63b"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-b823dec7ee580b59e674eab1"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-258702fa3ae02ed13fd70063"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-628437bac407ee3a66b06ac3"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-33cd55c499aefd59cd22a95f"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-3c15a96608c40394b7565f38"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-a0c92515562d837c8bc5cf42"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-40a5a69e0a7de79bc2f920f6"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-fc1b3a90b6267d060baaea9f"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-d08114e5dcb7e680228fdbe9"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-99fa5d3783126b5d75cfa268"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-74b335afdaea0c6d8e6d95c7"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c19fcf0811ca979140a6f73a"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-190c618a9ff71becc45791f7"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-dfb250f827c3f2bf74dd811c"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-1862a382eb2b65cd80cc0a71"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-f2a62afa205d1c9cd45eb939"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-707a07388508fffa3bd5cb1f"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-e51c72172ad8d344eba8af7a"
+      }
+    ],
+    "bindings": {
+      "hamonymmedia:asset-1436ac0cda262e1716ab9689": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-1862a382eb2b65cd80cc0a71": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-190c618a9ff71becc45791f7": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-2498895becc9d5d1da5a5eb3": {
+        "role": "gallery",
+        "ordinal": 99003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-258702fa3ae02ed13fd70063": {
+        "role": "gallery",
+        "ordinal": 99004,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-33cd55c499aefd59cd22a95f": {
+        "role": "gallery",
+        "ordinal": 99005,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-3c15a96608c40394b7565f38": {
+        "role": "gallery",
+        "ordinal": 99006,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-40a5a69e0a7de79bc2f920f6": {
+        "role": "gallery",
+        "ordinal": 99007,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5f1f53af52b7a5362682e63b": {
+        "role": "gallery",
+        "ordinal": 99008,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-628437bac407ee3a66b06ac3": {
+        "role": "gallery",
+        "ordinal": 99009,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-707a07388508fffa3bd5cb1f": {
+        "role": "gallery",
+        "ordinal": 99010,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-74b335afdaea0c6d8e6d95c7": {
+        "role": "gallery",
+        "ordinal": 99011,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-86c640a240154bdbeb1ab618": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-963a539e04bda41f6cfdd1fa": {
+        "role": "video",
+        "ordinal": 20013,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-99fa5d3783126b5d75cfa268": {
+        "role": "gallery",
+        "ordinal": 99013,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-a0c92515562d837c8bc5cf42": {
+        "role": "gallery",
+        "ordinal": 99014,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b823dec7ee580b59e674eab1": {
+        "role": "gallery",
+        "ordinal": 99015,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-bcec489f629006cd3d4b12ba": {
+        "role": "video",
+        "ordinal": 20017,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c19fcf0811ca979140a6f73a": {
+        "role": "gallery",
+        "ordinal": 99017,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c28477eeb2b5fcb649a58c2d": {
+        "role": "gallery",
+        "ordinal": 99018,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-d08114e5dcb7e680228fdbe9": {
+        "role": "gallery",
+        "ordinal": 99019,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-dfb250f827c3f2bf74dd811c": {
+        "role": "gallery",
+        "ordinal": 99020,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-e51c72172ad8d344eba8af7a": {
+        "role": "gallery",
+        "ordinal": 99021,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-ee8de41a9c701af87c36ce00": {
+        "role": "gallery",
+        "ordinal": 99022,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f2a62afa205d1c9cd45eb939": {
+        "role": "gallery",
+        "ordinal": 99023,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-fb0bca2166955b2ae43a4146": {
+        "role": "gallery",
+        "ordinal": 99024,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-fc1b3a90b6267d060baaea9f": {
+        "role": "gallery",
+        "ordinal": 99025,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "55730.5"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "500000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "189"
+      }
+    ],
+    "progress": 11.1,
+    "progressExact": "11.1",
+    "fill": 11.1
+  },
+  "attributes": {
+    "location": "רמת השרון"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99003,
+      "file": "gallery-99003.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99004,
+      "file": "gallery-99004.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99005,
+      "file": "gallery-99005.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99006,
+      "file": "gallery-99006.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99007,
+      "file": "gallery-99007.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99008,
+      "file": "gallery-99008.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99009,
+      "file": "gallery-99009.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99010,
+      "file": "gallery-99010.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99011,
+      "file": "gallery-99011.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99013,
+      "file": "gallery-99013.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99014,
+      "file": "gallery-99014.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99015,
+      "file": "gallery-99015.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99017,
+      "file": "gallery-99017.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99018,
+      "file": "gallery-99018.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99019,
+      "file": "gallery-99019.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99020,
+      "file": "gallery-99020.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99021,
+      "file": "gallery-99021.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99022,
+      "file": "gallery-99022.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99023,
+      "file": "gallery-99023.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99024,
+      "file": "gallery-99024.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99025,
+      "file": "gallery-99025.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20013,
+      "url": "https://www.youtube.com/embed/rwUZ_LDqVbI"
+    },
+    {
+      "role": "video",
+      "ordinal": 20017,
+      "url": "https://www.youtube.com/embed/M9HnAR-f-VM"
+    }
+  ]
+}

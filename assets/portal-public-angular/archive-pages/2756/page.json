@@ -1,0 +1,774 @@
+{
+  "version": 1,
+  "approvalReference": "owner-r13-1-media",
+  "studio": {
+    "document": {
+      "template": "panorama",
+      "theme": {
+        "primary": "#246f65",
+        "secondary": "#e7b46e",
+        "surface": "#f8f5ef",
+        "ink": "#203a36",
+        "font": "Heebo"
+      },
+      "visible": {
+        "header": true,
+        "hero": true,
+        "title": true,
+        "stats": true,
+        "campaignInfo": false,
+        "nav": false,
+        "story": true,
+        "sponsors": false,
+        "share": false,
+        "donate": false,
+        "donors": false,
+        "updates": false,
+        "rewards": false,
+        "comments": false,
+        "ambassadors": false,
+        "races": false,
+        "footer": true
+      },
+      "content": {
+        "hero": {
+          "title": "מרוץ החברים ה-9 למען חולי ה-ALS",
+          "subtitle": "",
+          "mediaType": "video",
+          "image": "",
+          "orgLogo": "hamonymmedia:asset-779bf767be3f5a8cdedc88a9",
+          "showText": true,
+          "showTextMobile": true,
+          "showOrgLogo": true,
+          "splitEnabled": true,
+          "video": "hamonymmedia:asset-7d57238a133e10dd8e4b593e",
+          "videoPoster": "hamonymmedia:asset-b71e37aa098d88b05fd8a06b",
+          "splitRatio": "two-one"
+        },
+        "title": {
+          "title": "",
+          "description": "יום חמישי ה-22.10.20 בשעה 17:45 נקיים את מרוץ החברים ה-9 למען חולי ה-ALS, מייסודו של שי ראשוני ז\"ל. השנה, בהתאם לנסיבות המיוחדות, ייערך המרוץ במתכונת חדשנית ושונה -מרוץ היברידי המשלב דיגיטל ושטח, ראשון מסוגו! המרוץ יהיה מפתיע, מרגש ומלא הפתעות, כמו שאתם רגילים מהמרוצים הקודמים... לראשונה, יוכל כל מי שרוצה, ללא הגבלה גיאוגרפית, להשתתף ולהיות חלק מקהילת ה-ALS. כל הפרטים כאן - הקדימו להירשם!"
+        },
+        "story": {
+          "heading": "",
+          "blocks": [
+            {
+              "id": "archive-r5-story-tabs",
+              "type": "sections",
+              "displayMode": "tabs",
+              "mobileDisplayMode": "tabs",
+              "sections": [
+                {
+                  "id": "archive-r5-main",
+                  "title": "קמפיין",
+                  "blocks": [
+                    {
+                      "id": "block-4f202a4bb820d259ad5832a8",
+                      "type": "image",
+                      "value": "hamonymmedia:asset-952c1a759d76ed032cb92ffe",
+                      "imageFit": "contain",
+                      "style": {
+                        "desktop": {
+                          "height": 280,
+                          "align": "center"
+                        },
+                        "mobile": {
+                          "height": 280,
+                          "align": "center"
+                        }
+                      }
+                    },
+                    {
+                      "id": "block-6f877e59f1c73d497e3072c1",
+                      "type": "text",
+                      "value": "<h3>ביום חמישי ה-22.10.20 בשעה 17:45 נקיים את מרוץ החברים ה-9 למען חולי ה-ALS, מייסודו של שי ראשוני ז”ל. אבל השנה, הכל נראה אחרת…</h3>"
+                    },
+                    {
+                      "id": "block-36841b2ae2246ce28f73c7c2",
+                      "type": "text",
+                      "value": "<p>חשבנו וחשבנו ויצרנו את המרוץ ההיברידי המדהים שלנו (שילוב של דיגיטל ושטח) שיאפשר לכל מי שרוצה להשתתף ולהיות חלק מקהילת ה-ALS. </p>"
+                    },
+                    {
+                      "id": "block-87ccb8547d1b045d67aca3c8",
+                      "type": "text",
+                      "value": "<h3>איך זה יעבוד?</h3>"
+                    },
+                    {
+                      "id": "block-e9aadbe761965df44ff7fc16",
+                      "type": "text",
+                      "value": "<p>כל אחד יכול לרוץ, ללכת , לרקוד, לקפוץ או איך שירצה, איפה שירצה ועם מי שירצה. את האירוע כולו נשדר הפעם בשידור חי מאולפן טלוויזיה מיוחד. האירוע יכלול ראיונות, הופעות, שעשועונים אינטראקטיביים ועוד ועוד. תסמכו עלינו ותנו לנו להפתיע אתכם! אלפי משתתפים ירוצו בשידור חי ומנקודות שידור בשטח נסקר את הקבוצות והמשתתפים. (כל הפרטים בלשונית “שאלות ותשובות”) </p>"
+                    },
+                    {
+                      "id": "block-fbb2dbd38365d1fcb4b76481",
+                      "type": "text",
+                      "value": "<h3>בשנה שעברה שברנו שיא כשגייסנו כ-550,000</h3>"
+                    },
+                    {
+                      "id": "block-9ba96b0995e4319067874c7a",
+                      "type": "text",
+                      "value": "<h2>השנה היעד שלנו הוא 600,000 ₪- עזרו לנו להגיע אליו</h2>"
+                    },
+                    {
+                      "id": "block-604bed4d991e121003d142e0",
+                      "type": "text",
+                      "value": "<ul><li>בזכותכם אנחנו מצליחים ליזום ולהפעיל תוכניות תמיכה ולקדם מחקר:</li><li>בזכותכם מימנו ריצוף מלא של 70 דגימות DNA של חולים.</li><li>תודות לכם הסענו 100 חולים ברכב ההסעות הייעודי שלנו.</li><li>רק בזכותכם הצלחנו לערוך 200 ביקורים של הנגשת תקשורת בשנה.</li><li>עזרתם גם לממן מלגת מחקר לפוסט דוקטורנט במעבדה יוקרתית שחוקרת ALS בארה”ב.</li><li>אפשרתם לחולי ה- ALS לזכות להרבה יותר תמיכה – אנו מפעילים קבוצות תמיכה פרונטאליות ומקוונות לחולי ALS ולבני משפחותיהם, יש לנו תכנית תמיכה והדרכה להורים על איך מדברים עם הילדים על המחלה, מפגשי משפחות, עזרה במיצוי זכויות, צוות של עו”סים שמלווה את המשפחות מיום האבחון ועוד ועוד.</li></ul>"
+                    },
+                    {
+                      "id": "block-308fcdd4a6a112b4c53d430c",
+                      "type": "text",
+                      "value": "<h2>בעזרתכם נגדיל השנה את היקף התרומות ונמשיך לפעול למען חולי ה-ALS ומשפחותיהם</h2>"
+                    },
+                    {
+                      "id": "block-a9a79c155c2fecc5e40ff40d",
+                      "type": "text",
+                      "value": "<h3>איך עושים זאת? בקלות!</h3>"
+                    },
+                    {
+                      "id": "block-c62a84a713e4c105b3ec67cc",
+                      "type": "text",
+                      "value": "<ul><li>נרשמים למרוץ.</li><li>פותחים דף התרמה אישי &gt; מציבים לעצמכם יעד גיוס לקמפיין לדוגמא: 1000 ₪ &gt; כותבים במילים שלכם מדוע חשוב לכם להירתם ולתרום למען חולי ה-ALS וכמה קל לעשות זאת באמצעות הקמפיין הפרטי שלכם &gt; משתפים את חבריכם!</li></ul>"
+                    },
+                    {
+                      "id": "block-aa9df76f5981820a5c2454aa",
+                      "type": "text",
+                      "value": "<h2>על מחלת ה-ALS ופעילות העמותה:</h2>"
+                    },
+                    {
+                      "id": "block-03ccb897e65142819e926ad7",
+                      "type": "text",
+                      "value": "<p>ALS היא מחלה ניוונית סופנית וחשוכת מרפא. עמותת ישראלס הוקמה לפני 15 שנים. לפני שהעמותה הוקמה משפחות נאלצו להתמודד לבדן עם המחלה ללא גישה למידע אמין ומקצועי שיכוון אותן, חולים נשארו ללא אפשרות לתקשר כי לא היה מי שינגיש להם את הטכנולוגיה ורבים מהם היו מרותקים לביתם ללא אפשרות לצאת. היום, עם צוות מסור של 4 עובדים סוציאליים שמלווה את החולים ובני משפחותיהם מיום האבחון המצב שונה לחלוטין. פיתחנו מגוון תוכניות ייעודיות עבור חולי ה-ALS ובני משפחותיהם: שירות הנגשת תקשורת, שירות הסעות, תכנית מאובחנים חדשים, תכנית על הנשמה, תכנית הדרכת הורים, מיצוי זכויות ועוד. כפי שכתבה לנו בת של חולה: </p>"
+                    },
+                    {
+                      "id": "block-b7b5d831f3052ca38d75f506",
+                      "type": "text",
+                      "value": "<p>אני רוצה להודות לכם ולברך אתכם על הפעילות שאתם עושים מכל הלב. כשגילינו שיש לאמא את הניוון חרב עלינו עולמנו ובזכותכם הצלחנו קצת להתרומם וממש נתתם לנו כוחות להמשיך, לא לוותר ואת הרצון לחקור וללמוד עוד דברים כדי שיקלו על אמא ועלינו. ובעיקר תודה על כך שלא השארתם אותנו לבד.</p>"
+                    },
+                    {
+                      "id": "block-8dc2be46ebb791df3c9447e0",
+                      "type": "text",
+                      "value": "<p>לפני שהעמותה הוקמה לא היו בארץ חוקרי ALS באקדמיה הישראלית. היום תחום ה-ALS בארץ פורה ועשיר בזכות פעילות העמותה. העמותה מקדמת את חקר המחלה בישראל באמצעות מתן מענקי מחקר לחוקרים באקדמיה, מתן מלגות לפוסט דוקטורנטים, עריכת כנסים ועבודה בשיתוף פעולה הדוק עם חברות המפתחות תרופה למחלה. </p>"
+                    },
+                    {
+                      "id": "block-ca3c2ed70015808fe65c2df2",
+                      "type": "text",
+                      "value": "<h3>מרוץ החברים ה- 9 למען חולי ה-ALS - בלי תירוצים. פשוט תורמים ורצים</h3>"
+                    },
+                    {
+                      "id": "block-179e16e469c911454c7494a7",
+                      "type": "text",
+                      "value": "<p>[metaslider id=&quot;2773&quot;] </p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "section-1d0697370cc0c5576fa1dc43",
+                  "title": "שאלות ותשובות",
+                  "blocks": [
+                    {
+                      "id": "source-5befb412d4b20aab5594e4ef",
+                      "type": "text",
+                      "value": "<h2>מתי ייערך המרוץ?</h2>"
+                    },
+                    {
+                      "id": "source-09e73e8a81c46dd270a0132b",
+                      "type": "text",
+                      "value": "<p>מרוץ החברים ה- 9 ייערך ב 22.10.20 בשעה 18:00.<br>\nהתכנסות וירטואלית ב- 17:45 הזנקה ב- 18:00</p>"
+                    },
+                    {
+                      "id": "source-5ef540c17b4aa7bd1379a59f",
+                      "type": "text",
+                      "value": "<h2>היכן ייערך המרוץ?</h2>"
+                    },
+                    {
+                      "id": "source-f5eec94cab6b476d17f78e29",
+                      "type": "text",
+                      "value": "<p>בכל מקום שתבחרו, בארץ ובעולם!</p>"
+                    },
+                    {
+                      "id": "source-62bed0e8fc111f310d23b4cd",
+                      "type": "text",
+                      "value": "<h3>מה אורכו של מסלול המרוץ?</h3>"
+                    },
+                    {
+                      "id": "source-fad6130588465af8b31085f6",
+                      "type": "text",
+                      "value": "<p>כל מסלול שתבחרו – בהליכה, ריצה, אופניים, גלגיליות או כל מה שבא לכם, במשך 30 דקות – נתכנס חזרה ב- 18:30.</p>"
+                    },
+                    {
+                      "id": "source-b58e9760180db95577e20fc7",
+                      "type": "text",
+                      "value": "<h2>איך זה יעבוד?</h2>"
+                    },
+                    {
+                      "id": "source-553e81f9563036f2449e21f3",
+                      "type": "text",
+                      "value": "<p>כל משתתף שנרשם יקבל חולצה והפתעה.<br>\n1,000 הנרשמים הראשונים יקבלו קישור לשידור החי ויוכלו לקחת בו חלק אינטראקטיבי, לצלם ולהסריט את עצמם רצים (או כל פעילות אחרת שיבחרו), להתראיין, להשתתף בשעשועונים ועוד.<br>\nמשתתפים שלא יקחו חלק בשידור יוכלו לצפות בו בקישור ייעודי ברשתות החברתיות, לשלוח תמונות וסרטונים ותגובות שיוצגו במהלך השידור.<br>\nהאירוע כולו יועבר מאולפן מיוחד בשידור חי שיכלול ראיונות, הופעות, שעשועונים ועוד הרבה הפתעות. אלפי משתתפים ירוצו תוך שהטלפונים הסלולאריים שלהם משמשים כנקודות שידור בשטח.</p>"
+                    },
+                    {
+                      "id": "source-3f72aff1ebb01f7e1860c120",
+                      "type": "text",
+                      "value": "<h2>מה מחיר ההרשמה?</h2>"
+                    },
+                    {
+                      "id": "source-ca807f35b7a4e674134310d9",
+                      "type": "text",
+                      "value": "<p>ילדים עד גיל 18 – 100 ש”ח.<br>\nכרטיס מבוגר תורם רגיל- 130 ש”ח<br>\nכרטיס מבוגר תורם פלוס – 170 ש”ח.<br>\nכרטיס מבוגר תורם פרימיום- 250 ש”ח<br>\nכרטיס מבוגר תורם כבוד- 350 ש”ח</p>"
+                    },
+                    {
+                      "id": "source-e0115a80ccc78e7e44bf1763",
+                      "type": "text",
+                      "value": "<h3>מידות החולצות</h3>"
+                    },
+                    {
+                      "id": "source-22349f5e981aafd69b9c07c3",
+                      "type": "text",
+                      "value": "<p>מבוגרים –XXL,XL,L,M,S<br>\nמידות ילדים – 4,6,8,10,12,14,16,18</p>"
+                    },
+                    {
+                      "id": "source-52ed493f0ebed2ef88d59fa3",
+                      "type": "text",
+                      "value": "<h2>האם ילדים יכולים להשתתף?</h2>"
+                    },
+                    {
+                      "id": "source-5758d22832ccf91f397f3097",
+                      "type": "text",
+                      "value": "<p>בוודאי! ילדים בכל הגילאים מוזמנים להשתתף במרוץ ולקחת חלק בשידור החי בו יהיו פעילויות והופעות מתאימות במיוחד בשבילם.</p>"
+                    },
+                    {
+                      "id": "source-20000b0d72bff5d4796d6eac",
+                      "type": "text",
+                      "value": "<h2>האם חברים ובני משפחה הגרים בחו\"ל יוכלו להשתתף?</h2>"
+                    },
+                    {
+                      "id": "source-15606d568db42a30ecd5073e",
+                      "type": "text",
+                      "value": "<p>בשמחה רבה!! המרוץ פתוח לנרשמים ברחבי העולם כולו.</p>"
+                    },
+                    {
+                      "id": "source-11eb3b43c2a29de660418a53",
+                      "type": "text",
+                      "value": "<h2>נרשמתי למרוץ – מה אקבל?</h2>"
+                    },
+                    {
+                      "id": "source-e69ec9a8b031aa3db2de4f65",
+                      "type": "text",
+                      "value": "<p>כל נרשם יקבל ערכה ובה חולצה, צמיד מנגב זיעה והפתעות נוספות.<br>\nאופן חלוקת הערכות יפורסם בהמשך.</p>"
+                    },
+                    {
+                      "id": "source-80b4ff7c748ece64046b44f7",
+                      "type": "text",
+                      "value": "<h2>לצערי לא אוכל להשתתף במרוץ- איך אוכל לתרום?</h2>"
+                    },
+                    {
+                      "id": "source-e7bca57fd5358ab889153b52",
+                      "type": "text",
+                      "value": "<p>בדף הבית של אתר ההרשמה יש כפתור “להרשמה ותרומה” – בטופס, בחר את האפשרות “אני מעוניין לתרום ללא הרשמה” והזן סכום לבחירתך בשדה “סכום חופשי”.<br>\nגם מי שלא משתתף יכול להקים דף התרמה אישי או להצטרף לדף התרמה קיים, ולבקש מהמעגל החברתי שלו לתרום למטרה כה חשובה ולהגדיל את השפעתו ותרומתו</p>"
+                    },
+                    {
+                      "id": "source-a7571bb5dea3d950596dae93",
+                      "type": "text",
+                      "value": "<h2>אני רוצה להירשם ולתרום יותר-מה עלי לעשות?</h2>"
+                    },
+                    {
+                      "id": "source-b28683d39845b88d7071e286",
+                      "type": "text",
+                      "value": "<p>בטופס ההרשמה קיימות רמות תרומה שונות לרכישת כרטיסי השתתפות. אפשרות נוספת הינה לתרום בנוסף להרשמה על ידי הזנת סכום לבחירתכם בשדה “סכום חופשי”.<br>\nכדי להגדיל את תרומתך והשפעתך, באפשרותך להקים דף התרמה אישי או להצטרף לדף התרמה קיים, ולבקש מהמעגל החברתי שלך לתרום למטרה שחשובה לך.</p>"
+                    },
+                    {
+                      "id": "source-ee7fb4316fc2cc05c43c837c",
+                      "type": "text",
+                      "value": "<h2>האם תהיה אפשרות לתרום בזמן השידור החי?</h2>"
+                    },
+                    {
+                      "id": "source-2e3499c4200c739bc2a5071f",
+                      "type": "text",
+                      "value": "<p>כן, לאורך כל השידור יפורסמו אפשרויות שונות לתרומה<br>\nפספסתי את השידור החי האם אוכל לצפות בו לאחר מכן?<br>\nניתן יהיה לצפות בשידור מאוחר יותר, בקישור שיפורסם.</p>"
+                    },
+                    {
+                      "id": "source-c0613d96fd7e6d2ef908f105",
+                      "type": "text",
+                      "value": "<h2>האם חולי ALS ישתתפו במרוץ ובשידור?</h2>"
+                    },
+                    {
+                      "id": "source-8ec64af0e1a6edfee25dc453",
+                      "type": "text",
+                      "value": "<p>בוודאי. חולי ה- ALS מוזמנים להשתתף, להתראיין ולקחת חלק פעיל באירוע.</p>"
+                    },
+                    {
+                      "id": "source-9204240cc4d100835d020e81",
+                      "type": "text",
+                      "value": "<h2>לאן הולכת התרומה שלי?</h2>"
+                    },
+                    {
+                      "id": "source-4823eefc372eea8eae07fe70",
+                      "type": "text",
+                      "value": "<p>כל ההכנסות מהמרוץ מוקדשות לפעילות של עמותת ישראלס למען מציאת תרופה למחלת ה-ALS ולפיתוח ותפעול תוכניות לתמיכה בחולים ובבני משפחותיהם.</p>"
+                    },
+                    {
+                      "id": "source-13235074db402cddb72fb040",
+                      "type": "text",
+                      "value": "<h2>אני רואה בדף הבית \"דף התרמה אישי\"- למה הכוונה?</h2>"
+                    },
+                    {
+                      "id": "source-90f39c32f4d97feb0f3c5b15",
+                      "type": "text",
+                      "value": "<p>כדי להגדיל את תרומתך והשפעתך, באפשרותך להקים דף התרמה אישי או להצטרף לדף התרמה קיים, ולבקש מהמעגל החברתי שלך לתרום למטרה שחשובה לך.</p>"
+                    },
+                    {
+                      "id": "source-ba42cd8edac0830045d13a7c",
+                      "type": "text",
+                      "value": "<h2>איך עושים זאת? בקלות!</h2>"
+                    },
+                    {
+                      "id": "source-41ce9c7d557f43f91e1e82b3",
+                      "type": "text",
+                      "value": "<p>פותחים דף התרמה אישי &gt; מציבים לעצמכם יעד גיוס לקמפיין &gt; כותבים במילים שלכם מדוע חשוב לכם להירתם ולתרום למען חולי ה-ALS וכמה קל לעשות זאת באמצעות הקמפיין הפרטי שלכם &gt; משתפים את חבריכם!</p>"
+                    },
+                    {
+                      "id": "source-02448ce0a6c14d27a1c5f2b5",
+                      "type": "text",
+                      "value": "<h2>האם דמי ההרשמה שלי נכנסים לסך גיוס התרומות שלי?</h2>"
+                    },
+                    {
+                      "id": "source-435686e5f05b3263f6bb8aa4",
+                      "type": "text",
+                      "value": "<p>כל תרומה ו/או הרשמה שתעשה דרך דף התתרמה האישי שלך תכנס לסך גיוס התרומות שלך ותעזור לך להגיע ליעד שהצבת לעצמך.</p>"
+                    },
+                    {
+                      "id": "source-d32cd2b699bcacd25acbb436",
+                      "type": "text",
+                      "value": "<h2>מה קורה אם אני מגיע ליעד ורוצה להמשיך?</h2>"
+                    },
+                    {
+                      "id": "source-b32295df003b54a14215e467",
+                      "type": "text",
+                      "value": "<p>במידה והגעת ליעד ואתה רוצה להגדיל אותו נשמח לעזור לך לעדכן את היעד</p>"
+                    },
+                    {
+                      "id": "source-69714002b4cd2fc20ec39ffc",
+                      "type": "text",
+                      "value": "<h2>האם התרומה מוכרת במס?</h2>"
+                    },
+                    {
+                      "id": "source-225428edc485ac2eb1a40152",
+                      "type": "text",
+                      "value": "<p>עמותת ישראלס הינה עמותה רשומה בעלת אישור ניהול תקין ואישור מוסד ציבורי לעניין תרומות (סעיף 46).</p>"
+                    }
+                  ]
+                },
+                {
+                  "id": "archive-source-tab-tab-b02181a877942a0dcce735b2",
+                  "title": "תגובות",
+                  "blocks": [
+                    {
+                      "id": "archive-source-tab-tab-b02181a877942a0dcce735b2-unavailable",
+                      "type": "text",
+                      "value": "<p>התוכן אינו זמין לתצוגה.</p>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "footerRightTitle": "",
+          "showBrand": true,
+          "showSocial": false,
+          "showNewsletter": false,
+          "showContact": false
+        },
+        "donatePresentation": {
+          "amountStyle": "soft",
+          "rewardsPlacement": "integrated"
+        }
+      }
+    },
+    "rewards": [],
+    "partners": [
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-2b6e8cd7fcad594183bbcb4f"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7d88dd13bb4ac9d89461b764"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-009417d4b2e6f7299cdd9ede"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-f410a55641a11f4b5471bab6"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-9ff693d72becb650b86092f5"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-73daea8bc5550856b28d6993"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-3ef0f3a139a432767da8316c"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7df838399aa56e027f489356"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-f174c095d7de7d902b05516e"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-2e7e91946fcd54a6daefba7b"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-617507dbd9720d36d30dbef7"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5c42871c6e6c9a78e21d74d5"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-57cc2249982517f82fb401ba"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c880c6069c53b85af5f9f8a1"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-4377c0431052e2e2027f5248"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-c28477eeb2b5fcb649a58c2d"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-b95aa5fec9a2cd6c0e6ef1e2"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-5432df048798f376089a2c20"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-688e35867af927b78f5d2506"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-8bf4e86501a6f457d1adaae2"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-8765370aeda49d7560e57be5"
+      },
+      {
+        "name": "",
+        "handle": "hamonymmedia:asset-7658a761f28d39ccd315fc72"
+      }
+    ],
+    "bindings": {
+      "hamonymmedia:asset-009417d4b2e6f7299cdd9ede": {
+        "role": "gallery",
+        "ordinal": 99000,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-2b6e8cd7fcad594183bbcb4f": {
+        "role": "gallery",
+        "ordinal": 99001,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-2e7e91946fcd54a6daefba7b": {
+        "role": "gallery",
+        "ordinal": 99002,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-3ef0f3a139a432767da8316c": {
+        "role": "gallery",
+        "ordinal": 99003,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-4377c0431052e2e2027f5248": {
+        "role": "gallery",
+        "ordinal": 99004,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5432df048798f376089a2c20": {
+        "role": "gallery",
+        "ordinal": 99005,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-57cc2249982517f82fb401ba": {
+        "role": "gallery",
+        "ordinal": 99006,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-5c42871c6e6c9a78e21d74d5": {
+        "role": "gallery",
+        "ordinal": 99007,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-617507dbd9720d36d30dbef7": {
+        "role": "gallery",
+        "ordinal": 99008,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-688e35867af927b78f5d2506": {
+        "role": "gallery",
+        "ordinal": 99009,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-73daea8bc5550856b28d6993": {
+        "role": "gallery",
+        "ordinal": 99010,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7658a761f28d39ccd315fc72": {
+        "role": "gallery",
+        "ordinal": 99011,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-779bf767be3f5a8cdedc88a9": {
+        "role": "gallery",
+        "ordinal": 99012,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7d57238a133e10dd8e4b593e": {
+        "role": "video",
+        "ordinal": 20013,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7d88dd13bb4ac9d89461b764": {
+        "role": "gallery",
+        "ordinal": 99014,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-7df838399aa56e027f489356": {
+        "role": "gallery",
+        "ordinal": 99015,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-8765370aeda49d7560e57be5": {
+        "role": "gallery",
+        "ordinal": 99016,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-8bf4e86501a6f457d1adaae2": {
+        "role": "gallery",
+        "ordinal": 99017,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-952c1a759d76ed032cb92ffe": {
+        "role": "gallery",
+        "ordinal": 99018,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-9ff693d72becb650b86092f5": {
+        "role": "gallery",
+        "ordinal": 99019,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b71e37aa098d88b05fd8a06b": {
+        "role": "poster",
+        "ordinal": 0,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-b95aa5fec9a2cd6c0e6ef1e2": {
+        "role": "gallery",
+        "ordinal": 99020,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c28477eeb2b5fcb649a58c2d": {
+        "role": "gallery",
+        "ordinal": 99021,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-c880c6069c53b85af5f9f8a1": {
+        "role": "gallery",
+        "ordinal": 99022,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f174c095d7de7d902b05516e": {
+        "role": "gallery",
+        "ordinal": 99023,
+        "reviewStatus": "approved"
+      },
+      "hamonymmedia:asset-f410a55641a11f4b5471bab6": {
+        "role": "gallery",
+        "ordinal": 99024,
+        "reviewStatus": "approved"
+      }
+    }
+  },
+  "metrics": {
+    "animate": false,
+    "values": [
+      {
+        "key": "raised",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "96702"
+      },
+      {
+        "key": "target",
+        "unit": "money",
+        "currency": "ILS",
+        "value": "600000"
+      },
+      {
+        "key": "supporters",
+        "unit": "supporters",
+        "currency": null,
+        "value": "410"
+      }
+    ],
+    "progress": 16.1,
+    "progressExact": "16.1",
+    "fill": 16.1
+  },
+  "attributes": {
+    "location": "כל הארץ"
+  },
+  "media": [
+    {
+      "role": "gallery",
+      "ordinal": 99000,
+      "file": "gallery-99000.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99001,
+      "file": "gallery-99001.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99002,
+      "file": "gallery-99002.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99003,
+      "file": "gallery-99003.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99004,
+      "file": "gallery-99004.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99005,
+      "file": "gallery-99005.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99006,
+      "file": "gallery-99006.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99007,
+      "file": "gallery-99007.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99008,
+      "file": "gallery-99008.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99009,
+      "file": "gallery-99009.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99010,
+      "file": "gallery-99010.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99011,
+      "file": "gallery-99011.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99012,
+      "file": "gallery-99012.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99014,
+      "file": "gallery-99014.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99015,
+      "file": "gallery-99015.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99016,
+      "file": "gallery-99016.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99017,
+      "file": "gallery-99017.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99018,
+      "file": "gallery-99018.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99019,
+      "file": "gallery-99019.webp"
+    },
+    {
+      "role": "poster",
+      "ordinal": 0,
+      "file": "poster-0.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99020,
+      "file": "gallery-99020.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99021,
+      "file": "gallery-99021.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99022,
+      "file": "gallery-99022.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99023,
+      "file": "gallery-99023.webp"
+    },
+    {
+      "role": "gallery",
+      "ordinal": 99024,
+      "file": "gallery-99024.webp"
+    }
+  ],
+  "embeds": [
+    {
+      "role": "video",
+      "ordinal": 20013,
+      "url": "https://www.youtube.com/embed/aHg-YWZiKqc"
+    }
+  ]
+}
