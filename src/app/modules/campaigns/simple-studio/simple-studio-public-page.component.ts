@@ -34,11 +34,12 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignLoadingComponent, CampaignJoinDialogComponent],
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-loading /> }
-    <div id="preview" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+    <div id="preview" [class.archive-render-pending]="archiveReadOnly && !rendered() && !frozenComparison" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
     app-simple-studio-public-page { display:block; position:relative; }
+    app-simple-studio-public-page #preview.archive-render-pending { position:absolute; inset-inline:0; visibility:hidden; }
     #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:8px; }
     @media (max-width:767px) {
       #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:6px; }

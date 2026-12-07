@@ -9,11 +9,10 @@
   @if (liveClosed()) { <p class="portal-draft-note" role="status">החיבור לניהול הפורטל נסגר. מוצגת הטיוטה האחרונה שהתקבלה.</p> }
   @if (isDraft) { <p class="portal-draft-note" role="status">תצוגה מקדימה — טיוטה</p> }
   @let heroOrder = settings().hero?.position ?? 0;
-  @let showHero = settings().hero?.visible !== false;
 
 
   @for(section of sections();track section.id; let i=$index){
-    @if (showHero && i===heroOrder) { <ng-container *ngTemplateOutlet="heroSection" /> }
+    @if (i===heroOrder) { <ng-container *ngTemplateOutlet="heroSection" /> }
     @if(section.visible){
       @switch(section.id){
         @case ('active') { <ng-container *ngTemplateOutlet="activeSection" /> }
@@ -21,7 +20,7 @@
         @case ('cta') { <ng-container *ngTemplateOutlet="ctaSection" /> }
         @case ('categories') { <ng-container *ngTemplateOutlet="categoriesSection" /> }
         @case ('news') {
-          @if (isPrivate || settings().revision) {
+          @if (isPrivate || newsRows().length) {
             @defer (on idle) { <app-portal-content-home [section]="section" [accent]="settings().defaultAccent" [rows]="newsRows()" [revealTarget]="newsTarget()" [privateMode]="isPrivate" /> }
           }
         }
@@ -31,12 +30,14 @@
       }
     }
   }
-  @if (showHero && heroOrder >= sections().length) { <ng-container *ngTemplateOutlet="heroSection" /> }
+  @if (heroOrder >= sections().length) { <ng-container *ngTemplateOutlet="heroSection" /> }
 </div>
 }
 <ng-template #heroSection>
-  <app-portal-hero [(query)]="query" (submitted)="search()" [title]="settings().hero?.title"
-    [subtitle]="settings().hero?.description" [image]="heroImage()" />
+  @if (settings().hero?.visible !== false) {
+    <app-portal-hero [(query)]="query" (submitted)="search()" [title]="settings().hero?.title"
+      [subtitle]="settings().hero?.description" [image]="heroImage()" />
+  }
   @if (stripRows().length) {
     <app-portal-news-strip [rows]="stripRows()" [config]="newsStrip()" [accent]="settings().defaultAccent" (reveal)="newsTarget.set({key:$event})" />
   }

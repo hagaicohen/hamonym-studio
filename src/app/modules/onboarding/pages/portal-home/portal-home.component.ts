@@ -51,9 +51,9 @@ export class PortalHomeComponent {
   ) : of(null));
   readonly privatePreview = computed(() => this.live ? this.liveSession?.snapshot() : this.routedPreview());
   private readonly publicSettings = toSignal(this.portal.publicSettings().pipe(
-    catchError(() => of(defaultPortalSettings())),
-  ), {initialValue:defaultPortalSettings()});
-  readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings());
+    catchError(() => of(null)),
+  ), {initialValue:null});
+  readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings() ?? defaultPortalSettings());
   readonly historicalHomeRows = computed(() => (this.privatePreview()?.rows ?? []).slice(0,this.settings().historicalHomeCount ?? 9));
   private readonly draftPhoto = signal<string|undefined>(undefined);
   readonly heroImage = computed(() => {
@@ -74,8 +74,8 @@ export class PortalHomeComponent {
       ? [section,{id:'historical' as const,visible:true}] : [section]);
   });
   readonly newsTarget = signal<{key:string}|undefined>(undefined);
-  readonly newsSection = computed(() => this.sections().find(section=>section.id==='news' && section.visible &&
-    (this.isPrivate || !!this.settings().revision)));
+  readonly newsSection = computed(() => this.isPrivate || this.publicSettings()
+    ? this.sections().find(section=>section.id==='news' && section.visible) : undefined);
   private readonly publishedNews = toSignal(toObservable(this.newsSection).pipe(
     map(section => !!section && !this.isPrivate),distinctUntilChanged(),
     switchMap(enabled => enabled ? this.content.publicList().pipe(catchError(() => of([]))) : of([])),

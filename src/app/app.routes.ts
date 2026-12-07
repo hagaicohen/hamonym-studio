@@ -1,3 +1,4 @@
+import archiveAliases from './modules/onboarding/pages/portal-home/portal-archive-aliases.json';
 import { environment } from '../environments/environment';
 // app.routes.ts
 
@@ -511,6 +512,15 @@ export const routes: Routes = [
     data: { historicalEditor: true, sharedHeader: true, studioWorkspace: true },
     loadComponent: () => import('./modules/campaigns/simple-studio/simple-studio-page.component')
       .then(module => module.SimpleStudioPageComponent),
+  },
+  {
+    matcher: (segments: UrlSegment[]): UrlMatchResult | null => {
+      if (segments.length !== 2 || segments[0].path !== 'campaign') return null;
+      const slug = segments[1];
+      return Object.hasOwn(archiveAliases, '/campaign/' + slug.path.normalize('NFC'))
+        ? { consumed: segments, posParams: { legacySlug: slug } } : null;
+    },
+    redirectTo: ({ params }) => Reflect.get(archiveAliases, '/campaign/' + params['legacySlug'].normalize('NFC')),
   },
   {
     path: 'archive/:slug',

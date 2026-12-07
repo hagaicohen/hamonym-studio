@@ -1,3 +1,5 @@
+import archiveAliases from '../../src/app/modules/onboarding/pages/portal-home/portal-archive-aliases.json' with { type: 'json' };
+
 const api = 'https://hamonym-studio.onrender.com';
 const privateCampaignSegments = new Set([
   'admin', 'ambassador-studio', 'ambassadors', 'checkout', 'classic', 'create', 'dashboard',
@@ -22,6 +24,11 @@ export default async (request, context) => {
   const headers = mode === 'sandbox'
     ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' }
     : publicPage(pathname) ? {} : { 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
+
+  const legacyPath = pathname.normalize('NFC').replace(/\/+$/, '');
+  if (['GET', 'HEAD'].includes(request.method) && Object.hasOwn(archiveAliases, legacyPath)) {
+    return new Response(null, {status:301, headers:{...headers, Location:archiveAliases[legacyPath]}});
+  }
 
   if (pathname === '/robots.txt') {
     return new Response('User-agent: *\nAllow: /\n', {headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});

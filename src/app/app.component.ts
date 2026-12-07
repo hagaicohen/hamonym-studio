@@ -103,7 +103,7 @@ export class AppComponent implements OnInit, OnDestroy {
         while (route.firstChild) route = route.firstChild;
         if (route.data['publicCampaign'] === true) {
           this.loader.forceHide();
-          if (!(this.outlet?.isActivated && this.outlet.activatedRouteData['publicCampaign'])) {
+          if (!this.outlet?.isActivated || this.outlet.activatedRoute.routeConfig !== route.routeConfig) {
             this.loadingCampaignRoute.set(true);
           }
           return;

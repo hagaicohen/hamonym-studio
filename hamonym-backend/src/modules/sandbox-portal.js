@@ -109,7 +109,8 @@ async function initialize() {
               }
               if (pendingHead) writeHead.apply(res, pendingHead);
               end.apply(res, args);
-            } catch {
+            } catch (error) {
+              console.error('[portal] snapshot write failed', safeErrorMeta(error));
               unavailable = true;
               res.sendStatus(503);
             }
