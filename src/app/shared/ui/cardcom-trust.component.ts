@@ -18,6 +18,7 @@ import { CARDCOM_LOGO } from '../../modules/campaigns/simple-studio/vendor-v462/
     :host(.below-donation-action) { margin-block-start:8px; }
     svg { width:12px; height:12px; flex:none; }
     img { width:64px; height:19px; object-fit:contain; mix-blend-mode:multiply; flex:none; }
+    @media (min-width:768px) { img { width:76.8px; height:22.8px; } }
   `,
 })
 export class CardcomTrustComponent {

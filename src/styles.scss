@@ -581,6 +581,8 @@ app-layout .app-content .sa-v1 {
 }
 
 
+.campaign-page-frame { --campaign-frame-radius: 24px; }
+
 /* Public campaign frame owns the lower corners and the shared shadow. */
 .with-platform-footer {
   .ham-footer-v285, .ham-footer-main, .hm-footer,
@@ -598,7 +600,18 @@ app-layout .app-content .sa-v1 {
 }
 
 .with-platform-footer:has(.ham-footer-v285, .hm-footer) > app-platform-footer {
-  border-end-start-radius: 24px;
-  border-end-end-radius: 24px;
+  border-end-start-radius: var(--campaign-frame-radius);
+  border-end-end-radius: var(--campaign-frame-radius);
   overflow: clip;
+}
+
+
+/* The Studio mobile renderer reserves space inside #preview for its fixed bar.
+   Move that clearance below the complete public footer. The bar itself stays fixed. */
+body:not(:has(.workspace)) {
+  .with-platform-footer #preview.preview.mobile { padding-block-end: 0 !important; }
+  .with-platform-footer:has(#preview.preview.mobile .ham-mobile-actionbar) {
+    --campaign-fixed-actions-clearance: max(70px, calc(55px + env(safe-area-inset-bottom, 0px)));
+    margin-block-end: var(--campaign-fixed-actions-clearance);
+  }
 }

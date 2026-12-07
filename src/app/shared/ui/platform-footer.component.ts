@@ -22,10 +22,10 @@ import { CardcomTrustComponent } from './cardcom-trust.component';
     footer { display:flex; align-items:center; justify-content:center; gap:12px; box-sizing:border-box; min-height:44px; padding:0 20px; background:#F5F6F8; }
     footer.with-trust { justify-content:space-between; }
     nav { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 18px; }
-    a { padding-block:6px; color:#636875; font-size:12px; font-weight:400; text-decoration:none; }
+    a { padding-block:6px; scroll-margin-block-end:var(--campaign-fixed-actions-clearance, 0px); color:#636875; font-size:12px; font-weight:400; text-decoration:none; }
     a:hover { color:#35434d; text-decoration:underline; }
     a:focus-visible { outline:2px solid #24577f; outline-offset:4px; }
-    @media (max-width:650px) {
+    @media (max-width:767px) {
       footer { flex-direction:column; justify-content:center; gap:4px; padding:4px 8px 6px; }
       nav { column-gap:13px; }
     }
