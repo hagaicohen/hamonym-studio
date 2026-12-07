@@ -6,6 +6,7 @@ const { createServer } = require('../../../tools/hist11a/catalog-server.cjs');
 const { readyArchiveCards } = require('../../../tools/hist11a/portal-public-assets.cjs');
 const { createPortalSettings } = require('../../../tools/hist11a/portal-settings.cjs');
 const requireAuth = require('../middleware/require-auth');
+const { safeErrorMeta } = require('../middleware/safe-log');
 const { permitted, publicRead, enabled } = require('../middleware/sandbox-access');
 
 const storagePrefix = enabled() ? 'sandbox' : 'production';
@@ -26,9 +27,9 @@ async function collect(directory, relative = '') {
 }
 
 async function restore(bucket, directory) {
-  const { data, error } = await bucket.download(storageKey);
+  const { data, error } = await bucket.download(storageKey, {}, { signal: AbortSignal.timeout(8000) });
   if (error) {
-    const { data: objects, error: listingError } = await bucket.list(storagePrefix, { search: 'portal-state-v1.json.gz' });
+    const { data: objects, error: listingError } = await bucket.list(storagePrefix, { search: 'portal-state-v1.json.gz' }, { signal: AbortSignal.timeout(8000) });
     if (listingError || objects.some(object => object.name === 'portal-state-v1.json.gz')) throw error;
     const historical = readyArchiveCards().map(({ id }) => ({ id, selected: true, accent: null, includeInBundle: true }));
     const initial = { ...createPortalSettings(directory).read(), historical, historicalHomeCount: historical.length };
@@ -81,6 +82,7 @@ async function initialize() {
   let unavailable = false;
   return (req, res) => {
     pending = pending.then(() => new Promise(resolve => {
+      if (res.destroyed || res.writableEnded) return resolve();
       res.once('finish', resolve);
       res.once('close', resolve);
       if (unavailable) return res.sendStatus(503);
@@ -128,8 +130,15 @@ let initialized;
 function sandboxPortal(req, res, next) {
   if (!req.path.startsWith('/api/local/historical-campaigns')) return next();
   const serve = () => {
-    initialized ??= initialize().catch(() => { initialized = undefined; return null; });
-    return initialized.then(handler => handler ? handler(req, res) : res.sendStatus(503));
+    initialized ??= initialize().catch(error => {
+      initialized = undefined;
+      console.error('[portal] initialization failed', safeErrorMeta(error));
+      return null;
+    });
+    return initialized.then(handler => {
+      if (res.destroyed || res.writableEnded) return;
+      return handler ? handler(req, res) : res.sendStatus(503);
+    });
   };
   if (publicRead(req)) return serve();
   const serveAsAdmin = () => req.user?.isSuperAdmin ? serve() : res.sendStatus(403);
