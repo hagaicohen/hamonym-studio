@@ -579,3 +579,26 @@ app-layout .app-content .sa-v1 {
   .sa-fields, .sa-tool-grid { grid-template-columns: minmax(0,1fr); }
   .sa-drawer-actions .cm-button { flex: 1; }
 }
+
+
+/* Public campaign frame owns the lower corners and the shared shadow. */
+.with-platform-footer {
+  .ham-footer-v285, .ham-footer-main, .hm-footer,
+  app-simple-studio-public-page:has(.ham-footer-v285) #preview,
+  app-campaign-preview:has(.hm-footer) .campaign-page {
+    border-end-start-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+
+  /* The legacy fixed CTA's clearance belongs after the complete footer. */
+  &:has(.campaign-page--sticky-cta) {
+    margin-block-end: calc(60px + env(safe-area-inset-bottom, 0px));
+    .campaign-page--sticky-cta { padding-block-end: 0; }
+  }
+}
+
+.with-platform-footer:has(.ham-footer-v285, .hm-footer) > app-platform-footer {
+  border-end-start-radius: 24px;
+  border-end-end-radius: 24px;
+  overflow: clip;
+}

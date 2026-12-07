@@ -1074,39 +1074,12 @@ exports.getCampaignBySlug =
 |--------------------------------------------------------------------------
 */
 
-const { paymentMode } = require('../../middleware/sandbox-access');
-const { resolveDonationFallbackCredentials } = require('../donations/donations.service');
-const { assertCommercialPaymentReady } = require('../entities/commercial-entity');
-
-async function publicDonationProvider(campaign) {
-  const mode = paymentMode();
-  if (mode === 'disabled') return null;
-  if (!campaign.checkout_terminal && mode !== 'test' && !resolveDonationFallbackCredentials()) return null;
-  try {
-    await assertCommercialPaymentReady(db, {
-      entity_id: campaign.entity_id,
-      entity_type: campaign.checkout_entity_type,
-      cardcom_connection_status: campaign.checkout_terminal ? 'success' : null,
-      cardcom_terminal_number: campaign.checkout_terminal,
-      cardcom_api_username: campaign.checkout_terminal,
-      cardcom_api_password_encrypted: campaign.checkout_terminal,
-    });
-  } catch (error) {
-    if (error.code === 'COMMERCIAL_PAYMENT_NOT_READY') return null;
-    throw error;
-  }
-  return 'cardcom';
-}
+const { getDonationProvider } = require('../payment/donation-provider');
 
 exports.getCampaignBySlugPublic = async (slug) => {
   const result = await db.query(
     `SELECT c.*, e.display_name AS entity_name, e.logo_url AS entity_logo,
             e.ga_measurement_id AS entity_ga_measurement_id,
-            e.entity_type AS checkout_entity_type,
-            COALESCE(e.cardcom_connection_status = 'success'
-              AND NULLIF(e.cardcom_terminal_number::text, '') IS NOT NULL
-              AND NULLIF(e.cardcom_api_username, '') IS NOT NULL
-              AND e.cardcom_api_password_encrypted IS NOT NULL, false) AS checkout_terminal,
             CASE WHEN ${SHOW_PUBLIC_AMBASSADOR_COUNT} THEN ${AMBASSADOR_COUNT} END AS ambassador_count
      FROM campaigns c
      JOIN entities e ON e.id = c.entity_id
@@ -1117,10 +1090,8 @@ exports.getCampaignBySlugPublic = async (slug) => {
   );
   const campaign = result.rows[0] || null;
   if (campaign) {
-    // Badge availability is advisory. A readiness lookup must not prevent reading the campaign.
-    campaign.donation_provider = await publicDonationProvider(campaign).catch(() => null);
-    delete campaign.checkout_entity_type;
-    delete campaign.checkout_terminal;
+    // Published public donation pages use the configured donation rail, independently of transaction availability.
+    campaign.donation_provider = getDonationProvider().name;
     // internal-only fields -- SELECT c.* pulls the whole row for the
     // legitimate reason that the public detail page renders most of it,
     // but these few are never meant to leave the server

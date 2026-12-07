@@ -1,3 +1,5 @@
+import { environment } from '../../../../../environments/environment';
+import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
 import { campaignDisplayText } from '../../../../shared/utils/campaign-display-text';
 import { setCampaignPageMetadata } from '../../../../shared/utils/campaign-page-metadata';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
@@ -38,7 +40,7 @@ import { HmMoneyArgPipe } from '../../../../core/i18n/money';
 @Component({
   selector: 'app-campaign-public-page',
   standalone: true,
-  imports: [CampaignPendingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
+  imports: [PlatformFooterComponent, CampaignPendingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
   templateUrl: './campaign-public-page.component.html',
   styleUrls: ['./campaign-public-page.component.css'],
 })
@@ -131,6 +133,8 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   get isAmbassadorMode(): boolean {
     return !!this.myAmbassador && this.myAmbassador.id === this.currentAmbassador?.id;
   }
+
+  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
 
   get showPlatformCardcom(): boolean {
     const draft = this.state.draft;

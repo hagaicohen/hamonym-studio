@@ -58,11 +58,6 @@ export class AppComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
   readonly portalOwnsFooter = signal(false);
   readonly campaignFooter = signal(false);
-  readonly archiveFooter = signal(false);
-  get campaignCardcom(): boolean {
-    return this.campaignFooter() && this.outlet?.isActivated
-      ? (this.outlet.component as { showPlatformCardcom?: boolean }).showPlatformCardcom === true : false;
-  }
   readonly publicFooter = signal(false);
   readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
   readonly campaignNavigationFailed = signal(false);
@@ -93,14 +88,13 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private syncHeader(): void {
     const pending = [this.router.routerState.snapshot.root];
-    let shared = false, studio = false, portal = false, privatePortal = false, publicFooter = false, campaign = false, archive = false;
+    let shared = false, studio = false, portal = false, privatePortal = false, publicFooter = false, campaign = false;
     while (pending.length) {
       const route = pending.pop()!;
       portal ||= route.data['portalFooter'] === true;
       privatePortal ||= route.data['privatePortal'] === true;
       campaign ||= route.data['publicCampaign'] === true;
-      archive ||= route.routeConfig?.path === 'archive/:slug';
-      publicFooter ||= route.data['publicFooter'] === true || route.data['publicCampaign'] === true;
+      publicFooter ||= route.data['publicFooter'] === true;
       shared ||= route.data['sharedHeader'] === true;
       studio ||= route.data['studioWorkspace'] === true;
       pending.push(...route.children);
@@ -108,7 +102,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.portalOwnsFooter.set(portal && !privatePortal);
     this.publicFooter.set(publicFooter);
     this.campaignFooter.set(campaign);
-    this.archiveFooter.set(archive);
     this.sharedHeader.set(shared);
     this.campaignWorkspace.set(workspaceKey(this.router.url) !== null);
     this.studioWorkspace.set(studio);

@@ -6,15 +6,15 @@
   </div>
 }
 @if (loadingCampaignRoute()) { <app-campaign-pending /> }
-<div class="route-content">
+<div class="route-content" [class.with-campaign-footer]="campaignFooter() && showLegalLinks">
   @if (campaignNavigationFailed()) {
     <main role="alert" dir="rtl">טעינת הקמפיין נכשלה. יש לרענן את הדף.</main>
   }
   <div [hidden]="campaignNavigationFailed()"><router-outlet></router-outlet></div>
 </div>
-@if (showLegalLinks && !portalOwnsFooter()) {
+@if (showLegalLinks && !portalOwnsFooter() && !campaignFooter()) {
   @if (publicFooter()) {
-    <app-platform-footer [class.campaign-page-frame]="campaignFooter()" [class.campaign-page-frame--archive]="archiveFooter()" [class.campaign-legal-footer]="campaignFooter()" [cardcom]="campaignCardcom" />
+    <app-platform-footer />
   } @else {
     <footer dir="rtl" class="legal-review-footer">
       <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>

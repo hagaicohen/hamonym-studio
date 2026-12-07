@@ -1,3 +1,5 @@
+import { environment } from '../../../../environments/environment';
+import { PlatformFooterComponent } from '../../../shared/ui/platform-footer.component';
 import { CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS, CampaignPendingComponent } from '../../../core/ui/campaign-loading.component';
 import { setCampaignPageMetadata } from '../../../shared/utils/campaign-page-metadata';
 import { Meta, Title } from '@angular/platform-browser';
@@ -28,9 +30,10 @@ interface PublicArchivePageFile {
 }
 
 @Component({
-  standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink,CampaignPendingComponent],
+  standalone:true, imports:[PlatformFooterComponent,SimpleStudioPublicPageComponent,RouterLink,CampaignPendingComponent],
+  styles: `:host { display:flex; flex:1 0 auto; flex-direction:column; } .with-platform-footer { display:flex; flex:1 0 auto; flex-direction:column; } app-platform-footer { margin-block-start:auto; }`,
   template: `
-    <div class="campaign-page-frame campaign-page-frame--archive">
+    <div class="campaign-page-frame campaign-page-frame--archive" [class.with-platform-footer]="showLegalLinks">
     @if (draft(); as campaign) {
       @for (version of [campaign]; track version) {
         <app-simple-studio-public-page [draft]="version" [archiveReadOnly]="true" />
@@ -40,10 +43,12 @@ interface PublicArchivePageFile {
     } @else {
       <app-campaign-pending />
     }
+    @if (showLegalLinks && draft() !== undefined) { <app-platform-footer /> }
     </div>
   `,
 })
 export class LocalPublicArchiveComponent {
+  protected readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly http = inject(HttpClient);
