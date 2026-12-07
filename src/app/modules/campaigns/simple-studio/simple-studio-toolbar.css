@@ -105,6 +105,54 @@ body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-tool
 body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-host-status { flex-shrink: 0; padding: 2px 8px; border-radius: 12px; background: #e8f0fd; color: #254773; font-size: 11px; }
 body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-host-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: 0 0 44px; }
 body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-save-state="failed"] { color: #991b1b !important; border-color: #fecaca !important; }
+/* The layout trigger now lives inside the shared toolbar, including in the wizard. */
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] { position:relative; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] > summary {
+  width:100%; list-style:none;
+}
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] > summary::-webkit-details-marker { display:none; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] > .ham-v209-menu {
+  position:absolute; inset-block-start:calc(100% + 4px); inset-inline-end:0; inset-inline-start:auto;
+  z-index:1000; width:260px; max-width:calc(100vw - 32px); min-width:0; max-height:min(65vh,390px); overflow-y:auto; padding:4px;
+  background:#fff; border:1px solid var(--toolbar-border); border-radius:8px; box-shadow:0 5px 18px #23334a18;
+}
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v298-picker-heading { padding:6px 8px; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v298-picker-heading small,
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v298-choice-text small {
+  display:block; color:#64748b; font-size:11px; line-height:1.4;
+}
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v298-picker-choices { display:grid; gap:2px; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-layout-parent-option {
+  min-height:44px; padding:8px; border:0; border-radius:5px; background:#fff;
+  white-space:normal; overflow-wrap:normal; word-break:normal; cursor:pointer;
+}
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-layout-parent-option:hover { background:#f7faff; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-layout-parent-option:is([aria-selected="true"],[aria-checked="true"],[aria-pressed="true"]) {
+  background:#eef8f2; box-shadow:inset 0 0 0 1px #75b39b;
+}
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-layout-menu-icon { flex:none; }
+#hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v298-choice-text { display:grid; gap:3px; min-inline-size:0; }
+
+@media (max-width:620px) {
+  #hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v209-left { position:relative; }
+  #hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] { position:static; }
+  #hamonymStudioToolbar[data-hamonym-shared-toolbar] [data-ham-v209-dropdown="layout"] > .ham-v209-menu {
+    inset-inline:0; margin-inline:auto; max-width:100%;
+  }
+}
+
+#hwWizard ham-wizard-slug .hw-slug-modes {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
+  gap:2px; padding:2px; width:100%; min-height:36px; box-sizing:border-box;
+  border:1px solid #d8e3df; border-radius:7px; background:#f4f7f6; direction:rtl;
+}
+#hwWizard ham-wizard-slug .hw-slug-modes > button {
+  display:grid; place-items:center; min-width:0; padding:3px 5px;
+  border:0; border-radius:5px; background:transparent; color:#415650;
+  font:500 13px/1.3 Heebo,Arial,sans-serif; text-align:center; white-space:normal; cursor:pointer;
+}
+#hwWizard ham-wizard-slug .hw-slug-modes > button[aria-pressed="true"] { background:#dcefe7; color:#20664f; font-weight:700; }
+#hwWizard ham-wizard-slug .hw-slug-modes > button:focus-visible { outline:2px solid #29836b; outline-offset:-2px; }
 @media (max-width: 1180px) {
   body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-toolbar] { height: 120px !important; min-height: 120px !important; flex-basis: 120px !important; }
   body.hamonym-simple-studio-active #hamonymStudioToolbar[data-hamonym-shared-toolbar] .ham-v157-shell { height: auto !important; grid-template-columns: minmax(120px, 1fr) auto auto !important; row-gap: 10px !important; }

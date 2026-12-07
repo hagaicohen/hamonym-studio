@@ -3,7 +3,7 @@ import { registeredOrganizations, registrationDrafts } from '../../../../core/ut
 import { OrganizationEntryService } from '../../../../core/services/organization-entry.service';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
 
-import { Component, NgZone, OnInit } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 
 import { environment } from '../../../../../environments/environment';
 
@@ -54,7 +54,12 @@ declare const google: any;
 
   styleUrl: './login.component.css',
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
+  @ViewChild('googleButton', { static: true }) private googleButton!: ElementRef<HTMLDivElement>;
+  private readonly googleScriptListener = new AbortController();
+  private googleResizeObserver?: ResizeObserver;
+  private googleStarted = false;
+  private googleWidth = 0;
   private readonly zone = inject(NgZone);
   private readonly auth = inject(AuthService);
   private organizationEntry = inject(OrganizationEntryService);
@@ -118,12 +123,16 @@ export class LoginComponent implements OnInit {
     } else {
       const script = document.querySelector('script[src*="accounts.google.com"]');
       if (script) {
-        script.addEventListener('load', () => this._renderGoogleButton());
+        script.addEventListener('load', () => this._renderGoogleButton(), {
+          once: true, signal: this.googleScriptListener.signal,
+        });
       }
     }
   }
 
   private _renderGoogleButton(): void {
+    if (this.googleStarted) return;
+    this.googleStarted = true;
     google.accounts.id.initialize({
       client_id: environment.googleClientId,
       callback: (response: any) => {
@@ -132,10 +141,27 @@ export class LoginComponent implements OnInit {
       },
     });
 
-    google.accounts.id.renderButton(
-      document.getElementById('google-button'),
-      { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with' },
-    );
+    const host = this.googleButton?.nativeElement;
+    if (!host) return;
+    const render = () => {
+      const width = Math.min(400, Math.floor(host.clientWidth));
+      if (width <= 0 || width === this.googleWidth) return;
+      this.googleWidth = width;
+      host.replaceChildren();
+      google.accounts.id.renderButton(host, {
+        theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: String(width),
+      });
+    };
+    render();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.googleResizeObserver = new ResizeObserver(render);
+      this.googleResizeObserver.observe(host);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.googleScriptListener.abort();
+    this.googleResizeObserver?.disconnect();
   }
 
   handleGoogleLogin(credential: string): void {
