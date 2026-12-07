@@ -256,8 +256,8 @@ app.get(
         'Hamonym backend running',
 
       commit: process.env.RENDER_GIT_COMMIT || null,
-      paymentPhase: 'provider-configured',
-      paymentProvider: 'cardcom',
+      paymentPhase: sandboxEnabled() ? 'disabled' : 'provider-configured',
+      paymentProvider: sandboxEnabled() ? null : 'cardcom',
       billingSchemaReady
 
     });
