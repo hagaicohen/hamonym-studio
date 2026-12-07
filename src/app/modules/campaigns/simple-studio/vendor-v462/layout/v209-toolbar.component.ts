@@ -64,7 +64,9 @@ export class V209ToolbarComponent implements OnDestroy {
   }
   chooseDevice(which:Device):void {this.toolbar.setDevice(which);this.close();this.refresh();}
   chooseLayout(layout:Layout):void {
+    const showDesktop = this.device === 'mobile' && this.toolbar.layoutSelected() !== layout;
     this.toolbar.applyLayout(layout);this.selected=layout;
+    if (showDesktop) this.toolbar.setDevice('desktop');
     this.toolbar.modalOpen.set(false);
     this.close();this.refresh();
   }
