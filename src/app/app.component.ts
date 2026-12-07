@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { environment } from '../environments/environment';
 import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 import {
@@ -54,7 +55,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
-  readonly loadingCampaignRoute = signal(false);
+  readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
   readonly sharedHeader = signal(false);
   readonly studioWorkspace = signal(false);
   readonly campaignWorkspace = signal(false);
