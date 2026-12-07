@@ -8,7 +8,7 @@ import { CardcomTrustComponent } from './cardcom-trust.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, CardcomTrustComponent],
   template: `
-    <footer dir="rtl" [class.with-trust]="cardcom()">
+    <footer dir="rtl" [class.with-trust]="cardcom()" [class.align-start]="alignStart()">
       <nav aria-label="מידע משפטי">
         <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>
         <a routerLink="/legal-review/privacy" target="_blank" rel="noopener noreferrer" aria-label="מדיניות פרטיות (נפתח בלשונית חדשה)">מדיניות פרטיות</a>
@@ -25,6 +25,7 @@ import { CardcomTrustComponent } from './cardcom-trust.component';
     a { padding-block:6px; scroll-margin-block-end:var(--campaign-fixed-actions-clearance, 0px); color:#636875; font-size:12px; font-weight:400; text-decoration:none; }
     a:hover { color:#35434d; text-decoration:underline; }
     a:focus-visible { outline:2px solid #24577f; outline-offset:4px; }
+    @media (min-width:768px) { footer.align-start { justify-content:flex-start; } }
     @media (max-width:767px) {
       footer { flex-direction:column; justify-content:center; gap:4px; padding:4px 8px 6px; }
       nav { column-gap:13px; }
@@ -33,4 +34,5 @@ import { CardcomTrustComponent } from './cardcom-trust.component';
 })
 export class PlatformFooterComponent {
   readonly cardcom = input(false);
+  readonly alignStart = input(false);
 }

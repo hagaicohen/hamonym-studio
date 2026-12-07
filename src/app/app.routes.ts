@@ -229,6 +229,7 @@ export const routes: Routes = [
 
   {
     path: '',
+    data: { portalFooter: true },
     loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-shell.component')
       .then(m => m.PortalShellComponent),
     children: [
