@@ -1,3 +1,6 @@
+:host { display:flex; flex-direction:column; min-block-size:100dvh; }
+.route-content { flex:1 0 auto; min-inline-size:0; }
+
 .shared-header {
   position: fixed;
   inset: 0 0 auto;
@@ -8,4 +11,4 @@
   z-index: 2147483647;
 }
 
-.legal-review-footer { display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; padding:1rem; }
+.legal-review-footer { display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; padding:1rem; flex-shrink:0; }

@@ -32,6 +32,19 @@ async function restore(bucket, directory) {
     if (listingError || objects.some(object => object.name === 'portal-state-v1.json.gz')) throw error;
     const historical = readyArchiveCards().map(({ id }) => ({ id, selected: true, accent: null, includeInBundle: true }));
     const initial = { ...createPortalSettings(directory).read(), historical, historicalHomeCount: historical.length };
+    if (enabled()) {
+      const { newsStrip, contentRelease } = require('./sandbox-portal-news.json');
+      initial.newsStrip = newsStrip;
+      initial.contentRelease = contentRelease;
+      const rows = Object.entries(contentRelease).map(([id, { revision, document }]) => {
+        const { publishedAt, ...draft } = document;
+        return { id, revision, publicRevision: revision, public: document, draft,
+          createdAt: publishedAt, updatedAt: publishedAt, archived: false };
+      });
+      const contentDirectory = path.join(directory, 'content');
+      await fs.mkdir(contentDirectory, { recursive: true });
+      await fs.writeFile(path.join(contentDirectory, 'portal-content.json'), JSON.stringify(rows));
+    }
     await fs.writeFile(path.join(directory, 'portal-home-settings.json'), JSON.stringify(initial));
     return;
   }

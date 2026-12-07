@@ -4,10 +4,10 @@ import {
   NavigationCancel,
   NavigationEnd,
   NavigationError,
-  NavigationStart,
   Router,
   RouterOutlet,
   RouterLink,
+  RoutesRecognized,
 } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PortalSettingsService } from './modules/onboarding/pages/portal-home/portal-settings.service';
@@ -15,6 +15,7 @@ import { AppLoaderComponent } from './core/ui/app-loader/app-loader.component';
 import { AppLoaderService } from './core/services/app-loader.service';
 import { TopbarComponent } from './core/layout/topbar/topbar.component';
 import { ImpersonationBannerComponent } from './core/layout/impersonation-banner/impersonation-banner.component';
+import { CampaignLoadingComponent } from './core/ui/campaign-loading.component';
 import { ToastContainerComponent } from './core/ui/toast-container.component';
 
 // Routes that hide the loader themselves after async data loading
@@ -43,7 +44,7 @@ function workspaceKey(url: string): string | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent],
+  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -53,6 +54,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
+  readonly loadingCampaignRoute = signal(false);
   readonly sharedHeader = signal(false);
   readonly studioWorkspace = signal(false);
   readonly campaignWorkspace = signal(false);
@@ -96,7 +98,16 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.portalSettings.publicSettings().subscribe({error: () => undefined});
     this.sub = this.router.events.subscribe(event => {
-      if (event instanceof NavigationStart) {
+      if (event instanceof RoutesRecognized) {
+        let route = event.state.root;
+        while (route.firstChild) route = route.firstChild;
+        if (route.data['publicCampaign'] === true) {
+          this.loader.forceHide();
+          if (!(this.outlet?.isActivated && this.outlet.activatedRouteData['publicCampaign'])) {
+            this.loadingCampaignRoute.set(true);
+          }
+          return;
+        }
         const active = this.outlet?.isActivated
           ? this.outlet.component as { keepsPublicCampaignMounted?: (url: string) => boolean }
           : undefined;
@@ -110,6 +121,7 @@ export class AppComponent implements OnInit, OnDestroy {
         }
         this.loader.show('טוען...');
       } else if (event instanceof NavigationEnd) {
+        this.loadingCampaignRoute.set(false);
         this.syncHeader();
         const url = event.url;
         const selfHiding = SELF_HIDING_PREFIXES.some(p => url.startsWith(p));
@@ -117,9 +129,11 @@ export class AppComponent implements OnInit, OnDestroy {
           this.loader.hide();
         }
       } else if (event instanceof NavigationCancel) {
+        this.loadingCampaignRoute.set(false);
         // hide() (not forceHide) so a follow-up redirect's show() can cancel it
         this.loader.hide();
       } else if (event instanceof NavigationError) {
+        this.loadingCampaignRoute.set(false);
         this.loader.forceHide();
       }
     });

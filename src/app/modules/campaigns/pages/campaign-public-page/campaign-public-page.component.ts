@@ -20,6 +20,7 @@ import { CampaignPreviewComponent } from '../../studio/preview/campaign-preview/
 import { SimpleStudioPublicPageComponent } from '../../simple-studio/simple-studio-public-page.component';
 import { MinimalDonationPageComponent } from '../../shared/components/minimal-donation-page/minimal-donation-page.component';
 import { StudioUiService } from '../../studio/services/studio-ui.service';
+import { CampaignLoadingComponent } from '../../../../core/ui/campaign-loading.component';
 import { AppLoaderService } from '../../../../core/services/app-loader.service';
 import { PaymentFailedPopupComponent } from '../../shared/components/payment-failed-popup/payment-failed-popup.component';
 import { DonationToastComponent } from '../../shared/components/donation-toast/donation-toast.component';
@@ -37,7 +38,7 @@ import { HmMoneyArgPipe } from '../../../../core/i18n/money';
 @Component({
   selector: 'app-campaign-public-page',
   standalone: true,
-  imports: [CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
+  imports: [CampaignLoadingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
   templateUrl: './campaign-public-page.component.html',
   styleUrls: ['./campaign-public-page.component.css'],
 })

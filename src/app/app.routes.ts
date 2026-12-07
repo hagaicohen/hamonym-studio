@@ -514,6 +514,7 @@ export const routes: Routes = [
   },
   {
     path: 'archive/:slug',
+    data: { publicCampaign: true },
     loadComponent: () => import('./modules/campaigns/simple-studio/local-public-archive.component')
       .then(m => m.LocalPublicArchiveComponent),
   },
@@ -537,6 +538,7 @@ export const routes: Routes = [
   // One route config preserves the public component across aliases of the same campaign.
   // Keep this after literal routes such as discover and success and the workspace matcher.
   {
+    data: { publicCampaign: true },
     matcher: (segments: UrlSegment[]): UrlMatchResult | null => {
       if (segments[0]?.path !== 'campaigns' || (segments.length !== 2 && segments.length !== 3)) return null;
       const posParams: Record<string, UrlSegment> = { slug: segments[1] };

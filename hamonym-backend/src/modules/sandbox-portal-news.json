@@ -1,0 +1,71 @@
+{
+  "newsStrip": {
+    "enabled": true,
+    "automatic": true,
+    "seconds": 7,
+    "icon": "megaphone",
+    "iconTone": null
+  },
+  "contentRelease": {
+    "0cc6be0e-a92f-4069-9dff-d530b8d4e131": {
+      "revision": 2,
+      "document": {
+        "slug": "הודעה-2",
+        "type": "announcement",
+        "showOnHome": true,
+        "pinned": false,
+        "sortOrder": 0,
+        "intendedDate": "",
+        "icon": null,
+        "iconTone": null,
+        "blocks": [
+          {
+            "id": "358cd829-90c1-4dae-8415-001c4b2d7e4b",
+            "type": "text",
+            "images": [],
+            "alt": "",
+            "text": "",
+            "url": ""
+          }
+        ],
+        "title": "הודעה #  2",
+        "summary": "ניסיון להודעה",
+        "cover": "",
+        "coverAlt": "",
+        "campaign": null,
+        "showInStrip": true,
+        "publishedAt": "2026-12-07T09:04:45.066Z"
+      }
+    },
+    "f484be25-5605-4e16-91d6-d007a60ba968": {
+      "revision": 5,
+      "document": {
+        "slug": "המונים-מתחדשת",
+        "type": "announcement",
+        "showOnHome": true,
+        "pinned": false,
+        "sortOrder": 0,
+        "intendedDate": "",
+        "icon": null,
+        "iconTone": null,
+        "blocks": [
+          {
+            "id": "c5a4a951-fc8a-421b-b02f-46c5edec24b1",
+            "type": "text",
+            "images": [],
+            "alt": "",
+            "text": "<p></p>",
+            "url": ""
+          }
+        ],
+        "title": "המונים מתחדשת! 🚀",
+        "summary": "בקרוב נשיק את פלטפורמת המונים החדשה – עם חוויית משתמש משודרגת, כלים מתקדמים לגיוס המונים והמון אפשרויות חדשות.\nאותה שליחות. הרבה יותר אפשרויות.\nיש למה לחכות!",
+        "cover": "",
+        "coverAlt": "",
+        "campaign": null,
+        "showInStrip": true,
+        "publishedAt": "2026-12-07T09:04:45.066Z"
+      }
+    }
+  }
+}

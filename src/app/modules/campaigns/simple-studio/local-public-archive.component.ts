@@ -1,3 +1,4 @@
+import { CampaignLoadingComponent } from '../../../core/ui/campaign-loading.component';
 import { setCampaignPageMetadata } from '../../../shared/utils/campaign-page-metadata';
 import { Meta, Title } from '@angular/platform-browser';
 import { campaignDisplayText, normalizeCampaignDisplayContent } from '../../../shared/utils/campaign-display-text';
@@ -27,7 +28,7 @@ interface PublicArchivePageFile {
 }
 
 @Component({
-  standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink],
+  standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink,CampaignLoadingComponent],
   template: `
     @if (draft(); as campaign) {
       @for (version of [campaign]; track version) {
@@ -36,7 +37,7 @@ interface PublicArchivePageFile {
     } @else if (draft() === null) {
       <main dir="rtl"><p role="status">הקמפיין אינו זמין לצפייה ציבורית.</p><a routerLink="/">לדף הבית</a></main>
     } @else {
-      <p role="status" dir="rtl">טוען קמפיין…</p>
+      <app-campaign-loading />
     }
   `,
 })

@@ -1,11 +1,14 @@
 <app-loader />
-@if (sharedHeader()) {
+@if (sharedHeader() && !loadingCampaignRoute()) {
   <div class="shared-header" [class.studio-header]="studioWorkspace()" [class.campaign-workspace-header]="campaignWorkspace()" #fixedHeader>
     <app-impersonation-banner />
     <app-topbar (menuClick)="toggleSidebar()" />
   </div>
 }
-<router-outlet></router-outlet>
+<div class="route-content">
+  @if (loadingCampaignRoute()) { <app-campaign-loading /> }
+  <div [hidden]="loadingCampaignRoute()"><router-outlet></router-outlet></div>
+</div>
 @if (showLegalLinks) {
   <footer dir="rtl" class="legal-review-footer">
     <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>

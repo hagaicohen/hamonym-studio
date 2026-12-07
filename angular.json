@@ -108,7 +108,6 @@
             "netlify-read-only": {
               "assets": [
                 { "glob": "**/*", "input": "public", "ignore": ["files/**", "robots.txt", "**/*.html"] },
-                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" },
                 { "glob": "**/*", "input": "assets/portal-public-angular", "output": "/portal" }
               ],
               "fileReplacements": [
@@ -133,7 +132,6 @@
               "sourceMap": false,
               "assets": [
                 { "glob": "**/*", "input": "public" },
-                { "glob": "portal-r2-hero-preview.webp", "input": "dist/portal-acceptance-assets", "output": "/" },
                 { "glob": "**/*", "input": "assets/portal-public-angular", "output": "/portal" }
               ],
               "fileReplacements": [

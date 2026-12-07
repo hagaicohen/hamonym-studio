@@ -20,7 +20,9 @@
     <div class="public-not-found">
       <p>{{ 'publicPage.campaignPublic.campaignNotFound' | hmPublic }}</p>
     </div>
-  } @else if (!isLoading) {
+  } @else if (isLoading) {
+    <app-campaign-loading />
+  } @else {
 
     @if (ownerPreview) {
       <!-- Lightweight preview-status indication only (2026-10-06) — NOT a
@@ -79,7 +81,7 @@
         @defer (on immediate) {
           <app-minimal-donation-page [ambassador]="currentAmbassador" [ambassadorActionLabel]="minimalAmbassadorActionLabel"
             (ambassadorAction)="runMinimalAmbassadorAction()" />
-        }
+        } @placeholder { <app-campaign-loading /> }
         @if (minimalJoinOpen) {
           @defer (on immediate) {
             <app-campaign-join-dialog (closed)="minimalJoinOpen = false" (joined)="retryAmbassadorLookup()" />
@@ -88,7 +90,7 @@
       } @else {
         @defer (on immediate) {
           <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" />
-        }
+        } @placeholder { <app-campaign-loading /> }
       }
     </div>
   }

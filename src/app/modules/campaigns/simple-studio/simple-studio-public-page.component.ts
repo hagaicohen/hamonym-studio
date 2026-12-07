@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { STUDIO_PUBLIC_ACTIONS } from './studio-public-actions';
+import { CampaignLoadingComponent } from '../../../core/ui/campaign-loading.component';
 import { CampaignJoinDialogComponent } from '../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import { CartStoreService } from './vendor-v462/cart/cart-store.service';
 import { PublicPartsService } from './vendor-v462/public-page/parts/public-parts.service';
@@ -31,8 +32,9 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   selector: 'app-simple-studio-public-page',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CampaignJoinDialogComponent],
-  template: `<div id="preview" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+  imports: [CampaignLoadingComponent, CampaignJoinDialogComponent],
+  template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-loading /> }
+    <div id="preview" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
@@ -106,6 +108,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private destroyed = false;
   private lastLive = '';
   private readonly publicActionRevision = signal(0);
+  readonly rendered = signal(false);
   private joinRequested = ['1', 'ambassador'].includes(new URLSearchParams(location.search).get('join') || '');
   private readonly mobile = window.matchMedia('(max-width: 767px)');
 
@@ -202,6 +205,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         Object.assign(stats, { raised:this.draft.currentAmount, donors:this.draft.supportersCount, goal:this.draft.targetAmount });
       }
       editor.renderPublicPage();
+      this.rendered.set(true);
       if (!this.archiveReadOnly && !this.frozenComparison) {
         const state = this.environment.get(CampaignStateService);
         this.requests.add(this.portalSettings.publicSettings().subscribe({
