@@ -5,9 +5,12 @@
     <app-topbar (menuClick)="toggleSidebar()" />
   </div>
 }
+@if (loadingCampaignRoute()) { <app-campaign-pending /> }
 <div class="route-content">
-  @if (loadingCampaignRoute()) { <app-campaign-loading [archive]="loadingArchive()" /> }
-  <div [hidden]="loadingCampaignRoute()"><router-outlet></router-outlet></div>
+  @if (campaignNavigationFailed()) {
+    <main role="alert" dir="rtl">טעינת הקמפיין נכשלה. יש לרענן את הדף.</main>
+  }
+  <div [hidden]="campaignNavigationFailed()"><router-outlet></router-outlet></div>
 </div>
 @if (showLegalLinks) {
   <footer dir="rtl" class="legal-review-footer">
@@ -17,3 +20,4 @@
   </footer>
 }
 <app-toast-container />
+<app-campaign-loading />

@@ -76,8 +76,7 @@ function renderPage(shell, origin, page) {
   const main = '<main dir="rtl"><h1>' + escape(page.title) + '</h1>' + paragraphs + (links ? '<ul>' + links + '</ul>' : '') + '</main>';
   const isCampaign = page.kind === 'campaign' || page.kind === 'archive';
   const layout = page.kind === 'archive' ? ' campaign-page-frame--archive' : '';
-  const openingHeader = shell.match(/<template id="campaign-opening-template"[^>]*>[\s\S]*?(<header class="campaign-opening-header">[\s\S]*?<\/header>)/i)?.[1] ?? '';
-  const fallback = isCampaign ? '<div class="campaign-page-frame campaign-opening' + layout + '" dir="rtl">' + openingHeader + main + '</div>' : main;
+  const fallback = isCampaign ? '<div class="campaign-page-frame' + layout + '" dir="rtl">' + main + '</div>' : main;
   return shell.replace(/<title>[\s\S]*?<\/title>/i, () => head).replace(/<app-root><\/app-root>/i, () => '<app-root>' + fallback + '</app-root>');
 }
 

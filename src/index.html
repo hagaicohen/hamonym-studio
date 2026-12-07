@@ -26,47 +26,31 @@
     />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&family=Frank+Ruhl+Libre:wght@400;500;700&family=Varela+Round&family=Assistant:wght@400;500;700;800&display=swap"></noscript>
     <style>
-      app-campaign-loading { display:block; }
       .campaign-page-frame { box-sizing:border-box; width:calc(100% - 40px); max-width:1100px; margin:24px auto; }
       .campaign-page-frame--archive { width:100%; margin:0 auto; }
-      .campaign-opening { container-type:inline-size; }
-      .campaign-opening:not(.campaign-page-frame--archive) { border-radius:24px; overflow:clip; }
-      .campaign-page-frame .campaign-opening { width:100%; max-width:none; margin:0; border-radius:0; }
-      .campaign-opening-header { box-sizing:border-box; display:flex; align-items:center; height:60px; padding-inline:clamp(12px,2.2cqw,28px); background:white; }
-      .campaign-opening-brand { display:flex; position:relative; align-items:center; width:140px; height:60px; color:#414042; text-decoration:none; }
-      .campaign-opening-brand img { display:block; width:100%; height:auto; max-height:42px; object-fit:contain; }
-      .campaign-opening-brand span { position:absolute; top:calc(50% + 12px); left:4%; width:78%; text-align:center; white-space:nowrap; font:700 clamp(6px,.65cqw,8px)/1.2 Arial,sans-serif; }
-      .campaign-opening-content { max-width:1200px; margin:auto; padding:1rem; }
-      .campaign-opening-content div { background:#f1f2f5; border-radius:.5rem; }
-      .campaign-opening-content div:first-child { min-height:clamp(12rem,30vw,21rem); margin-bottom:1rem; }
-      .campaign-opening-content div:nth-child(2) { width:60%; height:.75rem; margin-bottom:.6rem; }
-      .campaign-opening-content div:nth-child(3) { width:38%; height:.75rem; }
-      @media (max-width:700px) {
-        .campaign-page-frame { width:100%; max-width:100%; margin:0; }
-        .campaign-opening:not(.campaign-page-frame--archive) { border-radius:0; }
+      @media (max-width:700px) { .campaign-page-frame { width:100%; max-width:100%; margin:0; } }
+      @media (max-width:767px) { .campaign-page-frame--archive { max-width:none; } }
+      app-root > app-campaign-loading { display:none; }
+      app-root:has(> app-campaign-pending, > .route-content > :not([hidden]) app-campaign-pending, > .campaign-bootstrap-loading) > app-campaign-loading {
+        position:fixed; inset:0; z-index:2147483647; display:grid; place-content:center; justify-items:center;
+        gap:10px; background:#fff; color:#637080; font:400 13px/1.4 Arial,sans-serif;
       }
-      @media (max-width:767px) {
-        .campaign-page-frame--archive { max-width:none; }
-        .campaign-opening-header { height:58px; padding-inline:12px; }
-        .campaign-opening-brand { width:88px; height:34px; }
-        .campaign-opening-brand span { top:25px; left:-5%; font-size:4.6px; line-height:1; }
+      app-root:has(> app-campaign-pending, > .route-content > :not([hidden]) app-campaign-pending, > .campaign-bootstrap-loading) > :not(app-campaign-loading) { visibility:hidden; }
+      .campaign-spinner-ring {
+        box-sizing:border-box; width:36px; height:36px; border:3px solid #51419A; border-inline-start-color:transparent;
+        border-radius:50%; animation:campaign-spinner-turn .8s linear infinite;
       }
+      @keyframes campaign-spinner-turn { to { transform:rotate(360deg); } }
+      @media (prefers-reduced-motion:reduce) { .campaign-spinner-ring { animation:none; } }
     </style>
   </head>
   <body>
     <app-root></app-root>
-    <template id="campaign-opening-template">
-    <div class="campaign-page-frame campaign-opening" dir="rtl">
-      <header class="campaign-opening-header">
-        <a class="campaign-opening-brand" href="/" aria-label="המונים, דף הבית">
-          <img src="/campaign-wordmark.svg" alt="" width="258" height="80">
-          <span aria-hidden="true">גיוס כספים למטרות טובות</span>
-        </a>
-      </header>
-      <section class="campaign-opening-content" aria-busy="true" aria-label="טוען קמפיין">
-        <div></div><div></div><div></div>
-      </section>
-    </div>
+    <template id="campaign-spinner-template">
+      <app-campaign-loading dir="rtl" class="campaign-bootstrap-loading">
+        <span class="campaign-spinner-ring" aria-hidden="true"></span>
+        <span role="status" aria-live="polite">טוען את הקמפיין...</span>
+      </app-campaign-loading>
     </template>
     <script>
       (() => {
@@ -77,11 +61,16 @@
         if (!archive && (!match || match.slice(1).some(part => part && reserved.test(part)))) return;
         const root = document.querySelector('app-root');
         if (!root) return;
-        root.setAttribute('data-campaign-opening', archive ? 'archive' : 'active');
-        if (root.childElementCount) return;
-        const opening = document.getElementById('campaign-opening-template').content.cloneNode(true);
-        if (archive) opening.firstElementChild.classList.add('campaign-page-frame--archive');
-        root.append(opening);
+        root.setAttribute('data-campaign-opening', '');
+        root.append(document.getElementById('campaign-spinner-template').content.cloneNode(true));
+        const loading = root.querySelector('.campaign-bootstrap-loading');
+        window.addEventListener('error', event => {
+          if (!(event.target instanceof HTMLScriptElement) || event.target.type !== 'module' || !loading.isConnected) return;
+          loading.querySelector('.campaign-spinner-ring')?.remove();
+          const status = loading.querySelector('[role="status"]');
+          status.setAttribute('role', 'alert');
+          status.textContent = 'טעינת הקמפיין נכשלה. יש לרענן את הדף.';
+        }, true);
       })();
     </script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>

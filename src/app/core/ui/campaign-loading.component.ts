@@ -1,22 +1,9 @@
-import { Component, input } from '@angular/core';
-
-@Component({
-  selector: 'app-campaign-loading',
-  standalone: true,
-  template: `
-    <div class="campaign-page-frame campaign-opening" [class.campaign-page-frame--archive]="archive()" dir="rtl">
-      <header class="campaign-opening-header">
-        <a class="campaign-opening-brand" href="/" aria-label="המונים, דף הבית">
-          <img src="/campaign-wordmark.svg" alt="" width="258" height="80">
-          <span aria-hidden="true">גיוס כספים למטרות טובות</span>
-        </a>
-      </header>
-      <section class="campaign-opening-content" aria-busy="true" aria-label="טוען קמפיין">
-        <div></div><div></div><div></div>
-      </section>
-    </div>
-  `,
-})
-export class CampaignLoadingComponent {
-  readonly archive = input(false);
-}
+import { Component } from '@angular/core';
+export const CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS = 20_000;
+@Component({ selector:'app-campaign-loading', standalone:true, host:{dir:'rtl'}, template: `
+    <span class="campaign-spinner-ring" aria-hidden="true"></span>
+    <span role="status" aria-live="polite">טוען את הקמפיין...</span>
+` })
+export class CampaignLoadingComponent {}
+@Component({ selector:'app-campaign-pending', standalone:true, template:'' })
+export class CampaignPendingComponent {}

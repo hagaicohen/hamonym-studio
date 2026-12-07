@@ -1,4 +1,4 @@
-import { CampaignLoadingComponent } from '../../../core/ui/campaign-loading.component';
+import { CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS, CampaignPendingComponent } from '../../../core/ui/campaign-loading.component';
 import { setCampaignPageMetadata } from '../../../shared/utils/campaign-page-metadata';
 import { Meta, Title } from '@angular/platform-browser';
 import { campaignDisplayText, normalizeCampaignDisplayContent } from '../../../shared/utils/campaign-display-text';
@@ -8,7 +8,7 @@ import { Component, SecurityContext, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap, timeout } from 'rxjs';
 import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../onboarding/pages/portal-home/portal-public-archive';
 import { defaultPortalSettings } from '../../onboarding/pages/portal-home/portal-settings.service';
 import { CampaignApiService } from '../services/campaign-api.service';
@@ -28,7 +28,7 @@ interface PublicArchivePageFile {
 }
 
 @Component({
-  standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink,CampaignLoadingComponent],
+  standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink,CampaignPendingComponent],
   template: `
     <div class="campaign-page-frame campaign-page-frame--archive">
     @if (draft(); as campaign) {
@@ -36,9 +36,9 @@ interface PublicArchivePageFile {
         <app-simple-studio-public-page [draft]="version" [archiveReadOnly]="true" />
       }
     } @else if (draft() === null) {
-      <main dir="rtl"><p role="status">הקמפיין אינו זמין לצפייה ציבורית.</p><a routerLink="/">לדף הבית</a></main>
+      <main dir="rtl"><p role="alert">לא ניתן לטעון את הקמפיין. יש לרענן את הדף או לחזור לדף הבית.</p><a routerLink="/">לדף הבית</a></main>
     } @else {
-      <app-campaign-loading [archive]="true" />
+      <app-campaign-pending />
     }
     </div>
   `,
@@ -58,6 +58,7 @@ export class LocalPublicArchiveComponent {
     const base = '/portal/archive-pages/' + slug + '/';
     const color = publicArchiveAccent(card, {...defaultPortalSettings(), categories:[]});
     return this.http.get<PublicArchivePageFile>(base + 'page.json').pipe(
+      timeout(CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS),
       map(file => {
         if (file.version !== 1 || file.approvalReference !== card.approvalReference) return null;
         const urls = new Map(file.media

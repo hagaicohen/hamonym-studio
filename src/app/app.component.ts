@@ -16,7 +16,7 @@ import { AppLoaderComponent } from './core/ui/app-loader/app-loader.component';
 import { AppLoaderService } from './core/services/app-loader.service';
 import { TopbarComponent } from './core/layout/topbar/topbar.component';
 import { ImpersonationBannerComponent } from './core/layout/impersonation-banner/impersonation-banner.component';
-import { CampaignLoadingComponent } from './core/ui/campaign-loading.component';
+import { CampaignLoadingComponent, CampaignPendingComponent } from './core/ui/campaign-loading.component';
 import { ToastContainerComponent } from './core/ui/toast-container.component';
 
 // Routes that hide the loader themselves after async data loading
@@ -45,7 +45,7 @@ function workspaceKey(url: string): string | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent],
+  imports: [RouterOutlet, RouterLink, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent, CampaignPendingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -55,9 +55,8 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
-  private readonly initialCampaignFrame = inject(DOCUMENT).querySelector('app-root')?.getAttribute('data-campaign-opening');
-  readonly loadingCampaignRoute = signal(this.initialCampaignFrame != null);
-  readonly loadingArchive = signal(this.initialCampaignFrame === 'archive');
+  readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
+  readonly campaignNavigationFailed = signal(false);
   readonly sharedHeader = signal(false);
   readonly studioWorkspace = signal(false);
   readonly campaignWorkspace = signal(false);
@@ -102,11 +101,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.portalSettings.publicSettings().subscribe({error: () => undefined});
     this.sub = this.router.events.subscribe(event => {
       if (event instanceof RoutesRecognized) {
+        this.campaignNavigationFailed.set(false);
         let route = event.state.root;
         while (route.firstChild) route = route.firstChild;
         if (route.data['publicCampaign'] === true) {
           this.loader.forceHide();
-          this.loadingArchive.set(route.data['archiveCampaign'] === true);
           if (!this.outlet?.isActivated || this.outlet.activatedRoute.routeConfig !== route.routeConfig) {
             this.loadingCampaignRoute.set(true);
           }
@@ -137,6 +136,7 @@ export class AppComponent implements OnInit, OnDestroy {
         // hide() (not forceHide) so a follow-up redirect's show() can cancel it
         this.loader.hide();
       } else if (event instanceof NavigationError) {
+        this.campaignNavigationFailed.set(this.loadingCampaignRoute());
         this.loadingCampaignRoute.set(false);
         this.loader.forceHide();
       }

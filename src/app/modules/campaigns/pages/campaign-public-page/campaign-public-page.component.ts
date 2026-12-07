@@ -3,7 +3,7 @@ import { setCampaignPageMetadata } from '../../../../shared/utils/campaign-page-
 import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { CampaignJoinDialogComponent } from '../../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Subscription, filter, map, distinctUntilChanged, startWith, switchMap, EMPTY, catchError } from 'rxjs';
+import { Subscription, filter, map, distinctUntilChanged, startWith, switchMap, EMPTY, catchError, timeout } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,7 +20,7 @@ import { CampaignPreviewComponent } from '../../studio/preview/campaign-preview/
 import { SimpleStudioPublicPageComponent } from '../../simple-studio/simple-studio-public-page.component';
 import { MinimalDonationPageComponent } from '../../shared/components/minimal-donation-page/minimal-donation-page.component';
 import { StudioUiService } from '../../studio/services/studio-ui.service';
-import { CampaignLoadingComponent } from '../../../../core/ui/campaign-loading.component';
+import { CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS, CampaignPendingComponent } from '../../../../core/ui/campaign-loading.component';
 import { AppLoaderService } from '../../../../core/services/app-loader.service';
 import { PaymentFailedPopupComponent } from '../../shared/components/payment-failed-popup/payment-failed-popup.component';
 import { DonationToastComponent } from '../../shared/components/donation-toast/donation-toast.component';
@@ -38,7 +38,7 @@ import { HmMoneyArgPipe } from '../../../../core/i18n/money';
 @Component({
   selector: 'app-campaign-public-page',
   standalone: true,
-  imports: [CampaignLoadingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
+  imports: [CampaignPendingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
   templateUrl: './campaign-public-page.component.html',
   styleUrls: ['./campaign-public-page.component.css'],
 })
@@ -168,6 +168,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   }
 
   isLoading       = true;
+  campaignLoadError = false;
   notFound        = false;
   showFailedPopup = false;
   // True when the page loaded via the authenticated owner-scoped fallback
@@ -369,6 +370,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.ambassadorLookupReady = false;
     this.ambassadorLookupError = this.ambassadorPageError = false;
     this.isLoading = true;
+    this.campaignLoadError = false;
     this.minimalJoinOpen = false;
     this.canEdit = this.ownerPreview = this.notFound = false;
 
@@ -381,6 +383,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
       // skip rendering anything here.
       if (window.top !== window.self) {
         window.parent.postMessage({ source: 'hamonym-donation-return', status: 'failed' }, window.location.origin);
+        this.showCampaignLoadError();
         return;
       }
       this.showFailedPopup = true;
@@ -390,7 +393,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     const sinceParm = this.route.snapshot.queryParamMap.get('since');
     this.autoOpenJoin = this.route.snapshot.queryParamMap.get('join') === 'ambassador';
 
-    this.routeRequests.add(this.api.getBySlugPublic(slug).subscribe({
+    this.routeRequests.add(this.api.getBySlugPublic(slug).pipe(timeout(CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS)).subscribe({
       next: (data) => {
         this.onCampaignLoaded(data, slug, ambassadorSlug, sinceParm);
         // Normal case (campaign already public): the public call already
@@ -400,7 +403,11 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
         // isn't the manager.
         if (localStorage.getItem('token')) this.checkOwnership(slug);
       },
-      error: () => {
+      error: error => {
+        if (error.name === 'TimeoutError' || error.status >= 500 || error.status === 0) {
+          this.showCampaignLoadError();
+          return;
+        }
         // The true public endpoint 404s whenever the owning entity isn't
         // approved (active) yet — even for the campaign's own manager,
         // who should still be able to preview their own work in progress.
@@ -409,13 +416,13 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
         const token = localStorage.getItem('token');
         if (!token) { this.showNotFound(); return; }
 
-        this.routeRequests.add(this.api.getBySlug(slug).subscribe({
+        this.routeRequests.add(this.api.getBySlug(slug).pipe(timeout(CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS)).subscribe({
           next: (data) => {
             this.ownerPreview = true;
             this.canEdit       = true;
             this.onCampaignLoaded(data, slug, ambassadorSlug, sinceParm);
           },
-          error: () => this.showNotFound(),
+          error: error => [403, 404].includes(error.status) ? this.showNotFound() : this.showCampaignLoadError(),
         }));
       },
     }));
@@ -430,6 +437,12 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
       next: () => { this.canEdit = true; },
       error: () => {},
     }));
+  }
+
+  private showCampaignLoadError(): void {
+    this.campaignLoadError = true;
+    this.isLoading = false;
+    this.loader.forceHide();
   }
 
   private showNotFound(): void {
@@ -491,7 +504,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.ambassadorRoutePending = !!ambassadorSlug;
     if (!ambassadorSlug) { render(); return; }
 
-    this.ambassadorRouteRequest = this.ambassadorSvc.getBySlug(slug, ambassadorSlug, true).subscribe({
+    this.ambassadorRouteRequest = this.ambassadorSvc.getBySlug(slug, ambassadorSlug, true).pipe(timeout(CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS)).subscribe({
       next: ambassador => {
         this.ambassadorRoutePending = false;
         if (!ambassador || ambassador.status !== 'active' || String(ambassador.campaignId) !== String(campaignId)) {

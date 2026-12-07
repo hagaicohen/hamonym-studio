@@ -1,7 +1,7 @@
 <!-- The whole page speaks the campaign language the visitor chose: content,
      platform strip, donation and checkout text (bilingual campaign content, D-43). -->
 <div class="public-campaign hm-public-campaign-controls" [style.--hm-public-campaign-accent]="publicCampaignAccent" [hmCampaignContent]="contentLang" [hmCampaignLanguages]="languages" (hmCampaignLanguageChange)="setLanguage($event)">
-  @if (languages.length > 1 && !notFound && !isLoading) {
+  @if (languages.length > 1 && !notFound && !campaignLoadError && !isLoading) {
     <nav class="public-lang-switch" [attr.aria-label]="'publicPage.campaignPublic.languageSwitch' | hmPublic">
       @for (l of languages; track l) {
         <a class="public-lang-option" [href]="languageHref(l)" [attr.hreflang]="l" [attr.lang]="l" [attr.dir]="l === 'en' ? 'ltr' : 'rtl'"
@@ -11,7 +11,12 @@
     </nav>
   }
 
-  @if (ambassadorPageError) {
+  @if (campaignLoadError) {
+    <div class="public-not-found" role="alert">
+      <p>טעינת הקמפיין נכשלה. יש לנסות שוב.</p>
+      <button type="button" (click)="retryAmbassadorPage()">ניסיון חוזר</button>
+    </div>
+  } @else if (ambassadorPageError) {
     <div class="public-not-found" role="alert">
       <p>לא ניתן לטעון את דף השגריר.</p>
       <button type="button" (click)="retryAmbassadorPage()">נסו שוב</button>
@@ -21,7 +26,7 @@
       <p>{{ 'publicPage.campaignPublic.campaignNotFound' | hmPublic }}</p>
     </div>
   } @else if (isLoading) {
-    <app-campaign-loading />
+    <app-campaign-pending />
   } @else {
 
     @if (ownerPreview) {
@@ -81,7 +86,8 @@
         @defer (on immediate) {
           <app-minimal-donation-page [ambassador]="currentAmbassador" [ambassadorActionLabel]="minimalAmbassadorActionLabel"
             (ambassadorAction)="runMinimalAmbassadorAction()" />
-        } @placeholder { <app-campaign-loading /> }
+        } @placeholder { <app-campaign-pending /> }
+          @error { <p role="alert">טעינת הקמפיין נכשלה. יש לרענן את הדף.</p> }
         @if (minimalJoinOpen) {
           @defer (on immediate) {
             <app-campaign-join-dialog (closed)="minimalJoinOpen = false" (joined)="retryAmbassadorLookup()" />
@@ -90,7 +96,8 @@
       } @else {
         @defer (on immediate) {
           <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" />
-        } @placeholder { <app-campaign-loading /> }
+        } @placeholder { <app-campaign-pending /> }
+          @error { <p role="alert">טעינת הקמפיין נכשלה. יש לרענן את הדף.</p> }
       }
     </div>
   }

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { STUDIO_PUBLIC_ACTIONS } from './studio-public-actions';
-import { CampaignLoadingComponent } from '../../../core/ui/campaign-loading.component';
+import { CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS, CampaignPendingComponent } from '../../../core/ui/campaign-loading.component';
 import { CampaignJoinDialogComponent } from '../shared/components/campaign-join-dialog/campaign-join-dialog.component';
 import { CartStoreService } from './vendor-v462/cart/cart-store.service';
 import { PublicPartsService } from './vendor-v462/public-page/parts/public-parts.service';
@@ -32,14 +32,14 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   selector: 'app-simple-studio-public-page',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CampaignLoadingComponent, CampaignJoinDialogComponent],
-  template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-loading [archive]="archiveReadOnly" /> }
-    <div id="preview" [class.archive-render-pending]="archiveReadOnly && !rendered() && !frozenComparison" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+  imports: [CampaignPendingComponent, CampaignJoinDialogComponent],
+  template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
+    <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
     app-simple-studio-public-page { display:block; position:relative; }
-    app-simple-studio-public-page #preview.archive-render-pending { position:absolute; inset-inline:0; visibility:hidden; }
+    app-simple-studio-public-page #preview[hidden] { display:none !important; }
     #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:8px; }
     @media (max-width:767px) {
       #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:6px; }
@@ -101,6 +101,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private environment?: EnvironmentInjector;
   private session?: StudioSession;
   private sheet?: HTMLLinkElement;
+  private finishStyles?: () => void;
   private payment?: ReturnType<SimpleStudioCheckoutService['paymentAdapter']>;
   private paymentLoading?: Promise<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>>;
   private checkoutContext?: PublicStudioCheckout;
@@ -121,8 +122,16 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         this.sheet = document.createElement('link');
         this.sheet.rel = 'stylesheet';
         this.sheet.href = '/simple-studio/v462/styles.css';
-        this.sheet.onload = () => resolve();
-        this.sheet.onerror = () => reject(new Error('לא ניתן לטעון את עיצוב הקמפיין. יש לרענן את הדף.'));
+        const finish = (failed = false) => {
+          clearTimeout(deadline);
+          this.finishStyles = undefined;
+          if (failed) reject(new Error('לא ניתן לטעון את עיצוב הקמפיין. יש לרענן את הדף.'));
+          else resolve();
+        };
+        const deadline = setTimeout(() => finish(true), CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS);
+        this.finishStyles = finish;
+        this.sheet.onload = () => finish();
+        this.sheet.onerror = () => finish(true);
         document.head.append(this.sheet);
       });
       if (this.destroyed) return;
@@ -385,6 +394,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.finishStyles?.();
     this.subscription?.unsubscribe();
     this.requests.unsubscribe();
     this.payment?.destroy();
