@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-campaign-loading',
   standalone: true,
   template: `
-    <div class="campaign-opening" dir="rtl">
+    <div class="campaign-page-frame campaign-opening" [class.campaign-page-frame--archive]="archive()" dir="rtl">
       <header class="campaign-opening-header">
         <a class="campaign-opening-brand" href="/" aria-label="המונים, דף הבית">
           <img src="/campaign-wordmark.svg" alt="" width="258" height="80">
@@ -17,4 +17,6 @@ import { Component } from '@angular/core';
     </div>
   `,
 })
-export class CampaignLoadingComponent {}
+export class CampaignLoadingComponent {
+  readonly archive = input(false);
+}

@@ -30,6 +30,7 @@ interface PublicArchivePageFile {
 @Component({
   standalone:true, imports:[SimpleStudioPublicPageComponent,RouterLink,CampaignLoadingComponent],
   template: `
+    <div class="campaign-page-frame campaign-page-frame--archive">
     @if (draft(); as campaign) {
       @for (version of [campaign]; track version) {
         <app-simple-studio-public-page [draft]="version" [archiveReadOnly]="true" />
@@ -37,8 +38,9 @@ interface PublicArchivePageFile {
     } @else if (draft() === null) {
       <main dir="rtl"><p role="status">הקמפיין אינו זמין לצפייה ציבורית.</p><a routerLink="/">לדף הבית</a></main>
     } @else {
-      <app-campaign-loading />
+      <app-campaign-loading [archive]="true" />
     }
+    </div>
   `,
 })
 export class LocalPublicArchiveComponent {

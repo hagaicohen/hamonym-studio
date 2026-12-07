@@ -55,7 +55,9 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
-  readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
+  private readonly initialCampaignFrame = inject(DOCUMENT).querySelector('app-root')?.getAttribute('data-campaign-opening');
+  readonly loadingCampaignRoute = signal(this.initialCampaignFrame != null);
+  readonly loadingArchive = signal(this.initialCampaignFrame === 'archive');
   readonly sharedHeader = signal(false);
   readonly studioWorkspace = signal(false);
   readonly campaignWorkspace = signal(false);
@@ -104,6 +106,7 @@ export class AppComponent implements OnInit, OnDestroy {
         while (route.firstChild) route = route.firstChild;
         if (route.data['publicCampaign'] === true) {
           this.loader.forceHide();
+          this.loadingArchive.set(route.data['archiveCampaign'] === true);
           if (!this.outlet?.isActivated || this.outlet.activatedRoute.routeConfig !== route.routeConfig) {
             this.loadingCampaignRoute.set(true);
           }

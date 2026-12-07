@@ -6,7 +6,7 @@
   </div>
 }
 <div class="route-content">
-  @if (loadingCampaignRoute()) { <app-campaign-loading /> }
+  @if (loadingCampaignRoute()) { <app-campaign-loading [archive]="loadingArchive()" /> }
   <div [hidden]="loadingCampaignRoute()"><router-outlet></router-outlet></div>
 </div>
 @if (showLegalLinks) {

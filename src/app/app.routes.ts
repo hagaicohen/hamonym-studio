@@ -524,7 +524,7 @@ export const routes: Routes = [
   },
   {
     path: 'archive/:slug',
-    data: { publicCampaign: true },
+    data: { publicCampaign: true, archiveCampaign: true },
     loadComponent: () => import('./modules/campaigns/simple-studio/local-public-archive.component')
       .then(m => m.LocalPublicArchiveComponent),
   },

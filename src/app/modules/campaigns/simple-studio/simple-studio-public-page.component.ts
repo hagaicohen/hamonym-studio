@@ -33,7 +33,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignLoadingComponent, CampaignJoinDialogComponent],
-  template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-loading /> }
+  template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-loading [archive]="archiveReadOnly" /> }
     <div id="preview" [class.archive-render-pending]="archiveReadOnly && !rendered() && !frozenComparison" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,

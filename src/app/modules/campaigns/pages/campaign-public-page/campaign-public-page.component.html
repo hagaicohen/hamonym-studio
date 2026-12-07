@@ -50,7 +50,7 @@
         <button type="button" (click)="retryAmbassadorLookup()">נסו שוב</button>
       </div>
     }
-    <div class="public-preview-wrap">
+    <div class="campaign-page-frame public-preview-wrap">
       @if (goalAchieved) {
         <section class="campaign-goal-success" [class.is-celebrating]="celebratingGoal" [attr.aria-label]="'publicPage.campaignPublic.campaignGoalReached' | hmPublic">
           <div class="campaign-goal-title"><span aria-hidden="true">✓</span><strong>{{ 'publicPage.campaignPublic.weReachedTheGoalThanks' | hmPublic }}</strong></div>
