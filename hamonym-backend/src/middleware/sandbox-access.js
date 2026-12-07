@@ -57,7 +57,7 @@ function restrictCardcom() {
 }
 
 function cookieOptions() {
-  return { httpOnly: true, secure: true, sameSite: 'strict', path: '/' };
+  return { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
 }
 
 function issueSandboxCookie(res, token) {
@@ -67,7 +67,10 @@ function issueSandboxCookie(res, token) {
 function publicRead(req) {
   if (!['GET', 'HEAD'].includes(req.method)) return false;
   const path = req.path.toLowerCase().replace(/\/+$/, '');
-  return /^(?:\/api\/campaigns\/(?:discover|public\/[^/]+|[^/]+\/ambassadors\/public)|\/api\/donations\/(?:currencies|campaign\/[^/]+\/(?:donors|live|reward-counts))|\/api\/local\/historical-campaigns\/portal\/(?:home(?:\/hero\/[a-f0-9]{64}\.(?:webp|png|jpg))?|content\/public(?:\/[^/]+|\/media\/[a-f0-9]{64}\.(?:webp|png|jpg))?))$/.test(path);
+  return /^\/api\/campaigns\/(?:discover|public\/[^/]+|[^/]+\/ambassadors\/(?:public|by-slug\/[^/]+))$/.test(path) ||
+    /^\/api\/(?:comments\/campaign|campaign-partners\/public)\/[^/]+$/.test(path) ||
+    /^\/api\/donations\/(?:currencies|campaign\/[^/]+\/(?:donors|live|reward-counts))$/.test(path) ||
+    /^\/api\/local\/historical-campaigns\/portal\/(?:home(?:\/hero\/[a-f0-9]{64}\.(?:webp|png|jpg))?|content\/public(?:\/[^/]+|\/media\/[a-f0-9]{64}\.(?:webp|png|jpg))?)$/.test(path);
 }
 
 function sandboxAccess(req, res, next) {

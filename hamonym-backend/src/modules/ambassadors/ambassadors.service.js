@@ -570,8 +570,9 @@ exports.getBySlug = async (campaignSlug, ambassadorSlug) => {
      FROM campaign_ambassadors a
      JOIN campaigns c ON c.id = a.campaign_id
      JOIN entities  e ON e.id = c.entity_id
-     WHERE c.slug = $1 AND a.slug = $2 AND a.deleted_at IS NULL
-       AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
+     WHERE c.slug = $1 AND a.slug = $2 AND ${PUBLIC_AMBASSADOR}
+       AND c.status = 'published' AND e.status = 'active'
+       AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL AND e.deleted_at IS NULL
      LIMIT 1`,
     [campaignSlug, ambassadorSlug]
   );

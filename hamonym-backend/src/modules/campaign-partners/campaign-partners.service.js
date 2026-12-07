@@ -136,9 +136,11 @@ exports.listPublicForCampaign = async (slug) => {
             e.logo_url AS partner_logo_url, e.website AS partner_website
      FROM campaign_partners cp
      JOIN campaigns c ON c.id = cp.campaign_id
+     JOIN entities owner ON owner.id = c.entity_id
      JOIN entities e ON e.id = cp.partner_entity_id
-     WHERE c.slug = $1 AND c.deleted_at IS NULL AND cp.visible = true
-       AND e.is_hidden = false AND e.deleted_at IS NULL
+     WHERE c.slug = $1 AND c.status = 'published' AND c.deleted_at IS NULL AND c.is_hidden = false
+       AND owner.status = 'active' AND owner.is_hidden = false AND owner.deleted_at IS NULL
+       AND cp.visible = true AND e.is_hidden = false AND e.deleted_at IS NULL
      ORDER BY cp.display_order ASC, cp.created_at ASC`,
     [slug]
   );

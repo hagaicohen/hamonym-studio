@@ -539,8 +539,9 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
   }
 
   // 4. Cardcom payload
-  const returnBase = process.env.BACKEND_URL || 'http://localhost:3000';
   const frontBase  = process.env.FRONTEND_URL || 'http://localhost:4200';
+  // TEST returns through the frontend origin so the tester session accompanies it.
+  const returnBase = testCredentials ? frontBase : process.env.BACKEND_URL || 'http://localhost:3000';
 
   const payload = {
     // donationFallbackCredentials is guaranteed non-null here when
@@ -963,6 +964,7 @@ exports.getRewardCounts = async (slug) => {
      WHERE c.slug = $1
        AND d.status = 'paid'
        AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
+       AND c.status = 'published' AND e.status = 'active'
        AND elem->>'id' IS NOT NULL
      GROUP BY elem->>'id'`,
     [slug]
@@ -991,6 +993,7 @@ exports.getCampaignDonors = async (slug, period) => {
          JOIN entities  e ON e.id = c.entity_id
          LEFT JOIN campaign_ambassadors a ON a.id = d.ambassador_id AND a.campaign_id = c.id AND a.status = 'active'
          WHERE c.slug = $1 AND d.status = 'paid'
+           AND c.status = 'published' AND e.status = 'active'
            AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
        ),
        first_ids AS (
@@ -1019,6 +1022,7 @@ exports.getCampaignDonors = async (slug, period) => {
        JOIN campaigns c ON c.id = d.campaign_id
        JOIN entities  e ON e.id = c.entity_id
        WHERE c.slug = $1 AND d.status = 'paid' AND d.is_anonymous = false
+         AND c.status = 'published' AND e.status = 'active'
          AND c.is_hidden = false AND e.is_hidden = false AND c.deleted_at IS NULL
        GROUP BY d.donor_name
        ORDER BY total DESC
