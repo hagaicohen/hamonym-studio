@@ -1,6 +1,7 @@
 const { safeErrorMeta } = require('../../middleware/safe-log');
 const legalReview = require('../legal/legal.routes');
 const requireAuth = require('../../middleware/require-auth');
+const { getDonationProvider } = require('../payment/donation-provider');
 ﻿const donationsService = require('./donations.service');
 
 // Donor-facing translation for createDonation's internal error messages —
@@ -120,7 +121,10 @@ exports.createDonation = async (req, res) => {
 // enabled -- see currency.config.js).
 exports.getCurrencies = (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
-  res.json(require('../currency/currency.config').availability());
+  res.json({
+    ...require('../currency/currency.config').availability(),
+    donationProvider: getDonationProvider().name,
+  });
 };
 
 exports.getLiveDonations = async (req, res) => {
