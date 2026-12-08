@@ -32,8 +32,11 @@ footer { margin-block-start:20px; background:#171b25; color:#f4f5f7; border-bloc
 .footer-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; }
 footer a { display:block; margin-block-start:4px; }
 footer p { margin:4px 0; }
+footer .footer-brand { inline-size:120px; max-inline-size:100%; margin-block-start:0; }
+.footer-brand img { display:block; inline-size:100%; block-size:auto; }
 @media(max-width:900px) { .top { padding-block:10px; gap:12px; } nav { order:3; flex-basis:100%; } }
 @media(max-width:768px) {
+  footer .footer-brand { inline-size:90px; }
   app-platform-footer { --platform-footer-safe-area:env(safe-area-inset-bottom, 0px); }
   .top { min-block-size:52px; gap:8px; padding-block:6px; }
   .brand { inline-size:84px; }
