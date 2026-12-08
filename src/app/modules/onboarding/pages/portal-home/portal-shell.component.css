@@ -1,17 +1,15 @@
 :host {
-  --portal-top-space:10px;
-  --portal-bottom-space:16px;
-  --portal-badge-clearance:0px;
-  display:block;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
   min-block-size:100vh;
   min-block-size:100dvh;
-  padding:var(--portal-top-space) clamp(8px, 1.3vw, 16px) calc(var(--portal-bottom-space) + var(--portal-badge-clearance));
+  padding:10px clamp(8px, 1.3vw, 16px) 0;
   background:#f4f5f7;
 }
 .portal {
-  box-sizing:border-box; max-inline-size:1440px; margin-inline:auto;
-  min-block-size:calc(100vh - var(--portal-top-space) - var(--portal-bottom-space) - var(--portal-badge-clearance));
-  min-block-size:calc(100dvh - var(--portal-top-space) - var(--portal-bottom-space) - var(--portal-badge-clearance));
+  box-sizing:border-box; inline-size:100%; max-inline-size:1440px; margin-inline:auto;
+  flex:1 0 auto;
   display:flex; flex-direction:column;
   color:#182132; background:#fff; font:15px/1.6 Heebo, Arial, sans-serif;
   border:1px solid #dfe2e6; border-radius:12px; overflow:hidden;
@@ -37,7 +35,7 @@ footer a { display:block; margin-block-start:4px; }
 footer p { margin:4px 0; }
 @media(max-width:900px) { .top { padding-block:10px; gap:12px; } nav { order:3; flex-basis:100%; } }
 @media(max-width:768px) {
-  :host(.netlify-badge-clearance) { --portal-badge-clearance:calc(64px + env(safe-area-inset-bottom, 0px)); }
+  app-platform-footer { --platform-footer-safe-area:env(safe-area-inset-bottom, 0px); }
   .top { min-block-size:52px; gap:8px; padding-block:6px; }
   .brand { inline-size:84px; }
   .mobile-menu-toggle { display:inline-grid; place-items:center; order:2; inline-size:36px; block-size:36px;
@@ -51,7 +49,7 @@ footer p { margin:4px 0; }
   .actions a { padding:5px 7px; font-size:13px; white-space:nowrap; }
 }
 @media(max-width:560px) {
-  :host { --portal-top-space:8px; --portal-bottom-space:8px; padding-inline:8px; }
+  :host { padding:8px 8px 0; }
   .wrap { padding-inline:12px; }
   .brand { inline-size:84px; }
   nav { gap:12px; }

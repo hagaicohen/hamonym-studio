@@ -8,13 +8,11 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 @Component({
   standalone:true,
   imports:[HmIconComponent,PlatformFooterComponent,RouterLink,RouterLinkActive,RouterOutlet],
-  host: { '[class.netlify-badge-clearance]': 'showLegalLinks && isNetlifyHost && !privatePreview' },
   templateUrl:'./portal-shell.component.html',
   styleUrl:'./portal-shell.component.css',
 })
 export class PortalShellComponent {
   readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
-  protected readonly isNetlifyHost = globalThis.location?.hostname.endsWith('.netlify.app') === true;
   private readonly donations = inject(DonationCurrencyService);
   mobileMenuOpen = false;
 
