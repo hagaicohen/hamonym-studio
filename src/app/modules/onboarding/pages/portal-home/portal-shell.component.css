@@ -2,8 +2,7 @@
   box-sizing:border-box;
   display:flex;
   flex-direction:column;
-  min-block-size:100vh;
-  min-block-size:100dvh;
+  flex:1 0 auto;
   padding:10px clamp(8px, 1.3vw, 16px) 0;
   background:#f4f5f7;
 }

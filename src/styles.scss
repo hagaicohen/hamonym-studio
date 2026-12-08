@@ -615,3 +615,9 @@ body:not(:has(.workspace)) {
     margin-block-end: var(--campaign-fixed-actions-clearance);
   }
 }
+
+/* Keep the portal links above the optional Netlify badge, in document flow. */
+body:has(iframe#nl-badge-frame) .with-portal-shell app-platform-footer {
+  position: relative;
+  z-index: 2147483646;
+}

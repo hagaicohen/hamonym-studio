@@ -57,6 +57,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly portalSettings = inject(PortalSettingsService);
   private sub?: Subscription;
   readonly rootOwnsFooter = signal(false);
+  readonly portalRoute = signal(false);
   readonly campaignFooter = signal(false);
   readonly publicFooter = signal(false);
   readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
@@ -99,6 +100,7 @@ export class AppComponent implements OnInit, OnDestroy {
       studio ||= route.data['studioWorkspace'] === true;
       pending.push(...route.children);
     }
+    this.portalRoute.set(portal);
     this.rootOwnsFooter.set(!campaign && (!portal || privatePortal));
     this.publicFooter.set(publicFooter);
     this.campaignFooter.set(campaign);

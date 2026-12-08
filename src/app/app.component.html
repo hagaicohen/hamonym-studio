@@ -6,7 +6,7 @@
   </div>
 }
 @if (loadingCampaignRoute()) { <app-campaign-pending /> }
-<div class="route-content" [class.with-campaign-footer]="campaignFooter() && showLegalLinks">
+<div class="route-content" [class.with-portal-shell]="portalRoute()" [class.with-campaign-footer]="campaignFooter() && showLegalLinks">
   @if (campaignNavigationFailed()) {
     <main role="alert" dir="rtl">טעינת הקמפיין נכשלה. יש לרענן את הדף.</main>
   }
