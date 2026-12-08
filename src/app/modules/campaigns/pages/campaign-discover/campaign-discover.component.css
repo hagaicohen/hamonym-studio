@@ -150,3 +150,7 @@ button:disabled { opacity:.55; cursor:default; }
   }
   .filter-bar--compact .clear { margin-inline-start: auto; }
 }
+
+.catalog-view-heading { display:flex; align-items:center; gap:10px; justify-content:space-between; margin-block:12px; }
+.catalog-view-heading app-portal-view-picker { margin-inline-start:auto; }
+.catalog-view-heading .count { margin:0; }

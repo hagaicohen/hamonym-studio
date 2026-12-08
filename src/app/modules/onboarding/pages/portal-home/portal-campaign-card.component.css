@@ -45,3 +45,19 @@
 
 .supporters { gap:6px; }
 .supporters bdi { font-variant-numeric:tabular-nums; }
+
+:host-context([data-campaign-view="compact"]) .excerpt { display:none; }
+:host-context([data-campaign-view="compact"]) .body { padding:10px; gap:7px; min-inline-size:0; }
+:host-context([data-campaign-view="compact"]) .summary h3 { font-size:14px; }
+:host-context([data-campaign-view="compact"]) .raised { font-size:16px; }
+:host-context([data-campaign-view="compact"]) .amounts bdi { white-space:normal; overflow-wrap:anywhere; }
+:host-context([data-campaign-view="list"]) .card { flex-direction:row; min-block-size:112px; }
+:host-context([data-campaign-view="list"]) .cover { inline-size:180px; flex:0 0 180px; align-self:stretch; min-inline-size:0; aspect-ratio:16/10; border-block-end:0; border-inline-end:1px solid var(--line); }
+:host-context([data-campaign-view="list"]) .body { min-inline-size:0; padding:10px 14px; }
+:host-context([data-campaign-view="list"]) .track { max-inline-size:300px; }
+@media(max-width:650px) {
+  :host-context([data-campaign-view="list"]) .cover { inline-size:min(100px, 32%); flex-basis:min(100px, 32%); aspect-ratio:1; }
+  :host-context([data-campaign-view="list"]) .body { padding:8px; }
+  :host-context([data-campaign-view="list"]) .ended { inset-inline-start:4px; font-size:10px; padding:2px 3px; }
+  :host-context([data-campaign-view="list"]) .raised { font-size:15px; }
+}

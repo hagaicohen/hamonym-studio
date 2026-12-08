@@ -1,3 +1,4 @@
+import type { PortalView } from './portal-view-picker.component';
 import { formatPortalAmount } from './portal-amount';
 import { HmIconComponent, HmIconName } from '../../../../shared/ui/design-system/icon.component';
 import { isCurrentPortalCampaign } from './portal-campaign-card.component';
@@ -100,6 +101,11 @@ export class PortalHomeSettingsComponent {
 
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  setViewDefault(settings: PortalSettings, region: 'active' | 'archive' | 'catalog', view: PortalView): void {
+    settings.viewDefaults = {...settings.viewDefaults, [region]:view};
+    this.queuePreview();
+  }
+
   readonly labels = HOME_SECTIONS;
   readonly content = inject(PortalContentService);
   readonly newsSectionMatch = (section:PortalSettings['sections'][number]) => section.id === 'news' && section.visible;

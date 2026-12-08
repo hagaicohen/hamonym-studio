@@ -1,3 +1,4 @@
+import { PortalViewPickerComponent } from '../../../onboarding/pages/portal-home/portal-view-picker.component';
 import { ChevronDown, LucideAngularModule } from 'lucide-angular';
 import { LIVE_PREVIEW_QUERY, receivePortalPreview } from '../../../onboarding/pages/portal-home/portal-live-preview';
 import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
@@ -20,7 +21,7 @@ import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../../onboarding/p
 type Sort = 'newest' | 'popular' | 'ending_soon';
 
 @Component({
-  selector:'app-campaign-discover', standalone:true, imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,LucideAngularModule,HmIconComponent,PortalHeroComponent,PortalCampaignCardComponent],
+  selector:'app-campaign-discover', standalone:true, imports:[PortalViewPickerComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule,LucideAngularModule,HmIconComponent,PortalHeroComponent,PortalCampaignCardComponent],
   templateUrl:'./campaign-discover.component.html', styleUrl:'./campaign-discover.component.css',
 })
 export class CampaignDiscoverComponent {
@@ -41,6 +42,7 @@ export class CampaignDiscoverComponent {
   private readonly settings = toSignal(this.portal.publicSettings().pipe(
     catchError(() => of(defaultPortalSettings())),
   ), {initialValue:defaultPortalSettings()});
+  readonly catalogDefault = computed(() => (this.privatePreview()?.settings ?? this.settings()).viewDefaults?.catalog);
   readonly categories = CATEGORY_CATALOG;
   readonly featuredCategories = computed(() =>
     portalDisplayCategoryTiles(this.privatePreview()?.settings ?? this.settings()).slice(0,6));

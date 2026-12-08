@@ -44,9 +44,12 @@
 } @else if ((loading && !historicalRows.length && !publishedRows.length) || (isPrivate && status==='ended' && privatePreview() === undefined)) {
   <p role="status">טוען קמפיינים…</p>
 } @else {
-  @if (!error && !loading) { <p class="count" aria-live="polite">{{ resultCount }} קמפיינים{{ isPrivate ? '' : ' מוצגים' }}</p> }
+  <div class="catalog-view-heading">
+    @if (!error && !loading) { <p class="count" aria-live="polite">{{ resultCount }} קמפיינים{{ isPrivate ? '' : ' מוצגים' }}</p> }
+    <app-portal-view-picker #catalogView="portalViewPicker" region="catalog" label="תצוגת קטלוג קמפיינים" [defaultView]="catalogDefault()" />
+  </div>
   @if (campaigns.length || historicalRows.length || publishedRows.length) {
-    <div class="grid">
+    <div class="grid" [attr.data-campaign-view]="catalogView.selected()">
       @for (campaign of campaigns;track campaign.id) {
         <app-portal-campaign-card variant="discovery" [campaign]="campaign" [color]="color(campaign)" [ambassador]="ambassador" />
       }

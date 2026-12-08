@@ -1,3 +1,4 @@
+import type { PortalView } from './portal-view-picker.component';
 import { HistoricalCatalogCache } from '../../../platform/pages/platform-campaigns-page/historical-catalog-cache.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
@@ -22,7 +23,7 @@ export interface PortalCategory {
   id: string; label: string; icon: typeof PORTAL_ICONS[number]; home: boolean; accent: string | null;
 }
 export interface PortalCampaignSetting { id: string; selected: boolean; accent: string | null; includeInBundle?: boolean; }
-export interface PortalCopy extends ContentIconSettings { limit?: number; title?: string; description?: string; contentTypes?: ContentType[]; contentLayout?: 'grid'|'carousel'|'list'; contentSort?: 'manual'|'date'|'pinned'; }
+export interface PortalCopy extends ContentIconSettings { limit?: number; title?: string; description?: string; contentTypes?: ContentType[]; contentLayout?: 'grid'|'carousel'|'list'|'compact'; contentSort?: 'manual'|'date'|'pinned'; }
 export interface PortalHeroSettings extends PortalCopy { image: string; approvedImage?:string; visible?: boolean; position?: number; }
 export type PortalNewsStripMode = 'slide'|'ticker'|'static';
 export interface PortalNewsStripSettings extends ContentIconSettings {
@@ -37,6 +38,7 @@ export const DEFAULT_NEWS_STRIP: PortalNewsStripSettings = {
 export const newsStripMode = (settings:PortalNewsStripSettings): PortalNewsStripMode =>
   settings.mode ?? (settings.automatic ? 'slide' : 'static');
 export interface PortalSettings {
+  viewDefaults?: Partial<Record<'active' | 'archive' | 'catalog', PortalView>>;
   newsStrip?: PortalNewsStripSettings;
   layoutConfigured?: boolean;
   revision: number; defaultAccent: string; sections: ({id: HomeSection; visible: boolean} & PortalCopy)[];

@@ -43,3 +43,15 @@
 
 .content-home .content-card:hover{cursor:pointer}
 .content-home .content-card:hover,.content-home .content-card:focus-within{border-color:color-mix(in srgb,var(--content-accent) 30%,#dce2ec);background:color-mix(in srgb,var(--content-accent) 3%,white)}
+
+.content-view-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-block-end:12px; }
+.content-view-heading p { margin-block:0; }
+.content-home .content-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.content-home .content-list .content-card-copy { max-block-size:none; }
+.content-home .content-compact { border:1px solid #dce0e4; border-radius:10px; }
+.content-home .content-compact .content-card { display:block; border:0; border-radius:0; padding:0; }
+.content-home .content-compact .content-card + .content-card { border-block-start:1px solid #e5e7eb; }
+.content-compact summary { cursor:pointer; padding:10px 14px; font-weight:600; overflow-wrap:anywhere; }
+.content-compact summary:focus-visible { outline:2px solid #51419a; outline-offset:-2px; }
+.content-compact .compact-copy { padding:0 14px 10px; }
+@media(max-width:650px) { .content-home .content-grid { grid-template-columns:minmax(0,1fr); } }

@@ -56,3 +56,6 @@ h2 { color:#182132; font-size:clamp(21px, 2vw, 26px); line-height:1.25; margin:0
 }
 
 app-portal-news-strip + :is(.categories,.portal-categories-title,.portal-categories-description){margin-block-start:6px}
+
+.portal-view-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.portal-view-actions > a { padding:4px; font-size:13px; }

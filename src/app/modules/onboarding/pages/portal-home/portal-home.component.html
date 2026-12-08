@@ -50,9 +50,11 @@
     <div class="heading">
       <div><h2 id="active-title">{{ sectionText('active','title','קמפיינים פעילים') }}</h2>
         <p>{{ sectionText('active','description','מטרות חשובות הזקוקות לתמיכה שלכם') }}</p></div>
-      <a [routerLink]="discoveryPath" [queryParams]="{status:'active',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים הפעילים ←</a>
+      <div class="portal-view-actions"><a [routerLink]="discoveryPath" [queryParams]="{status:'active',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים הפעילים ←</a>
+          <app-portal-view-picker #activeView="portalViewPicker" region="active" label="תצוגת קמפיינים פעילים" [defaultView]="settings().viewDefaults?.active" />
+        </div>
     </div>
-        <div class="grid">
+        <div class="grid" [attr.data-campaign-view]="activeView.selected()">
           @for (campaign of activeRows(); track campaign.id) {
             <app-portal-campaign-card [campaign]="campaign" [color]="accent(settings(),categoryId(campaign.category),campaign.id)" />
           }
@@ -95,12 +97,14 @@
       <div class="heading">
         <div><h2 id="historical-title">{{ sectionText('historical','title','קמפיינים שעשו שינוי') }}</h2>
           <p>{{ sectionText('historical','description','מבחר קמפיינים שהתקיימו בהמונים') }}</p></div>
-        <a [routerLink]="discoveryPath" [queryParams]="{status:'ended',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים שהסתיימו ←</a>
+        <div class="portal-view-actions"><a [routerLink]="discoveryPath" [queryParams]="{status:'ended',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים שהסתיימו ←</a>
+          <app-portal-view-picker #archiveView="portalViewPicker" region="archive" label="תצוגת קמפיינים היסטוריים" [defaultView]="settings().viewDefaults?.archive" />
+        </div>
       </div>
       @if (privatePreview() === undefined) { <p role="status">טוען קמפיינים…</p> }
       @else if (privatePreview() === null) { <p role="alert">לא ניתן לטעון את הקמפיינים כרגע.</p> }
       @else {
-        <div class="grid">
+        <div class="grid" [attr.data-campaign-view]="archiveView.selected()">
           @for (campaign of historicalHomeRows();track campaign.id;let first = $first) {
             <app-portal-campaign-card [historical]="campaign" [priority]="first" [privateDraft]="isDraft" [liveDraftAccent]="live" [color]="accent(settings(),categoryId(campaign.category),campaign.id,null,true)" />
           } @empty { <p>אין כרגע קמפיינים להצגה.</p> }
@@ -111,8 +115,10 @@
     <section class="section" aria-labelledby="published-history-title">
       <div class="heading"><div><h2 id="published-history-title">{{ sectionText('historical','title','קמפיינים שעשו שינוי') }}</h2>
         <p>{{ sectionText('historical','description','מבחר קמפיינים שהתקיימו בהמונים') }}</p></div>
-        <a [routerLink]="discoveryPath" [queryParams]="{status:'ended'}">לכל הקמפיינים שהסתיימו ←</a></div>
-      <div class="grid">
+        <div class="portal-view-actions"><a [routerLink]="discoveryPath" [queryParams]="{status:'ended'}">לכל הקמפיינים שהסתיימו ←</a>
+          <app-portal-view-picker #archiveView="portalViewPicker" region="archive" label="תצוגת קמפיינים היסטוריים" [defaultView]="settings().viewDefaults?.archive" />
+        </div></div>
+      <div class="grid" [attr.data-campaign-view]="archiveView.selected()">
         @for (campaign of publicArchiveRows();track campaign.id;let first = $first) {
           <app-portal-campaign-card [publishedArchive]="campaign" [priority]="first" [color]="publicArchiveColor(campaign,settings())" />
         }

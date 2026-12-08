@@ -20,7 +20,12 @@ const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value
 const copy = value => value == null || typeof value === 'string' && value.length <= 300;
 const unique = (array, key) => Array.isArray(array) && array.length <= 250 &&
   array.every(item => item && typeof item === 'object') && new Set(array.map(key)).size === array.length;
+const viewModes = ['grid', 'compact', 'list'];
+const campaignViewRegions = ['active', 'archive', 'catalog'];
 const clean = value => {
+  const viewDefaults = value?.viewDefaults;
+  if (viewDefaults !== undefined && (!viewDefaults || typeof viewDefaults !== 'object' || Array.isArray(viewDefaults) ||
+      Object.entries(viewDefaults).some(([region, mode]) => !campaignViewRegions.includes(region) || !viewModes.includes(mode)))) return null;
   if (Array.isArray(value?.sections) && value.sections.length === sections.length - 1 &&
       !value.sections.some(item => item?.id === 'news')) {
     const position = value.sections.findIndex(item => item?.id === 'historical')+1;
@@ -35,7 +40,7 @@ const clean = value => {
         copy(item.title) && copy(item.description) && (item.limit == null ||
           (['active','organizations','categories','news'].includes(item.id) && Number.isInteger(item.limit) && item.limit >= 1 && item.limit <= (item.id === 'news' ? 24 : 192))) &&
         (item.id !== 'news' ||
-          ((item.contentLayout == null || ['grid','carousel','list'].includes(item.contentLayout)) &&
+          ((item.contentLayout == null || [...viewModes,'carousel'].includes(item.contentLayout)) &&
            (item.contentSort == null || ['manual','date','pinned'].includes(item.contentSort)) &&
            validIcon(item.icon) && validIconTone(item.iconTone) &&
            (item.contentTypes == null || Array.isArray(item.contentTypes) && item.contentTypes.length <= contentTypes.length &&
@@ -67,7 +72,8 @@ const clean = value => {
     ...(typeof title === 'string' ? {title:title.trim()} : {}),
     ...(typeof description === 'string' ? {description:description.trim()} : {}),
   });
-  return {defaultAccent:value.defaultAccent,historicalHomeCount,sections:value.sections.map(({id,visible,limit,...fields})=>({id,visible,...text(fields),...(limit == null ? {} : {limit}),
+  return {defaultAccent:value.defaultAccent,historicalHomeCount,
+    ...(viewDefaults === undefined ? {} : {viewDefaults}),sections:value.sections.map(({id,visible,limit,...fields})=>({id,visible,...text(fields),...(limit == null ? {} : {limit}),
       ...(id === 'news' ? {contentLayout:fields.contentLayout ?? 'grid',contentSort:fields.contentSort ?? 'pinned',icon:fields.icon ?? null,iconTone:fields.iconTone ?? null,
         contentTypes:fields.contentTypes ?? contentTypes} : {})})),
     ...(newsStrip ? {newsStrip:{enabled:newsStrip.enabled,automatic:newsStrip.automatic,seconds:newsStrip.seconds,
@@ -209,10 +215,10 @@ function createPortalSettings(directory, {previewLimit = privatePreviewLimit} = 
     } : null;
   }
   function publicSettings(approved) {
-    const {revision,defaultAccent,sections,categories,active,hero,historical,updatedAt,historicalHomeCount,organizations,newsStrip} = read();
+    const {revision,defaultAccent,sections,categories,active,hero,historical,updatedAt,historicalHomeCount,organizations,newsStrip,viewDefaults} = read();
     const {layoutConfigured} = releaseState();
     const lookup = new Set(approved.map(row=>row.id));
-    const result = {revision,...(!layoutConfigured && revision ? {layoutConfigured:false} : {}),defaultAccent,sections,categories,active,historicalHomeCount,...(organizations === undefined ? {} : {organizations}),historical:[],...(hero ? {hero} : {}),...(newsStrip ? {newsStrip} : {})};
+    const result = {revision,...(!layoutConfigured && revision ? {layoutConfigured:false} : {}),defaultAccent,sections,categories,active,historicalHomeCount,...(viewDefaults === undefined ? {} : {viewDefaults}),...(organizations === undefined ? {} : {organizations}),historical:[],...(hero ? {hero} : {}),...(newsStrip ? {newsStrip} : {})};
     const visible = historical.filter(row=>row.includeInBundle && lookup.has(row.id));
     return {...result,publicArchiveIds:visible.map(row=>row.id),
       ...(layoutConfigured && updatedAt ? {publicArchiveAccents:Object.fromEntries(visible.map(row=>[row.id,row.accent]))} : {})};

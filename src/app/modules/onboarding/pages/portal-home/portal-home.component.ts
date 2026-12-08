@@ -1,3 +1,4 @@
+import { PortalViewPickerComponent } from './portal-view-picker.component';
 import { PortalContentRenderComponent } from './portal-content-render.component';
 import { PortalNewsStripComponent } from './portal-news-strip.component';
 import type { ContentCardCopy } from './portal-content-card.cjs';
@@ -24,7 +25,7 @@ import {
 @Component({
   selector: 'app-portal-home',
   standalone: true,
-  imports: [PortalNewsStripComponent, PortalContentRenderComponent, PortalContentHomeComponent, CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
+  imports: [PortalViewPickerComponent, PortalNewsStripComponent, PortalContentRenderComponent, PortalContentHomeComponent, CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
   templateUrl: './portal-home.component.html',
   styleUrl: './portal-home.component.css',
 })

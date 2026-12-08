@@ -621,3 +621,12 @@ body:has(iframe#nl-badge-frame) .with-portal-shell app-platform-footer {
   position: relative;
   z-index: 2147483646;
 }
+
+/* Campaign card density is shared by the public portal and catalog. */
+:root .grid[data-campaign-view="compact"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+:root .grid[data-campaign-view="list"] { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
+@media(max-width:900px) { :root .grid[data-campaign-view="compact"] { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:650px) {
+  :root .grid[data-campaign-view="grid"] { grid-template-columns:minmax(0,1fr); }
+  :root .grid[data-campaign-view="compact"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

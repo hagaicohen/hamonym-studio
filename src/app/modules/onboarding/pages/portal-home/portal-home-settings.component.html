@@ -160,6 +160,9 @@
             </div>
           </section>
         }
+        <label>מבט ברירת מחדל בקטלוג הקמפיינים <select [ngModel]="settings.viewDefaults?.catalog ?? 'grid'" (ngModelChange)="setViewDefault(settings, 'catalog', $event)">
+          <option value="grid">כרטיסים גדולים</option><option value="compact">קומפקטי</option><option value="list">רשימה</option>
+        </select></label>
         @if (editingSection; as row) {
           <div class="drawer-backdrop" (click)="editingSection=undefined"></div>
           <section class="drawer" role="dialog" aria-label="עריכת אזור" (keydown.escape)="editingSection=undefined">
@@ -170,8 +173,8 @@
               <label class="check-label"><input type="checkbox" [(ngModel)]="row.visible" (ngModelChange)="queuePreview()"> הצגת האזור בדף הבית</label>
               <app-portal-content-icon-settings [settings]="row" (update)="row.icon=$event.icon; row.iconTone=$event.iconTone; queuePreview()" />
               <label>מספר פריטים <input type="number" min="1" max="24" [(ngModel)]="row.limit" (ngModelChange)="queuePreview()"></label>
-              <label>פריסה <select [ngModel]="row.contentLayout ?? 'grid'" (ngModelChange)="row.contentLayout=$event;queuePreview()">
-                <option value="grid">גריד</option><option value="carousel">קרוסלה</option><option value="list">רשימה</option>
+              <label>מבט ברירת מחדל <select [ngModel]="row.contentLayout === 'carousel' ? 'grid' : row.contentLayout ?? 'grid'" (ngModelChange)="row.contentLayout=$event;queuePreview()">
+                <option value="grid">כרטיסים</option><option value="list">רשימה</option><option value="compact">קומפקטי</option>
               </select></label>
               <label>מיון <select [ngModel]="row.contentSort ?? 'pinned'" (ngModelChange)="row.contentSort=$event;queuePreview()">
                 <option value="pinned">נעוצים תחילה</option><option value="date">החדשים ביותר תחילה</option><option value="manual">סדר ידני</option>
@@ -179,6 +182,12 @@
               @for (type of contentTypes; track type[0]) {
                 <label><input type="checkbox" [checked]="row.contentTypes?.includes(type[0]) ?? true" (change)="updateContentType(row,type[0],$any($event.target).checked)">{{type[1]}}</label>
               }
+            }
+            @if (row.id === 'active' || row.id === 'historical') {
+              @let region = row.id === 'active' ? 'active' : 'archive';
+              <label>מבט ברירת מחדל <select [ngModel]="settings.viewDefaults?.[region] ?? 'grid'" (ngModelChange)="setViewDefault(settings, region, $event)">
+                <option value="grid">כרטיסים גדולים</option><option value="compact">קומפקטי</option><option value="list">רשימה</option>
+              </select></label>
             }
             @if (row.id === 'historical') { <label>מספר פריטים <input type="number" min="1" max="192" [(ngModel)]="settings.historicalHomeCount"></label> }
             @if (row.id === 'active' || row.id === 'categories' || row.id === 'organizations') {

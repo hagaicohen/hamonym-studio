@@ -1,3 +1,4 @@
+import { PortalViewPickerComponent } from './portal-view-picker.component';
 import { parseFragment } from 'parse5';
 import { Component, DestroyRef, Directive, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, viewChild, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ export class PortalContentCutoffDirective {
 
 @Component({
   selector:'app-portal-content-home',standalone:true,
-  imports:[RouterLink,HmIconComponent,PortalContentCutoffDirective,PortalContentImageComponent,PortalContentRenderComponent],
+  imports:[PortalViewPickerComponent,RouterLink,HmIconComponent,PortalContentCutoffDirective,PortalContentImageComponent,PortalContentRenderComponent],
   templateUrl:'./portal-content-home.component.html',styleUrl:'./portal-content.css',styles:[':host{display:contents}'],
 })
 export class PortalContentHomeComponent {
@@ -67,6 +68,8 @@ export class PortalContentHomeComponent {
         const element = this.destinations().find(item=>item.nativeElement.dataset['publicationKey']===target)?.nativeElement;
         if (!element) return;
         const reduced = element.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const details = element.querySelector("details");
+        if (details) details.open = true;
         element.focus({preventScroll:true});
         element.scrollIntoView({behavior:reduced ? 'instant' : 'smooth',block:'start',inline:'nearest'});
       },{injector:this.injector});
