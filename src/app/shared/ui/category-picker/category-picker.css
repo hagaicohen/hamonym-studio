@@ -164,3 +164,15 @@
 .hm-category-compact > summary::-webkit-details-marker { display:none; }
 .category-chevron { display:inline-flex; flex:none; margin-inline-start:auto; }
 .hm-category-compact[open] .category-chevron { transform:rotate(180deg); }
+
+.hm-category-filter > summary {
+  block-size:34px; min-block-size:34px; gap:6px; border-radius:inherit;
+}
+.hm-category-filter > summary:focus-visible { outline-offset:-1px; }
+.hm-category-filter > summary app-category-label { flex:1; }
+.hm-category-filter .hm-category-popup {
+  inset-inline-start:var(--hm-category-popup-start, 0);
+  inset-inline-end:var(--hm-category-popup-end, auto);
+}
+.hm-category-filter .hm-cat { gap:8px; padding:8px; }
+.hm-category-filter .hm-cat-search { margin-top:0; }

@@ -1,10 +1,10 @@
-import { ChevronDown, LucideAngularModule } from 'lucide-angular';
+import { CategorySelectorComponent } from '../../../../shared/ui/category-picker/category-selector.component';
 ﻿import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
-import { CATEGORY_CATALOG, campaignCategoryId, categoryLabelOverride } from '../../../../shared/config/shared-category-catalog';
+import { CATEGORY_CATALOG, campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { PortalActivityService } from './portal-activity.service';
 import { PortalCampaignCardComponent, isCurrentPortalCampaign } from './portal-campaign-card.component';
@@ -12,7 +12,7 @@ import { defaultPortalSettings, portalAccent, PortalSettingsService } from './po
 import { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
 
 @Component({
-  standalone:true, imports:[LucideAngularModule,RouterLink,FormsModule,HmIconComponent,PortalCampaignCardComponent],
+  standalone:true, imports:[CategorySelectorComponent,RouterLink,FormsModule,HmIconComponent,PortalCampaignCardComponent],
   templateUrl:'./portal-info.component.html',
   styles:[`
     :host{display:block}.crumb{font-size:13px;color:#697181;padding-block:12px}h1{font-size:32px;margin:0}h2{font-size:23px;margin:18px 0 8px}
@@ -30,20 +30,27 @@ import { DiscoverCampaign } from '../../../campaigns/services/campaign-api.servi
     }
     .organization-filter { position:relative; min-inline-size:0; }
     .organization-search { inline-size:260px; }
-    .organization-category { inline-size:180px; }
-    .organization-filter :is(input, select) { inline-size:100%; box-sizing:border-box; }
+    .organization-category {
+      inline-size:180px;
+      --hm-category-control-border:var(--hm-control-border);
+      --hm-category-control-focus:var(--hm-control-focus);
+      --hm-category-control-radius:var(--hm-control-radius);
+      --hm-category-control-font-size:var(--hm-control-font-size);
+      --hm-category-control-padding:0 var(--hm-compact-control-padding-inline);
+      --hm-category-control-line-height:1.125;
+    }
+    .organization-search input { inline-size:100%; box-sizing:border-box; }
     .organization-search input { padding-inline:34px 10px; }
-    .organization-filter :is(app-icon, lucide-icon) {
+    .organization-search app-icon {
       position:absolute; inset-block-start:50%; transform:translateY(-50%);
       display:inline-flex; color:var(--hm-control-muted); pointer-events:none;
     }
     .organization-search app-icon { inset-inline-start:10px; }
-    .organization-category lucide-icon { inset-inline-end:var(--hm-compact-control-padding-inline); }
-    .organization-filter:focus-within { outline:2px solid var(--hm-control-focus); outline-offset:2px; border-radius:var(--hm-control-radius); }
     @media(max-width:520px) {
       .organization-filters { --hm-control-font-size:12px; --hm-compact-control-padding-inline:8px;
         display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); margin-block:16px; }
       .organization-filter { inline-size:100%; }
+      .organization-category { --hm-category-popup-start:auto; --hm-category-popup-end:0; }
     }
     @media(max-width:320px) { .organization-filters { grid-template-columns:minmax(0,1fr); } }
     .actions a{text-decoration:none}.actions .primary{background:#5239ba;color:white}
@@ -57,9 +64,9 @@ export class PortalInfoComponent {
   readonly page = this.route.snapshot.data['portalPage'];
   readonly params = toSignal(this.route.queryParamMap);
   readonly title = this.page === 'organizations' ? 'עמותות וארגונים' : this.page === 'how-it-works' ? 'איך זה עובד' : 'מידע ותמיכה';
-  readonly ChevronDown = ChevronDown;
-  readonly categories = CATEGORY_CATALOG;
-  readonly labelOverride = categoryLabelOverride;
+  readonly categories = CATEGORY_CATALOG.map(({id, campaign, entityLabel}) => ({
+    id, label:campaign?.label ?? entityLabel ?? id, sub:campaign?.sub,
+  }));
   private readonly settings = toSignal(inject(PortalSettingsService).publicSettings().pipe(
     catchError(() => of(defaultPortalSettings())),
   ), {initialValue:defaultPortalSettings()});

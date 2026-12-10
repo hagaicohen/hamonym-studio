@@ -6,6 +6,11 @@ The user authorized Campaign Management Full V4 as one task. Use the approved HT
 
 [HAMONYM_MASTER_PLAN.md](docs/HAMONYM_MASTER_PLAN.md) tracks tasks only. Existing project guidance still applies wherever it is consistent with these instructions.
 
+## Mandatory HAMONYM UI standard
+
+- Before any task that creates, changes, fixes, or reviews the HAMONYM user interface, read [hamonym-ui-standard](.agents/skills/hamonym-ui-standard/SKILL.md) and apply it as a mandatory project standard.
+- Update the skill when Hagai approves a new cross-product design decision. Keep local decisions and unapproved proposals out of the standard. Changes to an approved principle require Hagai’s approval.
+
 ## Working rules
 
 - Read HAMONYM_MASTER_PLAN.md and the specific approved specification before editing. The master plan is a backlog, not permission to implement every item.

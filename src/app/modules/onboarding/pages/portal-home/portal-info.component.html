@@ -40,13 +40,10 @@
         <input type="search" [(ngModel)]="search" aria-label="חיפוש עמותה" placeholder="חיפוש עמותה">
         <app-icon name="search" [size]="16" [stroke]="1.6" aria-hidden="true" />
       </div>
-      <div class="organization-filter organization-category">
-        <select class="hm-select--compact" [(ngModel)]="category" aria-label="קטגוריה">
-          <option value="">כל הקטגוריות</option>
-          @for (item of categories;track item.id) { <option [value]="item.id">{{ labelOverride(item.id) ?? item.campaign?.label ?? item.entityLabel }}</option> }
-        </select>
-        <lucide-icon [img]="ChevronDown" [size]="16" [strokeWidth]="1.6" aria-hidden="true" />
-      </div>
+      <app-category-selector class="organization-filter organization-category" inputId="organization-category"
+        label="קטגוריה" emptyLabel="כל הקטגוריות" [multiple]="false" [compact]="true" [filterMode]="true"
+        [useOptionLabels]="true" [categories]="categories" [selected]="category ? [category] : []"
+        (selectedChange)="category = $event[0] ?? ''" />
     </div>
     @if (rows() === null) { <p role="alert">טעינת הארגונים נכשלה.</p> }
     @else if (rows() === undefined) { <p role="status">טוען ארגונים…</p> }

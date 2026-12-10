@@ -2,6 +2,7 @@ import { CategoryLabelComponent } from './category-label.component';
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, signal } from '@angular/core';
 import { LucideAngularModule, Check, ChevronDown, Search, X } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
+import { categoryLabelOverride } from '../../config/shared-category-catalog';
 import { ENTITY_CATEGORIES } from '../../config/entity-categories';
 import { normalizeCategoryText } from './category-selection';
 import { CategoryOption, categoryLabel } from '../../config/category-presentation';
@@ -29,8 +30,13 @@ export class CategorySelectorComponent {
   @Input() limit?: number;
   @Input() compact = false;
   @Input() filterMode = false;
+  @Input() useOptionLabels = false;
   @Input() emptyLabel = 'ללא קטגוריה';
   @ViewChild('compactPanel') compactPanel?: ElementRef<HTMLDetailsElement>;
+  onCompactToggle(): void {
+    const panel = this.compactPanel?.nativeElement;
+    if (this.filterMode && panel?.open) panel.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
   clearCompact(): void { this.emit([]); this.closeCompact(); }
   @HostListener('document:pointerdown', ['$event'])
   closeOnOutside(event: PointerEvent): void {
@@ -53,7 +59,9 @@ export class CategorySelectorComponent {
     panel.querySelector('summary')?.focus();
   }
   @Output() subcategorySelected = new EventEmitter<{ id: string; value: string }>();
-  readonly categoryLabel = categoryLabel;
+  categoryLabel(category: CategoryOption): string {
+    return this.useOptionLabels ? categoryLabelOverride(category.id) ?? category.label : categoryLabel(category);
+  }
 
   @Output() selectedChange = new EventEmitter<string[]>();
 
@@ -69,13 +77,13 @@ export class CategorySelectorComponent {
 
   get visible(): CategoryOption[] {
     const q = normalizeCategoryText(this.query());
-    const matches = q ? this.categories.filter(c => normalizeCategoryText([categoryLabel(c), c.label, ...(c.sub || [])].join(' ')).includes(q)) : this.categories;
+    const matches = q ? this.categories.filter(c => normalizeCategoryText([this.categoryLabel(c), c.label, ...(c.sub || [])].join(' ')).includes(q)) : this.categories;
     return this.limit ? matches.slice(0, this.limit) : matches;
   }
 
   labelOf(id: string): string {
     const category = this.categories.find(c => c.id === id);
-    return category ? categoryLabel(category) : id;
+    return category ? this.categoryLabel(category) : id;
   }
   isSelected(id: string): boolean {
     return this.selectedIds.includes(id);
