@@ -10,15 +10,17 @@ const isView = (value: unknown): value is PortalView => value === 'grid' || valu
 
 @Injectable({ providedIn:'root' })
 export class PortalViewPreferences {
-  private readonly choices = signal<Partial<Record<PortalViewRegion, PortalView>>>({});
+  private readonly choices = signal(this.restore());
 
-  constructor() {
+  private restore(): Partial<Record<PortalViewRegion, PortalView>> {
+    const restored: Partial<Record<PortalViewRegion, PortalView>> = {};
     for (const region of regions) {
       try {
         const value = localStorage.getItem(key(region));
-        if (isView(value)) this.choices.update(views => ({...views, [region]:value}));
+        if (isView(value)) restored[region] = value;
       } catch { /* Browser storage may be unavailable. */ }
     }
+    return restored;
   }
 
   current(region: PortalViewRegion, fallback: unknown): PortalView {

@@ -1,4 +1,4 @@
-import { PortalViewPickerComponent } from './portal-view-picker.component';
+import { PortalViewPickerComponent, PortalViewPreferences } from './portal-view-picker.component';
 import { PortalContentRenderComponent } from './portal-content-render.component';
 import { PortalNewsStripComponent } from './portal-news-strip.component';
 import type { ContentCardCopy } from './portal-content-card.cjs';
@@ -7,10 +7,10 @@ import { PortalContentHomeComponent } from './portal-content-home.component';
 import { LIVE_PREVIEW_QUERY, receivePortalPreview } from './portal-live-preview';
 import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, map, of, retry, switchMap } from 'rxjs';
 import type { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
 import { campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
 import { DEFAULT_NEWS_STRIP, usesCustomPortalLayout, defaultPortalSettings, HomeSection, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
@@ -31,6 +31,7 @@ import {
 })
 export class PortalHomeComponent {
   private readonly router = inject(Router);
+  private readonly views = inject(PortalViewPreferences);
   private readonly portal = inject(PortalSettingsService);
   private readonly route = inject(ActivatedRoute);
   private readonly privateRoute = this.route.snapshot.data['privatePortal'] === true;
@@ -55,6 +56,8 @@ export class PortalHomeComponent {
     catchError(() => of(null)),
   ), {initialValue:null});
   readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings() ?? defaultPortalSettings());
+  readonly activeView = computed(() => this.views.current('active', this.settings().viewDefaults?.active));
+  readonly archiveView = computed(() => this.views.current('archive', this.settings().viewDefaults?.archive));
   readonly historicalHomeRows = computed(() => (this.privatePreview()?.rows ?? []).slice(0,this.settings().historicalHomeCount ?? 9));
   private readonly draftPhoto = signal<string|undefined>(undefined);
   readonly heroImage = computed(() => {
@@ -114,14 +117,16 @@ export class PortalHomeComponent {
   accent = portalAccent;
   readonly categoryIconOverride = portalCategoryIconOverride;
   categoryId = campaignCategoryId;
-  readonly campaigns = signal<{rows:DiscoverCampaign[];failed:boolean} | undefined>(undefined);
+  readonly campaigns = toSignal(inject(PortalActivityService).discover().pipe(
+    retry({count:1}),
+    map(result => ({rows:result.campaigns.filter(isCurrentPortalCampaign),failed:false})),
+    catchError(() => of({rows:[],failed:true})),
+  ));
   query = '';
   category = '';
 
   constructor() {
     if (this.isDraft && !this.live) void this.content.load().catch(() => {});
-    const activity = inject(PortalActivityService);
-    const destroy = inject(DestroyRef);
     effect(cleanup => {
       if (!this.isDraft) return;
       const id = this.privatePreview()?.settings.hero?.image;
@@ -134,13 +139,6 @@ export class PortalHomeComponent {
       });
       cleanup(() => { request.unsubscribe(); if (url) URL.revokeObjectURL(url); });
     }, { allowSignalWrites: true });
-    afterNextRender(() => {
-      activity.discover().pipe(
-        map(result => ({rows:result.campaigns.filter(isCurrentPortalCampaign),failed:false})),
-        catchError(() => of({rows:[],failed:true})),
-        takeUntilDestroyed(destroy),
-      ).subscribe(result => this.campaigns.set(result));
-    });
   }
 
   sectionText(section: HomeSection, field: 'title'|'description', fallback = ''): string {
