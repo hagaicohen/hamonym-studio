@@ -23,11 +23,11 @@
       <app-category-selector inputId="discover-category" label="קטגוריה" emptyLabel="כל הקטגוריות"
         [multiple]="false" [compact]="true" [filterMode]="true" [categories]="pickerCategories"
         [selected]="category ? [category] : []" (selectedChange)="update({category:$event[0] || null})" />
-      <div class="sort-field">
+      <div class="sort-field" [class.hm-compact-select]="!isPrivate">
         <select [class.hm-select--compact]="!isPrivate" aria-label="מיון" [(ngModel)]="sort" (ngModelChange)="update({sort:$event === 'newest' ? null : $event})">
           @for (item of sorts; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
         </select>
-        @if (!isPrivate) { <lucide-icon class="sort-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true" /> }
+        @if (!isPrivate) { <lucide-icon [img]="ChevronDown" [size]="16" aria-hidden="true" /> }
       </div>
       <button type="button" class="clear" [disabled]="!isPrivate && !hasFilters" (click)="clear()">
         @if (!isPrivate) { <app-icon name="refresh" [size]="16" /> }

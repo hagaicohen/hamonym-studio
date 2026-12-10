@@ -11,24 +11,33 @@
     <app-incomplete-registrations [drafts]="drafts"></app-incomplete-registrations>
   }
   <div class="org-toolbar" role="group" aria-label="חיפוש, סינון ומיון ארגונים">
-    <div class="org-search">
+    <div class="org-search hm-compact-search">
       <input type="search" [(ngModel)]="search" aria-label="חיפוש לפי שם או מספר רישום" placeholder="חיפוש לפי שם או מספר רישום">
-      <lucide-icon [img]="SearchIcon" [size]="17" aria-hidden="true" />
+      <lucide-icon [img]="SearchIcon" [size]="16" aria-hidden="true" />
     </div>
-    <select [(ngModel)]="typeFilter" aria-label="סוג ארגון">
-      <option value="">כל סוגי הארגונים</option>
-      @for (type of organizationTypes; track type) { <option [value]="type">{{ getEntityTypeLabel(type) }}</option> }
-    </select>
-    <select [(ngModel)]="statusFilter" aria-label="סטטוס">
-      <option value="">כל הסטטוסים</option>
-      @for (status of organizationStatuses; track status) { <option [value]="status">{{ getStatusLabel(status) }}</option> }
-      <option value="hidden">מוסתר</option>
-    </select>
-    <select [ngModel]="sort" (ngModelChange)="setSort($event)" aria-label="מיון ארגונים">
-      <option value="name">לפי שם</option>
-      <option value="created">החדשים ביותר</option>
-      <option value="campaigns">מספר קמפיינים</option>
-    </select>
+    <div class="org-select hm-compact-select">
+      <select class="hm-select--compact" [(ngModel)]="typeFilter" aria-label="סוג ארגון">
+        <option value="">כל סוגי הארגונים</option>
+        @for (type of organizationTypes; track type) { <option [value]="type">{{ getEntityTypeLabel(type) }}</option> }
+      </select>
+      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+    </div>
+    <div class="org-select hm-compact-select">
+      <select class="hm-select--compact" [(ngModel)]="statusFilter" aria-label="סטטוס">
+        <option value="">כל הסטטוסים</option>
+        @for (status of organizationStatuses; track status) { <option [value]="status">{{ getStatusLabel(status) }}</option> }
+        <option value="hidden">מוסתר</option>
+      </select>
+      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+    </div>
+    <div class="org-select hm-compact-select">
+      <select class="hm-select--compact" [ngModel]="sort" (ngModelChange)="setSort($event)" aria-label="מיון ארגונים">
+        <option value="name">לפי שם</option>
+        <option value="created">החדשים ביותר</option>
+        <option value="campaigns">מספר קמפיינים</option>
+      </select>
+      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+    </div>
     <app-portal-view-picker #views="portalViewPicker" region="my-organizations" label="תצוגת הארגונים שלי" [compactControl]="true" />
   </div>
 

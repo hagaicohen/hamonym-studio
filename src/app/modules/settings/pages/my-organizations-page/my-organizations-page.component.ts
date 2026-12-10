@@ -11,7 +11,7 @@ import { registeredOrganizations, registrationDrafts } from '../../../../core/ut
 
 import { PortalViewPickerComponent } from '../../../onboarding/pages/portal-home/portal-view-picker.component';
 import { ENTITY_CONFIGS, EntityType } from '../../../organization-registration/config/entity-config';
-import { LucideAngularModule, Flag, Users, Eye, EyeOff, Trash2, Building2, Search, Ellipsis } from 'lucide-angular';
+import { LucideAngularModule, Flag, Users, Eye, EyeOff, Trash2, Building2, Search, Ellipsis, ChevronDown } from 'lucide-angular';
 
 type OrganizationSort = 'name' | 'created' | 'campaigns';
 
@@ -35,6 +35,7 @@ export class MyOrganizationsPageComponent implements OnInit {
   private ctx = inject(CurrentContextService);
 
   readonly SearchIcon = Search;
+  readonly ChevronIcon = ChevronDown;
   readonly MoreIcon = Ellipsis;
   search = '';
   typeFilter = '';

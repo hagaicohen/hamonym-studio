@@ -127,8 +127,24 @@ html body #{$dropdown}.hm-select--compact {
   --hm-control-padding-block: 0px;
   padding-inline: var(--hm-compact-control-padding-inline, 12px)
     calc(var(--hm-compact-control-padding-inline, 12px) + 22px);
-  line-height: var(--hm-compact-control-line-height, 1.125);
+  line-height: var(--hm-compact-control-line-height, 20px);
+  &:is(:focus, :open) { border-width: 1px; }
 }
+
+.hm-compact-search, .hm-compact-select {
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+}
+.hm-compact-search > :is(input, lucide-icon), .hm-compact-select > :is(select, lucide-icon) { grid-area: 1 / 1; }
+.hm-compact-search > input, .hm-compact-select > select { inline-size: 100%; min-inline-size: 0; }
+.hm-compact-search > input { padding-inline: calc(var(--hm-compact-control-padding-inline, 10px) + 24px) var(--hm-compact-control-padding-inline, 10px); }
+html body .hm-compact-search > input[type=search]:focus { border-width: 1px; }
+.hm-compact-search > lucide-icon, .hm-compact-select > lucide-icon {
+  display: inline-flex; color: var(--hm-control-muted); pointer-events: none;
+}
+.hm-compact-search > lucide-icon { justify-self: start; margin-inline-start: var(--hm-compact-control-padding-inline, 10px); }
+.hm-compact-select > lucide-icon { justify-self: end; margin-inline-end: var(--hm-compact-control-padding-inline, 10px); }
 
 @supports (appearance: base-select) {
   html body #{$dropdown}.hm-select--compact {

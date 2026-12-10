@@ -55,7 +55,7 @@ button:disabled { opacity:.55; cursor:default; }
   --hm-compact-control-padding-inline: 12px;
   --hm-category-control-padding: 0 var(--hm-compact-control-padding-inline);
   --hm-category-control-font-size: var(--hm-control-font-size);
-  --hm-compact-control-line-height: 1.125;
+  --hm-compact-control-line-height: 20px;
   --hm-category-control-line-height: var(--hm-compact-control-line-height);
   --hm-category-control-border: var(--hm-control-border);
   --hm-category-control-radius: var(--hm-control-radius);
@@ -117,14 +117,6 @@ button:disabled { opacity:.55; cursor:default; }
 }
 @supports not (appearance: base-select) {
   .filter-bar--compact .sort-field select { appearance: none; }
-}
-.sort-chevron {
-  display: inline-flex;
-  position: absolute;
-  inset-inline-end: var(--hm-compact-control-padding-inline);
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
 }
 .filter-bar--compact .clear {
   display: inline-flex;

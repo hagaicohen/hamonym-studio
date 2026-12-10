@@ -158,12 +158,11 @@ p { margin-top: 5px; color: var(--org-muted); font-size: 13px; line-height: 1.5;
 .workspace > .heading .cm-button, .org-actions .cm-button { min-block-size:36px; padding:0 10px; }
 .org-toolbar {
   --hm-control-height:36px; --hm-control-padding-block:0px; --hm-control-radius:7px;
+  --hm-control-font-size:13px; --hm-compact-control-line-height:20px; --hm-compact-control-padding-inline:10px;
   display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block-start:8px;
 }
-.org-search { position:relative; flex:1 1 180px; min-inline-size:0; }
-.org-search input { inline-size:100%; padding-inline:34px 10px; }
-.org-search lucide-icon { display:inline-flex; position:absolute; inset-inline-start:10px; inset-block-start:50%; transform:translateY(-50%); color:var(--org-muted); pointer-events:none; }
-.org-toolbar select { flex:0 1 135px; min-inline-size:105px; padding-inline:10px; }
+.org-search { flex:1 1 180px; }
+.org-select { flex:0 1 135px; min-inline-size:105px; }
 .org-toolbar app-portal-view-picker { margin-inline-start:auto; }
 .org-empty { padding:18px; border:1px dashed var(--org-line); border-radius:8px; text-align:center; }
 .org-grid.compact { grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr)); }
@@ -193,7 +192,7 @@ p { margin-top: 5px; color: var(--org-muted); font-size: 13px; line-height: 1.5;
 @media(max-width:700px) {
   .org-grid.compact { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .org-search { flex-basis:100%; }
-  .org-toolbar select { flex:1 1 95px; min-inline-size:0; }
+  .org-select { flex:1 1 95px; min-inline-size:0; }
   .org-toolbar app-portal-view-picker { margin-inline-start:0; }
   .org-table .org-actions { flex-wrap:wrap; }
 }
