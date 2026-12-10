@@ -1,10 +1,10 @@
 import { Component, Injectable, computed, inject, input, signal } from '@angular/core';
 import { Grid3X3, LayoutGrid, List, LucideAngularModule, Rows3 } from 'lucide-angular';
 
-export type PortalViewRegion = 'news' | 'active' | 'archive' | 'catalog';
+export type PortalViewRegion = 'news' | 'active' | 'archive' | 'catalog' | 'my-organizations';
 export type PortalView = 'grid' | 'compact' | 'list';
 
-const regions = ['news', 'active', 'archive', 'catalog'] as const;
+const regions = ['news', 'active', 'archive', 'catalog', 'my-organizations'] as const;
 const key = (region: PortalViewRegion) => 'hamonym.portal.views.v1.' + region;
 const isView = (value: unknown): value is PortalView => value === 'grid' || value === 'compact' || value === 'list';
 
@@ -39,7 +39,7 @@ export class PortalViewPreferences {
   exportAs:'portalViewPicker',
   imports:[LucideAngularModule],
   template:`
-    <div class="switch" role="group" [attr.aria-label]="label()">
+    <div class="switch" [class.compact]="compactControl()" role="group" [attr.aria-label]="label()">
       @for (option of options(); track option.value) {
         <button type="button" [title]="option.label" [attr.aria-label]="option.label"
           [attr.aria-pressed]="selected() === option.value" (click)="choose(option.value)">
@@ -53,6 +53,7 @@ export class PortalViewPreferences {
     .switch { display:inline-flex; gap:3px; padding:3px; border:1px solid #dce0e5; background:#f8f9fa; border-radius:9px; direction:rtl; }
     .switch button { display:grid; place-items:center; box-sizing:border-box; width:36px; height:32px; padding:0; background:transparent; border:1px solid transparent; border-radius:6px; color:#65717e; cursor:pointer; }
     .switch button[aria-pressed=true] { background:#efecf9; border-color:#d4cce9; color:#51419a; }
+    .switch.compact button { width:30px; height:28px; }
     .switch button:focus-visible { outline:2px solid #51419a; outline-offset:2px; }
     @media(max-width:650px) { .switch button { width:29px; height:29px; } }
   `,
@@ -60,6 +61,7 @@ export class PortalViewPreferences {
 export class PortalViewPickerComponent {
   readonly region = input.required<PortalViewRegion>();
   readonly label = input.required<string>();
+  readonly compactControl = input(false);
   readonly defaultView = input<unknown>('grid');
   private readonly preferences = inject(PortalViewPreferences);
   readonly selected = computed(() => this.preferences.current(this.region(), this.defaultView()));

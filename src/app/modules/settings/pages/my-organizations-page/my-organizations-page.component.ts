@@ -9,7 +9,11 @@ import { CurrentContextService } from '../../../../core/services/current-context
 import { IncompleteRegistrationsComponent } from '../../../../shared/components/incomplete-registrations/incomplete-registrations.component';
 import { registeredOrganizations, registrationDrafts } from '../../../../core/utils/organization-registration-status';
 
-import { LucideAngularModule, Flag, Users, Eye, EyeOff, Trash2, Building2 } from 'lucide-angular';
+import { PortalViewPickerComponent } from '../../../onboarding/pages/portal-home/portal-view-picker.component';
+import { ENTITY_CONFIGS, EntityType } from '../../../organization-registration/config/entity-config';
+import { LucideAngularModule, Flag, Users, Eye, EyeOff, Trash2, Building2, Search, Ellipsis } from 'lucide-angular';
+
+type OrganizationSort = 'name' | 'created' | 'campaigns';
 
 // Promoted out of SettingsPageComponent (2026-09-28, "הישויות שלי" ->
 // "ארגונים" main-nav item) — an organization/nonprofit is a primary
@@ -21,7 +25,7 @@ import { LucideAngularModule, Flag, Users, Eye, EyeOff, Trash2, Building2 } from
 @Component({
   selector: 'app-my-organizations-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, LucideAngularModule, IncompleteRegistrationsComponent],
+  imports: [CommonModule, RouterModule, FormsModule, LucideAngularModule, IncompleteRegistrationsComponent, PortalViewPickerComponent],
   templateUrl: './my-organizations-page.component.html',
   styleUrls: ['./my-organizations-page.component.css'],
 })
@@ -29,6 +33,55 @@ export class MyOrganizationsPageComponent implements OnInit {
   private entitiesService = inject(EntitiesService);
   private currentEntityService = inject(CurrentEntityService);
   private ctx = inject(CurrentContextService);
+
+  readonly SearchIcon = Search;
+  readonly MoreIcon = Ellipsis;
+  search = '';
+  typeFilter = '';
+  statusFilter = '';
+  sort: OrganizationSort = 'name';
+  sortDescending = false;
+
+  get organizationTypes(): string[] {
+    return [...new Set<string>(this.entities.map(entity => entity.entity_type).filter(Boolean))];
+  }
+
+  get organizationStatuses(): string[] {
+    return [...new Set<string>(this.entities.map(entity => entity.status).filter(status => this.getStatusLabel(status)))];
+  }
+
+  get filteredEntities(): any[] {
+    const query = this.search.trim().toLocaleLowerCase('he');
+    return this.entities.filter(entity =>
+      (!query || [entity.display_name, entity.legal_name, entity.registration_number].some(value => String(value ?? '').toLocaleLowerCase('he').includes(query))) &&
+      (!this.typeFilter || entity.entity_type === this.typeFilter) &&
+      (!this.statusFilter || (this.statusFilter === 'hidden' ? entity.is_hidden : entity.status === this.statusFilter)),
+    ).sort((left, right) => {
+      if (this.sort === 'name') {
+        const diff = this.entityName(left).localeCompare(this.entityName(right), 'he');
+        return this.sortDescending ? -diff : diff;
+      }
+      const value = (entity: any) => this.sort === 'created' ? Date.parse(entity.created_at) : (entity.campaignsCount ?? NaN);
+      const first = value(left), second = value(right);
+      if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+      if (!Number.isFinite(second)) return -1;
+      return this.sortDescending ? second - first : first - second;
+    });
+  }
+
+  setSort(sort: OrganizationSort, fromHeader = false): void {
+    this.sortDescending = fromHeader && this.sort === sort ? !this.sortDescending : sort !== 'name';
+    this.sort = sort;
+  }
+
+  sortDirection(sort: OrganizationSort): 'ascending' | 'descending' | null {
+    return this.sort === sort ? (this.sortDescending ? 'descending' : 'ascending') : null;
+  }
+
+  closeActions(menu: HTMLDetailsElement, restoreFocus = false): void {
+    menu.open = false;
+    if (restoreFocus) menu.querySelector('summary')?.focus();
+  }
 
   readonly FlagIcon = Flag;
   readonly UsersIcon = Users;
@@ -95,18 +148,7 @@ export class MyOrganizationsPageComponent implements OnInit {
   }
 
   getEntityTypeLabel(type: string): string {
-    switch (type) {
-      case 'association':
-        return 'עמותה';
-      case 'chalatz':
-        return 'חל״צ';
-      case 'political_party_registered':
-        return 'מפלגה';
-      case 'sole_registered':
-        return 'עוסק מורשה';
-      default:
-        return 'ארגון';
-    }
+    return ENTITY_CONFIGS[type as EntityType]?.labels?.entity ?? 'ארגון';
   }
 
   // ── HIDE / UNHIDE FROM CARD ──

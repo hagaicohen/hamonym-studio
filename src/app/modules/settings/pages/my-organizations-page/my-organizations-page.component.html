@@ -10,82 +10,157 @@
   @if (drafts.length) {
     <app-incomplete-registrations [drafts]="drafts"></app-incomplete-registrations>
   }
+  <div class="org-toolbar" role="group" aria-label="חיפוש, סינון ומיון ארגונים">
+    <div class="org-search">
+      <input type="search" [(ngModel)]="search" aria-label="חיפוש לפי שם או מספר רישום" placeholder="חיפוש לפי שם או מספר רישום">
+      <lucide-icon [img]="SearchIcon" [size]="17" aria-hidden="true" />
+    </div>
+    <select [(ngModel)]="typeFilter" aria-label="סוג ארגון">
+      <option value="">כל סוגי הארגונים</option>
+      @for (type of organizationTypes; track type) { <option [value]="type">{{ getEntityTypeLabel(type) }}</option> }
+    </select>
+    <select [(ngModel)]="statusFilter" aria-label="סטטוס">
+      <option value="">כל הסטטוסים</option>
+      @for (status of organizationStatuses; track status) { <option [value]="status">{{ getStatusLabel(status) }}</option> }
+      <option value="hidden">מוסתר</option>
+    </select>
+    <select [ngModel]="sort" (ngModelChange)="setSort($event)" aria-label="מיון ארגונים">
+      <option value="name">לפי שם</option>
+      <option value="created">החדשים ביותר</option>
+      <option value="campaigns">מספר קמפיינים</option>
+    </select>
+    <app-portal-view-picker #views="portalViewPicker" region="my-organizations" label="תצוגת הארגונים שלי" [compactControl]="true" />
+  </div>
+
+  @let results = filteredEntities;
   @if (loading) {
     <p class="org-summary" role="status">טוען ארגונים…</p>
   } @else if (loadError) {
     <p class="org-summary" role="alert">{{ loadError }}</p>
   } @else {
-    <p class="org-summary">{{ entities.length === 1 ? 'ארגון אחד' : (entities.length | number) + ' ארגונים' }}</p>
+    <p class="org-summary" aria-live="polite">{{ results.length === 1 ? 'ארגון אחד' : (results.length | number) + ' ארגונים' }}</p>
+    @if (!results.length) {
+      <p class="org-empty">{{ entities.length ? 'לא נמצאו ארגונים מתאימים.' : 'אין עדיין ארגונים המשויכים לחשבון שלך.' }}</p>
+    }
   }
 
-  <div class="org-grid">
-    @for (entity of entities; track entity.id) {
-      <article class="org-card">
-        <header class="org-title">
-          <div class="org-logo">
-            @if (entity.logo_url && !failedLogos.has(entity.id)) {
-              <img [src]="entity.logo_url" alt="" (error)="failedLogos.add(entity.id)">
-            } @else {
-              <lucide-icon [img]="OrganizationIcon" [size]="24" aria-hidden="true"></lucide-icon>
+  @if (views.selected() === 'list') {
+    @if (results.length) {
+      <div class="don-table-wrap">
+        <table class="don-table org-table" aria-label="הארגונים שלי">
+          <thead><tr>
+            <th scope="col" [attr.aria-sort]="sortDirection('name')"><button type="button" (click)="setSort('name', true)">ארגון</button></th>
+            <th scope="col">סטטוס</th>
+            <th scope="col">מספר רישום</th>
+            <th scope="col">איש קשר</th>
+            <th scope="col" [attr.aria-sort]="sortDirection('created')"><button type="button" (click)="setSort('created', true)">תאריך יצירה</button></th>
+            <th scope="col" [attr.aria-sort]="sortDirection('campaigns')"><button type="button" (click)="setSort('campaigns', true)">קמפיינים</button></th>
+            <th scope="col">משתמשים</th>
+            <th scope="col">פעולות</th>
+          </tr></thead>
+          <tbody>
+            @for (entity of results; track entity.id) {
+              <tr class="don-row">
+                <td data-label="ארגון"><ng-container *ngTemplateOutlet="identity; context: {$implicit: entity}" /></td>
+                <td data-label="סטטוס"><ng-container *ngTemplateOutlet="statuses; context: {$implicit: entity}" /></td>
+                <td data-label="מספר רישום"><bdi>{{ entity.registration_number || '—' }}</bdi></td>
+                <td data-label="איש קשר">{{ entity.contact_full_name || '—' }}</td>
+                <td data-label="תאריך יצירה"><bdi>{{ entity.created_at ? (entity.created_at | date:'dd/MM/yyyy') : '—' }}</bdi></td>
+                <td data-label="קמפיינים"><bdi>{{ entity.campaignsCount == null ? '—' : (entity.campaignsCount | number) }}</bdi></td>
+                <td data-label="משתמשים"><bdi>{{ entity.usersCount == null ? '—' : (entity.usersCount | number) }}</bdi></td>
+                <td class="cm-details-cell"><ng-container *ngTemplateOutlet="actions; context: {$implicit: entity}" /></td>
+              </tr>
             }
-          </div>
-          <div class="org-name">
-            <h2>{{ entityName(entity) }}</h2>
-            <p>{{ getEntityTypeLabel(entity.entity_type) }}</p>
-            @if (entity.isCurrent) { <p>ארגון פעיל כעת</p> }
-          </div>
-          <div class="statuses">
-            @if (getStatusLabel(entity.status); as status) {
-              <span class="status" [class.active]="entity.status === 'active'"
-                    [class.pending]="entity.status === 'pending_review' || entity.status === 'changes_requested' || entity.status === 'draft'"
-                    [class.danger]="entity.status === 'rejected' || entity.status === 'suspended'">{{ status }}</span>
-            }
-            @if (entity.is_hidden) { <span class="status">מוסתר</span> }
-          </div>
-        </header>
-
-        <dl class="org-details">
-          <div><dt>מספר רישום</dt><dd><bdi>{{ entity.registration_number || '—' }}</bdi></dd></div>
-          <div><dt>איש קשר</dt><dd><strong>{{ entity.contact_full_name || '—' }}</strong></dd></div>
-        </dl>
-
-        <div class="counts">
-          <div>
-            <small><lucide-icon [img]="FlagIcon" [size]="16" aria-hidden="true"></lucide-icon> קמפיינים</small>
-            <strong>{{ entity.campaignsCount == null ? '—' : (entity.campaignsCount | number) }}</strong>
-          </div>
-          <div>
-            <small><lucide-icon [img]="UsersIcon" [size]="16" aria-hidden="true"></lucide-icon> משתמשים</small>
-            <strong>{{ entity.usersCount == null ? '—' : (entity.usersCount | number) }}</strong>
-          </div>
-        </div>
-
-        <div class="org-actions">
-          <a class="cm-button cm-primary" [routerLink]="['/settings/entities', entity.id]" (click)="selectEntity(entity)">
-            ניהול {{ getEntityTypeLabel(entity.entity_type) }}
-          </a>
-          <button type="button" class="cm-button icon-button"
-                  [disabled]="hidingEntityId === entity.id"
-                  (click)="openVisibilityConfirmation(entity)"
-                  [attr.aria-label]="entity.is_hidden ? 'הצג מחדש' : 'הסתרת הארגון'"
-                  [title]="entity.is_hidden ? 'הצג מחדש' : 'הסתרת הארגון'">
-            <lucide-icon [img]="entity.is_hidden ? EyeIcon : EyeOffIcon" [size]="18" aria-hidden="true"></lucide-icon>
-          </button>
-          <button type="button" class="cm-button icon-button danger" (click)="openDeleteEntityCardModal($event, entity)"
-                  aria-label="מחיקת הארגון" title="מחיקת הארגון">
-            <lucide-icon [img]="TrashIcon" [size]="18" aria-hidden="true"></lucide-icon>
-          </button>
-        </div>
-      </article>
+          </tbody>
+        </table>
+      </div>
     }
-
-    <a class="add-card" routerLink="/organization-registration">
-      <span class="plus" aria-hidden="true">+</span>
-      <strong>הוספת ארגון</strong>
-      <p>עמותה, חל״צ, חברה ועוד</p>
-    </a>
-  </div>
+  } @else {
+    <div class="org-grid" [class.compact]="views.selected() === 'compact'">
+      @for (entity of results; track entity.id) {
+        <article class="org-card">
+          <header class="org-title">
+            <ng-container *ngTemplateOutlet="identity; context: {$implicit: entity}" />
+            <ng-container *ngTemplateOutlet="statuses; context: {$implicit: entity}" />
+          </header>
+          @if (views.selected() === 'grid') {
+            <dl class="org-details">
+              <div><dt>מספר רישום</dt><dd><bdi>{{ entity.registration_number || '—' }}</bdi></dd></div>
+              <div><dt>איש קשר</dt><dd><strong>{{ entity.contact_full_name || '—' }}</strong></dd></div>
+            </dl>
+          }
+          <div class="counts">
+            <div>
+              <small><lucide-icon [img]="FlagIcon" [size]="16" aria-hidden="true" /> קמפיינים</small>
+              <strong>{{ entity.campaignsCount == null ? '—' : (entity.campaignsCount | number) }}</strong>
+            </div>
+            <div>
+              <small><lucide-icon [img]="UsersIcon" [size]="16" aria-hidden="true" /> משתמשים</small>
+              <strong>{{ entity.usersCount == null ? '—' : (entity.usersCount | number) }}</strong>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="actions; context: {$implicit: entity}" />
+        </article>
+      }
+      @if (views.selected() === 'grid') {
+        <a class="add-card" routerLink="/organization-registration">
+          <span class="plus" aria-hidden="true">+</span>
+          <strong>הוספת ארגון</strong>
+          <p>עמותה, חל״צ, חברה ועוד</p>
+        </a>
+      }
+    </div>
+  }
 </section>
+
+<ng-template #identity let-entity>
+  <div class="org-identity">
+    <div class="org-logo">
+      @if (entity.logo_url && !failedLogos.has(entity.id)) {
+        <img [src]="entity.logo_url" alt="" (error)="failedLogos.add(entity.id)">
+      } @else {
+        <lucide-icon [img]="OrganizationIcon" [size]="24" aria-hidden="true" />
+      }
+    </div>
+    <div class="org-name">
+      <h2>{{ entityName(entity) }}</h2>
+      <p>{{ getEntityTypeLabel(entity.entity_type) }}</p>
+      @if (entity.isCurrent) { <p>ארגון פעיל כעת</p> }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #statuses let-entity>
+  <div class="statuses">
+    @if (getStatusLabel(entity.status); as status) {
+      <span class="status" [class.active]="entity.status === 'active'"
+        [class.pending]="entity.status === 'pending_review' || entity.status === 'changes_requested'"
+        [class.danger]="entity.status === 'rejected' || entity.status === 'suspended'">{{ status }}</span>
+    }
+    @if (entity.is_hidden) { <span class="status">מוסתר</span> }
+  </div>
+</ng-template>
+
+<ng-template #actions let-entity>
+  <div class="org-actions">
+    <a class="cm-button cm-primary" [routerLink]="['/settings/entities', entity.id]" (click)="selectEntity(entity)">ניהול ארגון</a>
+    <details #menu class="org-more" (keydown.escape)="$event.stopPropagation(); closeActions(menu, true)">
+      <summary class="cm-button icon-button" [attr.aria-label]="'פעולות נוספות עבור ' + entityName(entity)" title="פעולות נוספות">
+        <lucide-icon [img]="MoreIcon" [size]="18" aria-hidden="true" />
+      </summary>
+      <div class="org-menu-shade" aria-hidden="true" (click)="closeActions(menu)"></div>
+      <div class="org-menu" role="group" aria-label="פעולות ארגון">
+        <button type="button" [disabled]="hidingEntityId === entity.id" (click)="closeActions(menu); openVisibilityConfirmation(entity)">
+          <lucide-icon [img]="entity.is_hidden ? EyeIcon : EyeOffIcon" [size]="16" aria-hidden="true" />
+          {{ entity.is_hidden ? 'הצג מחדש' : 'הסתרת הארגון' }}
+        </button>
+        <button type="button" class="danger" (click)="closeActions(menu); openDeleteEntityCardModal($event, entity)">
+          <lucide-icon [img]="TrashIcon" [size]="16" aria-hidden="true" /> מחיקת הארגון
+        </button>
+      </div>
+    </details>
+  </div>
+</ng-template>
 
 @if (visibilityTarget || deleteEntityTarget) {
   <div class="drawer-shade" aria-hidden="true" (click)="closeOrganizationDrawer()"></div>
