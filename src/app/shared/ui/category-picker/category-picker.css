@@ -166,8 +166,9 @@
 .hm-category-compact[open] .category-chevron { transform:rotate(180deg); }
 
 .hm-category-filter > summary {
-  block-size:34px; min-block-size:34px; gap:6px; border-radius:inherit;
+  block-size:34px; min-block-size:34px; gap:6px; border-radius:inherit; padding-inline-end:11px;
 }
+.hm-category-filter .category-chevron { color:var(--hm-control-muted); }
 .hm-category-filter > summary:focus-visible { outline-offset:-1px; }
 .hm-category-filter > summary app-category-label { flex:1; }
 .hm-category-filter .hm-category-popup {

@@ -125,6 +125,8 @@ $dropdown: 'select:not([multiple], [size]):not(:where(app-openfields-form *, [da
    Keep the default padding and picker geometry on existing forms. */
 html body #{$dropdown}.hm-select--compact {
   --hm-control-padding-block: 0px;
+  appearance: none;
+  background-image: none;
   padding-inline: var(--hm-compact-control-padding-inline, 12px)
     calc(var(--hm-compact-control-padding-inline, 12px) + 22px);
   line-height: var(--hm-compact-control-line-height, 20px);
@@ -144,10 +146,11 @@ html body .hm-compact-search > input[type=search]:focus { border-width: 1px; }
   display: inline-flex; color: var(--hm-control-muted); pointer-events: none;
 }
 .hm-compact-search > lucide-icon { justify-self: start; margin-inline-start: var(--hm-compact-control-padding-inline, 10px); }
-.hm-compact-select > lucide-icon { justify-self: end; margin-inline-end: var(--hm-compact-control-padding-inline, 10px); }
+.hm-compact-select > lucide-icon { justify-self: end; margin-inline-end: 12px; }
 
 @supports (appearance: base-select) {
   html body #{$dropdown}.hm-select--compact {
+    appearance: base-select;
     display: flex;
     align-items: center;
   }

@@ -1,6 +1,6 @@
 @if (compact) {
   <details #compactPanel class="hm-category-compact" [class.hm-category-filter]="filterMode" (toggle)="onCompactToggle()" (keydown.escape)="closeOnEscape($event)">
-    <summary [attr.aria-label]="filterMode ? label + ': ' + (selectedIds[0] ? labelOf(selectedIds[0]) : emptyLabel) : label"><app-category-label [id]="selectedIds[0] || ''" [label]="useOptionLabels && selectedIds[0] ? labelOf(selectedIds[0]) : ''" [truncate]="filterMode" [empty]="emptyLabel" /><lucide-icon class="category-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true" /></summary>
+    <summary [attr.aria-label]="filterMode ? label + ': ' + (selectedIds[0] ? labelOf(selectedIds[0]) : emptyLabel) : label"><app-category-label [id]="selectedIds[0] || ''" [label]="useOptionLabels && selectedIds[0] ? labelOf(selectedIds[0]) : ''" [truncate]="filterMode" [empty]="emptyLabel" /><lucide-icon class="category-chevron" [img]="ChevronDown" [size]="filterMode ? 14 : 16" aria-hidden="true" /></summary>
     <div class="hm-category-popup">
     @if (!filterMode) { <button type="button" (click)="clearCompact()"><app-category-label [empty]="emptyLabel" /></button> }
     <ng-container *ngTemplateOutlet="picker" />

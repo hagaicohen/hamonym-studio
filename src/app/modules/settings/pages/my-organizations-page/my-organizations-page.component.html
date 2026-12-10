@@ -20,7 +20,7 @@
         <option value="">כל סוגי הארגונים</option>
         @for (type of organizationTypes; track type) { <option [value]="type">{{ getEntityTypeLabel(type) }}</option> }
       </select>
-      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+      <lucide-icon [img]="ChevronIcon" [size]="14" aria-hidden="true" />
     </div>
     <div class="org-select hm-compact-select">
       <select class="hm-select--compact" [(ngModel)]="statusFilter" aria-label="סטטוס">
@@ -28,7 +28,7 @@
         @for (status of organizationStatuses; track status) { <option [value]="status">{{ getStatusLabel(status) }}</option> }
         <option value="hidden">מוסתר</option>
       </select>
-      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+      <lucide-icon [img]="ChevronIcon" [size]="14" aria-hidden="true" />
     </div>
     <div class="org-select hm-compact-select">
       <select class="hm-select--compact" [ngModel]="sort" (ngModelChange)="setSort($event)" aria-label="מיון ארגונים">
@@ -36,7 +36,7 @@
         <option value="created">החדשים ביותר</option>
         <option value="campaigns">מספר קמפיינים</option>
       </select>
-      <lucide-icon [img]="ChevronIcon" [size]="16" aria-hidden="true" />
+      <lucide-icon [img]="ChevronIcon" [size]="14" aria-hidden="true" />
     </div>
     <app-portal-view-picker #views="portalViewPicker" region="my-organizations" label="תצוגת הארגונים שלי" [compactControl]="true" />
   </div>
