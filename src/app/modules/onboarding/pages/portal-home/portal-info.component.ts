@@ -1,3 +1,4 @@
+import { ChevronDown, LucideAngularModule } from 'lucide-angular';
 ﻿import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { defaultPortalSettings, portalAccent, PortalSettingsService } from './po
 import { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
 
 @Component({
-  standalone:true, imports:[RouterLink,FormsModule,HmIconComponent,PortalCampaignCardComponent],
+  standalone:true, imports:[LucideAngularModule,RouterLink,FormsModule,HmIconComponent,PortalCampaignCardComponent],
   templateUrl:'./portal-info.component.html',
   styles:[`
     :host{display:block}.crumb{font-size:13px;color:#697181;padding-block:12px}h1{font-size:32px;margin:0}h2{font-size:23px;margin:18px 0 8px}
@@ -20,8 +21,31 @@ import { DiscoverCampaign } from '../../../campaigns/services/campaign-api.servi
     .tile,details{border:1px solid #e4e7eb;border-radius:12px;padding:14px;background:#f8f9fb;overflow-wrap:anywhere}
     .tile{display:flex;align-items:center;gap:10px;text-decoration:none}.tile img{width:42px;height:42px;object-fit:contain}
     details{margin-block:8px}summary{font-weight:600;cursor:pointer}details p{margin-block-start:8px}
-    .actions,.filters{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
-    input,select,.actions a{border:1px solid #e4e7eb;border-radius:8px;padding:8px 12px;max-width:100%;font:inherit;background:white;box-sizing:border-box}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
+    .actions a{border:1px solid #e4e7eb;border-radius:8px;padding:8px 12px;max-width:100%;font:inherit;background:white;box-sizing:border-box}
+    .organization-filters {
+      --hm-control-height:36px; --hm-control-radius:7px;
+      --hm-control-padding-block:0px; --hm-compact-control-padding-inline:10px;
+      display:flex; justify-content:flex-start; align-items:center; gap:8px; margin-block:20px 16px;
+    }
+    .organization-filter { position:relative; min-inline-size:0; }
+    .organization-search { inline-size:260px; }
+    .organization-category { inline-size:180px; }
+    .organization-filter :is(input, select) { inline-size:100%; box-sizing:border-box; }
+    .organization-search input { padding-inline:34px 10px; }
+    .organization-filter :is(app-icon, lucide-icon) {
+      position:absolute; inset-block-start:50%; transform:translateY(-50%);
+      display:inline-flex; color:var(--hm-control-muted); pointer-events:none;
+    }
+    .organization-search app-icon { inset-inline-start:10px; }
+    .organization-category lucide-icon { inset-inline-end:var(--hm-compact-control-padding-inline); }
+    .organization-filter:focus-within { outline:2px solid var(--hm-control-focus); outline-offset:2px; border-radius:var(--hm-control-radius); }
+    @media(max-width:520px) {
+      .organization-filters { --hm-control-font-size:12px; --hm-compact-control-padding-inline:8px;
+        display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); margin-block:16px; }
+      .organization-filter { inline-size:100%; }
+    }
+    @media(max-width:320px) { .organization-filters { grid-template-columns:minmax(0,1fr); } }
     .actions a{text-decoration:none}.actions .primary{background:#5239ba;color:white}
     @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}}
@@ -33,6 +57,7 @@ export class PortalInfoComponent {
   readonly page = this.route.snapshot.data['portalPage'];
   readonly params = toSignal(this.route.queryParamMap);
   readonly title = this.page === 'organizations' ? 'עמותות וארגונים' : this.page === 'how-it-works' ? 'איך זה עובד' : 'מידע ותמיכה';
+  readonly ChevronDown = ChevronDown;
   readonly categories = CATEGORY_CATALOG;
   readonly labelOverride = categoryLabelOverride;
   private readonly settings = toSignal(inject(PortalSettingsService).publicSettings().pipe(
