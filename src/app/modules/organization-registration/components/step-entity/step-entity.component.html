@@ -70,7 +70,7 @@
 
       <label class="field-label"> סוג הישות * </label>
 
-      <app-dropdown [(ngModel)]="entityType" [class.placeholder]="!entityType">
+      <app-dropdown class="entity-type-dropdown" [(ngModel)]="entityType" [class.placeholder]="!entityType">
         <app-dropdown-option value="" disabled>בחר סוג ישות</app-dropdown-option>
 
         <app-dropdown-option value="association">עמותה</app-dropdown-option>

@@ -1,3 +1,13 @@
 
 .document-notice { padding: 12px 14px; border-inline-start: 3px solid #583cd6; border-radius: 8px; background: #f5f3ff; color: #334155; font-size: 13px; line-height: 1.8; }
 .tax-notice { border-color: #d97706; background: #fffbeb; color: #92400e; }
+
+.entity-type-dropdown {
+  inline-size: 260px;
+}
+
+@media (max-width: 768px) {
+  .entity-type-dropdown {
+    inline-size: 100%;
+  }
+}
