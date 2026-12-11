@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  height: var(--route-viewport-height, 100dvh);
   font-size: 16px;
   color: #64748b;
 }
@@ -11,7 +11,7 @@
 .cpb-page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: var(--route-viewport-height, 100dvh);
 }
 
 .cpb-topbar {

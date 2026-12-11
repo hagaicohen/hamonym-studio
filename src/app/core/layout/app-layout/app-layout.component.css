@@ -7,7 +7,7 @@
 /* APP */
 
 .app-shell {
-  min-height: 100vh;
+  min-height: var(--route-viewport-height, 100dvh);
 
   background: #f8fafc;
 }
@@ -35,7 +35,7 @@
 
   padding-top: var(--header-height, 72px);
 
-  min-height: calc(100vh - var(--header-height, 72px));
+  min-height: calc(var(--route-viewport-height, 100dvh) - var(--header-height, 72px));
 }
 
 /* CONTENT */

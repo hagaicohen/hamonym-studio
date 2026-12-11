@@ -55,7 +55,7 @@
         <button type="button" (click)="retryAmbassadorLookup()">נסו שוב</button>
       </div>
     }
-    <div class="campaign-page-frame public-preview-wrap" [class.with-platform-footer]="showLegalLinks">
+    <div class="campaign-page-frame public-preview-wrap with-platform-footer">
       @if (goalAchieved) {
         <section class="campaign-goal-success" [class.is-celebrating]="celebratingGoal" [attr.aria-label]="'publicPage.campaignPublic.campaignGoalReached' | hmPublic">
           <div class="campaign-goal-title"><span aria-hidden="true">✓</span><strong>{{ 'publicPage.campaignPublic.weReachedTheGoalThanks' | hmPublic }}</strong></div>
@@ -80,7 +80,7 @@
             }
           </div>
         }
-        <app-simple-studio-public-page [showCardcomTrust]="showPlatformCardcom" [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
+        <app-simple-studio-public-page [showCardcomTrust]="showDonationCardcom" [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
           [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" (ambassadorJoined)="retryAmbassadorLookup()" />
       } @else if (isMinimalFormat) {
         @defer (on immediate) {
@@ -95,14 +95,14 @@
         }
       } @else {
         @defer (on immediate) {
-          <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" [showCardcomTrust]="showPlatformCardcom" />
+          <app-campaign-preview [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" [ambassadorsList]="ambassadorsList" [autoOpenJoin]="autoOpenJoin" [isPublicPage]="true" [showCardcomTrust]="showDonationCardcom" />
         } @placeholder { <app-campaign-pending /> }
           @error { <p role="alert">טעינת הקמפיין נכשלה. יש לרענן את הדף.</p> }
       }
-      @if (showLegalLinks) { <app-platform-footer [cardcom]="showPlatformCardcom" /> }
+      <app-platform-footer />
     </div>
   }
-  @if (showLegalLinks && !isLoading && (campaignLoadError || ambassadorPageError || notFound)) {
+  @if (!isLoading && (campaignLoadError || ambassadorPageError || notFound)) {
     <app-platform-footer />
   }
 

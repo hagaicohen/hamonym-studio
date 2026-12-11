@@ -1,5 +1,4 @@
 import { DOCUMENT } from '@angular/common';
-import { environment } from '../environments/environment';
 import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 import {
   NavigationCancel,
@@ -7,7 +6,6 @@ import {
   NavigationError,
   Router,
   RouterOutlet,
-  RouterLink,
   RoutesRecognized,
 } from '@angular/router';
 import { PlatformFooterComponent } from './shared/ui/platform-footer.component';
@@ -46,12 +44,12 @@ function workspaceKey(url: string): string | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, PlatformFooterComponent, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent, CampaignPendingComponent],
+  imports: [RouterOutlet, PlatformFooterComponent, AppLoaderComponent, TopbarComponent, ImpersonationBannerComponent, ToastContainerComponent, CampaignLoadingComponent, CampaignPendingComponent],
+  host: { '[style.--route-footer-height]': 'rootOwnsFooter() && !loadingCampaignRoute() ? footerHeight() + "px" : null' },
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
-  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
   private readonly loader = inject(AppLoaderService);
   private readonly router = inject(Router);
   private readonly portalSettings = inject(PortalSettingsService);
@@ -59,7 +57,7 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly rootOwnsFooter = signal(false);
   readonly portalRoute = signal(false);
   readonly campaignFooter = signal(false);
-  readonly publicFooter = signal(false);
+  protected readonly footerHeight = signal(0);
   readonly loadingCampaignRoute = signal(inject(DOCUMENT).querySelector('app-root')?.hasAttribute('data-campaign-opening') === true);
   readonly campaignNavigationFailed = signal(false);
   readonly sharedHeader = signal(false);
@@ -68,6 +66,17 @@ export class AppComponent implements OnInit, OnDestroy {
   @ViewChild(RouterOutlet) private outlet?: RouterOutlet;
   private headerElement?: HTMLElement;
   private headerObserver?: ResizeObserver;
+  private footerObserver?: ResizeObserver;
+
+  @ViewChild('routeFooter', { read: ElementRef })
+  set routeFooter(ref: ElementRef<HTMLElement> | undefined) {
+    this.footerObserver?.disconnect();
+    if (ref) {
+      this.footerObserver = new ResizeObserver(([entry]) => this.footerHeight.set(entry.contentRect.height));
+      this.footerObserver.observe(ref.nativeElement);
+    }
+  }
+
   @ViewChild('fixedHeader') set fixedHeader(ref: ElementRef<HTMLElement> | undefined) {
     this.headerObserver?.disconnect();
     this.headerElement = ref?.nativeElement;
@@ -89,20 +98,17 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private syncHeader(): void {
     const pending = [this.router.routerState.snapshot.root];
-    let shared = false, studio = false, portal = false, privatePortal = false, publicFooter = false, campaign = false;
+    let shared = false, studio = false, portal = false, campaign = false;
     while (pending.length) {
       const route = pending.pop()!;
       portal ||= route.data['portalFooter'] === true;
-      privatePortal ||= route.data['privatePortal'] === true;
-      campaign ||= route.data['publicCampaign'] === true;
-      publicFooter ||= route.data['publicFooter'] === true;
+      campaign ||= route.data['publicCampaign'] === true || route.data['campaignFooter'] === true;
       shared ||= route.data['sharedHeader'] === true;
       studio ||= route.data['studioWorkspace'] === true;
       pending.push(...route.children);
     }
     this.portalRoute.set(portal);
-    this.rootOwnsFooter.set(!campaign && (!portal || privatePortal));
-    this.publicFooter.set(publicFooter);
+    this.rootOwnsFooter.set(!campaign && !portal);
     this.campaignFooter.set(campaign);
     this.sharedHeader.set(shared);
     this.campaignWorkspace.set(workspaceKey(this.router.url) !== null);
@@ -149,7 +155,10 @@ export class AppComponent implements OnInit, OnDestroy {
         // hide() (not forceHide) so a follow-up redirect's show() can cancel it
         this.loader.hide();
       } else if (event instanceof NavigationError) {
-        this.campaignNavigationFailed.set(this.loadingCampaignRoute());
+        if (this.loadingCampaignRoute()) {
+          this.campaignNavigationFailed.set(true);
+          this.rootOwnsFooter.set(true);
+        }
         this.loadingCampaignRoute.set(false);
         this.loader.forceHide();
       }
@@ -159,5 +168,6 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
     this.headerObserver?.disconnect();
+    this.footerObserver?.disconnect();
   }
 }

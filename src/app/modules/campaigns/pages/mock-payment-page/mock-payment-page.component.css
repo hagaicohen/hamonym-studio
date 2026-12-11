@@ -1,7 +1,7 @@
-:host { display: block; min-height: 100vh; background: #f1f5f9; }
+:host { display: block; min-height: var(--route-viewport-height, 100dvh); background: #f1f5f9; }
 
 .mock-page {
-  min-height: 100vh;
+  min-height: var(--route-viewport-height, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;

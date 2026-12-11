@@ -1,12 +1,12 @@
 :host {
   display: block;
-  min-height: 100dvh;
+  min-height: var(--route-viewport-height, 100dvh);
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f2417 100%);
   direction: rtl;
 }
 
 .success-page {
-  min-height: 100dvh;
+  min-height: var(--route-viewport-height, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;

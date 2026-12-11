@@ -1,6 +1,6 @@
-:host { display: block; height: 100vh; background: var(--hm-page-bg, #f5f7fb); }
+:host { display: block; height: var(--route-viewport-height, 100dvh); background: var(--hm-page-bg, #f5f7fb); }
 
-.studio { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+.studio { display: flex; flex-direction: column; height: var(--route-viewport-height, 100dvh); min-height: 0; }
 
 /* ── Tools placed into the topbar ── */
 .status-chip {

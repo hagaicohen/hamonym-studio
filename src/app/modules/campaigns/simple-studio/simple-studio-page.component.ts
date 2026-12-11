@@ -48,7 +48,7 @@ class PublicationValidationError extends Error {
       position: fixed;
       top: var(--header-height, 72px);
       inset-inline: 0;
-      bottom: 0;
+      bottom: var(--route-footer-height, 0px);
       z-index: 1;
       contain: layout paint;
       isolation: isolate;

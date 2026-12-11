@@ -1,7 +1,7 @@
 :host { display: block; }
 
 .receipt-page {
-  min-height: 100vh;
+  min-height: var(--route-viewport-height, 100dvh);
   background: #f1f5f9;
   display: flex;
   align-items: flex-start;

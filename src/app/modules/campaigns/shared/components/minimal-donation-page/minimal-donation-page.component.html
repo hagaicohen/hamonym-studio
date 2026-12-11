@@ -35,14 +35,7 @@
   [style.--mdp-primary]="draft.layout.theme.primaryColor"
   [style.--mdp-accent]="draft.layout.theme.accentColor">
 
-  <!-- .mdp-frame — on mobile this is a transparent pass-through (the card
-       and footer keep their existing full-bleed/page-fixed behavior
-       unchanged); on desktop (see the min-width media query) it becomes the
-       actual bordered "app window" box — a defined width/height, with
-       .mdp-card as its scrollable body and .mdp-trust-footer sitting at its
-       own bottom edge as a real (non page-wide) footer, instead of floating
-       separately below a small centered card. 2026-09-24: "החלון של
-       האפליקציה צריך להיות רחב יותר ולהתפרש על כל הגובה... פוטר סטיקי למטה". -->
+  <!-- The card stays full-bleed on mobile and sits in a framed column on desktop. -->
   <div class="mdp-frame">
   <div class="mdp-card">
     <div class="mdp-logo" [attr.data-studio-part]="studio.active ? 'logo' : null"
@@ -136,20 +129,11 @@
     </button>
   </div>
 
-  <!-- Fixed-bottom stack — trust line always present (2026-09-24: "גם במסך
-       הזה, הראשון"), the sticky CTA on top of it only once the main donate
-       button scrolls out of view. One wrapper stacks them via flex instead
-       of each hardcoding its own bottom offset, so the CTA bar's height
-       never has to be guessed in CSS. Hidden entirely in embedded mode
-       (Builder preview) — position:fixed would escape the confined preview
-       panel and stick to the real browser window instead. -->
-  <div class="mdp-fixed-bottom" *ngIf="!embedded">
-    <div class="mdp-sticky-bar" *ngIf="showStickyBar">
+  <!-- The public action bar stays fixed on mobile while the page footer follows the content. -->
+  <div class="mdp-fixed-bottom" *ngIf="!embedded && showStickyBar">
+    <div class="mdp-sticky-bar">
       <span class="mdp-sticky-title">{{ draft.title || ('publicPage.minimalDonation.donationPage' | hmPublic) }}</span>
       <button class="mdp-sticky-cta" type="button" (click)="openCheckout()">{{ 'publicPage.campaignPreview.forSecureSupport' | hmPublic }}</button>
-    </div>
-    <div class="mdp-trust-footer">
-      {{ 'publicPage.checkoutV2.paymentIsProcessedSecurelyThrough' | hmPublic }} <strong>{{ 'publicPage.checkoutV2.cardcomLtd' | hmPublic }}</strong>
     </div>
   </div>
   </div>

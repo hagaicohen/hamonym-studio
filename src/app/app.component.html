@@ -6,22 +6,14 @@
   </div>
 }
 @if (loadingCampaignRoute()) { <app-campaign-pending /> }
-<div class="route-content" [class.with-portal-shell]="portalRoute()" [class.with-campaign-footer]="campaignFooter() && showLegalLinks">
+<div class="route-content" [class.with-portal-shell]="portalRoute()" [class.with-campaign-footer]="campaignFooter()">
   @if (campaignNavigationFailed()) {
     <main role="alert" dir="rtl">טעינת הקמפיין נכשלה. יש לרענן את הדף.</main>
   }
   <div [hidden]="campaignNavigationFailed()"><router-outlet></router-outlet></div>
 </div>
-@if (showLegalLinks && rootOwnsFooter()) {
-  @if (publicFooter()) {
-    <app-platform-footer />
-  } @else {
-    <footer dir="rtl" class="legal-review-footer">
-      <a routerLink="/legal-review/terms" target="_blank" rel="noopener noreferrer" aria-label="תנאי שימוש (נפתח בלשונית חדשה)">תנאי שימוש</a>
-      <a routerLink="/legal-review/privacy" target="_blank" rel="noopener noreferrer" aria-label="מדיניות פרטיות (נפתח בלשונית חדשה)">מדיניות פרטיות</a>
-      <a routerLink="/legal-review/accessibility" target="_blank" rel="noopener noreferrer" aria-label="הצהרת נגישות (נפתח בלשונית חדשה)">הצהרת נגישות</a>
-    </footer>
-  }
+@if (rootOwnsFooter() && !loadingCampaignRoute()) {
+  <app-platform-footer #routeFooter />
 }
 <app-toast-container />
 <app-campaign-loading />

@@ -3,7 +3,7 @@
 }
 
 .register-page {
-  min-height: calc(100vh - 72px);
+  min-height: calc(var(--route-viewport-height, 100dvh) - 72px);
 
   display: flex;
 
@@ -260,7 +260,7 @@ button[type="submit"]:disabled {
 
     align-items: flex-start;
 
-    min-height: calc(100dvh - var(--public-footer-min-height, 0px));
+    min-height: var(--route-viewport-height, 100dvh);
   }
 
   .register-card {

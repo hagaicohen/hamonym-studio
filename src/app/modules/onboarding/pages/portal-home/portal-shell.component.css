@@ -37,7 +37,6 @@ footer .footer-brand { inline-size:120px; max-inline-size:100%; margin-block-sta
 @media(max-width:900px) { .top { padding-block:10px; gap:12px; } nav { order:3; flex-basis:100%; } }
 @media(max-width:768px) {
   footer .footer-brand { inline-size:90px; }
-  app-platform-footer { --platform-footer-safe-area:env(safe-area-inset-bottom, 0px); }
   .top { min-block-size:52px; gap:8px; padding-block:6px; }
   .brand { inline-size:84px; }
   .mobile-menu-toggle { display:inline-grid; place-items:center; order:2; inline-size:36px; block-size:36px;

@@ -1,4 +1,4 @@
-:host { display: block; height: 100vh; overflow: hidden; direction: rtl; }
+:host { display: block; height: var(--route-viewport-height, 100dvh); overflow: hidden; direction: rtl; }
 
 /* TOPBAR */
 
@@ -78,7 +78,7 @@
 /* BODY */
 
 .studio-body {
-  height: calc(100vh - 56px);
+  height: calc(var(--route-viewport-height, 100dvh) - 56px);
   overflow-y: auto;
   padding: 36px 28px 120px;
   max-width: 680px;

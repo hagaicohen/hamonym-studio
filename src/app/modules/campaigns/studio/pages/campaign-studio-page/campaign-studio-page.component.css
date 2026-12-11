@@ -1,7 +1,7 @@
 :host { display: block; }
 
 .load-error-state {
-  height: 100vh;
+  height: var(--route-viewport-height, 100dvh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,7 +36,7 @@
 
 /* ── BASE LAYOUT ── */
 .studio-page {
-  height: 100vh;
+  height: var(--route-viewport-height, 100dvh);
   display: flex;
   flex-direction: column;
   background: #ffffff;

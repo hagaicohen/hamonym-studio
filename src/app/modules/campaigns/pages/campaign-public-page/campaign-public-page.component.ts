@@ -1,4 +1,3 @@
-import { environment } from '../../../../../environments/environment';
 import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
 import { campaignDisplayText } from '../../../../shared/utils/campaign-display-text';
 import { setCampaignPageMetadata } from '../../../../shared/utils/campaign-page-metadata';
@@ -134,9 +133,8 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     return !!this.myAmbassador && this.myAmbassador.id === this.currentAmbassador?.id;
   }
 
-  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
 
-  get showPlatformCardcom(): boolean {
+  get showDonationCardcom(): boolean {
     const draft = this.state.draft;
     const studio = draft.layout.simpleStudio as { management?: { campaignKind?: string } } | undefined;
     return !this.isLoading && !this.notFound && !this.ownerPreview && !this.archiveReadOnly &&

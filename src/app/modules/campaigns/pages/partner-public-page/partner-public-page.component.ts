@@ -11,6 +11,7 @@ import { CampaignApiService } from '../../services/campaign-api.service';
 import { PlatformTopStripComponent } from '../../../../core/layout/platform-top-strip/platform-top-strip.component';
 import { StudioUiService } from '../../studio/services/studio-ui.service';
 
+import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 // Phase 5, Sprint 5.1 — Public Partner Page. Guiding principle (see
 // docs/PARTNER_DOMAIN_MODEL_ADR.md "Phase 5"): public pages are Renderers
@@ -37,7 +38,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
 @Component({
   selector: 'app-partner-public-page',
   standalone: true,
-  imports: [HmIconComponent, CommonModule, RouterLink, CampaignPreviewComponent, PlatformTopStripComponent],
+  imports: [HmIconComponent, CommonModule, RouterLink, CampaignPreviewComponent, PlatformTopStripComponent, PlatformFooterComponent],
   templateUrl: './partner-public-page.component.html',
   styleUrl: './partner-public-page.component.css',
 })

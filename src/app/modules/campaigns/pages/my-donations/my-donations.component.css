@@ -1,7 +1,7 @@
 :host { display: block; }
 
 .md-page {
-  min-height: 100vh;
+  min-height: var(--route-viewport-height, 100dvh);
   background: #f8f9ff;
   direction: rtl;
   padding: 24px 24px 60px;

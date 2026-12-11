@@ -25,23 +25,27 @@
     <img *ngIf="campaignEntityLogo" [src]="campaignEntityLogo" alt="" class="ppp-campaign-banner-logo" />
     <span class="ppp-campaign-banner-title">{{ campaignTitle }}</span>
   </div>
-
-  <app-campaign-preview [isPublicPage]="true" />
-
-  <div class="ppp-partner-nav" *ngIf="prevPartner || nextPartner">
-    <a class="ppp-partner-nav-link ppp-partner-nav-link--prev" *ngIf="prevPartner"
-      [routerLink]="['/partners', prevPartner.id, 'view']"
-      [queryParams]="{ campaignSlug, campaignTitle }">
-      <span class="ppp-partner-nav-label">השותף הקודם</span>
-      <span class="ppp-partner-nav-name">{{ prevPartner.displayName }}</span>
-    </a>
-    <span class="ppp-partner-nav-spacer" *ngIf="!prevPartner"></span>
-    <a class="ppp-partner-nav-link ppp-partner-nav-link--next" *ngIf="nextPartner"
-      [routerLink]="['/partners', nextPartner.id, 'view']"
-      [queryParams]="{ campaignSlug, campaignTitle }">
-      <span class="ppp-partner-nav-label">השותף הבא</span>
-      <span class="ppp-partner-nav-name">{{ nextPartner.displayName }}</span>
-    </a>
-  </div>
-
 </ng-container>
+
+<div class="campaign-page-frame with-platform-footer partner-page-frame">
+  @if (!loading && !loadErrorMessage) {
+    <app-campaign-preview [isPublicPage]="true">
+      <div before-campaign-footer class="ppp-partner-nav" *ngIf="prevPartner || nextPartner">
+        <a class="ppp-partner-nav-link ppp-partner-nav-link--prev" *ngIf="prevPartner"
+          [routerLink]="['/partners', prevPartner.id, 'view']"
+          [queryParams]="{ campaignSlug, campaignTitle }">
+          <span class="ppp-partner-nav-label">השותף הקודם</span>
+          <span class="ppp-partner-nav-name">{{ prevPartner.displayName }}</span>
+        </a>
+        <span class="ppp-partner-nav-spacer" *ngIf="!prevPartner"></span>
+        <a class="ppp-partner-nav-link ppp-partner-nav-link--next" *ngIf="nextPartner"
+          [routerLink]="['/partners', nextPartner.id, 'view']"
+          [queryParams]="{ campaignSlug, campaignTitle }">
+          <span class="ppp-partner-nav-label">השותף הבא</span>
+          <span class="ppp-partner-nav-name">{{ nextPartner.displayName }}</span>
+        </a>
+      </div>
+    </app-campaign-preview>
+  }
+  <app-platform-footer />
+</div>

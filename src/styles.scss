@@ -616,6 +616,13 @@ body:not(:has(.workspace)) {
   }
 }
 
+@media (max-width: 639px) {
+  .with-platform-footer:has(.mdp-fixed-bottom) {
+    --campaign-fixed-actions-clearance: calc(61px + env(safe-area-inset-bottom, 0px));
+    margin-block-end: var(--campaign-fixed-actions-clearance);
+  }
+}
+
 /* Keep the portal links above the optional Netlify badge, in document flow. */
 body:has(iframe#nl-badge-frame) .with-portal-shell app-platform-footer {
   position: relative;

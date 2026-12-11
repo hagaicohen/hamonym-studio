@@ -1,4 +1,5 @@
 :host { display: block; }
+:host(:has(.mdp-page:not(.mdp-page--embedded))) { display: flex; flex: 1 0 auto; }
 
 /* Full-bleed white page — not a card floating on a gray background. A
    distinct "page" background behind a smaller centered white card (the
@@ -9,13 +10,8 @@
    top (not vertically centered mid-page), the page itself IS the
    background. 2026-09-24. */
 .mdp-page {
-  min-height: 100dvh;
   width: 100%;
-  /* Extra bottom padding — the trust footer is fixed to the viewport bottom
-     (see .mdp-fixed-bottom) even on a short page with nothing to scroll, so
-     the flow content needs room reserved or the footer would sit on top of
-     the donate button instead of below it. */
-  padding: 48px 20px 76px;
+  padding: 48px 20px 16px;
   background: #ffffff;
   box-sizing: border-box;
 }
@@ -25,6 +21,7 @@
    layout (not viewport units), so height:100% correctly fills that panel
    instead of measuring the actual browser viewport like 100dvh does. */
 .mdp-page--embedded {
+  padding-block-end: 76px;
   min-height: 100%;
   height: 100%;
 }
@@ -248,13 +245,13 @@
 }
 .mdp-donate-btn:active { transform: translateY(0); }
 
-/* Fixed-bottom stack — always spans the full viewport width regardless of
-   the desktop card border/max-width below (matches Givechak: the trust line
-   sits at the very bottom of the screen, not scoped to the card). */
+/* Public mobile action bar. */
 .mdp-fixed-bottom {
   position: fixed;
   bottom: 0; left: 0; right: 0;
   z-index: 1000;
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  background: #fff;
   display: flex;
   flex-direction: column;
 }
@@ -286,60 +283,13 @@
 }
 .mdp-sticky-cta:hover { filter: brightness(1.15); }
 
-/* Trust line — always present, small font, bottom of screen (2026-09-24:
-   "גם במסך הזה, הראשון" / "אותו דבר כמו במובייל" — every payment-adjacent
-   screen, not just the checkout modal, and identical on desktop). */
-.mdp-trust-footer {
-  padding: 8px 20px;
-  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  background: #fff;
-  border-top: 1px solid #f1f5f9;
-  text-align: center;
-  font-size: 11px;
-  color: #94a3b8;
-}
-.mdp-trust-footer strong { color: #64748b; }
-
-/* Desktop/wide-screen framing (2026-09-24) — full-bleed white-on-white had
-   no visible boundary on a wide viewport (the mobile-style card just floated
-   in empty space). A light backdrop + bordered card reads as a distinct
-   widget instead. Mobile stays full-bleed (no backdrop contrast needed
-   edge-to-edge).
-
-   Two DISTINCT contexts both hit this media query, and were wrongly given
-   the SAME rules through 2026-09-24's earlier passes:
-   — the real public page (.mdp-page, no --embedded class) — sized against
-     the actual browser viewport (100dvh), flex-centered by .mdp-page.
-   — the Builder's live-preview panel (.mdp-page--embedded) — a
-     definite-but-NOT-viewport-sized box (.preview-inner's own real pixel
-     height, see campaign-studio-page.component.css). .mdp-frame's min-height
-     was accidentally left keyed to 100dvh for BOTH — inside the (usually
-     much shorter) preview panel that measured against the real screen, not
-     the panel, producing a mismatched/oversized frame. On top of that,
-     .mdp-page's own base `padding: 48px 20px 76px` (further up this file,
-     unconditional — written for the plain mobile full-bleed layout) was
-     never neutralized here: in the non-embedded page its visual effect was
-     absorbed into the flex-centering math, but the embedded panel isn't
-     flex-centered, so that same 48px showed up as a bare gap above the now-
-     bordered card. Fixed by: resetting .mdp-page's own padding to 0 here (
-     .mdp-frame owns all visual spacing now, in both contexts) and giving
-     each context its OWN frame-sizing rule, relative to ITS OWN real
-     container height (100dvh for the public page, 100% for the embedded
-     panel — see .mdp-page--embedded's height:100% a few rules up). */
+/* Desktop framing: the public card fills the space above the shared footer. */
 @media (min-width: 640px) {
   .mdp-page:not(.mdp-page--embedded) {
     background: #f4f6f9;
     padding-top: 3px;
-    /* Horizontally centers .mdp-frame as a self-contained "app window" —
-       2026-09-24: "רחב יותר... להתפרש על כל הגובה", inspired by (not
-       copied from) Givechak's own boxed desktop layout. align-items was
-       "center" (vertical) until 2026-09-24's third pass — that put half of
-       .mdp-frame's own leftover height (64px) above it as dead space
-       whenever the owner-preview-bar pushed this whole page down; changed
-       to flex-start + a 3px padding-top so the frame starts almost flush
-       under whatever bar(s) are above it instead. */
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     justify-content: center;
   }
 
@@ -374,15 +324,6 @@
     border-radius: 20px;
     box-shadow: 0 8px 32px rgba(15, 39, 71, 0.06);
     overflow: hidden;
-  }
-
-  /* Public page — sized against the real viewport. min-height, not height:
-     a flex item's natural min-height is "auto" only when nothing overrides
-     it, so when content genuinely exceeds this, the frame (and the real
-     page underneath it) grows taller and the document scrolls normally
-     instead of clipping or trapping an inner scrollbar. */
-  .mdp-page:not(.mdp-page--embedded) .mdp-frame {
-    min-height: calc(100dvh - 64px);
   }
 
   /* Builder preview — sized against .preview-inner's own real height (the
@@ -425,6 +366,7 @@
   .mdp-fixed-bottom {
     position: static;
     flex-shrink: 0;
+    padding-block-end: 0;
   }
 
   .mdp-sticky-bar {

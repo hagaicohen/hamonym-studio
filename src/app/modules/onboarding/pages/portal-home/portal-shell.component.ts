@@ -1,8 +1,6 @@
 import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
-import { environment } from '../../../../../environments/environment';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-﻿import { Component, inject } from '@angular/core';
-import { DonationCurrencyService } from '../../../campaigns/services/donation-currency.service';
+﻿import { Component } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
@@ -12,8 +10,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
   styleUrl:'./portal-shell.component.css',
 })
 export class PortalShellComponent {
-  readonly showLegalLinks = environment.legalReview || Reflect.get(environment, 'publicLegal') === true;
-  private readonly donations = inject(DonationCurrencyService);
   mobileMenuOpen = false;
 
   closeMobileMenu(toggle: HTMLButtonElement): void {
@@ -21,15 +17,7 @@ export class PortalShellComponent {
     this.mobileMenuOpen = false;
     toggle.focus();
   }
-  constructor(private readonly router: Router) {
-    if (this.showLegalLinks) this.donations.load();
-  }
-
-  get showCardcom(): boolean {
-    const matches = { paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored' } as const;
-    return this.donations.donationProvider() === 'cardcom' &&
-      (this.router.isActive('/', matches) || this.router.isActive('/campaigns/discover', matches));
-  }
+  constructor(private readonly router: Router) {}
 
   get privatePreview() {
     return this.router.isActive('/platform/portal/preview', {

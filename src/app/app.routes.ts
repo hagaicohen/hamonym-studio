@@ -186,7 +186,6 @@ export const routes: Routes = [
   ======================================== */
   {
     path: 'legal-review/:document',
-    data: { publicFooter: true },
     canMatch: [() => environment.legalReview || Reflect.get(environment, 'publicLegal') === true],
     loadComponent: () => import('./legal/legal-review.component').then(m => m.LegalReviewComponent),
   },
@@ -257,7 +256,6 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        data: { publicFooter: true },
         loadComponent: () =>
           import('./modules/auth/pages/login/login.component').then(
             (m) => m.LoginComponent,
@@ -265,7 +263,6 @@ export const routes: Routes = [
       },
       {
         path: 'register',
-        data: { publicFooter: true },
         loadComponent: () =>
           import('./modules/auth/pages/register/register.component').then(
             (m) => m.RegisterComponent,
@@ -464,6 +461,7 @@ export const routes: Routes = [
   // those are later sprints.
   {
     path: 'partners/:id/view',
+    data: { campaignFooter: true },
     loadComponent: () =>
       import('./modules/campaigns/pages/partner-public-page/partner-public-page.component')
         .then((m) => m.PartnerPublicPageComponent),
@@ -536,7 +534,7 @@ export const routes: Routes = [
   {
     path: 'archive-preview/:id/v2',
     canActivate: [portalAdminGuard],
-    data: { archivePreviewVariant: 'hist10a' },
+    data: { archivePreviewVariant: 'hist10a', campaignFooter: true },
     loadComponent: () => import('./modules/campaigns/pages/campaign-public-page/campaign-public-page.component')
       .then(module => module.CampaignPublicPageComponent),
   },
