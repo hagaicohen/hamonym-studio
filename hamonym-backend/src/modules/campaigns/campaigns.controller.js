@@ -241,6 +241,18 @@ exports.getCampaignById =
 
   };
 
+exports.updateStudioDesign = async (req, res) => {
+  try {
+    res.json(await service.updateStudioDesign({ userId: req.user.id, campaignId: req.params.id, data: req.body }));
+  } catch (error) {
+    if (!error.status) console.error(error);
+    res.status(error.status || 500).json({
+      error: error.status ? error.message : 'Campaign design update failed',
+      ...(error.conflicts ? { conflicts: error.conflicts } : {}),
+    });
+  }
+};
+
 exports.updateCampaign =
   async (req, res) => {
 
@@ -270,7 +282,7 @@ exports.updateCampaign =
 
       res
         .status(
-          getStatusCode(err)
+          err.status || getStatusCode(err)
         )
         .json({
 

@@ -12,6 +12,13 @@ import { hexColor6, luminance } from '../../core/campaign-style';
  * Pure: reads the campaign and the editor state it is given.
  */
 
+export function supportsDonationFocus(c: CardData): boolean {
+  return c['template'] === 'panorama' && (c['management']?.campaignKind ?? 'donation') === 'donation'
+    && c['content']?.hero?.splitEnabled !== true && !c['management']?.heroStatsCard?.enabled
+    && !c['management']?.heroStatsCard?.sidebarStyled && !c['content']?.stats?.archiveMetrics
+    && !c['content']?.donate?.archiveHistorical && c['content']?.donate?.boxEnabled !== false;
+}
+
 /** The blocks of `.campaign-body`, in the markup's order. */
 export const BODY_PARTS = ['title', 'stats', 'donationBox', 'donate', 'share', 'nav', 'story', 'ambassadors', 'races', 'donors', 'updates', 'rewards', 'comments'] as const;
 
@@ -129,6 +136,7 @@ export interface LayoutInput {
   /** The sponsors block and the sticky donate button are on the page. */
   sponsors: boolean;
   sticky: boolean;
+  readOnly?: boolean;
 }
 
 const TAB_NAMES: Record<string, string> = { story: 'סיפור', rewards: 'תשורות', donors: 'תורמים', ambassadors: 'שגרירים', comments: 'תגובות', updates: 'עדכונים', sponsors: 'נותני חסות' };
@@ -205,6 +213,9 @@ export function pageLayout(input: LayoutInput): PageLayout {
   panoramaTabs(input, layout, page);
   mobileTabs(input, layout, body);
   rewardsShortcut(input, page);
+  if (!input.readOnly && supportsDonationFocus(c) && c['content'].donate?.boxPlacement === 'content') {
+    focusDonation(body);
+  }
   if (kind === 'donation' && c['content'].hero?.splitEnabled === true) splitHero(input, layout, page, body);
   // v4.49: what the render hook (`hamFinishCampaignRender`) did next, in its order: the race's participants
   // (RaceFlowService), then the header's controls (CampaignHeaderService: the header part, and the mobile
@@ -233,6 +244,25 @@ export function pageLayout(input: LayoutInput): PageLayout {
   }
   layout.top.push(...page.children);
   return layout;
+}
+
+function focusDonation(body: PageNode): void {
+  const donation = body.find('donationBox');
+  if (!donation) return;
+  const shortcut = donation.nextSibling?.id === 'rewardsShortcut' ? donation.nextSibling : null;
+  const columns = body.box('ham-desktop-content-columns');
+  const side = columns?.box('ham-desktop-donation-column');
+  const next = columns ?? body.box('ham-mobile-content') ?? body.child('story') ?? body.child('donate');
+  const front = new PageNode('box', 'donation-focus', 'div', ['ham-donation-focus']);
+  donation.styles.delete('order');
+  front.append(donation);
+  if (shortcut) front.append(shortcut);
+  body.insertBefore(front, next);
+  if (columns && side && !side.children.length) {
+    // Keep the story wrapper, including its navigation and collection panels.
+    columns.addClass('ham-donation-focus-single-column');
+    side.addClass('ham-donation-focus-empty-side');
+  }
 }
 
 function splitHero(input: LayoutInput, layout: PageLayout, page: PageNode, body: PageNode): void {

@@ -35,6 +35,12 @@ export function applyTypographyPreset(doc: Doc, scope: string, id: string): void
   obj.typographyPreset = id;
 }
 
+export function setDonationFocus(doc: Doc, position: 'current' | 'content'): void {
+  const donate = doc.content.donate;
+  if (position === 'content') donate.boxPlacement = position;
+  else delete donate.boxPlacement;
+}
+
 /** The donation box's per-device style keys: "both" writes the base value and clears the device overrides. */
 export const DB_STYLE_KEYS = ['boxAmountStyle', 'boxRewardsPlacement', 'boxCardPresentation', 'boxDistribution', 'boxLayout', 'boxShape', 'boxCardBg', 'boxCardBorder', 'boxCardBorderWidth', 'boxCardRadius', 'boxCardHeight', 'boxCardFontSize', 'boxColumns', 'boxGap', 'boxBg', 'boxText', 'boxAccent'];
 export function dbUpdateStyle(d: Doc, key: string, value: unknown, scope: string): void {

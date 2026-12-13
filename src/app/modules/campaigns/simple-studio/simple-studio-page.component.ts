@@ -10,7 +10,7 @@ import { isoDate, parseIsoDate } from './vendor-v462/management/management-model
 import { UploadService } from '../../../core/services/upload.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaStoreService, isMediaRef } from './vendor-v462/media/media-store.service';
-import { CampaignApiService } from '../services/campaign-api.service';
+import { CampaignApiService, type StudioDesignChange, type StudioDesignValue } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { CurrentContextService } from '../../../core/services/current-context.service';
 import { AppLoaderService } from '../../../core/services/app-loader.service';
@@ -360,6 +360,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       this.studioRef = this.host.createComponent(StudioComponent, { environmentInjector: this.publicationInjector });
       this.studioState = this.studioRef.injector.get(CampaignStateService);
       this.toolbar = this.studioRef.injector.get(StudioToolbarService);
+      this.toolbar.donationFocusAvailable.set(!this.archiveId && !!this.campaign.id && !!this.campaign.layout.simpleStudio);
       this.studioRef.injector.get(CampaignDraftStorageService).start();
       const local = window.hamAngularDraftStorage!;
       this.recoveryKey = this.archiveId ? `hamonym-archive-editor:${id}` : `hamonym-simple-studio:${id ?? crypto.randomUUID()}`;
@@ -372,7 +373,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
             this.localDocument = value;
           } else local.setItem(key, value);
         },
-        requestRemoteSave: () => { if (this.archiveId) return; bindStudioCommerce(this.studioState!.current, this.campaign); this.remoteRequested = true; },
+        requestRemoteSave: () => { if (this.archiveId) return; this.bindCommerceForFullSave(); this.remoteRequested = true; },
         shouldSaveRemote: () => {
           const requested = this.remoteRequested && this.initialized;
           this.remoteRequested = false;
@@ -515,6 +516,32 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       }
       return;
     }
+    const design = this.designChanges(document);
+    if (design.changes.length) {
+      const savedDocument = this.campaign.id && this.campaign.layout.simpleStudio;
+      if (!savedDocument || design.hasOtherChanges) {
+        this.reportDesignSaveError(!savedDocument
+          ? 'יש לשמור תחילה את הקמפיין לפני שינוי מיקום תיבת התרומה.'
+          : 'יש בטיוטה גם שינויים נוספים. שמירה משולבת עדיין אינה זמינה. כל השינויים נשארו בטיוטה.');
+      }
+      if (this.saveFeedbackTimer) clearTimeout(this.saveFeedbackTimer);
+      this.saveSucceeded.set(false);
+      try {
+        await firstValueFrom(this.api.updateStudioDesign(this.campaign.id!, design.changes));
+      } catch (error) {
+        this.reportDesignSaveError((error as { status?: number })?.status === 409
+          ? 'לא ניתן לשמור את העיצוב מול הגרסה הנוכחית של הקמפיין. הטיוטה נשמרה. ניתן לבדוק את הגרסה העדכנית בחלון נפרד.'
+          : 'שינוי העיצוב לא נשמר בשרת. הטיוטה נשמרה.');
+      }
+      this.baselineDocument = value;
+      this.cleanFingerprint = this.fingerprint(document);
+      this.saveError = '';
+      if (this.saveErrorToast) this.toasts.dismiss(this.saveErrorToast);
+      this.saveErrorToast = undefined;
+      this.saveSucceeded.set(true);
+      this.saveFeedbackTimer = setTimeout(() => this.saveSucceeded.set(false), 1200);
+      return;
+    }
     if (!this.campaignName(document)) {
       this.warnMissingName();
       throw new Error('יש לתת שם לקמפיין לפני השמירה.');
@@ -575,6 +602,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business));
         this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
+      this.toolbar?.donationFocusAvailable.set(!!this.campaign.layout.simpleStudio);
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(JSON.parse(value));
       this.saveError = '';
@@ -607,6 +635,42 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   private hasUnsavedChanges(): boolean {
     const current = this.studioState?.peek();
     return this.pending > 0 || (this.initialized && !!current && this.fingerprint(current) !== this.cleanFingerprint);
+  }
+
+  private bindCommerceForFullSave(): void {
+    const current = this.studioState!.current;
+    if (!this.designChanges(current).changes.length) bindStudioCommerce(current, this.campaign);
+  }
+
+  private designChanges(document: Record<string, any>): { changes: StudioDesignChange[]; hasOtherChanges: boolean } {
+    const original = JSON.parse(this.baselineDocument || '{}');
+    const candidate = structuredClone(document);
+    const changes: StudioDesignChange[] = [];
+    const fields = [{ field: 'boxPlacement', path: ['content', 'donate', 'boxPlacement'] }];
+    for (const { field, path } of fields) {
+      const key = path[path.length - 1];
+      const parent = (doc: Record<string, any>) => path.slice(0, -1).reduce((value, segment) => value?.[segment], doc);
+      const capture = (doc: Record<string, any>): StudioDesignValue => {
+        const value = parent(doc);
+        return value && Object.hasOwn(value, key) ? { present: true, value: value[key] } : { present: false };
+      };
+      const base = capture(original);
+      const next = capture(candidate);
+      if (JSON.stringify(base) === JSON.stringify(next)) continue;
+      changes.push({ field, base, next });
+      const from = parent(original);
+      const to = parent(candidate);
+      if (from) delete from[key];
+      if (to) delete to[key];
+    }
+    return { changes, hasOtherChanges: this.fingerprint(original) !== this.fingerprint(candidate) };
+  }
+
+  private reportDesignSaveError(message: string): never {
+    this.saveError = message;
+    if (this.saveErrorToast) this.toasts.dismiss(this.saveErrorToast);
+    this.saveErrorToast = this.toasts.show('warning', 'שינוי העיצוב לא נשמר בשרת', message);
+    throw new Error(message);
   }
 
   private fingerprint(document: Record<string, any>): string {
@@ -1038,7 +1102,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     if (this.archivePendingPromotion) return;
     if (!this.initialized || this.saveButtonState() === 'saving' || (!force && this.saveDisabled())) return;
     if (!this.campaignName(this.studioState!.current)) { this.warnMissingName(); return; }
-    if (!this.archiveId) bindStudioCommerce(this.studioState!.current, this.campaign);
+    if (!this.archiveId) this.bindCommerceForFullSave();
     this.remoteRequested = true;
     this.toolbar?.saveState.set('saving');
     this.studioState!.persist();

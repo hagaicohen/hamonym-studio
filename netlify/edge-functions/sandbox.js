@@ -1,6 +1,18 @@
 import archiveAliases from '../../src/app/modules/onboarding/pages/portal-home/portal-archive-aliases.json' with { type: 'json' };
 
-const api = 'https://hamonym-studio.onrender.com';
+const stableApi = 'https://hamonym-studio.onrender.com';
+const stableHost = 'hamonym.netlify.app';
+const noIndex = { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' };
+
+function guidedOrigin() {
+  try {
+    const url = new URL(Netlify.env.get('HAMONYM_GUIDED_API_ORIGIN'));
+    if (url.protocol === 'https:' && /^[a-z0-9-]+\.onrender\.com$/.test(url.hostname)
+        && url.origin !== stableApi && !url.username && !url.password && !url.port
+        && url.pathname === '/' && !url.search && !url.hash) return url.origin;
+  } catch { /* Missing or invalid configuration keeps the branch closed. */ }
+  return null;
+}
 const privateCampaignSegments = new Set([
   'admin', 'ambassador-studio', 'ambassadors', 'checkout', 'classic', 'create', 'dashboard',
   'donation', 'donations', 'donors', 'edit', 'preview', 'registration', 'registrations', 'reports',
@@ -16,11 +28,15 @@ function publicPage(pathname) {
 }
 
 export default async (request, context) => {
+  const url = new URL(request.url);
+  const guided = url.hostname !== stableHost;
+  const api = guided ? guidedOrigin() : stableApi;
+  if (!api) return new Response('HAMONYM Guided Design unavailable', { status: 503, headers: noIndex });
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url).pathname); }
   catch { return new Response(null, {status: 400, headers: {'X-Robots-Tag': 'noindex'}}); }
   const isApi = /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
-  const mode = Netlify.env.get('HAMONYM_ENV') === 'production' ? 'production' : 'sandbox';
+  const mode = !guided && Netlify.env.get('HAMONYM_ENV') === 'production' ? 'production' : 'sandbox';
   const headers = mode === 'sandbox'
     ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' }
     : publicPage(pathname) ? {} : { 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
@@ -55,7 +71,22 @@ export default async (request, context) => {
       }
     } catch { return new Response('HAMONYM API unavailable', {status: 503, headers}); }
   }
-  const response = await context.next();
+  let response;
+  if (isApi) {
+    // Set path/query on an already validated origin. Never resolve a request path as a new URL.
+    const upstream = new URL(api);
+    upstream.pathname = url.pathname;
+    upstream.search = url.search;
+    const forwarded = new Headers(request.headers);
+    forwarded.delete('host');
+    try {
+      response = await fetch(new Request(upstream, new Request(request, { headers: forwarded, redirect: 'manual' })));
+    } catch {
+      return new Response('HAMONYM API unavailable', { status: 503, headers });
+    }
+  } else {
+    response = await context.next();
+  }
   const outgoing = new Headers(response.headers);
   for (const [key, value] of Object.entries(headers)) outgoing.set(key, value);
   return new Response(response.body, {status: response.status, headers: outgoing});
