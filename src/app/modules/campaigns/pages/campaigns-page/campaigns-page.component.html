@@ -10,7 +10,8 @@
       </div>
     </div>
 
-    @if (!isLoading && ambassadorCampaigns.length === 0) {
+    <app-data-load-status [phase]="campaignList().phase" errorText="לא ניתן לטעון את קמפייני השגריר כרגע." (retry)="retryCampaigns()" />
+    @if (campaignList().phase === 'empty') {
       <div class="campaigns-empty">
         <div class="empty-icon"><app-icon name="handshake" /></div>
         <p>לא נמצאו קמפיינים שאתה שגריר בהם</p>
@@ -122,11 +123,8 @@
       </div>
     }
 
-    @if (isLoading) {
-      <p class="org-campaign-summary" role="status">טוען קמפיינים…</p>
-    } @else if (loadError) {
-      <p class="org-campaign-empty" role="alert">{{ loadError }}</p>
-    } @else {
+    <app-data-load-status [phase]="campaignList().phase" loadingText="טוען קמפיינים…" errorText="לא ניתן לטעון את הקמפיינים כרגע." (retry)="retryCampaigns()" />
+    @if (campaignList().value) {
       @let visible = filterCampaigns(campaigns);
       <p class="org-campaign-summary">{{ visible.length === 1 ? 'קמפיין אחד' : (visible.length | number) + ' קמפיינים' }}</p>
       <div class="org-campaign-grid" [class.org-campaign-list]="viewMode === 'list'">

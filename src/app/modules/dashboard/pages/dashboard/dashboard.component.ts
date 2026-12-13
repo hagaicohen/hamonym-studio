@@ -1,9 +1,11 @@
+import { DataLoad } from '../../../../shared/ui/data-load';
+import { DataLoadStatusComponent } from '../../../../shared/ui/data-load-status.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import {
   Component, OnInit, OnDestroy,
   ElementRef, ViewChild, inject, effect, untracked,
 } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { filter, tap } from 'rxjs';
 import { OtherOrganizationsComponent } from './other-organizations.component';
 import { OrganizationEntryService } from '../../../../core/services/organization-entry.service';
 import { organizationNextAction } from '../../../../shared/utils/organization-next-action';
@@ -57,7 +59,7 @@ interface DashboardData {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DropdownComponent, DropdownOptionComponent, CommonModule, RouterLink, LucideAngularModule, OrganizationStatusCardComponent, DateRangePickerComponent, OtherOrganizationsComponent],
+  imports: [DataLoadStatusComponent, DropdownComponent, DropdownOptionComponent, CommonModule, RouterLink, LucideAngularModule, OrganizationStatusCardComponent, DateRangePickerComponent, OtherOrganizationsComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css', './organization-card-heading.css', '../../../../shared/styles/new-campaign-button.css'],
 })
@@ -71,7 +73,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private entry = inject(OrganizationEntryService);
-  private requestVersion = 0;
   private http            = inject(HttpClient);
   currentEntity           = inject(CurrentEntityService);
   readonly ctx            = inject(CurrentContextService);
@@ -80,8 +81,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private router          = inject(Router);
   private loader          = inject(AppLoaderService);
 
-  data: DashboardData | null = null;
-  error: string | null = null;
+  private readonly organizationLoad = new DataLoad<NonNullable<ReturnType<CurrentEntityService['currentEntity']>>>();
+  private readonly dashboardLoad = new DataLoad<DashboardData>();
+  readonly organizationState = this.organizationLoad.state;
+  readonly dashboardState = this.dashboardLoad.state;
+  get data(): DashboardData | null { return this.dashboardState().value ?? null; }
 
   userName       = '';
   userInitials   = '';
@@ -92,20 +96,41 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private chart: Chart | null = null;
   private lastLoadedKey: string | null = null;
+  private lastOrganizationKey: string | null = null;
 
   constructor() {
     // currentEntity() is coarse-grained — it changes reference on every
-    // setEntity() call, including the "refresh" call inside loadDashboard()
+    // setEntity() call, including the refresh inside loadOrganization()
     // itself. Guard on the actual id+range so switching entities (topbar)
     // or the date range (picker) reloads the dashboard, without looping on
     // the internal entity refresh.
     effect(() => {
       const id = this.currentEntity.currentEntity()?.id ?? null;
       const range = this.analyticsRange.activeRange();
-      const key = `${id}_${range.from}_${range.to}`;
+      const active = this.ctx.active();
+      const organizationKey = JSON.stringify([id, active?.role, active?.context?.id]);
+      if (organizationKey !== this.lastOrganizationKey) {
+        this.lastOrganizationKey = organizationKey;
+        untracked(() => this.loadOrganization());
+      }
+      const key = JSON.stringify([organizationKey, range.from, range.to]);
       if (key === this.lastLoadedKey) return;
       this.lastLoadedKey = key;
       untracked(() => this.loadDashboard());
+    });
+    effect(() => {
+      const organization = this.organizationState();
+      const dashboard = this.dashboardState();
+      const entity = organization.value;
+      const data = dashboard.value;
+      if (organization.phase !== 'success' || dashboard.phase !== 'success' || !entity || !data) return;
+      const id = entity.id;
+      if (this.ctx.active()?.context?.id !== id) return;
+      untracked(() => {
+        if (this.entry.consume(id) && organizationNextAction(entity, data.kpi.activeCampaigns.total).createFirstCampaign) {
+          void this.router.navigate(['/campaigns'], {replaceUrl: true});
+        }
+      });
     });
   }
 
@@ -123,65 +148,59 @@ export class DashboardComponent implements OnInit, OnDestroy {
     } catch { this.userName = ''; this.userInitials = '?'; this.userPhoto = ''; }
   }
 
-  private loadDashboard(): void {
-    const version = ++this.requestVersion;
+  private setOrganizationHeading(entity: NonNullable<ReturnType<CurrentEntityService['currentEntity']>>): void {
+    this.entityName = entity.display_name || '';
+    this.entityInitials = this.entityName.trim().split(/\s+/).map(word => word[0] ?? '').join('').slice(0, 2).toUpperCase();
+    const logo = entity.logo_url || '';
+    this.entityLogoUrl = logo && !/^(https?:|data:)/.test(logo) ? environment.apiUrl + logo : logo;
+  }
+
+  private organizationScope(id: string): string {
+    const active = this.ctx.active();
+    return JSON.stringify([id, active?.role, active?.context?.id, localStorage.getItem('token')]);
+  }
+
+  loadOrganization(): void {
     const entity = this.currentEntity.currentEntity();
-    if (!entity?.id) { this.error = 'לא נמצאה ישות'; this.loader.hide(); return; }
-
-    const eName: string = entity.display_name || '';
-    this.entityName = eName;
-    const eWords = eName.trim().split(' ').filter(Boolean);
-    this.entityInitials = eWords.length >= 2
-      ? (eWords[0][0] + eWords[1][0]).toUpperCase()
-      : (eWords[0]?.[0] ?? '').toUpperCase();
-
-    const raw: string = entity.logo_url || '';
-    this.entityLogoUrl = raw
-      ? (raw.startsWith('http') || raw.startsWith('data:') ? raw : `${environment.apiUrl}${raw}`)
-      : '';
-
-
-    this.data = null;
-    this.error = null;
-    this.loader.show();
-
-    const headers = new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('token')}` });
-    const range = this.analyticsRange.activeRange();
-    const params = new HttpParams().set('from', range.from).set('to', range.to);
-
-    forkJoin({
-      entity: this.entitiesService.getEntityById(entity.id),
-      dashboard: this.http.get<DashboardData>(`${environment.apiUrl}/api/entities/${entity.id}/dashboard`, { headers, params }),
-    }).subscribe({
-      next: ({ entity: fresh, dashboard: res }) => {
-        if (version !== this.requestVersion || this.ctx.active()?.context?.id !== entity.id) return;
+    if (!entity?.id || this.ctx.active()?.context?.id !== entity.id) { this.organizationLoad.reset(); return; }
+    this.setOrganizationHeading(entity);
+    const scope = this.organizationScope(entity.id);
+    this.organizationLoad.load(scope, () => this.entitiesService.getEntityById(entity.id).pipe(
+      filter(() => this.organizationScope(entity.id) === scope && this.currentEntity.currentEntity()?.id === entity.id),
+      tap(fresh => {
         this.currentEntity.setEntity(fresh);
-        this.entityName = fresh.display_name || '';
-        const raw = fresh.logo_url || '';
-        this.entityLogoUrl = raw && !raw.startsWith('http') && !raw.startsWith('data:') ? `${environment.apiUrl}${raw}` : raw;
-        this.data = res;
+        this.setOrganizationHeading(fresh);
+      }),
+    ));
+  }
+
+  loadDashboard(): void {
+    this.loader.hide();
+    const entity = this.currentEntity.currentEntity();
+    if (!entity?.id || this.ctx.active()?.context?.id !== entity.id) { this.dashboardLoad.reset(); return; }
+    const range = this.analyticsRange.activeRange();
+    const organizationScope = this.organizationScope(entity.id);
+    const scope = JSON.stringify([organizationScope, range.from, range.to]);
+    const headers = new HttpHeaders({ Authorization: 'Bearer ' + localStorage.getItem('token') });
+    const params = new HttpParams().set('from', range.from).set('to', range.to);
+    this.dashboardLoad.load(scope, () => this.http.get<DashboardData>(environment.apiUrl + '/api/entities/' + entity.id + '/dashboard', {headers, params}).pipe(
+      filter(() => {
+        const current = this.analyticsRange.activeRange();
+        return this.organizationScope(entity.id) === organizationScope && this.currentEntity.currentEntity()?.id === entity.id &&
+          current.from === range.from && current.to === range.to;
+      }),
+      tap(res => {
         this.alertPage = 0;
-        this.loader.hide();
-        const entering = this.entry.consume(entity.id);
-        if (entering && this.nextAction.createFirstCampaign) {
-          this.router.navigate(['/campaigns'], { replaceUrl: true });
-        }
         if (this.chartCanvas) this.buildChart(res.chartData);
-      },
-      error: (err) => {
-        if (version !== this.requestVersion || this.ctx.active()?.context?.id !== entity.id) return;
-        this.entry.consume(entity.id);
-        this.error = err.error?.error || 'לא ניתן לטעון את נתוני העמותה. יש לנסות לרענן.';
-        this.loader.hide();
-      },
-    });
+      }),
+    ));
   }
 
   get nextAction() {
     return organizationNextAction(this.currentEntity.currentEntity(), this.data?.kpi.activeCampaigns.total ?? -1);
   }
   get noCampaigns(): boolean { return this.data?.kpi.activeCampaigns.total === 0; }
-  ngOnDestroy(): void { ++this.requestVersion; this.chart?.destroy(); }
+  ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(rows: DashboardData['chartData']): void {
     if (!this.chartCanvas?.nativeElement) {

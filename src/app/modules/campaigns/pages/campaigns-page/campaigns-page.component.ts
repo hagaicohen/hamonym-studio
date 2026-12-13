@@ -1,9 +1,11 @@
+import { DataLoad } from '../../../../shared/ui/data-load';
+import { DataLoadStatusComponent } from '../../../../shared/ui/data-load-status.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { Component, ElementRef, ViewChild, inject, OnInit, OnDestroy, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { CampaignApiService } from '../../services/campaign-api.service';
 import { CampaignsWelcomeService } from '../../../../core/services/campaigns-welcome.service';
 import { AmbassadorService, AmbassadorCampaignSummary } from '../../services/ambassador.service';
@@ -22,7 +24,7 @@ import { MediaStoreService } from '../../simple-studio/vendor-v462/media/media-s
 @Component({
   selector: 'app-campaigns-page',
   standalone: true,
-  imports: [FormsModule, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, LucideAngularModule],
+  imports: [DataLoadStatusComponent, FormsModule, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, LucideAngularModule],
   templateUrl: './campaigns-page.component.html',
   styleUrls: ['./campaigns-page.component.css'],
 })
@@ -49,17 +51,23 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
   async confirmPublication(): Promise<void> {
     if (!this.publishCandidate?.id || this.publishing) return;
     const campaign = this.publishCandidate;
+    const scope = this.campaignScope();
     this.publishing = true;
     this.publishError = '';
     const notification = this.toasts.show('info', 'מפרסם את הקמפיין…', 'הנתונים וההרשאות נבדקים שוב מול השרת.');
     try {
       const published = await this.publisher.publish(campaign.id!);
-      this.campaigns = this.campaigns.map(item => item.id === published.id ? published : item);
+      if (scope === this.campaignScope()) {
+        this.campaigns = this.campaigns.map(item => item.id === published.id ? published : item);
+      }
       this.publishCandidate = null;
       this.toasts.dismiss(notification);
       this.toasts.show('success', 'הקמפיין פורסם בהצלחה', 'השרת אישר את הפרסום.');
-      if (this.currentContext.active()?.context?.id === campaign.entityId) {
-        try { this.campaigns = await firstValueFrom(this.campaignApi.list(campaign.entityId)); }
+      if (scope === this.campaignScope() && this.currentContext.active()?.context?.id === campaign.entityId) {
+        try {
+          const campaigns = await firstValueFrom(this.campaignApi.list(campaign.entityId));
+          if (scope === this.campaignScope()) this.campaigns = campaigns;
+        }
         catch { this.toasts.show('warning', 'הקמפיין פורסם, אך רענון הרשימה נכשל', 'ניתן לרענן את הדף.'); }
       }
     } catch (error) {
@@ -97,13 +105,15 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
   }
 
   viewMode: 'grid' | 'list' = 'grid';
-  campaigns: any[] = [];
-  isLoading = true;
-  loadError = '';
+  get campaigns(): CampaignDraft[] { return this.campaignList().value?.manager ?? []; }
+  set campaigns(manager: CampaignDraft[]) {
+    this.listLoad.replace({manager, ambassador: []}, !manager.length);
+  }
+  private readonly listLoad = new DataLoad<{manager: CampaignDraft[]; ambassador: AmbassadorCampaignSummary[]}>();
+  readonly campaignList = this.listLoad.state;
   deletingId: string | null = null;
   hidingId:   string | null = null;
 
-  private dataSub?: Subscription;
   private readonly welcome = inject(CampaignsWelcomeService);
 
   readonly GridIcon = LayoutGrid;
@@ -139,7 +149,7 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
     this.openMenuId = null;
   }
 
-  ambassadorCampaigns: AmbassadorCampaignSummary[] = [];
+  get ambassadorCampaigns(): AmbassadorCampaignSummary[] { return this.campaignList().value?.ambassador ?? []; }
 
   private router         = inject(Router);
   private campaignApi    = inject(CampaignApiService);
@@ -155,33 +165,30 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
-    // Re-load data whenever the active context changes (e.g. topbar entity/role switch)
     effect(() => {
       const active = this.currentContext.active();
-      const isAmb = active?.role === 'ambassador';
-      const entityId = active?.role === 'entity-manager' ? active.context?.id : undefined;
-      untracked(() => {
-        this.dataSub?.unsubscribe();
-        this.welcome.visible.set(false);
-        this.isLoading          = true;
-        this.ambassadorCampaigns = [];
-        this.campaigns           = [];
-        this.loadError = '';
-        this.loader.show();
-
-        if (isAmb) {
-          this.dataSub = this.ambassadorSvc.getMyCampaigns().subscribe({
-            next: (data) => { this.ambassadorCampaigns = data; this.isLoading = false; this.loader.hide(); },
-            error: ()    => { this.isLoading = false; this.loader.hide(); },
-          });
-        } else {
-          this.dataSub = this.campaignApi.list(entityId).subscribe({
-            next: (data) => { this.campaigns = data; this.isLoading = false; this.loader.hide(); this.welcome.visible.set(this.showWelcome); },
-            error: () => { this.loadError = 'לא ניתן לטעון את הקמפיינים. יש לנסות לרענן את הדף.'; this.isLoading = false; this.loader.hide(); },
-          });
-        }
-      });
+      untracked(() => this.loadCampaigns(active));
     });
+    effect(() => {
+      this.welcome.visible.set(this.showWelcome);
+    });
+  }
+
+  retryCampaigns(): void { this.loadCampaigns(this.currentContext.active()); }
+
+  private campaignScope(active = this.currentContext.active()): string {
+    return JSON.stringify([active?.role, active?.context?.id, localStorage.getItem('token')]);
+  }
+
+  private loadCampaigns(active: ReturnType<CurrentContextService['active']>): void {
+    const role = active?.role;
+    const entityId = role === 'entity-manager' ? active?.context?.id : undefined;
+    const scope = this.campaignScope(active);
+    this.listLoad.load(scope, () => role === 'ambassador'
+      ? this.ambassadorSvc.getMyCampaigns(true).pipe(map(ambassador => ({manager: [], ambassador})))
+      : this.campaignApi.list(entityId).pipe(map(manager => ({manager, ambassador: []}))),
+    value => !value.manager.length && !value.ambassador.length);
+    this.loader.hide();
   }
 
   get isAmbassadorMode(): boolean {
@@ -203,7 +210,7 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {}
 
-  ngOnDestroy(): void { this.dataSub?.unsubscribe(); this.welcome.visible.set(false); }
+  ngOnDestroy(): void { this.welcome.visible.set(false); }
 
   get drafts(): any[] {
     return this.campaigns.filter(c => c.status === 'draft');
@@ -214,7 +221,7 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
   }
 
   get showWelcome(): boolean {
-    return !this.isLoading && !this.loadError && !this.isAmbassadorMode && this.campaigns.length === 0;
+    return this.campaignList().phase === 'empty' && !this.isAmbassadorMode;
   }
 
   get entityAwaitingApproval(): boolean {

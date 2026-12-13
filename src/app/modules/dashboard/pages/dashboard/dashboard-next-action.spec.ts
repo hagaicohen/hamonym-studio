@@ -107,7 +107,7 @@ describe('Organization next action and entry navigation', () => {
     TestBed.inject(OrganizationEntryService).enter('a');
     const fixture=TestBed.createComponent(DashboardComponent);fixture.detectChanges();
     http.expectOne(r=>r.url.endsWith('/a/dashboard')).flush({error:'Unavailable'},{status:500,statusText:'Error'});fixture.detectChanges();
-    expect(navigate).not.toHaveBeenCalled();expect(fixture.nativeElement.textContent).toContain('Unavailable');fixture.destroy();
+    expect(navigate).not.toHaveBeenCalled();expect(fixture.nativeElement.textContent).toContain('לא ניתן לטעון את נתוני הפעילות כרגע.');fixture.destroy();
   });
   it('ignores stale organization responses after switching to a different organization',()=>{
     const pending=new Subject<any>();api.getEntityById.and.returnValue(pending);

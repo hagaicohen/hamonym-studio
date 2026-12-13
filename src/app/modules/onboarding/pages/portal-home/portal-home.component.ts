@@ -1,3 +1,5 @@
+import { DataLoad } from '../../../../shared/ui/data-load';
+import { DataLoadStatusComponent } from '../../../../shared/ui/data-load-status.component';
 import { PortalViewPickerComponent, PortalViewPreferences } from './portal-view-picker.component';
 import { PortalContentRenderComponent } from './portal-content-render.component';
 import { PortalNewsStripComponent } from './portal-news-strip.component';
@@ -10,10 +12,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, distinctUntilChanged, map, of, retry, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import type { DiscoverCampaign } from '../../../campaigns/services/campaign-api.service';
 import { campaignCategoryId } from '../../../../shared/config/shared-category-catalog';
-import { DEFAULT_NEWS_STRIP, usesCustomPortalLayout, defaultPortalSettings, HomeSection, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
+import { DEFAULT_NEWS_STRIP, usesCustomPortalLayout, defaultPortalSettings, HomeSection, PortalHistoricalCard, PortalSettings, portalAccent, portalCategoryIconOverride, portalCategoryTiles, PortalSettingsService } from './portal-settings.service';
 import { isCurrentPortalCampaign, PortalCampaignCardComponent } from './portal-campaign-card.component';
 import { PortalHeroComponent } from './portal-hero.component';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
@@ -25,7 +27,7 @@ import {
 @Component({
   selector: 'app-portal-home',
   standalone: true,
-  imports: [PortalViewPickerComponent, PortalNewsStripComponent, PortalContentRenderComponent, PortalContentHomeComponent, CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
+  imports: [DataLoadStatusComponent, PortalViewPickerComponent, PortalNewsStripComponent, PortalContentRenderComponent, PortalContentHomeComponent, CategoryLabelComponent, PortalCampaignCardComponent, PortalHeroComponent, RouterLink, HmIconComponent, NgTemplateOutlet],
   templateUrl: './portal-home.component.html',
   styleUrl: './portal-home.component.css',
 })
@@ -48,13 +50,12 @@ export class PortalHomeComponent {
   readonly liveClosed = computed(() => this.liveSession?.closed() ?? false);
   readonly liveUnavailable = computed(() => this.liveSession?.unavailable() ?? false);
   get discoveryPath() { return this.isPrivate ? '/platform/portal/preview/campaigns' : '/campaigns/discover'; }
-  private readonly routedPreview = toSignal(this.privateRoute && !this.live ? this.portal.privatePreview(this.isDraft).pipe(
-    catchError(() => of(null)),
-  ) : of(null));
-  readonly privatePreview = computed(() => this.live ? this.liveSession?.snapshot() : this.routedPreview());
-  private readonly publicSettings = toSignal(this.portal.publicSettings().pipe(
-    catchError(() => of(null)),
-  ), {initialValue:null});
+  private readonly activity = inject(PortalActivityService);
+  private readonly activeLoad = new DataLoad<DiscoverCampaign[]>();
+  private readonly settingsLoad = new DataLoad<PortalSettings>();
+  private readonly previewLoad = new DataLoad<{settings: PortalSettings; rows: PortalHistoricalCard[]}>();
+  readonly privatePreview = computed(() => this.live ? this.liveSession?.snapshot() : this.previewLoad.state().value);
+  private readonly publicSettings = computed(() => this.settingsLoad.state().value);
   readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings() ?? defaultPortalSettings());
   readonly activeView = computed(() => this.views.current('active', this.settings().viewDefaults?.active));
   readonly archiveView = computed(() => this.views.current('archive', this.settings().viewDefaults?.archive));
@@ -98,14 +99,14 @@ export class PortalHomeComponent {
     return visible.flatMap(id=>cards.get(id) ?? []).slice(0,this.settings().historicalHomeCount ?? 9);
   });
   readonly activeRows = computed(() => {
-    const rows = this.campaigns()?.rows ?? [];
+    const rows = this.activeLoad.state().value ?? [];
     const settings = this.settings();
     if (!settings.active.length) return rows.slice(0,this.sectionLimit('active',3));
     const index = new Map(rows.map(row=>[row.id,row]));
     return settings.active.filter(row=>row.selected).flatMap(row=>index.get(row.id) ?? []).slice(0,this.sectionLimit('active'));
   });
   readonly organizations = computed(() => {
-    const cards = new Map((this.campaigns()?.rows ?? []).filter(row=>row.entity_name)
+    const cards = new Map((this.activeLoad.state().value ?? []).filter(row=>row.entity_name)
       .map(row=>[row.entity_name,{name:row.entity_name,logo:row.entity_logo}]));
     const configured = this.settings().organizations;
     const rows = configured ? configured.map(row => cards.get(row.name) ?? {name:row.name,logo:null}) : Array.from(cards.values());
@@ -117,15 +118,34 @@ export class PortalHomeComponent {
   accent = portalAccent;
   readonly categoryIconOverride = portalCategoryIconOverride;
   categoryId = campaignCategoryId;
-  readonly campaigns = toSignal(inject(PortalActivityService).discover().pipe(
-    retry({count:1}),
-    map(result => ({rows:result.campaigns.filter(isCurrentPortalCampaign),failed:false})),
-    catchError(() => of({rows:[],failed:true})),
-  ));
+  readonly activePhase = computed(() => {
+    const phase = this.activeLoad.state().phase;
+    return phase === 'success' && !this.activeRows().length ? 'empty' : phase;
+  });
+  readonly archivePhase = computed(() => {
+    const phase = this.isPrivate ? this.previewLoad.state().phase : this.settingsLoad.state().phase;
+    return phase === 'success' && !(this.isPrivate ? this.historicalHomeRows() : this.publicArchiveRows()).length ? 'empty' : phase;
+  });
+
+  loadActive(): void {
+    this.activeLoad.load('public', () => this.activity.discover().pipe(
+      map(result => result.campaigns.filter(isCurrentPortalCampaign)),
+    ), rows => !rows.length);
+  }
+
+  loadArchive(refresh = true): void {
+    if (this.isPrivate) {
+      if (!this.live) this.previewLoad.load('preview', () => this.portal.privatePreview(this.isDraft));
+    } else {
+      this.settingsLoad.load('public', () => this.portal.publicSettings(refresh));
+    }
+  }
   query = '';
   category = '';
 
   constructor() {
+    this.loadActive();
+    this.loadArchive(false);
     if (this.isDraft && !this.live) void this.content.load().catch(() => {});
     effect(cleanup => {
       if (!this.isDraft) return;

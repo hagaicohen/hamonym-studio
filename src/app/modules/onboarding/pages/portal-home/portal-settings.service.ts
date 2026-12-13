@@ -133,14 +133,22 @@ export class PortalSettingsService {
   private publicRead?: Observable<PortalSettings>;
   private publicReadAt = 0;
   private readonly local = usesPortalApi || (!environment.production && globalThis.location?.origin === 'http://localhost:4200');
-  publicSettings() {
+  publicSettings(refresh = false) {
     if (!this.local) return of(defaultPortalSettings());
-    if (Date.now() - this.publicReadAt > 30_000) {
+    if (refresh || Date.now() - this.publicReadAt > 30_000) {
       this.publicRead = undefined;
       this.publicReadAt = Date.now();
     }
-    return this.publicRead ??= this.http.get<PortalSettings>(this.endpoint + '/home')
-      .pipe(tap(settings=>setCategoryPresentation(settings.categories)),shareReplay({bufferSize:1,refCount:false}));
+    if (!this.publicRead) {
+      const request = this.http.get<PortalSettings>(this.endpoint + '/home').pipe(
+        tap(settings => {
+          if (this.publicRead === request) setCategoryPresentation(settings.categories);
+        }),
+        shareReplay({bufferSize:1,refCount:false}),
+      );
+      this.publicRead = request;
+    }
+    return this.publicRead;
   }
   read(token: string) { return this.http.get<PortalSettings>(this.endpoint + '/settings/draft', this.auth(token)); }
   history(token: string) {

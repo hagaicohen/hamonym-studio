@@ -1,12 +1,8 @@
-@if (error) {
-  <div class="db-error" role="alert">{{ error }}</div>
-}
-@if (!error && data) {
 <div class="workspace" dir="rtl">
   <header class="heading">
     <div>
       <h1>דשבורד</h1>
-      <p>תמונת מצב של פעילות הגיוס · {{ entityName }}</p>
+      <p>תמונת מצב של פעילות הגיוס @if (!organizationState().denied) { · {{ entityName }} }</p>
     </div>
     <div class="heading-controls">
       @if (allAlerts.length) {
@@ -17,6 +13,8 @@
       </div>
     </div>
   </header>
+  <app-data-load-status [phase]="dashboardState().phase" errorText="לא ניתן לטעון את נתוני הפעילות כרגע." (retry)="loadDashboard()" />
+  @if (data) {
   <section class="org-metrics">
 
     <div class="stat success">
@@ -99,6 +97,8 @@
 
   </section>
 
+  }
+  @if (currentEntity.currentEntity()?.id === ctx.active()?.context?.id && currentEntity.currentEntity(); as entity) {
   <section class="panel" aria-labelledby="organization-status-title">
     <div class="panel-head">
       <div>
@@ -107,9 +107,12 @@
       </div>
       <a class="view-all-link" routerLink="/entities">לכל הארגונים ←</a>
     </div>
-    <app-organization-status-card [entity]="currentEntity.currentEntity()!" [selected]="true" [campaignCount]="data.kpi.activeCampaigns.total"></app-organization-status-card>
+    <app-data-load-status [phase]="organizationState().phase" errorText="לא ניתן לעדכן את פרטי הארגון כרגע." (retry)="loadOrganization()" />
+    @if (organizationState().value; as organization) {
+      <app-organization-status-card [entity]="organization" [selected]="true" [campaignCount]="data?.kpi?.activeCampaigns?.total ?? -1"></app-organization-status-card>
+    }
 
-    <app-other-organizations [selectedId]="currentEntity.currentEntity()!.id"></app-other-organizations>
+    <app-other-organizations [selectedId]="entity.id"></app-other-organizations>
 
     @if (noCampaigns) {
       <section class="organization-first-campaign">
@@ -122,6 +125,8 @@
     }
   </section>
 
+  }
+  @if (data) {
   <div class="dashcols">
     <div class="panel recent">
       <div class="panel-head">
@@ -324,5 +329,5 @@
     </div>
   </section>
 
-</div>
 }
+</div>
