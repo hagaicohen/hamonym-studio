@@ -11,6 +11,13 @@ The user authorized Campaign Management Full V4 as one task. Use the approved HT
 - Before any task that creates, changes, fixes, or reviews the HAMONYM user interface, read [hamonym-ui-standard](.agents/skills/hamonym-ui-standard/SKILL.md) and apply it as a mandatory project standard.
 - Update the skill when Hagai approves a new cross-product design decision. Keep local decisions and unapproved proposals out of the standard. Changes to an approved principle require Hagai’s approval.
 
+## Product acceptance and deployment
+
+- Netlify SANDBOX (https://hamonym.netlify.app) is the product manager's manual acceptance environment for all development tasks, including Campaign Design Library and AI Campaign Builder. Development and technical checks may run locally. Share localhost links only when the user explicitly requests them.
+- Report the changes and technical test results, then obtain explicit approval before Commit, Push, or deployment. Include only the approved task's changes. Keep unrelated changes and frozen workstreams out of the release.
+- Verify that Netlify serves the intended commit and that it matches the approved local code. Provide a direct Netlify link to the relevant screen for manual acceptance. Keep the task open until the user accepts it. Start the next task after the current acceptance closes.
+- Automated UI tests are prohibited.
+
 ## Working rules
 
 - Read HAMONYM_MASTER_PLAN.md and the specific approved specification before editing. The master plan is a backlog, not permission to implement every item.
