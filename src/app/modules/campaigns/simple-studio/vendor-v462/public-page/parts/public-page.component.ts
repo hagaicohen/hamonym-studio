@@ -1,7 +1,7 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
@@ -74,6 +74,8 @@ export class BlockPartComponent {
  * As the markup did, every collection block syncs its toolbar with the inspector's layout when the
  * page is built, shown or not (`CollectionBlocksService.prepareContent` / `prepareDonors`).
  */
+export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio donation focus');
+
 @Component({
   selector: 'div[ham-public-page]',
   styles: [`
@@ -175,6 +177,17 @@ export class BlockPartComponent {
     #preview .ham-summary-expand[aria-expanded="true"]::after{transform:rotate(180deg)}
     #preview .ham-split-cta{width:100%;background:var(--primary);color:white;border:0;border-radius:8px;padding:9px}
     #preview.mobile .ham-split-opening{margin:12px}
+    #preview .ham-donation-focus {
+      min-width: 0; width: 100%; margin-block-end: 16px;
+    }
+    #preview .ham-donation-focus > [data-part="donationBox"] {
+      box-sizing: border-box; width: 100%; max-width: none; scroll-margin-top: 80px;
+    }
+    #preview.preview.desktop.layout-panorama .ham-donation-focus-single-column {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #preview .ham-donation-focus-single-column > .ham-desktop-story-column { grid-column: 1 !important; }
+    #preview .ham-donation-focus-empty-side { display: none !important; }
     #preview:has(.ham-split-opening) [data-part="donationBox"]{scroll-margin-top:90px}
   `],
   standalone: true,
@@ -251,6 +264,7 @@ export class PublicPageComponent implements OnDestroy {
   readonly lastKinds: ContentKind[] = ['updates', 'rewards', 'comments'];
   donors: CardData[] = [];
   /** The donation box's settings for this device, or null when the box is off (an empty section, as before). */
+  private readonly donationFocus = inject(STUDIO_DONATION_FOCUS, { optional: true });
   readonly archiveParts = inject(ARCHIVE_READ_ONLY, { optional: true });
   donationBox: CardData | null = null;
   sponsorsBlock = false;
@@ -336,7 +350,7 @@ export class PublicPageComponent implements OnDestroy {
       this.layout = parts.layout = pageLayout({
         campaign, device:this.device, allowed, order:[...(archive.order ?? ARCHIVE_PARTS)],
         tab:()=>'story', setTab:()=>{}, design:()=>({shapes:[],meters:[]}),
-        mobileTab:()=>'story', setMobileTab:()=>{}, rewardTiles:false, sponsors:this.sponsors, sticky:false,
+        mobileTab:()=>'story', setMobileTab:()=>{}, rewardTiles:false, sponsors:this.sponsors, sticky:false, readOnly:true,
       });
       const clean = (nodes: PageNode[]) => {
         for(let i=nodes.length-1;i>=0;i--){
@@ -382,7 +396,7 @@ export class PublicPageComponent implements OnDestroy {
         !['donate','sticky','races'].includes(id)), order: parts.order(),
       tab: () => parts.panoramaTab(), setTab: id => parts.setPanoramaTab(id), design: () => parts.cardDesign(),
       mobileTab: () => parts.mobileTab(), setMobileTab: id => parts.setMobileTab(id), rewardTiles: this.rewardTiles(),
-      sponsors: this.sponsorsBlock, sticky: this.sticky
+      sponsors: this.sponsorsBlock, sticky: this.sticky, readOnly: !!this.archiveParts || this.donationFocus?.() !== true
     });
     // The markup built each collection block (and synced its toolbar) in this order, shown or not.
     this.blocks.prepareContent('ambassadors');
@@ -437,12 +451,13 @@ export class PublicPageComponent implements OnDestroy {
     const p = document.querySelector<HTMLElement>('#preview');
     const body = p?.querySelector<HTMLElement>('.campaign-body');
     if (!p || !body) return;
-    const box = body.querySelector<HTMLElement>(':scope > [data-part="donationBox"]');
+    const focusBox = body.querySelector<HTMLElement>(':scope > .ham-donation-focus > [data-part="donationBox"]');
+    const box = focusBox ?? body.querySelector<HTMLElement>(':scope > [data-part="donationBox"]');
     const regular = body.querySelector<HTMLElement>(':scope > [data-part="donate"]');
     if (regular) {
       const shown = Array.from(body.children).filter(el => (el as HTMLElement).dataset['part'] && (el === regular || getComputedStyle(el).display !== 'none'));
       const adjacent = !!box && shown.indexOf(box) >= 0 && shown.indexOf(regular) === shown.indexOf(box) + 1;
-      this.donates?.find(d => d.element === regular)?.setDuplicate(adjacent);
+      this.donates?.find(d => d.element === regular)?.setDuplicate(adjacent || !!focusBox?.querySelector('.donation-continue'));
     }
     const sticky = this.sticky_;
     if (sticky?.element.isConnected && p.contains(sticky.element)) {

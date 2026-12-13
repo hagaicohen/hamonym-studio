@@ -7,6 +7,8 @@ type Layout = 'panorama'|'heroCard'|'split';
 @Component({selector:'ham-v209-toolbar',standalone:true,templateUrl:'./v209-toolbar.component.html',styleUrls:['./v209-toolbar.component.css']})
 export class V209ToolbarComponent implements OnDestroy {
   readonly toolbar = inject(StudioToolbarService);
+  get focusChoice() { return this.toolbar.focusChoice(); }
+  set focusChoice(choice: 'current' | 'content' | null) { this.toolbar.focusChoice.set(choice); }
   selected:Layout='panorama'; isDonation=false;
   get device():Device { return this.toolbar.device(); }
   get layoutOpen():boolean { return this.toolbar.layoutOpen(); }
@@ -25,8 +27,13 @@ export class V209ToolbarComponent implements OnDestroy {
     this.selected=this.toolbar.started()?this.toolbar.layoutSelected():'panorama';
     if(this.isDonation)this.layoutOpen=false;
   }
-  close():void {this.layoutOpen=false;}
-  toggleLayout(e:Event):void {e.preventDefault();if(this.isDonation)return;this.layoutOpen=!this.layoutOpen;}
+  close():void {this.focusChoice=null;this.layoutOpen=false;}
+  openFocus(): void { this.toolbar.openDonationFocus(); }
+  applyFocus(): void {
+    if (this.focusChoice !== null) this.toolbar.applyDonationFocus(this.focusChoice);
+    this.focusChoice = null;
+  }
+  toggleLayout(e:Event):void {e.preventDefault();if(this.isDonation)return;if(this.layoutOpen)this.close();else this.layoutOpen=true;}
   startDeviceDrag(e:PointerEvent):void {
     if(e.button!==0 || this.dragPointerId!==null)return;
     const thumb=e.currentTarget as HTMLElement;

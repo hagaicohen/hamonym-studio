@@ -89,8 +89,17 @@ function sandboxAccess(req, res, next) {
   const loginRequest = req.method === 'POST' && ['/auth/login', '/auth/google'].includes(path);
   const origin = req.headers.origin;
   const localLogin = loginRequest && origin === 'http://localhost:4200';
+  const guidedOrigin = process.env.HAMONYM_GUIDED_NETLIFY_ORIGIN;
+  const guidedCampaignId = process.env.HAMONYM_GUIDED_CAMPAIGN_ID;
+  const guidedRequest = process.env.HAMONYM_ENV === 'sandbox'
+    && /^https:\/\/[a-z0-9-]+--hamonym\.netlify\.app$/.test(guidedOrigin || '')
+    && origin === guidedOrigin;
+  const guidedWrite = guidedRequest && (loginRequest || (req.method === 'PATCH'
+    && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(guidedCampaignId || '')
+    && [`/api/campaigns/${guidedCampaignId}`, `/api/campaigns/${guidedCampaignId}/studio-design`].includes(path)));
+  if (guidedRequest && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !guidedWrite) return res.sendStatus(403);
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && origin &&
-      origin !== process.env.FRONTEND_URL && !localLogin) return res.sendStatus(403);
+      origin !== process.env.FRONTEND_URL && !localLogin && !guidedWrite) return res.sendStatus(403);
   if (loginRequest) return next();
   if (['/auth/register', '/auth/forgot-password', '/auth/reset-password'].includes(path)) return res.sendStatus(403);
   if (path === '/' || publicRead(req)) return next();

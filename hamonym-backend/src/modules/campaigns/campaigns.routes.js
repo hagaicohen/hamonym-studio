@@ -73,6 +73,8 @@ router.get(
   controller.getCampaignById
 );
 
+router.patch('/:id/studio-design', requireAuth, controller.updateStudioDesign);
+
 router.patch(
   '/:id',
   requireAuth,

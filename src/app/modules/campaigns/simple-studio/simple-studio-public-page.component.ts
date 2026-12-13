@@ -1,3 +1,4 @@
+import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
 import { ARCHIVE_READ_ONLY, archiveCapabilities } from './archive-capabilities';
 import { AfterViewInit, Component, ElementRef, EnvironmentInjector, EventEmitter, HostListener, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewEncapsulation, createEnvironmentInjector, inject, effect, input, signal } from '@angular/core';
@@ -139,7 +140,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       if (!this.archiveReadOnly) {
         this.checkoutContext={draft:this.draft,amount:0};
       }
-      this.environment = createEnvironmentInjector([...STUDIO_SERVICES, {
+      this.environment = createEnvironmentInjector([...STUDIO_SERVICES, { provide: STUDIO_DONATION_FOCUS, useValue: () => this.draft.studioDesignEnabled === true && !this.archiveReadOnly }, {
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{

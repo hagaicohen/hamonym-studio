@@ -5,6 +5,9 @@ import { StoryBuilderService } from '../story-builder/story-builder.service';
 import { CampaignExportService } from '../persistence/campaign-export.service';
 import { MediaMigrationService } from '../media/media-migration.service';
 import { CampaignWizardEngineService } from '../wizard/campaign-wizard-engine.service';
+import { ARCHIVE_READ_ONLY } from '../../archive-capabilities';
+import { supportsDonationFocus } from '../public-page/parts/page-layout';
+import { setDonationFocus } from '../inspector/inspector-edits';
 import { EditorService } from '../core/editor.service';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -27,6 +30,7 @@ const SAVE_INFO: Record<SaveState, string> = { idle: 'שמור שינויים', 
  */
 @Injectable({ providedIn: 'root' })
 export class StudioToolbarService implements OnDestroy {
+  private readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
   private readonly state = inject(CampaignStateService);
   private readonly builder = inject(StoryBuilderService);
   private readonly exporter = inject(CampaignExportService);
@@ -39,6 +43,14 @@ export class StudioToolbarService implements OnDestroy {
   readonly saveState = signal<SaveState>('idle');
   /** The layout dropdown (v209) and the template modal. */
   readonly layoutOpen = signal(false);
+  readonly donationFocusAvailable = signal(false);
+  readonly focusChoice = signal<'current' | 'content' | null>(null);
+
+  openDonationFocus(): void {
+    if (!this.canFocusDonation()) return;
+    this.focusChoice.set(this.donationFocus());
+    this.layoutOpen.set(true);
+  }
   readonly modalOpen = signal(false);
   readonly saveIcons = SAVE_ICONS;
   readonly saveInfo = SAVE_INFO;
@@ -159,6 +171,21 @@ export class StudioToolbarService implements OnDestroy {
   simple(): boolean { return (this.state.peek() as any)?.management?.campaignKind === 'simple'; }
   isDonation(): boolean { return !!document.querySelector('#preview.layout-donation'); }
   layoutSelected(): LayoutChoice { if (this.state.current.content.hero.splitEnabled === true) return 'split'; return (this.state.current as any).management?.heroStatsCard?.enabled ? 'heroCard' : 'panorama'; }
+  canFocusDonation(): boolean {
+    const state = this.state.peek();
+    return this.donationFocusAvailable() && !!state && !this.archive && supportsDonationFocus(state as any);
+  }
+
+  donationFocus(): 'current' | 'content' {
+    return this.state.current.content.donate.boxPlacement === 'content' ? 'content' : 'current';
+  }
+
+  applyDonationFocus(position: 'current' | 'content'): void {
+    if (this.canFocusDonation() && this.donationFocus() !== position) {
+      this.state.change(() => setDonationFocus(this.state.current, position));
+    }
+  }
+
   applyLayout(choice: LayoutChoice): void {
     const doc = this.state.current as any;
     if (choice === 'split') { this.chooseSplit(doc); return; }

@@ -22,6 +22,25 @@
       <div class="ham-layout-menu-entry"><button type="button" class="ham-layout-parent-option" data-ham-v209-layout="panorama" [attr.aria-checked]="selected==='panorama'" (click)="chooseLayout('panorama')"><span class="ham-layout-menu-icon" aria-hidden="true">▤</span><span class="ham-v298-choice-text"><strong>פריסה רגילה</strong><small>נתוני הגיוס בסיידבר</small></span></button></div>
       <div class="ham-layout-menu-entry"><button type="button" class="ham-layout-parent-option" data-ham-v209-layout="heroCard" [attr.aria-checked]="selected==='heroCard'" (click)="chooseLayout('heroCard')"><span class="ham-layout-menu-icon" aria-hidden="true">▣</span><span class="ham-v298-choice-text"><strong>כרטיס על ה־Hero</strong><small>נתוני הגיוס על תמונת ה־Hero</small></span></button></div>
     </div>
+    @if (toolbar.canFocusDonation()) {
+      <button #focusToggle type="button" class="ham-layout-parent-option" [attr.aria-expanded]="focusChoice !== null"
+        (click)="focusChoice === null ? openFocus() : focusChoice = null">מיקוד הקמפיין</button>
+      @if (focusChoice !== null) {
+        <div class="ham-v298-picker-heading"><strong>מיקוד הקמפיין</strong></div>
+        <div class="ham-v298-picker-choices" role="group" aria-label="מיקום תיבת התרומה">
+          <button type="button" class="ham-layout-parent-option" [attr.aria-pressed]="focusChoice === 'current'" [class.active]="focusChoice === 'current'" (click)="focusChoice = 'current'">
+            <svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="2" width="40" height="8" rx="2" fill="#e7e9ee"/><rect x="2" y="13" width="13" height="15" rx="2" fill="#51419a"/><rect x="18" y="13" width="24" height="15" rx="2" fill="#e7e9ee"/></svg>
+            <span class="ham-v298-choice-text"><strong>הפריסה הקיימת</strong><small>תיבת התרומה לצד הסיפור</small></span>
+          </button>
+          <button type="button" class="ham-layout-parent-option" [attr.aria-pressed]="focusChoice === 'content'" [class.active]="focusChoice === 'content'" (click)="focusChoice = 'content'">
+            <svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><rect x="2" y="2" width="40" height="8" rx="2" fill="#e7e9ee"/><rect x="2" y="13" width="40" height="7" rx="2" fill="#51419a"/><rect x="2" y="23" width="40" height="5" rx="2" fill="#e7e9ee"/></svg>
+            <span class="ham-v298-choice-text"><strong>תרומה בחזית</strong><small>תיבה ברוחב התוכן לפני הסיפור</small></span>
+          </button>
+        </div>
+        <button type="button" class="ham-layout-parent-option" (click)="applyFocus(); focusToggle.focus()">החל</button>
+        <button type="button" class="ham-layout-parent-option" (click)="focusChoice = null; focusToggle.focus()">בטל</button>
+      }
+    }
   </div>
 </details>
 <button type="button" class="ham-v209-open" title="פתח קמפיין בדפדפן" (click)="openPublic()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7M20 4l-9 9M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg><span>פתח בדפדפן</span></button>

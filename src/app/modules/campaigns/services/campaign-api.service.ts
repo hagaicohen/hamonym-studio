@@ -55,6 +55,13 @@ const DEFAULT_BLOCK_LABELS: Record<string, string> = {
   'updates':         'עדכונים',
 };
 
+export type StudioDesignValue = { present: false } | { present: true; value: unknown };
+export interface StudioDesignChange {
+  field: string;
+  base: StudioDesignValue;
+  next: StudioDesignValue;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CampaignApiService {
   private http = inject(HttpClient);
@@ -132,6 +139,7 @@ export class CampaignApiService {
   private fromSnake(data: any): CampaignDraft {
     return {
       id:                      data.id,
+      studioDesignEnabled:     data.studio_design_enabled === true,
       entityId:                data.entity_id,
       status:                  data.status,
       donationProvider:        data.donation_provider === 'cardcom' ? 'cardcom' : undefined,
@@ -279,6 +287,10 @@ export class CampaignApiService {
     return this.http.patch<any>(`${this.apiUrl}/${campaignId}`, this.toSnake(draft), {
       headers: this.headers(),
     }).pipe(tap(() => this.studioState.markSaved(draft)), map(r => this.fromSnake(r)));
+  }
+
+  updateStudioDesign(campaignId: string, changes: StudioDesignChange[]): Observable<unknown> {
+    return this.http.patch(`${this.apiUrl}/${encodeURIComponent(campaignId)}/studio-design`, { changes }, { headers: this.headers() });
   }
 
   // Read the stored layout before replacing the column; preserve untouched keys
