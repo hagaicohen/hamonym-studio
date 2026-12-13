@@ -86,9 +86,12 @@ function sandboxAccess(req, res, next) {
     return res.redirect('/login');
   }
   if (!sandbox) return next();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin &&
-      req.headers.origin !== process.env.FRONTEND_URL) return res.sendStatus(403);
-  if (['/auth/login', '/auth/google'].includes(path) && req.method === 'POST') return next();
+  const loginRequest = req.method === 'POST' && ['/auth/login', '/auth/google'].includes(path);
+  const origin = req.headers.origin;
+  const localLogin = loginRequest && origin === 'http://localhost:4200';
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && origin &&
+      origin !== process.env.FRONTEND_URL && !localLogin) return res.sendStatus(403);
+  if (loginRequest) return next();
   if (['/auth/register', '/auth/forgot-password', '/auth/reset-password'].includes(path)) return res.sendStatus(403);
   if (path === '/' || publicRead(req)) return next();
   if (paymentMode() === 'test' && req.method === 'POST' && /^\/api\/payment\/(?:webhook|recurring-webhook)$/.test(path)) {
