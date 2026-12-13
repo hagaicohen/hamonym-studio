@@ -3,7 +3,6 @@ import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-de
 import { ChangeDetectorRef, Injectable, OnDestroy, Renderer2, RendererFactory2, inject } from '@angular/core';
 import type { InspectorView } from './inspector-model';
 import { CampaignStateService } from '../core/campaign-state.service';
-import { sliderUnit } from './inspector-model';
 import { CARD_DESIGN_LIBRARY, CAROUSEL_MODULES, DB_STYLE_KEYS, PALETTES, applyTypographyPreset, applyUnifiedPreset, dbUpdateStyle, presentationMetrics, readAmount, unifiedPresetTarget } from './inspector-edits';
 import { CARD_SIZE_DEFAULTS } from '../public-page/collections/collection-style';
 import { CATEGORY_SOLID_ICONS } from '../core/category-catalog';
@@ -240,7 +239,7 @@ export class InspectorService implements OnDestroy {
       if (el.dataset.scope === 'hero' || el.dataset.scope === 'title' || ['donors', 'ambassadors', 'rewards', 'updates'].includes(el.dataset.scope)) obj.typographyPreset = '';
       if (el.dataset.scope === 'hero' && key === 'video' && String(val).trim()) obj.mediaType = 'video';
       if (el.dataset.scope === 'hero' && key === 'image' && String(val).trim()) obj.mediaType = 'image';
-      if (el.type === 'range') this.text(document.querySelector(`[data-slider-output="${el.dataset.scope}-${key}"]`), val + sliderUnit(key));
+      if (el.type === 'range') this.text(document.querySelector(`[data-slider-output="${el.dataset.scope}-${key}"]`), String(val));
       this.persist(); this.h.renderPreview(); this.h.renderSections();
       if (key === 'logoResponsive' || key === 'iconMode' || (el.dataset.scope === 'donors' && key === 'showSubtitle') || (el.dataset.scope === 'rewards' && key === 'showIntro')) this.h.renderInspector();
     } else if (el.matches('[data-block-edit]')) {
@@ -281,7 +280,7 @@ export class InspectorService implements OnDestroy {
     if (el.dataset.dbSetting) { if (DB_STYLE_KEYS.includes(el.dataset.dbSetting)) dbUpdateStyle(d, el.dataset.dbSetting, val, this.dbEditScope); else d[el.dataset.dbSetting] = val; }
     else { const a = d.boxAmounts?.[Number(el.dataset.dbIndex)]; if (a) a[el.dataset.dbKey] = val; }
     this.persist(); this.h.renderPreview();
-    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('.db-range-value'); this.text(readout, val + (el.dataset.dbSetting === 'boxColumns' ? '' : 'px')); }
+    if (el.type === 'range') { const label = el.closest('label'); const readout = label?.querySelector('.db-range-value'); this.text(readout, String(val)); }
   }
   /** The donation box's buttons, and the rewards' desktop position. */
   private donationClick(t: Element): void {
@@ -388,7 +387,7 @@ export class InspectorService implements OnDestroy {
     if (!this.has(input, 'editing')) { this.snapshot(); this.flag(input, 'editing'); }
     const conf = this.doc.content[scope]; conf.cardSizing ??= {}; conf.cardSizing[dev] ??= {};
     const safeNumber = Number(input.value); if (!Number.isFinite(safeNumber)) return; conf.cardSizing[dev][key] = safeNumber;
-    this.text(input.closest('label')?.querySelector('output'), input.value + ' px');
+    this.text(input.closest('label')?.querySelector('output'), input.value);
     this.persist(); this.h.renderPreview();
   }
 

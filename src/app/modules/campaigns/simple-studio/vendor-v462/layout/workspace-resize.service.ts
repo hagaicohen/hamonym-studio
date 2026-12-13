@@ -51,27 +51,57 @@ export class WorkspaceResizeService implements OnDestroy {
     if(!handle||this.attached.has(handle))return;
     this.attached.add(handle);
     const key='hamonym.inspectorWidth',preferred=320,min=280;
-    const sidebarWidth=()=>Math.round(sidebar.getBoundingClientRect().width||250);
+    const desktop = matchMedia('(min-width: 861px)');
+    const sidebarWidth = () => Math.round(sidebar.getBoundingClientRect().width || 250);
     const apply=(raw:number,store=false)=>{
-      const max=Math.max(min,Math.min(760,Math.floor(window.innerWidth*.62)));
-      const width=Math.max(min,Math.min(max,Math.round(raw||preferred)));
-      ws.style.gridTemplateColumns=`${sidebarWidth()}px minmax(300px,1fr) ${width}px`;
-      inspector.style.width=width+'px';if(store)this.save(key,width);
+      const max = Math.max(min, Math.min(760, Math.floor(window.innerWidth * .62), ws.clientWidth - sidebarWidth() - 300));
+      const width = Math.max(min, Math.min(max, Math.round(raw || preferred)));
+      ws.style.setProperty('--ham-inspector-width', width + 'px');
+      handle.setAttribute('aria-valuemin', String(min));
+      handle.setAttribute('aria-valuemax', String(max));
+      handle.setAttribute('aria-valuenow', String(width));
+      if (store) this.save(key, width);
       return width;
     };
-    apply(this.read(key,inspector.getBoundingClientRect().width||preferred));
-    let x=0,start=preferred,dragging=false;
-    this.on<MouseEvent>(handle,'mousedown',e=>{
-      e.preventDefault();x=e.clientX;start=inspector.getBoundingClientRect().width||preferred;
-      dragging=true;document.body.classList.add('ham-inspector-resizing');
+    let requested = this.read(key, preferred);
+    const resize = (raw: number, store = false) => {
+      if (!desktop.matches) return;
+      const applied = apply(raw, store);
+      if (store) requested = applied;
+    };
+    resize(requested);
+    let pointer: number | null = null;
+    let startX = 0;
+    let startWidth = preferred;
+    this.on<PointerEvent>(handle, 'pointerdown', event => {
+      if (!desktop.matches || event.button !== 0 || pointer !== null) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      startX = event.clientX;
+      startWidth = inspector.getBoundingClientRect().width || preferred;
+      handle.setPointerCapture(pointer);
+      document.body.classList.add('ham-inspector-resizing');
     });
-    this.on<MouseEvent>(document,'mousemove',e=>{if(dragging)apply(start+x-e.clientX);});
-    this.on<MouseEvent>(document,'mouseup',e=>{
-      if(!dragging)return;dragging=false;document.body.classList.remove('ham-inspector-resizing');
-      apply(start+x-e.clientX,true);
+    this.on<PointerEvent>(handle, 'pointermove', event => {
+      if (pointer === event.pointerId) resize(startWidth + event.clientX - startX);
     });
-    this.on<MouseEvent>(handle,'dblclick',()=>{apply(preferred,true);});
-    this.resize(()=>apply(parseInt(inspector.style.width,10)||preferred));
+    const finish = (event: PointerEvent) => {
+      if (pointer !== event.pointerId) return;
+      pointer = null;
+      document.body.classList.remove('ham-inspector-resizing');
+      if (event.type === 'pointerup') resize(startWidth + event.clientX - startX, true);
+      else resize(requested);
+    };
+    this.on<PointerEvent>(handle, 'pointerup', finish);
+    this.on<PointerEvent>(handle, 'pointercancel', finish);
+    this.on<PointerEvent>(handle, 'lostpointercapture', finish);
+    this.on<KeyboardEvent>(handle, 'keydown', event => {
+      if (!desktop.matches || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      resize(inspector.getBoundingClientRect().width + (event.key === 'ArrowRight' ? 16 : -16), true);
+    });
+    this.on<MouseEvent>(handle, 'dblclick', () => resize(preferred, true));
+    this.resize(() => resize(requested));
   }
 
   private setupNavigation(ws:HTMLElement,element:HTMLElement,prop:string,key:string,preferred:number,min:number,max:number):void {

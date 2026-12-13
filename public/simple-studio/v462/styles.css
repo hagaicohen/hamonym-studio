@@ -717,3 +717,191 @@ body > #preview.preview[class*="layout-"] [data-part="footer"],
  #hamStandaloneFallback #preview.preview.desktop[class*="layout-"] [data-part="header"],
  #hamStandaloneFallback #preview.preview.desktop[class*="layout-"] [data-part="header"] .campaign-header {border-radius:0!important;}
 }
+
+/* Studio Polish: editor chrome only. */
+#sectionList .studio-tree-filter {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  padding: 0 0 8px;
+  background: #fff;
+}
+#sectionList .studio-tree-filter :is(input, button) {
+  box-sizing: border-box;
+  block-size: 36px;
+  border: 1px solid #dce6e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #294d40;
+  font: inherit;
+}
+#sectionList .studio-tree-filter input {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 34px 10px;
+}
+#sectionList .studio-tree-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-start: 10px;
+  color: #627a70;
+  pointer-events: none;
+}
+#sectionList .studio-tree-filter input::-webkit-search-cancel-button { appearance: none; }
+#sectionList .studio-tree-filter button { flex: none; inline-size: 36px; padding: 0; }
+#sectionList .studio-tree-filter :focus-visible { outline: 2px solid #247b64; outline-offset: -2px; }
+#sectionList .studio-tree-empty { padding: 8px; margin: 0; color: #526860; }
+#sectionList :is(.main-order-note, .section-divider)[hidden] { display: none !important; }
+
+@media (min-width: 861px) {
+  .workspace:not(.hu-management-mode) > .inspector > .ham-inspector-resizer {
+    left: auto;
+    right: 0;
+    width: 14px;
+    z-index: 60;
+  }
+  .workspace:not(.hu-management-mode) > .inspector > .ham-inspector-resizer::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #627a70;
+    box-shadow: 0 -6px #627a70, 0 6px #627a70;
+    pointer-events: none;
+  }
+  .workspace > .inspector > .ham-inspector-resizer:focus-visible {
+    outline: 2px solid #247b64;
+    outline-offset: -2px;
+  }
+}
+@media (max-width: 860px) {
+  .workspace > .inspector > .ham-inspector-resizer { display: none !important; }
+}
+
+/* Shared editor accordions. Toolbar menus and the campaign canvas are outside these scopes. */
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details {
+  margin-block: 0 8px !important;
+  border-radius: 8px !important;
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary,
+#hwWizard .hw-advanced-toggle[aria-expanded] {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px;
+  min-block-size: 42px;
+  padding-block: 6px !important;
+  padding-inline: 12px 34px !important;
+  border-radius: 8px !important;
+  text-align: start;
+  cursor: pointer;
+  list-style: none;
+}
+#hwWizard .hw-advanced-toggle[aria-expanded] { inline-size: 100%; }
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary::-webkit-details-marker {
+  display: none;
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary::marker {
+  content: '';
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary::before,
+#fields details > summary > .ham-unified-chevron,
+.hu-simple-section > summary > span[aria-hidden="true"],
+#hwWizard .hw-advanced-toggle[aria-expanded] > span {
+  display: none !important;
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary::after,
+#hwWizard .hw-advanced-toggle[aria-expanded]::after {
+  content: '' !important;
+  position: absolute !important;
+  inset-inline: auto 14px !important;
+  top: calc(50% - 4px) !important;
+  width: 8px !important;
+  height: 8px !important;
+  min-width: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  margin: 0 !important;
+  border: solid #627a70 !important;
+  border-width: 0 1.5px 1.5px 0 !important;
+  transform: rotate(45deg) !important;
+  pointer-events: none;
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details[open] > summary::after,
+#hwWizard .hw-advanced-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg) !important;
+}
+:is(#fields, #huManager, #huOverlay, #huDrawerBody, .ham-wide-body, ham-publication-checks) details > summary:focus-visible,
+#hwWizard .hw-advanced-toggle[aria-expanded]:focus-visible {
+  outline: 2px solid #247b64;
+  outline-offset: -2px;
+}
+
+#fields .studio-measure-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  color: #37584b;
+  background: #edf4f0;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+#fields .studio-measure-value :is(output, .db-range-value) {
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+#fields :is(.slider-field > label, .db-range-heading, .ham-card-size-slider > span) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#fields .studio-amount-style {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#fields .studio-amount-style button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding: 5px 6px;
+  border: 1px solid #dce6e1;
+  border-radius: 8px;
+  background: white;
+  color: #294d40;
+  font: inherit;
+}
+#fields .studio-amount-style [data-db-rewards-placement] { grid-column: 1 / -1; }
+#fields .studio-amount-style button[aria-pressed="true"] {
+  border-color: #287765;
+  background: #e7f3ee;
+  color: #18594b;
+  font-weight: 700;
+}
+#fields .studio-amount-style button:focus-visible { outline: 2px solid #247b64; outline-offset: 2px; }
+#fields .studio-style-sample {
+  inline-size: 16px;
+  block-size: 12px;
+  flex: none;
+  border: 1px solid #7ca697;
+  border-radius: 3px;
+}
+#fields .studio-style-soft { background: #dceee6; }
+#fields .studio-style-rewards { border-width: 0 0 2px; }

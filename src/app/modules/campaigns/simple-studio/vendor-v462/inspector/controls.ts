@@ -62,7 +62,7 @@ abstract class FieldControl {
 export class TextFieldComponent extends FieldControl {}
 
 @Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: DIRECTIVES, selector: 'div[ham-slider-field]',
-  template: `<label [attr.for]="'slider-' + f.scope + '-' + f.key">{{ f.label }} <output #o [attr.data-slider-output]="f.scope + '-' + f.key" dir="ltr">{{ ui.t(o, f.display + '' + f.unit) }}</output></label><input #i [attr.id]="'slider-' + f.scope + '-' + f.key" type="range" [attr.min]="f.min" [attr.max]="f.max" [attr.step]="f.step" [attr.data-field]="f.key" [attr.data-scope]="f.scope" [attr.aria-label]="f.label" ham-flags [hamValue]="f.display"><div class="slider-limits"><span>{{ f.min }}</span><span>{{ f.max }}</span></div>` })
+  template: `<label [attr.for]="'slider-' + f.scope + '-' + f.key"><span>{{ f.label }}</span><span class="studio-measure-value" dir="ltr"><output #o [attr.data-slider-output]="f.scope + '-' + f.key">{{ ui.t(o, f.display) }}</output>@if (f.unit) {<span>{{ f.unit }}</span>}</span></label><input #i [attr.id]="'slider-' + f.scope + '-' + f.key" type="range" [attr.min]="f.min" [attr.max]="f.max" [attr.step]="f.step" [attr.data-field]="f.key" [attr.data-scope]="f.scope" [attr.aria-label]="f.label" ham-flags [hamValue]="f.display"><div class="slider-limits"><span>{{ f.min }}</span><span>{{ f.max }}</span></div>` })
 export class SliderFieldComponent extends FieldControl {}
 
 @Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: DIRECTIVES, selector: 'label[ham-toggle-field]',

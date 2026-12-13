@@ -41,6 +41,7 @@ export class WideEditorService implements OnDestroy {
   private lastFocus: HTMLElement | null = null;
   readonly category = signal('all');
   readonly empty = signal(false);
+  readonly categories = signal(WIDE_CATEGORIES);
   /** The selected component (the rewards placement is moved to the top for `rewards`). */
   selected: () => string = () => '';
   openAdvancedStory: () => void = () => {};
@@ -97,11 +98,41 @@ export class WideEditorService implements OnDestroy {
     if (body) body.scrollTop = 0;
   }
 
+  private availableCategories(root: HTMLElement): [string, string][] {
+    const ids = new Set(['all']);
+    const controls = 'button, input:not([type="hidden"]), select, textarea, [contenteditable="true"]';
+    const hasControls = (node: Element) => node.matches(controls) || !!node.querySelector(controls);
+    const advancedGroups = '.ham-easy-advanced,.ham-simple-more,.ham-inspector-advanced';
+    const categoryOf = (node: Element) => {
+      if (node.closest('.ham-unified-content')) return 'content';
+      if (node.closest(advancedGroups)) return 'advanced';
+      if (node.closest('.ham-reward-placement')) return 'layout';
+      if (node.matches('.field')) return fieldCategory(node);
+      const label = (node.querySelector('h3,strong,summary,label')?.textContent || node.textContent || '').slice(0, 130);
+      return wideClassify(label, (node as HTMLElement).className || '');
+    };
+    const candidates = [
+      ...Array.from(root.children).filter(node => !node.matches('.ham-unified-intro,.ham-unified-section')),
+      ...Array.from(root.querySelectorAll('.field, .ham-unified-content, .ham-reward-placement, ' + advancedGroups)),
+      ...Array.from(root.querySelectorAll('.ham-unified-appearance > .ham-unified-section-body > *'))
+        .filter(node => !node.matches('.ham-unified-preset-header,.ham-unified-presets')),
+    ];
+    for (const node of candidates) {
+      if (hasControls(node) && (node.matches('.field,.ham-unified-content') || !node.querySelector('.field'))) {
+        ids.add(categoryOf(node));
+      }
+    }
+    return WIDE_CATEGORIES.filter(([id]) => ids.has(id));
+  }
+
   /** `hamWideRefresh`: which parts of `#fields` the chosen category shows. */
   refresh(): void {
     if (!this.isOpen) return;
     const root = document.getElementById('fields');
     if (!root) return;
+    const available = this.availableCategories(root);
+    this.categories.set(available);
+    if (!available.some(([id]) => id === this.category())) this.category.set('all');
     const r = this.r, cat = this.category(), all = cat === 'all', contentOnly = cat === 'content';
     const hide = (el: Element, on: boolean) => on ? r.addClass(el, 'ham-wide-hidden') : r.removeClass(el, 'ham-wide-hidden');
     const display = (el: Element, value: string | null, important = true) =>
@@ -178,12 +209,11 @@ export class WideEditorService implements OnDestroy {
   changeDetection: ChangeDetectionStrategy.Default,
   host: { '[attr.data-ham-wide-active-category]': 'wide.category()', '(click)': 'click($event)', '(keydown)': 'key($event)' },
   styles: [".ham-wide-story-action{align-self:center;background:var(--primary,#287451);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}.ham-wide-head:has(.ham-wide-story-action){flex-wrap:wrap}.ham-wide-story-action:focus-visible{outline:2px solid var(--primary,#287451);outline-offset:3px}"],
-  template: `<section class="ham-wide-panel inspector" role="dialog" aria-modal="true" aria-labelledby="hamWideTitle" dir="rtl"><header class="ham-wide-head"><div><span class="ham-wide-eyebrow">HAMONYM · חלון עריכה גדול</span><h2 id="hamWideTitle" data-ham-wide-title>{{ title() }}</h2><p>כל האפשרויות באותו מקום, מסודרות לפי נושאים. השינויים מופיעים מיד בקמפיין.</p></div>@if (wide.selected() === "story") {<button type="button" class="ham-wide-story-action" (click)="wide.openAdvancedStory()"><span aria-hidden="true">✎</span> עריכת סיפור מתקדמת</button>}<button type="button" class="ham-wide-close" data-ham-wide-close aria-label="סגירת חלון העיצוב">✕ <span>חזרה לפאנל</span></button></header><div class="ham-wide-workspace"><nav class="ham-wide-categories" role="tablist" aria-orientation="horizontal" aria-label="קטגוריות עריכה" data-ham-wide-categories>@for (c of categories; track c[0]) {<button type="button" role="tab" [attr.data-wide-category]="c[0]" [attr.aria-selected]="(c[0] === wide.category()) + ''" [class.is-active]="c[0] === wide.category()" [attr.tabindex]="c[0] === wide.category() ? 0 : -1">{{ c[1] }}</button>}</nav><div class="ham-wide-main"><div class="ham-wide-body" data-ham-wide-body></div><div class="ham-wide-empty" [hidden]="!wide.empty()" data-ham-wide-empty>אין אפשרויות בקטגוריה הזאת לרכיב שנבחר. אפשר לעבור ל״כל האפשרויות״.</div></div></div><footer class="ham-wide-foot"><span>✓ כל השינויים נשמרים באותו מסמך קמפיין</span><button type="button" data-ham-wide-close>סיום עריכה</button></footer></section>`
+  template: `<section class="ham-wide-panel inspector" role="dialog" aria-modal="true" aria-labelledby="hamWideTitle" dir="rtl"><header class="ham-wide-head"><div><span class="ham-wide-eyebrow">HAMONYM · חלון עריכה גדול</span><h2 id="hamWideTitle" data-ham-wide-title>{{ title() }}</h2><p>כל האפשרויות באותו מקום, מסודרות לפי נושאים. השינויים מופיעים מיד בקמפיין.</p></div>@if (wide.selected() === "story") {<button type="button" class="ham-wide-story-action" (click)="wide.openAdvancedStory()"><span aria-hidden="true">✎</span> עריכת סיפור מתקדמת</button>}<button type="button" class="ham-wide-close" data-ham-wide-close aria-label="סגירת חלון העיצוב">✕ <span>חזרה לפאנל</span></button></header><div class="ham-wide-workspace"><nav class="ham-wide-categories" role="tablist" aria-orientation="horizontal" aria-label="קטגוריות עריכה" data-ham-wide-categories>@for (c of wide.categories(); track c[0]) {<button type="button" role="tab" [attr.data-wide-category]="c[0]" [attr.aria-selected]="(c[0] === wide.category()) + ''" [class.is-active]="c[0] === wide.category()" [attr.tabindex]="c[0] === wide.category() ? 0 : -1">{{ c[1] }}</button>}</nav><div class="ham-wide-main"><div class="ham-wide-body" data-ham-wide-body></div><div class="ham-wide-empty" [hidden]="!wide.empty()" data-ham-wide-empty>אין אפשרויות בקטגוריה הזאת לרכיב שנבחר. אפשר לעבור ל״כל האפשרויות״.</div></div></div><footer class="ham-wide-foot"><span>✓ כל השינויים נשמרים באותו מסמך קמפיין</span><button type="button" data-ham-wide-close>סיום עריכה</button></footer></section>`
 })
 export class WideEditorComponent {
   readonly wide = inject(WideEditorService);
   private readonly inspector = inject(InspectorService);
-  readonly categories = WIDE_CATEGORIES;
   title(): string { return (this.inspector.view?.title ?? 'Hero') || 'עריכת הרכיב'; }
   click(e: MouseEvent): void {
     const target = e.target as HTMLElement;
@@ -192,6 +222,15 @@ export class WideEditorComponent {
     if (choice) this.wide.choose(choice.dataset['wideCategory'] || 'all');
   }
   key(e: KeyboardEvent): void {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.wide.close(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.wide.close(); return; }
+    const tab = (e.target as Element).closest('[data-wide-category]');
+    if (!tab || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+    const tabs = this.wide.categories();
+    const index = tabs.findIndex(([id]) => id === this.wide.category());
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
+      : (index + (e.key === 'ArrowLeft' ? 1 : -1) + tabs.length) % tabs.length;
+    e.preventDefault();
+    this.wide.choose(tabs[next][0]);
+    this.wide.panel?.querySelector<HTMLElement>('[data-wide-category][aria-selected="true"]')?.focus();
   }
 }
