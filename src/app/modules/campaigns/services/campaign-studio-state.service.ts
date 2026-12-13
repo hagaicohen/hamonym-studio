@@ -910,6 +910,7 @@ export interface CampaignLayout {
 export type CampaignStatus = 'draft' | 'published' | 'paused' | 'ended';
 
 export interface CampaignDraft {
+  studioDesignEnabled?: boolean;
   // Phase 3 — Page Builder Owner Context (see owner-registry.ts and
   // docs/PAGE_BUILDER_OWNERSHIP_MODEL_ADR.md). Undefined = 'campaign'/id,
   // exactly today's behavior — every existing campaign draft is

@@ -139,6 +139,7 @@ export class CampaignApiService {
   private fromSnake(data: any): CampaignDraft {
     return {
       id:                      data.id,
+      studioDesignEnabled:     data.studio_design_enabled === true,
       entityId:                data.entity_id,
       status:                  data.status,
       donationProvider:        data.donation_provider === 'cardcom' ? 'cardcom' : undefined,

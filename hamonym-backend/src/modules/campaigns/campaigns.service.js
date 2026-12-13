@@ -752,6 +752,7 @@ exports.getCampaignById =
     const campaign = result.rows[0] || null;
     if (campaign) {
       if (campaign.ambassador_count == null) delete campaign.ambassador_count;
+      if (studioDesignEnabled(campaign)) campaign.studio_design_enabled = true;
       campaign.registration_options = await getRegistrationOptions(campaign.id);
     }
     return campaign;
@@ -764,6 +765,17 @@ exports.getCampaignById =
 |--------------------------------------------------------------------------
 */
 
+
+function guidedCampaignId() {
+  const id = process.env.HAMONYM_GUIDED_CAMPAIGN_ID;
+  return process.env.HAMONYM_ENV === 'sandbox' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id || '')
+    ? id : null;
+}
+
+function studioDesignEnabled(campaign) {
+  return campaign?.id === guidedCampaignId() && !campaign.is_locked && !campaign.deleted_at &&
+    studioDesignFields.get('boxPlacement').supports(campaign.layout);
+}
 
 const studioDesignFields = new Map([
   ['boxPlacement', {
@@ -809,6 +821,7 @@ function restoreManagedDesign(incoming, stored) {
 }
 
 exports.updateStudioDesign = async ({ userId, campaignId, data }) => {
+  if (campaignId !== guidedCampaignId()) throw designError(404, 'Campaign design is unavailable');
   const isValue = (state, accepts) => state && typeof state === 'object' && (
     (state.present === false && Object.keys(state).length === 1) ||
     (state.present === true && Object.keys(state).length === 2 && Object.hasOwn(state, 'value') && accepts(state.value))
@@ -1037,6 +1050,10 @@ exports.updateCampaign =
       throw new Error('No fields supplied');
     }
     const replacesLayout = data.layout !== undefined;
+    const storedLayout = campaignResult.rows[0].layout;
+    const protectLayout = replacesLayout && (campaignId === guidedCampaignId()
+      || [...studioDesignFields.values()].some(({ path }) => designValue(storedLayout, path).present));
+    if (replacesLayout && !protectLayout) restoreManagedDesign(data.layout, null);
     const { updates, values } = hasColumns ? buildUpdateQuery(data) : { updates: '', values: [] };
     const assignments = updates ? [updates] : [];
     if (location === null) {
@@ -1067,10 +1084,10 @@ exports.updateCampaign =
       ) ELSE blocks END`);
     }
 
-    const transaction = registrationOptions !== undefined || replacesLayout ? await db.connect() : null;
+    const transaction = registrationOptions !== undefined || protectLayout ? await db.connect() : null;
     try {
       if(transaction)await transaction.query('BEGIN');
-      if (replacesLayout) {
+      if (protectLayout) {
         const { rows: [latest] } = await transaction.query(
           'SELECT entity_id, is_locked, layout FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
         if (!latest) throw new Error('Campaign not found');
@@ -1115,6 +1132,7 @@ exports.updateCampaign =
       }
       await syncRegistrationOptions(campaignId, registrationOptions, transaction);
       campaign.registration_options = await getRegistrationOptions(campaignId, transaction);
+      if (studioDesignEnabled(campaign)) campaign.studio_design_enabled = true;
       if(transaction)await transaction.query('COMMIT');
       require('../dashboard/dashboard.service').invalidateDashboard(campaign.entity_id);
       return campaign;
@@ -1210,6 +1228,7 @@ exports.getCampaignBySlugPublic = async (slug) => {
     // internal-only fields -- SELECT c.* pulls the whole row for the
     // legitimate reason that the public detail page renders most of it,
     // but these few are never meant to leave the server
+    if (studioDesignEnabled(campaign)) campaign.studio_design_enabled = true;
     delete campaign.is_locked;
     delete campaign.is_featured;
     delete campaign.deleted_by;

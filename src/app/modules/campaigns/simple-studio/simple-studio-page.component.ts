@@ -1,3 +1,4 @@
+import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { AfterViewInit, Component, ComponentRef, EmbeddedViewRef, EnvironmentInjector, OnDestroy, TemplateRef, ViewChild, ViewContainerRef, ViewEncapsulation, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, lastValueFrom } from 'rxjs';
@@ -340,6 +341,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       // v4.62 provides its services per component/session. Bind that exact
       // storage instance before Angular runs Studio's ngAfterViewInit.
       this.publicationInjector = createEnvironmentInjector([
+        { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
         { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
         { provide: STUDIO_CHECKOUT, useValue: {
@@ -360,7 +362,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       this.studioRef = this.host.createComponent(StudioComponent, { environmentInjector: this.publicationInjector });
       this.studioState = this.studioRef.injector.get(CampaignStateService);
       this.toolbar = this.studioRef.injector.get(StudioToolbarService);
-      this.toolbar.donationFocusAvailable.set(!this.archiveId && !!this.campaign.id && !!this.campaign.layout.simpleStudio);
+      this.toolbar.donationFocusAvailable.set(!this.archiveId && this.campaign.studioDesignEnabled === true);
       this.studioRef.injector.get(CampaignDraftStorageService).start();
       const local = window.hamAngularDraftStorage!;
       this.recoveryKey = this.archiveId ? `hamonym-archive-editor:${id}` : `hamonym-simple-studio:${id ?? crypto.randomUUID()}`;
@@ -602,7 +604,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business));
         this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
-      this.toolbar?.donationFocusAvailable.set(!!this.campaign.layout.simpleStudio);
+      this.toolbar?.donationFocusAvailable.set(this.campaign.studioDesignEnabled === true);
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(JSON.parse(value));
       this.saveError = '';

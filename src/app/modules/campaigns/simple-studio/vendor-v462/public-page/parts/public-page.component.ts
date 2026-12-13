@@ -1,7 +1,7 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
@@ -74,6 +74,8 @@ export class BlockPartComponent {
  * As the markup did, every collection block syncs its toolbar with the inspector's layout when the
  * page is built, shown or not (`CollectionBlocksService.prepareContent` / `prepareDonors`).
  */
+export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio donation focus');
+
 @Component({
   selector: 'div[ham-public-page]',
   styles: [`
@@ -262,6 +264,7 @@ export class PublicPageComponent implements OnDestroy {
   readonly lastKinds: ContentKind[] = ['updates', 'rewards', 'comments'];
   donors: CardData[] = [];
   /** The donation box's settings for this device, or null when the box is off (an empty section, as before). */
+  private readonly donationFocus = inject(STUDIO_DONATION_FOCUS, { optional: true });
   readonly archiveParts = inject(ARCHIVE_READ_ONLY, { optional: true });
   donationBox: CardData | null = null;
   sponsorsBlock = false;
@@ -393,7 +396,7 @@ export class PublicPageComponent implements OnDestroy {
         !['donate','sticky','races'].includes(id)), order: parts.order(),
       tab: () => parts.panoramaTab(), setTab: id => parts.setPanoramaTab(id), design: () => parts.cardDesign(),
       mobileTab: () => parts.mobileTab(), setMobileTab: id => parts.setMobileTab(id), rewardTiles: this.rewardTiles(),
-      sponsors: this.sponsorsBlock, sticky: this.sticky, readOnly: !!this.archiveParts
+      sponsors: this.sponsorsBlock, sticky: this.sticky, readOnly: !!this.archiveParts || this.donationFocus?.() !== true
     });
     // The markup built each collection block (and synced its toolbar) in this order, shown or not.
     this.blocks.prepareContent('ambassadors');

@@ -5,13 +5,8 @@ const stableHost = 'hamonym.netlify.app';
 const noIndex = { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' };
 
 function guidedOrigin() {
-  try {
-    const url = new URL(Netlify.env.get('HAMONYM_GUIDED_API_ORIGIN'));
-    if (url.protocol === 'https:' && /^[a-z0-9-]+\.onrender\.com$/.test(url.hostname)
-        && url.origin !== stableApi && !url.username && !url.password && !url.port
-        && url.pathname === '/' && !url.search && !url.hash) return url.origin;
-  } catch { /* Missing or invalid configuration keeps the branch closed. */ }
-  return null;
+  // The shared backend must be selected explicitly in the Guided deploy context.
+  return Netlify.env.get('HAMONYM_GUIDED_API_ORIGIN') === stableApi ? stableApi : null;
 }
 const privateCampaignSegments = new Set([
   'admin', 'ambassador-studio', 'ambassadors', 'checkout', 'classic', 'create', 'dashboard',
@@ -36,6 +31,10 @@ export default async (request, context) => {
   try { pathname = decodeURIComponent(new URL(request.url).pathname); }
   catch { return new Response(null, {status: 400, headers: {'X-Robots-Tag': 'noindex'}}); }
   const isApi = /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
+  const writes = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+  if (guided && isApi && writes && request.headers.get('origin') !== url.origin) {
+    return new Response(null, {status: 403, headers: noIndex});
+  }
   const mode = !guided && Netlify.env.get('HAMONYM_ENV') === 'production' ? 'production' : 'sandbox';
   const headers = mode === 'sandbox'
     ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' }
@@ -50,7 +49,9 @@ export default async (request, context) => {
     return new Response('User-agent: *\nAllow: /\n', {headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});
   }
 
-  if (mode === 'sandbox' && !isApi && !publicPage(pathname)) {
+  const login = pathname === '/login' || (request.method === 'POST' && ['/auth/login', '/auth/google'].includes(pathname));
+  const asset = !isApi && /\.(?:js|css|woff2?|png|svg|ico|webp|jpg|jpeg|gif|avif|mp4)$/i.test(pathname);
+  if (mode === 'sandbox' && (guided ? !login && !asset : !isApi && !publicPage(pathname))) {
     const cookie = request.headers.get('cookie');
     let allowed = false;
     if (cookie?.includes('hamonym_sandbox=')) {
@@ -61,7 +62,8 @@ export default async (request, context) => {
         allowed = session.status === 204 && session.headers.get('x-robots-tag')?.includes('noindex');
       } catch { /* Keep private routes closed while the origin is unavailable. */ }
     }
-    if (!allowed) return new Response(null, {status: 302, headers: {...headers, Location: '/login'}});
+    if (!allowed) return isApi ? new Response(null, {status: 401, headers})
+      : new Response(null, {status: 302, headers: {...headers, Location: '/login'}});
   }
   if (isApi) {
     try {
