@@ -85,9 +85,9 @@
                 <input class="row-check" type="checkbox" [attr.aria-label]="'סימון לפעולה קבוצתית: ' + displayField(row,'title')"
                   [checked]="selected.has(row.id)" (change)="select(row.id,$any($event.target).checked)">
               }
-              <span #coverTarget class="thumb" [attr.data-campaign]="row.id">
-                @if (covers.get(row.id); as image) { <img [src]="image" alt="" loading="lazy"> }
-                @else { <app-icon name="image" [size]="18" /> }
+              <span #coverTarget class="thumb" [attr.data-campaign]="row.id" aria-hidden="true">
+                <span #placeholder><app-icon name="image" [size]="18" /></span>
+                @if (covers.get(row.id); as image) { <img #coverImage [src]="image" alt="" loading="lazy" decoding="async" (error)="coverImage.classList.remove('is-loaded'); placeholder.hidden = false" (load)="coverImage.classList.add('is-loaded'); placeholder.hidden = true"> }
               </span>
               <div>
                 <h3>

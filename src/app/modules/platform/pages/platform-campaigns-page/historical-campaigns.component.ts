@@ -12,12 +12,12 @@ import { Router } from '@angular/router';
 import { campaignDisplayText } from '../../../../shared/utils/campaign-display-text';
 import { historicalSourceOrganizer } from './historical-campaign-source';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, catchError, firstValueFrom, map, switchMap } from 'rxjs';
+import { EMPTY, catchError, firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
 import { categoryPresentation } from '../../../../shared/config/shared-category-catalog';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-import { ArchiveApiService, ArchiveMedia } from '../../../campaigns/simple-studio/archive-api.service';
+import { ArchiveApiService } from '../../../campaigns/simple-studio/archive-api.service';
 import { PortalSettings, PortalSettingsService } from '../../../onboarding/pages/portal-home/portal-settings.service';
 import { AdminDetailsDrawerComponent } from '../../components/admin-details-drawer/admin-details-drawer.component';
 
@@ -71,6 +71,7 @@ interface HistoricalCampaign {
   imageOptions: {id: string; label: string}[];
   cardHandle: string | null;
   localCoverUrl?: string;
+  thumbnail_url?: string;
   localCoverHandle?: string;
   cardImageValue: string | null;
   hasCardImage: boolean;
@@ -472,7 +473,7 @@ export class HistoricalCampaignsComponent implements OnInit, OnDestroy {
         this.coverObserver?.unobserve(entry.target);
         const id = (entry.target as HTMLElement).dataset['campaign'];
         const row = this.catalog?.rows.find(item => item.id === id);
-        if (row && (row.localCoverUrl || row.archiveId && row.hasCardImage)) this.loadCover(row);
+        if (row && (row.thumbnail_url || row.localCoverUrl)) this.loadCover(row);
       }
     }, {rootMargin:'180px'});
     for (const target of targets) this.coverObserver.observe(target.nativeElement);
@@ -616,9 +617,10 @@ export class HistoricalCampaignsComponent implements OnInit, OnDestroy {
         const updated = new Map(rows.map(row => [row.id,row]));
         for (const prior of this.catalog!.rows) {
           const next = updated.get(prior.id);
-          if (!next || (next.cardHandle === prior.cardHandle && next.hasCardImage === prior.hasCardImage)) continue;
+          if (!next || (next.cardHandle === prior.cardHandle && next.hasCardImage === prior.hasCardImage
+            && next.thumbnail_url === prior.thumbnail_url && next.localCoverUrl === prior.localCoverUrl)) continue;
           this.requestedCovers.delete(prior.id);
-          const priorKey = prior.cardHandle ?? prior.archiveId;
+          const priorKey = prior.localCoverHandle ?? prior.thumbnail_url ?? prior.localCoverUrl;
           if (priorKey) this.cache.invalidateCover(prior.id + ':' + priorKey);
           this.covers.delete(prior.id);
         }
@@ -674,21 +676,26 @@ export class HistoricalCampaignsComponent implements OnInit, OnDestroy {
 
   private loadCover(row: HistoricalCampaign): void {
     const token = this.auth.getToken();
-    const key = row.localCoverHandle ?? row.cardHandle ?? row.archiveId;
-    if (!token || !key || this.requestedCovers.get(row.id) === key) return;
-    this.requestedCovers.set(row.id, key);
-    const cacheKey = row.id + ':' + key;
-    const headers = {Authorization: 'Bearer ' + token};
-    const cover = row.localCoverUrl ? this.cache.localCover(cacheKey,row.localCoverUrl,token)
-      : this.cache.cover(cacheKey, () => this.http.get<{archiveId: string; asset: ArchiveMedia}>(this.endpoint + '/portal/' + row.id + '/cover', {headers}).pipe(
-        switchMap(({archiveId, asset}) => this.archive.previewMedia(archiveId, asset)),
-        map(blob => this.cache.addCover(cacheKey,blob,token)),
-      ));
+    const thumbnail = row.thumbnail_url ?? row.localCoverUrl;
+    if (!token || !thumbnail || this.requestedCovers.get(row.id) === thumbnail) return;
+    const localMedia = /^\/api\/local\/historical-campaigns\/local-(\d+)-r7\/media\/[a-f0-9]{64}\.webp$/.exec(thumbnail);
+    const packagedArchive = /^\/api\/local\/historical-campaigns\/portal\/(\d+)\/thumbnail$/.exec(thumbnail);
+    if ((localMedia ?? packagedArchive)?.[1] !== row.id) return;
+    this.requestedCovers.set(row.id, thumbnail);
+    this.covers.delete(row.id);
+    const cacheKey = row.id + ':' + (row.localCoverHandle ?? thumbnail);
+    const cover = localMedia ? this.cache.localCover(cacheKey, thumbnail, token)
+      : this.cache.cover(cacheKey, () => this.http.get(thumbnail, {
+        headers: {Authorization: 'Bearer ' + token}, responseType: 'blob',
+      }).pipe(map(blob => this.cache.addCover(cacheKey, blob, token))));
     cover.pipe(
-      catchError(() => { this.requestedCovers.delete(row.id); return EMPTY; }),
+      catchError(() => {
+        if (this.requestedCovers.get(row.id) === thumbnail) this.requestedCovers.delete(row.id);
+        return EMPTY;
+      }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(url => {
-      if (url && this.requestedCovers.get(row.id) === key) this.covers.set(row.id, url);
+      if (url && this.requestedCovers.get(row.id) === thumbnail) this.covers.set(row.id, url);
     });
   }
 

@@ -129,3 +129,24 @@
   .campaign-dates label { display: grid; gap: 4px; }
   .campaign-dates input { inline-size: 100%; }
 }
+
+.campaign-list-identity { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.campaign-list-name { min-inline-size: 0; }
+.campaign-thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 64px;
+  block-size: 44px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #eef0f5;
+  color: #788396;
+}
+.campaign-thumbnail img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.campaign-thumbnail img { opacity: 0; }
+.campaign-thumbnail img.is-loaded { opacity: 1; }
+@media (max-width: 768px) {
+  .campaign-thumbnail { inline-size: 80px; block-size: 60px; }
+}

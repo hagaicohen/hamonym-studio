@@ -1,3 +1,12 @@
+<ng-template #campaignThumbnail let-url>
+  <span class="campaign-thumbnail" aria-hidden="true">
+    <span #placeholder><app-icon name="image" [size]="18" /></span>
+    @if (url) {
+      <img #image [src]="url" alt="" loading="lazy" decoding="async"
+        (error)="image.classList.remove('is-loaded'); placeholder.hidden = false" (load)="image.classList.add('is-loaded'); placeholder.hidden = true">
+    }
+  </span>
+</ng-template>
 <ng-template #campaignActions let-c><app-dropdown [actionMode]="true" triggerText="⋯" [preferMobileSheet]="mobile()" [label]="'פעולות עבור ' + c.title" [disabled]="actionInProgress" (selectionChange)="runCampaignMenu(c, $event)">
               <app-dropdown-option value="details" icon="file">פרטי קמפיין</app-dropdown-option>
               @if (!c.deleted_at) {
@@ -72,7 +81,7 @@
       @if (mobile()) { <div class="hm-mobile-records" [attr.aria-busy]="refreshing">@for (c of campaigns; track c.id) {
   <article hmAdminMobileCard>
     <div class="hm-mobile-row">
-      <span class="hm-mobile-thumb">@if (c.cover_image_url; as cover) { <img [src]="cover" alt="" loading="lazy" (error)="coverFallback.hidden = false; coverImage.hidden = true" #coverImage><span #coverFallback hidden><app-icon name="image" /></span> } @else { <app-icon name="image" /> }</span>
+      <ng-container *ngTemplateOutlet="campaignThumbnail; context: { $implicit: c.thumbnail_url }" />
       <div class="hm-mobile-grow"><h3><button class="text-button" (click)="openCampaign(c)">{{ c.title }}</button></h3>
         @if (visibleColumns.has('entity')) { <p class="hm-mobile-sub">@if (context.hasPlatformSection('organizations')) { <a [routerLink]="['/platform/organizations', c.entity_id]">{{ c.entity_name }}</a> } @else { {{ c.entity_name }} }</p> }
         @if (visibleColumns.has('status')) { <span class="plat-status" [ngClass]="'status-' + (c.deleted_at ? 'deleted' : c.status)">{{ c.deleted_at ? 'נמחק' : statusLabel(c.status) }}</span> }
@@ -101,7 +110,10 @@
           <th scope="col">פעולות</th>
         </tr></thead><tbody>
           @for (c of campaigns; track c.id) { <tr class="plat-row" [class.deleted-row]="c.deleted_at">
-            <td class="admin-mobile-primary" data-mobile-label="קמפיין" role="cell"><button class="text-button" (click)="openCampaign(c)">{{ c.title }}</button><span class="cell-secondary">{{ c.supporters_count | number }} תורמים</span></td>
+            <td class="admin-mobile-primary" data-mobile-label="קמפיין" role="cell"><div class="campaign-list-identity">
+              <ng-container *ngTemplateOutlet="campaignThumbnail; context: { $implicit: c.thumbnail_url }" />
+              <div class="campaign-list-name"><button class="text-button" (click)="openCampaign(c)">{{ c.title }}</button><span class="cell-secondary">{{ c.supporters_count | number }} תורמים</span></div>
+            </div></td>
             @if (visibleColumns.has('entity')) { <td class="admin-mobile-primary" data-mobile-label="עמותה" role="cell">@if (context.hasPlatformSection('organizations')) { <a [routerLink]="['/platform/organizations', c.entity_id]">{{ c.entity_name }}</a> } @else { {{ c.entity_name }} }</td> }
             @if (visibleColumns.has('status')) { <td class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell"><span class="plat-status" [ngClass]="'status-' + (c.deleted_at ? 'deleted' : c.status)">{{ c.deleted_at ? 'נמחק' : statusLabel(c.status) }}</span></td> }
             @if (visibleColumns.has('raised')) { <td class="admin-mobile-primary" data-mobile-label="גיוס" role="cell"><div class="raised-wrap"><span class="numeric">{{ fmtMoney(c.current_amount) }} <span class="cell-secondary">{{ c.target_amount > 0 ? 'מתוך ' + fmtMoney(c.target_amount) : 'ללא יעד כספי' }}</span></span>@if (c.target_amount > 0) { <div class="progress-line"><div class="raised-progress-track" aria-hidden="true"><div class="raised-progress-fill" [style.width.%]="progressPct(c) > 100 ? 100 : progressPct(c)"></div></div><span class="numeric">{{ progressPct(c) }}%</span></div> }</div></td> }

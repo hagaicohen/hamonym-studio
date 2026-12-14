@@ -1007,6 +1007,17 @@ exports.getCampaigns = async ({ search, status, entityId, sortBy, sortDir, page 
       `SELECT
          c.id, c.title, c.slug, c.status, c.current_amount, c.target_amount, c.supporters_count,
          c.is_featured, c.is_locked, c.deleted_at, c.created_at,
+         (SELECT btrim(media.url)
+          FROM (VALUES
+            (1, CASE WHEN COALESCE(NULLIF(c.layout #>> '{simpleStudio,content,hero,mediaType}', ''), c.hero_type::text) = 'video'
+                     THEN c.layout #>> '{simpleStudio,content,hero,videoPoster}' END),
+            (2, c.layout #>> '{simpleStudio,content,hero,image}'),
+            (3, c.cover_image_url)
+          ) AS media(priority, url)
+          WHERE btrim(media.url) ~* '^https?://[^[:space:]]+$'
+             OR btrim(media.url) ~ '^/(assets|portal)/[^[:space:]]+$'
+          ORDER BY media.priority
+          LIMIT 1) AS thumbnail_url,
          e.id AS entity_id, e.display_name AS entity_name
        FROM campaigns c
        JOIN entities e ON e.id = c.entity_id

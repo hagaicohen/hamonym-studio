@@ -104,6 +104,23 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
   requestOrigin = origin,
   useApprovedCatalogue = false,
 } = {}) {
+  const approvedCoverFiles = new Map(approvedArchive.flatMap(card => {
+    const file = card.cover?.file;
+    return typeof file === 'string' && /^[a-z0-9_-]+\.(?:webp|avif)$/.test(file) ? [[card.id, file]] : [];
+  }));
+  const approvedCoverDirectory = path.resolve(__dirname, '../../assets/portal-public-angular/archive-covers');
+  function thumbnailUrl(row, packaged) {
+    if (packaged) return packaged.asset.url;
+    if (row.metadata.image?.manualValue != null || !approvedCoverFiles.has(row.id)) return undefined;
+    return `${endpoint}/portal/${row.id}/thumbnail`;
+  }
+  function coverProjection(row, packaged) {
+    return {
+      localCoverUrl: packaged?.asset.url,
+      localCoverHandle: packaged?.handle,
+      thumbnail_url: thumbnailUrl(row, packaged),
+    };
+  }
   const supplementalPath = path.join(directory, 'reviewed-source.json');
   const additional = fs.existsSync(supplementalPath) ? JSON.parse(fs.readFileSync(supplementalPath, 'utf8')) : [];
   const admitted = new Set(additional.map(row => row.id));
@@ -111,7 +128,15 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
   const reviewed = fs.existsSync(reviewPath) ? JSON.parse(fs.readFileSync(reviewPath, 'utf8')) : [];
   const testRows = new Set(['1199', ...reviewed.filter(row => row.status === 'explicit-test-marker').map(row => row.id)]);
   const knownCampaigns = useApprovedCatalogue ? approvedArchive.map(card => ({
-    ...card, ended: true, verified: true, mediaCandidates: [],
+    ...card,
+    metadata: Object.fromEntries(Object.entries({
+      title: card.title, summary: card.description, category: card.category, organizer: card.organizer,
+      tags: null, brand: null, manager: null, location: null, image: null, hero: null,
+    }).map(([key, sourceValue]) => [key, {sourceValue:sourceValue ?? null, manualValue:null, proposal:null}])),
+    target: card.target?.currency ? {...card.target, unit:'money'} : card.target,
+    raised: card.raised?.currency ? {...card.raised, unit:'money'} : card.raised,
+    supporters: typeof card.supporters === 'string' ? {value:card.supporters} : card.supporters,
+    ended: true, verified: true, mediaCandidates: [],
   })) : catalog.campaigns;
   const catalogueRows = [...knownCampaigns, ...additional].map(presentRow);
   const excluded = catalog.exclusions.reduce((totals, row) => {
@@ -294,6 +319,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
     const launchRoute = new RegExp('^' + endpoint + '/([a-f0-9-]{36})/launch-preview(?:[?]revisionId=([a-f0-9-]{36}))?$').exec(archiveUrl);
     const mediaRoute = new RegExp('^' + endpoint + '/local-([0-9]+)(?:-r[4567]|-sample)/media/([a-f0-9]{64}\\.(?:jpg|png|webp|mp4|webm))$').exec(req.url);
     const coverRoute = new RegExp('^' + endpoint + '/portal/([0-9]+)/cover$').exec(req.url);
+    const thumbnailRoute = new RegExp('^' + endpoint + '/portal/([0-9]+)/thumbnail$').exec(req.url);
     const settingsRoute = req.url === endpoint + '/portal/settings';
     const draftRoute = req.url === endpoint + '/portal/settings/draft';
     const historyRoute = req.url === endpoint + '/portal/settings/history';
@@ -319,7 +345,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
         `[portal] ${req.method} ${diagnosticRoute} ${res.statusCode}\n`,
       ));
     }
-    if (req.url !== endpoint && !settingsRoute && !draftRoute && !bundleRoute && !draftHero && !uploadHero && !publicHome && !privateHome && !compactRoute && !selectedIndex && !reviewRoute && !coverRoute && !factsRoute && !previewRoute && !launchRoute && !mediaRoute && !historyRoute && !publishRoute && !restoreRoute && !publicHero) return res.writeHead(404).end();
+    if (req.url !== endpoint && !settingsRoute && !draftRoute && !bundleRoute && !draftHero && !uploadHero && !publicHome && !privateHome && !compactRoute && !selectedIndex && !reviewRoute && !coverRoute && !thumbnailRoute && !factsRoute && !previewRoute && !launchRoute && !mediaRoute && !historyRoute && !publishRoute && !restoreRoute && !publicHero) return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== requestOrigin) return res.writeHead(403).end();
     res.setHeader('Access-Control-Allow-Origin', origin);
     if (req.method === 'OPTIONS') {
@@ -454,8 +480,23 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
         const preview = await store.structuralPreview(previewRoute[1], authorization, previewRoute[2]);
         return preview ? previewResponse(preview,'local-' + previewRoute[1] + previewRoute[2]) : res.writeHead(404).end();
       }
-      const status = await (mediaRoute ? verifyMedia(authorization) : verify(authorization));
+      const status = await (mediaRoute || thumbnailRoute ? verifyMedia(authorization) : verify(authorization));
       if (status !== 200) return res.writeHead([401, 403].includes(status) ? status : 503).end();
+      if (thumbnailRoute) {
+        const file = approvedCoverFiles.get(thumbnailRoute[1]);
+        if (!file) return res.writeHead(404).end();
+        const bytes = await fs.promises.readFile(path.join(approvedCoverDirectory, file)).catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (!bytes) return res.writeHead(404).end();
+        return res.writeHead(200, {
+          'Content-Type': file.endsWith('.avif') ? 'image/avif' : 'image/webp',
+          'Content-Length': bytes.length,
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+        }).end(bytes);
+      }
       if (historyRoute) {
         return json(res,{publicationEnabled,publishedRevision:home.read().revision,versions:home.history()});
       }
@@ -563,7 +604,13 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
             command.fields = {...command.fields, organizer:organizations.get(id)};
           }
         }
-        return json(res, {rows: store.update(commands, false, organizations)});
+        const updated = store.update(commands, false, organizations);
+        const selected = new Set(home.read(true).historical.filter(row => row.selected).map(row => row.id));
+        const bundle = privateBundle();
+        return json(res, {rows:updated.map(row => {
+          const cover = selected.has(row.id) ? packagedCover(row.id, row.cardHandle, bundle, row.metadata.image?.manualValue ?? null) : null;
+          return {...row, ...coverProjection(row, cover)};
+        })});
       }
       if (previewRoute) {
         const preview = await store.structuralPreview(previewRoute[1], authorization, previewRoute[2] ?? '');
@@ -621,7 +668,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
           const metadata = Object.fromEntries(Object.entries(row.metadata).map(([field, value]) => [field,{
             sourceValue:value.sourceValue, manualValue:value.manualValue, proposal:value.proposal, canonicalId:value.canonicalId,
           }]));
-          return {...compact, metadata, hasCardImage:!!cover || compact.hasCardImage, imageOptions:[], localCoverUrl:cover?.asset.url, localCoverHandle:cover?.handle,
+          return {...compact, metadata, hasCardImage:!!cover || compact.hasCardImage, imageOptions:[], ...coverProjection(row, cover),
             order:selection.order, accent:privatePortalAccent(null,selection,row.metadata.category.manualValue ?? row.metadata.category.sourceValue,draft), mediaStatus:cover
               ? row.privateMediaBlockers ? 'partial' : 'complete' : 'missing-cover'};
         }).filter(Boolean);
@@ -630,7 +677,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
       const rows = compactRoute ? current.filter(row => compactRoute[1] !== 'sample' || row.templatePreviewId)
         .map(({imageOptions, mediaCandidates, metadata, evidence, reviewEvidence, decision, sourceId, publishedOn, endDate, ...row}) => {
           const cover = chosen.has(row.id) ? packagedCover(row.id,row.cardHandle,bundle,metadata.image?.manualValue ?? null) : null;
-          return {...row, hasCardImage:!!cover || row.hasCardImage, imageOptions:[], localCoverUrl:cover?.asset.url, localCoverHandle:cover?.handle,
+          return {...row, hasCardImage:!!cover || row.hasCardImage, imageOptions:[], ...coverProjection({id:row.id, metadata}, cover),
             metadata:Object.fromEntries(Object.entries(metadata).map(([key, {history, ...field}]) => [key,field]))};
         }) : current;
       return compactRoute ? json(res, {rows, counts, located:catalog.located}, 200, 9) :

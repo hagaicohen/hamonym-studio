@@ -28,7 +28,7 @@ const COLUMNS: ColumnDef[] = [
 interface Campaign {
   id: string;
   title: string;
-  cover_image_url?: string | null;
+  thumbnail_url?: string | null;
   slug: string;
   status: string;
   current_amount: number;

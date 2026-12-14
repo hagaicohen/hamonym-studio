@@ -46,13 +46,13 @@
 .sort select { inline-size: auto; }
 .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .row { display:grid;grid-template-columns:minmax(0,2.1fr) repeat(2,minmax(0,1fr)) minmax(0,1.15fr);align-items:center;gap:8px 16px;padding:12px 14px;border-radius:12px; }
-.identity { display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:10px;min-inline-size:0; }
-.identity.with-selection { grid-template-columns:auto 78px minmax(0,1fr); }
+.identity { display:grid;grid-template-columns:var(--archive-thumb-width, 64px) minmax(0,1fr);align-items:center;gap:10px;min-inline-size:0; }
+.identity.with-selection { grid-template-columns:auto var(--archive-thumb-width, 64px) minmax(0,1fr); }
 .identity > div { min-inline-size:0;overflow-wrap:anywhere; }
 .row-check { margin: 0; }
 .identity h3 { font-size: 15px; line-height: 1.35; margin: 0 0 4px; }
-.thumb { inline-size: 78px; block-size: 62px; display: grid; place-items: center; border-radius: 8px; background: #eef0f5; color: #929bad; }
-.thumb img { inline-size: 100%; block-size: 100%; border-radius: inherit; object-fit: cover; }
+.thumb { position: relative; overflow: hidden; inline-size: var(--archive-thumb-width, 64px); block-size: var(--archive-thumb-height, 44px); display: grid; place-items: center; border-radius: 8px; background: #eef0f5; color: #929bad; }
+.thumb img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border-radius: inherit; object-fit: cover; }
 .fact { min-inline-size: 0; }
 .fact strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 .fact small { display: block; }
@@ -134,4 +134,10 @@
   :host .portal-history .row { grid-template-columns: minmax(0, 1fr); align-items: start; }
   :host .portal-history .row :is(button, a) { min-block-size: 44px; }
   :host .portal-history .filters app-category-selector { --hm-category-control-height: 44px; }
+}
+
+.thumb img { opacity: 0; }
+.thumb img.is-loaded { opacity: 1; }
+@media (max-width: 768px) {
+  .identity { --archive-thumb-width: 80px; --archive-thumb-height: 60px; }
 }
