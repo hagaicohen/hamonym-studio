@@ -1,4 +1,4 @@
-<main class="plat-page sa-v1 cm-v7" dir="rtl">
+<main class="plat-page sa-v1 cm-v7 mr03-r1 r1-organizations" dir="rtl">
   <header class="plat-header"><div><h1 class="plat-title">ארגונים</h1><p class="plat-subtitle">איתור עמותות, בדיקת השלמות וכניסה לניהול</p></div>@if (!loading) { <span class="results-count">{{ total | number }} עמותות{{ hasFilters ? ' בתצוגה זו' : '' }}</span> }</header>
 <div class="cm-summary sa-summary" aria-label="מדדים מרכזיים">
   <div><small>כל הארגונים</small><strong>{{ directoryCounts[0] == null ? '—' : (directoryCounts[0] | number) }}</strong></div>
@@ -9,16 +9,23 @@
 <section class="cm-ledger sa-ledger"><h2>רשימת ארגונים</h2>
   <div class="plat-filters">
     <label class="search-field"><span class="sr-only">חיפוש עמותה</span><input class="plat-search" type="search" [placeholder]="extendedOrganizationDataAvailable ? 'חיפוש לפי שם עמותה, מספר עמותה או מנהל' : 'חיפוש לפי שם עמותה'" [(ngModel)]="searchQuery" (input)="onSearch()" /></label>
-    <app-column-picker [columns]="columns" storageKey="platformColumns_organizations" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker>
+    <button type="button" class="r1-mobile-only r1-action r1-org-filter" [attr.aria-expanded]="additional.open" aria-controls="organization-filter-options" (click)="additional.open = !additional.open">סינון ותצוגה @if (selectedFilters.size) { <span class="filter-count">{{ selectedFilters.size }}</span> }</button>
+    <app-column-picker class="r1-column-picker" [columns]="columns" storageKey="platformColumns_organizations" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker>
     <button class="export-button" (click)="exportExcel()" [disabled]="loading || refreshing || exportBusy || total === 0">{{ exportBusy ? 'מייצא…' : 'ייצוא Excel' }}</button>
+  </div>
+  <div class="r1-mobile-only r1-org-status">
+    <app-dropdown [ngModel]="activeStatus" (ngModelChange)="selectStatus($event)" label="סטטוס עמותה">
+      <app-dropdown-option value="all">סטטוס: הכל</app-dropdown-option>
+      @for (chip of statusChips; track chip.key) { <app-dropdown-option [value]="chip.key">סטטוס: {{ chip.label }}</app-dropdown-option> }
+    </app-dropdown>
   </div>
   <nav class="plat-tabs" aria-label="סטטוס עמותה">
     <button class="plat-tab" [class.active]="activeStatus === 'all'" [attr.aria-pressed]="activeStatus === 'all'" (click)="selectStatus('all')">הכל</button>
     @for (chip of statusChips; track chip.key) { <button class="plat-tab" [class.active]="activeStatus === chip.key" [attr.aria-pressed]="activeStatus === chip.key" (click)="selectStatus(chip.key)"><span class="plat-dot" [class]="'plat-dot plat-dot--' + chip.dot" aria-hidden="true"></span>{{ chip.label }}</button> }
   </nav>
-  <div class="plat-filters-row"><details class="additional-filters"><summary>סינון נוסף @if (selectedFilters.size) { <span class="filter-count">{{ selectedFilters.size }}</span> }</summary><div class="filter-panel"><div class="plat-chips">
+  <div class="plat-filters-row"><details #additional class="additional-filters"><summary>סינון נוסף @if (selectedFilters.size) { <span class="filter-count">{{ selectedFilters.size }}</span> }</summary><div class="filter-panel" id="organization-filter-options"><div class="plat-chips">
     @for (chip of filterChips; track chip.key) { <button class="plat-chip" [class.active]="selectedFilters.has(chip.key)" [attr.aria-pressed]="selectedFilters.has(chip.key)" (click)="toggleFilter(chip.key)">{{ chip.label }}</button> }
-  </div><label class="sort-control">מיון לפי <app-dropdown [ngModel]="sortField" (ngModelChange)="sortBy($event)"><app-dropdown-option value="created_at">תאריך הרשמה</app-dropdown-option><app-dropdown-option value="name">שם העמותה</app-dropdown-option><app-dropdown-option value="status">סטטוס</app-dropdown-option><app-dropdown-option value="campaigns">קמפיינים</app-dropdown-option><app-dropdown-option value="raised">סכום שגויס</app-dropdown-option><app-dropdown-option value="activity" [disabled]="!extendedOrganizationDataAvailable">עדכון פרטים אחרון</app-dropdown-option></app-dropdown><button class="clear-filters" (click)="sortBy(sortField)" [attr.aria-label]="sortDir === 'asc' ? 'מיון בסדר יורד' : 'מיון בסדר עולה'">{{ sortDir === 'asc' ? '↑' : '↓' }}</button></label></div></details>@if (hasFilters) { <button class="clear-filters" (click)="clearFilters()">נקה סינון</button> }</div>
+  </div><label class="sort-control"><span>מיון לפי</span> <app-dropdown label="מיון לפי" [ngModel]="sortField" (ngModelChange)="sortBy($event)"><app-dropdown-option value="created_at">תאריך הרשמה</app-dropdown-option><app-dropdown-option value="name">שם העמותה</app-dropdown-option><app-dropdown-option value="status">סטטוס</app-dropdown-option><app-dropdown-option value="campaigns">קמפיינים</app-dropdown-option><app-dropdown-option value="raised">סכום שגויס</app-dropdown-option><app-dropdown-option value="activity" [disabled]="!extendedOrganizationDataAvailable">עדכון פרטים אחרון</app-dropdown-option></app-dropdown><button class="clear-filters" (click)="sortBy(sortField)" [attr.aria-label]="sortDir === 'asc' ? 'מיון בסדר יורד' : 'מיון בסדר עולה'">{{ sortDir === 'asc' ? '↑' : '↓' }}</button></label></div></details>@if (hasFilters) { <button class="clear-filters" (click)="clearFilters()">נקה סינון</button> }</div>
   @if (error) { <div class="plat-error" role="alert"><span>{{ error }}</span><button (click)="load()" [disabled]="loading || refreshing">נסה שוב</button></div> }
   <section class="plat-card" aria-label="רשימת עמותות" [attr.aria-busy]="loading || refreshing">
     @if (loading) {
@@ -43,7 +50,7 @@
               @if (org.logo_url) { <img [src]="org.logo_url" class="plat-logo" alt="" /> } @else { <span class="plat-logo-placeholder" aria-hidden="true">{{ orgName(org).charAt(0) }}</span> }
               <span class="org-name"><strong>{{ orgName(org) }}</strong>@if (org.registration_number) { <small>{{ org.registration_number }}</small> }</span>
             </a></td>
-            @if (visibleColumns.has('status')) { <td class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell"><span class="plat-status" [ngClass]="'status-' + org.status">{{ statusLabel(org.status) }}</span>@if (org.flagged_for_review) { <small class="review-note" [title]="org.flagged_for_review_reason || ''">דורשת בדיקה חוזרת</small> }</td> }
+            @if (visibleColumns.has('status')) { <td class="admin-mobile-primary r1-org-badge" data-mobile-label="סטטוס" role="cell"><span class="plat-status" [ngClass]="'status-' + org.status">{{ statusLabel(org.status) }}</span>@if (org.flagged_for_review) { <small class="review-note" [title]="org.flagged_for_review_reason || ''">דורשת בדיקה חוזרת</small> }</td> }
             @if (visibleColumns.has('owner')) { <td class="admin-mobile-secondary owner-cell" data-mobile-label="מנהל" role="cell">@if (org.owner_name && context.isSuperAdmin()) { <a routerLink="/platform/users" [queryParams]="{ search: org.owner_name }" (click)="$event.stopPropagation()">{{ org.owner_name }}</a> } @else { {{ org.owner_name || '—' }} }</td> }
             @if (visibleColumns.has('completion')) { <td class="admin-mobile-secondary" data-mobile-label="השלמות" role="cell">
               @if (org.missing_profile_fields) { @if (org.missing_profile_fields.length === 0) { <span class="complete-label">הפרטים מלאים</span> } @else { <a class="missing-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" [title]="org.missing_profile_fields.join(', ')" (click)="$event.stopPropagation()">{{ org.missing_profile_fields[0] }}<span class="missing-count">{{ org.missing_profile_fields.length }} להשלמה</span></a> } }
@@ -51,7 +58,7 @@
               @else { <a class="missing-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" (click)="$event.stopPropagation()">לבדיקת פרטים חסרים ←</a> }
             </td> }
             @if (visibleColumns.has('campaigns')) { <td class="admin-mobile-secondary numeric" data-mobile-label="קמפיינים" role="cell"><span [title]="org.active_campaigns_count === undefined ? 'מספר הקמפיינים הפעילים אינו זמין' : 'קמפיינים פעילים'">פעילים: {{ org.active_campaigns_count ?? '—' }}</span><span class="muted"> מתוך {{ org.campaigns_count }} בסך הכול</span></td> }
-            @if (visibleColumns.has('raised')) { <td class="admin-mobile-value admin-mobile-primary numeric" data-mobile-label="גיוס מצטבר" role="cell">{{ fmtMoney(org.total_raised) }}</td> }
+            @if (visibleColumns.has('raised')) { <td class="admin-mobile-value admin-mobile-primary numeric r1-org-raised" data-mobile-label="גיוס מצטבר" role="cell"><bdi>{{ fmtMoney(org.total_raised) }}</bdi></td> }
             @if (visibleColumns.has('activity')) { <td class="admin-mobile-secondary admin-mobile-temporal" data-mobile-label="עדכון פרטים" role="cell"><time [attr.datetime]="org.updated_at" [title]="relativeTime(org.updated_at)" dir="ltr">{{ fmtDate(org.updated_at) }}</time></td> }
             <td class="admin-mobile-primary actions-cell" data-mobile-label="פעולות" role="cell"><button class="row-menu-trigger" [attr.aria-label]="'פעולות עבור ' + orgName(org)" aria-haspopup="true" [attr.aria-expanded]="actionOrganization?.id === org.id" (click)="openActionMenu(org, $event)">⋯</button></td>
           <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>}</tbody></table>

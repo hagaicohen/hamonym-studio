@@ -38,6 +38,8 @@ export class PlatformDashboardPageComponent implements OnDestroy {
   period: DashboardPeriod = 'month';
   private readonly analyticsRange = inject(AnalyticsRangeService);
   attentionPage = 0;
+  mobileAttentionExpanded = false;
+  mobileActivityExpanded = false;
   donorsOpen = false;
   donorPage = 0;
   readonly donorPageSize = 20;

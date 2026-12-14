@@ -1,10 +1,17 @@
-<main class="sa-v1 cm-v7" dir="rtl">
+<main class="sa-v1 cm-v7" [class.mr03-r1]="screen === 'tasks'" [class.r1-tasks]="screen === 'tasks'" dir="rtl">
   @switch (screen) {
     @case ('portal') {
       <header class="sa-heading"><h1>ניהול הפורטל</h1></header>
       <p class="sa-empty">בקרוב</p>
     }
     @case ('tasks') {
+      <ng-template #taskEvents let-events>
+      @for (event of events; track $index) {
+        <article class="sa-event"><strong>{{ event.reason }}</strong><p>דורש טיפול @if (event.amount != null) { · <bdi>{{ event.amount | currency:'ILS' }}</bdi> }</p>
+          <a class="cm-button" [routerLink]="event.route" [queryParams]="event.query" [fragment]="event.fragment">{{ event.action || 'לטיפול' }}</a>
+        </article>
+      }
+      </ng-template>
       <header class="sa-heading"><div><h1>מרכז משימות וחריגות</h1><p class="sa-description">נושאים הדורשים טיפול במערכת</p></div></header>
       <div class="cm-summary sa-summary" aria-label="מדדי משימות">
         @for (item of taskTabs; track item.key) {
@@ -20,7 +27,7 @@
         </nav>
         <div class="cm-filters">
           <input class="cm-input" type="search" placeholder="חיפוש לפי נושא או ארגון" aria-label="חיפוש משימות" [(ngModel)]="taskSearch" (ngModelChange)="taskPage = 0">
-      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" />
+          <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="!!organizationFilter" />
           <app-entity-combobox [entities]="organizations" [selectedId]="organizationFilter || undefined" placeholder="כל הארגונים" (selectedIdChange)="organizationFilter = $event || ''; taskPage = 0" />
         </div>
         @if (loading) { <p class="sa-empty" role="status">טוען משימות…</p> }
@@ -29,8 +36,15 @@
         @if (tasks.length) {
           <div class="sa-table-wrap"><table class="admin-mobile-table sa-table" role="table">
             <thead><tr><th scope="col">נושא</th><th scope="col">ארגון</th><th scope="col">אירועים</th><th scope="col">סטטוס</th><th scope="col">טיפול</th></tr></thead>
-            <tbody>@for (row of (tasks | slice:taskPage * 25:(taskPage + 1) * 25); track $index) {
-              <tr><td class="admin-mobile-primary" data-mobile-label="נושא" role="cell"><strong>{{ taskKind(row.kind) }}</strong><div>{{ row.reason }}</div></td><td class="admin-mobile-primary" data-mobile-label="ארגון" role="cell">{{ row.name }}</td><td class="admin-mobile-primary" data-mobile-label="אירועים" role="cell">{{ row.count | number }}</td><td class="admin-mobile-secondary" data-mobile-label="סטטוס" role="cell">דורש טיפול</td><td class="admin-mobile-primary" data-mobile-label="טיפול" role="cell"><button class="cm-button" type="button" (click)="selectedTask = row">פרטים</button></td><td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>
+            <tbody>@for (row of (tasks | slice:taskPage * 25:(taskPage + 1) * 25); track row.kind + row.id) {
+              <tr><td class="admin-mobile-primary r1-task-subject" data-mobile-label="נושא" role="cell"><strong>{{ taskKind(row.kind) }}</strong><div>{{ row.reason }}</div></td><td class="admin-mobile-primary r1-task-org" data-mobile-label="ארגון" role="cell">{{ row.name }}</td><td class="admin-mobile-primary r1-task-count" data-mobile-label="אירועים" role="cell"><bdi>{{ row.count | number }}</bdi></td><td class="admin-mobile-primary r1-task-status" data-mobile-label="סטטוס" role="cell"><span>דורש טיפול</span></td><td class="admin-mobile-primary r1-task-action" data-mobile-label="טיפול" role="cell"><button class="cm-button" type="button" (click)="selectedTask = row">פרטים</button></td><td class="r1-mobile-only r1-task-details" role="cell">
+                <details #taskDetails>
+                  <summary>פרטים נוספים</summary>
+                  @if (taskDetails.open) {
+                    <ng-container *ngTemplateOutlet="taskEvents; context: { $implicit: row.events }" />
+                  }
+                </details>
+              </td></tr>
             }</tbody>
           </table></div>
           <app-management-pagination [page]="taskPage" [total]="tasks.length" (pageChange)="taskPage = $event" />
@@ -40,11 +54,7 @@
         <app-admin-details-drawer [heading]="task.name" (closed)="selectedTask = null">
           <dl class="sa-detail-list"><dt>סוג חריגה</dt><dd>{{ taskKind(task.kind) }}</dd><dt>ארגון</dt><dd>{{ task.name }}</dd><dt>אירועים</dt><dd>{{ task.count | number }}</dd></dl>
           <h3>פירוט אירועים</h3>
-          @for (event of task.events; track $index) {
-            <article class="sa-event"><strong>{{ event.reason }}</strong><p>דורש טיפול @if (event.amount != null) { · <bdi>{{ event.amount | currency:'ILS' }}</bdi> }</p>
-              <a class="cm-button" [routerLink]="event.route" [queryParams]="event.query" [fragment]="event.fragment">{{ event.action || 'לטיפול' }}</a>
-            </article>
-          }
+          <ng-container *ngTemplateOutlet="taskEvents; context: { $implicit: task.events }" />
           <div drawerActions class="sa-drawer-actions"><button type="button" class="cm-button" (click)="selectedTask = null">סגור</button>
             <a class="cm-button cm-primary" [routerLink]="task.route" [queryParams]="task.query" [fragment]="task.fragment">למסך הטיפול</a></div>
         </app-admin-details-drawer>

@@ -1,4 +1,4 @@
-<main class="plat-page sa-v1 cm-v7 mr03-dashboard admin-mobile" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
+<main class="plat-page sa-v1 cm-v7 mr03-dashboard admin-mobile mr03-r1" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
   <header class="plat-header">
     <div><h1>לוח הבקרה</h1><p class="page-subtitle">הפעילות החשובה והנושאים שממתינים לטיפולך</p></div>
     @if (data) { <span class="updated-at">עודכן <time [attr.datetime]="data.generatedAt" dir="ltr">{{ fmtDate(data.generatedAt, true) }}</time></span> }
@@ -63,10 +63,21 @@
       <section #attentionSection class="panel attention-panel" id="dashboard-attention" tabindex="-1" aria-labelledby="attention-title">
         <div class="section-header"><div><h2 id="attention-title">דורש טיפול</h2><p>מצב נוכחי</p></div>@if (context.isSuperAdmin()) { <a class="count-badge" routerLink="/platform/tasks">{{ overview.kpis.attentionCount }}</a> } @else { <span class="count-badge">{{ overview.kpis.attentionCount }}</span> }</div>
         @if (visibleAttention.length) {
-          <ul class="attention-list">@for (item of visibleAttention; track item.id) {
-            <li><a class="attention-item" [routerLink]="item.route" [queryParams]="item.query" [fragment]="item.fragment"><strong>{{ item.name }}</strong><span>{{ item.reason }}</span><span class="action-label">{{ item.action }} <span aria-hidden="true">←</span></span></a></li>
-          }</ul>
-          @if (attentionPages > 1) { <nav class="pager" aria-label="דפדוף פריטים הדורשים טיפול"><button (click)="attentionPage = attentionPage - 1" [disabled]="attentionPage === 0" aria-label="פריטים קודמים">→</button><span>{{ attentionPage + 1 }} מתוך {{ attentionPages }}</span><button (click)="attentionPage = attentionPage + 1" [disabled]="attentionPage + 1 >= attentionPages" aria-label="פריטים נוספים">←</button></nav> }
+          <ng-template #attentionItem let-item><li><a class="attention-item" [routerLink]="item.route" [queryParams]="item.query" [fragment]="item.fragment"><strong>{{ item.name }}</strong><span>{{ item.reason }}</span><span class="action-label">{{ item.action }} <span aria-hidden="true">←</span></span></a></li></ng-template>
+          <ul class="attention-list r1-desktop-attention">
+            @for (item of visibleAttention; track item.id) {
+              <ng-container *ngTemplateOutlet="attentionItem; context: { $implicit: item }" />
+            }
+          </ul>
+          <ul class="attention-list r1-mobile-only" id="mobile-attention" [class.r1-limit-two]="!mobileAttentionExpanded">
+            @for (item of overview.attention; track item.id) {
+              <ng-container *ngTemplateOutlet="attentionItem; context: { $implicit: item }" />
+            }
+          </ul>
+          @if (overview.attention.length > 2) {
+            <button type="button" class="r1-mobile-only r1-action" [attr.aria-expanded]="mobileAttentionExpanded" aria-controls="mobile-attention" (click)="mobileAttentionExpanded = !mobileAttentionExpanded">{{ mobileAttentionExpanded ? 'הצג פחות' : 'הצג את כל החריגות' }}</button>
+          }
+          @if (attentionPages > 1) { <nav class="pager r1-desktop-attention" aria-label="דפדוף פריטים הדורשים טיפול"><button (click)="attentionPage = attentionPage - 1" [disabled]="attentionPage === 0" aria-label="פריטים קודמים">→</button><span>{{ attentionPage + 1 }} מתוך {{ attentionPages }}</span><button (click)="attentionPage = attentionPage + 1" [disabled]="attentionPage + 1 >= attentionPages" aria-label="פריטים נוספים">←</button></nav> }
         } @else { <div class="empty-state attention-empty"><span class="empty-mark success-mark" aria-hidden="true">✓</span><strong>אין פריטים הממתינים לטיפול</strong></div> }
       </section>
 
@@ -122,7 +133,7 @@
                 <td>{{ item.label }}</td><td><bdi>{{ item.amount === null ? '—' : fmtMoney(item.amount) }}</bdi></td></tr>
             }</tbody>
           </table></div>
-          <ul class="admin-mobile-records activity-records" role="list">
+          <ul class="admin-mobile-records activity-records" id="mobile-activity" [class.r1-limit-three]="!mobileActivityExpanded" role="list">
             @for (item of recentActivity; track item.id) {
               <li>
                 <a class="admin-mobile-record activity-record-link" [routerLink]="item.route" [queryParams]="item.query">
@@ -132,13 +143,16 @@
                     <span class="activity-record-label">{{ item.label }}</span>
                     <span class="activity-record-meta">
                       <time class="admin-mobile-date" [attr.datetime]="item.timestamp" dir="ltr">{{ fmtDate(item.timestamp, true) }}</time>
-                      <span class="activity-record-amount">סכום <bdi>{{ item.amount === null ? '—' : fmtMoney(item.amount) }}</bdi></span>
+                      @if (item.amount != null) { <bdi class="activity-record-amount">{{ fmtMoney(item.amount) }}</bdi> }
                     </span>
                   </span>
                 </a>
               </li>
             }
           </ul>
+          @if (recentActivity.length > 3) {
+            <button type="button" class="r1-mobile-only r1-action" [attr.aria-expanded]="mobileActivityExpanded" aria-controls="mobile-activity" (click)="mobileActivityExpanded = !mobileActivityExpanded">{{ mobileActivityExpanded ? 'הצג פחות' : 'לכל הפעילות' }}</button>
+          }
         } @else { <div class="empty-state"><strong>עדיין אין פעילות להצגה</strong><span>פעילות חדשה תופיע כאן לאחר שתתרחש.</span></div> }
       </section>
       <section class="panel quick-panel" aria-labelledby="quick-title"><h2 id="quick-title">פעולות מהירות</h2><div class="quick-actions">
