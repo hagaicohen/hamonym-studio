@@ -1,4 +1,4 @@
-<main class="plat-page sa-v1 cm-v7" dir="rtl">
+<main class="plat-page sa-v1 cm-v7 hm-mobile-page" dir="rtl">
   <header class="plat-header">
     <div>
       <h1 class="plat-title">הצעות קטגוריה</h1>
@@ -27,7 +27,30 @@
       </div>
     } @else if (suggestions.length) {
       <div class="plat-table-wrap" tabindex="0" aria-label="טבלת הצעות קטגוריה; ניתן לגלול לרוחב">
-        <table class="admin-mobile-table plat-table" role="table">
+        @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (s of suggestions; track s.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3><strong>{{ s.label }}</strong></h3><div class="hm-mobile-sub">{{ s.entity_name || '—' }}</div>
+<div class="hm-mobile-sub"><span class="plat-status" [class.status-active]="s.status === 'approved'" [class.status-deleted]="s.status === 'rejected'" [class.status-warning]="s.status === 'pending'">
+                    {{ s.status === 'pending' ? 'ממתינה' : s.status === 'approved' ? 'אושרה' : 'נדחתה' }}
+                  </span>
+                  @if (s.reviewed_at) { <div class="cell-secondary">{{ s.reviewed_by_name || '' }} · <span dir="ltr">{{ fmtDate(s.reviewed_at) }}</span></div> }</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>תאריך</small><strong><time dir="ltr" [attr.datetime]="s.created_at">{{ fmtDate(s.created_at) }}</time></strong></div></div>
+    <div class="hm-mobile-card-footer">@if (status === 'pending') { <div><div class="cs-actions">
+                      <button type="button" class="secondary-button cs-approve" (click)="openReview(s, 'approve')">אישור</button>
+                      <button type="button" class="secondary-button cs-reject" (click)="openReview(s, 'reject')">דחייה</button>
+                    </div></div> }<hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>הוצע על ידי</span><div><div>{{ s.suggested_by_name || '—' }}</div>
+                  @if (s.suggested_by_email) { <div class="cell-secondary" dir="ltr">{{ s.suggested_by_email }}</div> }</div></div>
+<div class="hm-mobile-fact"><span>הערת בדיקה</span><div>{{ s.review_note || '—' }}</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
           <thead>
             <tr>
               <th scope="col">קטגוריה מוצעת</th>
@@ -68,6 +91,7 @@
             }
           </tbody>
         </table>
+}
       </div>
     }
   </section>

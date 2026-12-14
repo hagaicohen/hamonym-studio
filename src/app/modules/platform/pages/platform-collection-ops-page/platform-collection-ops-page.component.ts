@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from '../../../../core/services/analytics-range.service';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -51,11 +52,12 @@ type ReportPeriodMode = 'period' | 'range' | 'all';
   providers: [AnalyticsRangeService, { provide: CAMPAIGN_RANGE_DEFAULT, useValue: 'month' }],
   selector: 'app-platform-collection-ops-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, DateRangePickerComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, RouterModule, EntityComboboxComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, DateRangePickerComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, RouterModule, EntityComboboxComponent],
   templateUrl: './platform-collection-ops-page.component.html',
-  styleUrls: ['./platform-collection-ops-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-collection-ops-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformCollectionOpsPageComponent implements OnInit {
+  readonly mobile = injectAdminMobile();
   private billingOps = inject(BillingOpsService);
   private financeOps = inject(FinanceOpsService);
   private collectionOps = inject(CollectionOpsService);

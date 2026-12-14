@@ -86,7 +86,26 @@
       <hm-empty-state size="compact" [icon]="Users" title="לא נמצאו תורמים"></hm-empty-state>
     } @else {
       <div class="don-table-wrap" [class.refreshing]="refreshing">
-        <table class="admin-mobile-table don-table" role="table">
+        @if (mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()) {
+
+ <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">תורם @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="total">סה״כ נתרם @if (sortField === 'total') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="count">מספר תרומות @if (sortField === 'count') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="last">תרומה אחרונה @if (sortField === 'last') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
+<div class="hm-mobile-records">
+  @for (d of donors; track d.donor_key) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3><button type="button" class="cm-row-link" (click)="$event.stopPropagation(); openDrawer(d)">{{ d.display_name }}</button></h3>@if (isColVisible('last'))      { <div class="hm-mobile-sub">{{ fmtDate(d.last_donation_at) }}</div> }</div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סה״כ נתרם</small><strong>{{ fmtMoney(d.total_donated) }}</strong></div>
+@if (isColVisible('count'))     { <div class="hm-mobile-figure"><small>תרומות</small><strong>{{ d.donation_count | number }}</strong></div> }</div>
+    <div class="hm-mobile-card-footer">@if (campaignScoped) { <div><button class="cm-button" type="button" (click)="$event.stopPropagation(); openDrawer(d)">פרטים</button></div> }<hm-admin-mobile-details>
+@if (isColVisible('email')) { <div class="hm-mobile-fact"><span>אימייל</span><div>{{ d.email || '—' }}</div></div> }
+@if (isColVisible('phone')) { <div class="hm-mobile-fact"><span>טלפון</span><div>{{ d.phone || '—' }}</div></div> }
+@if (!campaignScoped && isColVisible('campaigns')) { <div class="hm-mobile-fact"><span>קמפיינים</span><div>{{ d.campaigns_count | number }}</div></div> }
+@if (!campaignScoped) { <div class="hm-mobile-fact"><span>שגרירים</span><div>{{ d.ambassador_names || '—' }}</div></div> }
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table don-table" role="table">
           <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
             <tr>
               <th class="admin-mobile-sort-cell sortable" [class.active]="sortField === 'name'" (click)="sortBy('name')">
@@ -132,6 +151,7 @@
             }
           </tbody>
         </table>
+}
       </div>
 
       <!-- Pagination -->

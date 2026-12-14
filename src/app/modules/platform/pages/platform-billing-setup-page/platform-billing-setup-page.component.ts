@@ -17,7 +17,7 @@ import { BillingEntitySetupComponent } from '../../components/billing-entity-set
   standalone: true,
   imports: [CommonModule, RouterModule, BillingEntitySetupComponent],
   templateUrl: './platform-billing-setup-page.component.html',
-  styleUrls: ['./platform-billing-setup-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-billing-setup-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformBillingSetupPageComponent implements OnInit {
   private route = inject(ActivatedRoute);

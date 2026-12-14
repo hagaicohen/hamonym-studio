@@ -84,7 +84,26 @@
       <div class="don-empty">לא נמצאו שגרירים</div>
     } @else {
       <div class="don-table-wrap" [class.refreshing]="refreshing">
-        <table class="admin-mobile-table don-table" role="table">
+        @if (mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()) {
+
+ <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">שגריר @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="campaign">קמפיין @if (sortField === 'campaign') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="goal">יעד אישי @if (sortField === 'goal') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="raised">גויס @if (sortField === 'raised') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="donors">תורמים @if (sortField === 'donors') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="status">סטטוס @if (sortField === 'status') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
+<div class="hm-mobile-records">
+  @for (a of ambassadors; track a.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3><button type="button" class="cm-row-link" (click)="$event.stopPropagation(); openDrawer(a)">{{ a.full_name }}</button></h3>@if (isColVisible('campaign')) { <div class="hm-mobile-sub">{{ a.campaign_title }}</div> }
+@if (isColVisible('status'))   { <div class="hm-mobile-sub"><span class="status-badge status-{{ a.status }}">{{ statusLabel(a.status) }}</span></div> }</div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>גויס</small><strong>{{ fmtMoney(a.raised_total) }}</strong></div>
+@if (isColVisible('donors'))   { <div class="hm-mobile-figure"><small>תורמים</small><strong>{{ a.donor_count | number }}</strong></div> }</div>
+    <div class="hm-mobile-card-footer"><hm-admin-mobile-details>
+@if (isColVisible('email'))    { <div class="hm-mobile-fact"><span>אימייל</span><div>{{ a.email || '—' }}</div></div> }
+@if (isColVisible('phone'))    { <div class="hm-mobile-fact"><span>טלפון</span><div>{{ a.phone || '—' }}</div></div> }
+@if (isColVisible('goal'))     { <div class="hm-mobile-fact"><span>יעד אישי</span><div>{{ a.goal_amount ? fmtMoney(a.goal_amount) : '—' }}</div></div> }
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table don-table" role="table">
           <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
             <tr>
               <th class="admin-mobile-sort-cell sortable" [class.active]="sortField === 'name'" (click)="sortBy('name')">
@@ -132,6 +151,7 @@
             }
           </tbody>
         </table>
+}
       </div>
 
       <!-- Pagination -->

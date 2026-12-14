@@ -20,10 +20,10 @@
     </div>
   }
 </dialog>
-<div class="col-page sa-v1 cm-v7">
+<div class="col-page sa-v1 cm-v7 hm-mobile-page">
   <header class="sa-heading sa-period-heading">
     <h1 class="col-title">עמלות וגבייה</h1>
-    @if (tab === 'overview') { <app-date-range-picker class="sa-header-period" [campaign]="true" [showRange]="true" /> }
+    @if (tab === 'overview') { <app-date-range-picker class="sa-header-period hm-mobile-period" [campaign]="true" [showRange]="true" /> }
   </header>
 
   <nav class="cm-tabs" aria-label="עמלות וגבייה">
@@ -44,20 +44,36 @@
         @if (review.loading) { <p role="status">טוען נתוני גבייה…</p> }
         @else if (review.error) { <p role="alert">טעינת סקירת התקופה נכשלה.</p> }
         @else if (review.rows.length) {
-          <div class="sa-table-wrap"><table class="admin-mobile-table sa-table" role="table">
+          <div class="sa-table-wrap">@if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (row of review.rows; track $index) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ row.entityName }} @if (row.isDraft) { <small>· טיוטה</small> }</h3><div class="hm-mobile-sub"><bdi>{{ row.periodStart | date:'dd/MM/yyyy' }}</bdi></div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>יתרה</small><strong>{{ row.outstanding | currency:'ILS' }}</strong></div></div>
+    <div class="hm-mobile-card-footer"><hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>חיובים שהופקו</span><div>{{ row.billed | currency:'ILS' }}</div></div>
+<div class="hm-mobile-fact"><span>נגבה</span><div>{{ row.collected | currency:'ILS' }}</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table sa-table" role="table">
             <thead><tr><th>עמותה</th><th>מחזור חיוב</th><th>חיובים שהופקו</th><th>נגבה</th><th>יתרה</th></tr></thead>
             <tbody>@for (row of review.rows; track $index) {
               <tr><td class="admin-mobile-primary" data-mobile-label="עמותה" role="cell">{{ row.entityName }} @if (row.isDraft) { <small>· טיוטה</small> }</td><td class="admin-mobile-primary" data-mobile-label="מחזור חיוב" role="cell"><bdi>{{ row.periodStart | date:'dd/MM/yyyy' }}</bdi></td>
                 <td class="admin-mobile-value admin-mobile-secondary" data-mobile-label="חיובים שהופקו" role="cell">{{ row.billed | currency:'ILS' }}</td><td class="admin-mobile-value admin-mobile-secondary" data-mobile-label="נגבה" role="cell">{{ row.collected | currency:'ILS' }}</td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="יתרה" role="cell">{{ row.outstanding | currency:'ILS' }}</td><td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>
             }</tbody>
-          </table></div>
+          </table>
+}</div>
         } @else { <p class="sa-empty">אין חיובים במחזורים החופפים לתקופה.</p> }
       }
     </section>
 
     <div class="col-month-nav">
       <strong>מחזור חיוב לפעולות ולמדדים חודשיים</strong>
-      <app-date-range-picker [billingMonth]="monthPickerValue" [billingMonthLabel]="selectedMonthLabel"
+      <app-date-range-picker class="hm-mobile-period" [billingMonth]="monthPickerValue" [billingMonthLabel]="selectedMonthLabel"
         [billingMonthPresets]="billingMonthPresets" [billingMonthRangeText]="billingMonthRangeText"
         (billingMonthChange)="onMonthPicked($event)" />
       <button type="button" class="col-month-chevron" (click)="prevMonth()" aria-label="חודש קודם">‹</button>
@@ -145,7 +161,25 @@
         <div class="col-empty">טוען...</div>
       } @else {
         <div class="col-collection-table-scroll" role="region" aria-label="מצב הגבייה מעמותות" tabindex="0">
-        <table class="admin-mobile-table col-table" role="table">
+        @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (s of filteredStatements; track s.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ s.entity_name }}</h3><div class="hm-mobile-sub">{{ confirmedCollectionMethod(s) }}</div>
+<div class="hm-mobile-sub">{{ statusLabel(s.status) }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>יתרה</small><strong>₪{{ fmtMoney(statementOutstanding(s)) }}</strong></div></div>
+    <div class="hm-mobile-card-footer"><div><button class="col-btn col-btn-small col-btn-primary" (click)="openStatement(s.id)">ניהול</button></div><hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>סכום לחיוב</span><div>₪{{ fmtMoney(s.total_due) }}@if (s.status === 'draft') {<span class="col-draft-tag"> (לא מאושר)</span>}</div></div>
+<div class="hm-mobile-fact"><span>נגבה</span><div>₪{{ fmtMoney(s.collected) }}</div></div>
+<div class="hm-mobile-fact"><span>תאריך גבייה אחרון</span><div>{{ confirmedCollectionDate(s) }}</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  } @empty {
+              <p class="hm-mobile-empty">אין חיובים לתקופה זו</p>}
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table" role="table">
           <thead>
             <tr>
               <th>עמותה</th>
@@ -175,6 +209,7 @@
             }
           </tbody>
         </table>
+}
         </div>
       }
     </section>
@@ -287,7 +322,19 @@
       @if (allEntitiesLoading) {
         <div class="col-empty">טוען...</div>
       } @else if (allEntities.length > 0) {
-        <table class="admin-mobile-table col-table col-table-small" role="table">
+        @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (e of allEntities; track e.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ e.display_name }}</h3><div class="hm-mobile-sub">{{ entityReadinessLabel(e) }}</div></div>
+
+    <div class="hm-mobile-card-footer"><div><button class="col-btn col-btn-small" (click)="goToBillingSetupForEntity(e.id)">הגדרות</button></div></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table col-table-small" role="table">
           <thead><tr><th>עמותה</th><th>מצב גבייה</th><th></th></tr></thead>
           <tbody>
             @for (e of allEntities; track e.id) {
@@ -299,6 +346,7 @@
             }
           </tbody>
         </table>
+}
       }
     </details>
 
@@ -376,7 +424,21 @@
           <details class="col-drawer-details">
             <summary>ניסיונות גבייה ותשלומים</summary>
             <p class="col-note">{{ attemptSummary.total }} ניסיונות — {{ attemptSummary.failed }} נכשלו, {{ attemptSummary.succeeded }} הצליחו@if (attemptSummary.unresolved > 0) {, {{ attemptSummary.unresolved }} אחרים / טרם הוכרעו}</p>
-            <table class="admin-mobile-table col-table col-table-small" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (a of selectedStatement.attempts; track a.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ a.attempt_number }}</h3><div class="hm-mobile-sub">{{ a.collection_method === 'card' ? 'כרטיס' : 'מס״ב' }}</div>
+<div class="hm-mobile-sub">{{ statusLabel(a.status) }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום</small><strong>₪{{ fmtMoney(a.requested_amount) }}</strong></div></div>
+
+   </article>
+  } @empty {
+                  <p class="hm-mobile-empty">אין ניסיונות גבייה</p>}
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table col-table-small" role="table">
               <thead><tr><th>#</th><th>שיטה</th><th>סטטוס</th><th>סכום</th></tr></thead>
               <tbody>
                 @for (a of selectedStatement.attempts; track a.id) {
@@ -386,7 +448,21 @@
                 }
               </tbody>
             </table>
-            <table class="admin-mobile-table col-table col-table-small" role="table">
+}
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (p of selectedStatement.payments; track p.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>₪{{ fmtMoney(p.amount) }}</h3><div class="hm-mobile-sub">{{ fmtDate(p.received_at) }}</div></div>
+
+
+   </article>
+  } @empty {
+                  <p class="hm-mobile-empty">אין תשלומים</p>}
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table col-table-small" role="table">
               <thead><tr><th>סכום</th><th>התקבל</th></tr></thead>
               <tbody>
                 @for (p of selectedStatement.payments; track p.id) {
@@ -396,6 +472,7 @@
                 }
               </tbody>
             </table>
+}
           </details>
         </div>
       </div>
@@ -440,7 +517,22 @@
       @if (historyLoading) {
         <div class="col-empty">טוען...</div>
       } @else {
-        <table class="admin-mobile-table col-table" role="table">
+        @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (r of historyRows; track r.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ r.entity_name }}</h3><div class="hm-mobile-sub">{{ fmtDate(r.period_start) }} – {{ fmtDate(r.period_end) }}</div>
+<div class="hm-mobile-sub">{{ statusLabel(r.status) }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום לחיוב</small><strong>₪{{ fmtMoney(r.total_due) }}</strong></div>
+<div class="hm-mobile-figure"><small>נגבה</small><strong>₪{{ fmtMoney(r.collected) }}</strong></div></div>
+
+   </article>
+  } @empty {
+              <p class="hm-mobile-empty">אין תוצאות לסינון הנוכחי</p>}
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table" role="table">
           <thead>
             <tr><th>עמותה</th><th>תקופה</th><th>סכום לחיוב</th><th>נגבה</th><th>מצב</th></tr>
           </thead>
@@ -452,6 +544,7 @@
             }
           </tbody>
         </table>
+}
       }
     </section>
   }
@@ -504,7 +597,24 @@
       @if (reportPreviewLoading) {
         <div class="col-empty">טוען...</div>
       } @else {
-        <table class="admin-mobile-table col-table" role="table">
+        @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (r of reportRows; track r.entityName) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ r.entityName }}</h3><div class="hm-mobile-sub">{{ fmtDate(r.periodStart) }} – {{ fmtDate(r.periodEnd) }}</div>
+<div class="hm-mobile-sub">{{ statusLabel(r.status) }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>יתרה</small><strong>₪{{ fmtMoney(r.outstanding) }}</strong></div></div>
+    <div class="hm-mobile-card-footer"><hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>סכום לחיוב</span><div>₪{{ fmtMoney(r.billed) }}</div></div>
+<div class="hm-mobile-fact"><span>נגבה</span><div>₪{{ fmtMoney(r.collected) }}</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  } @empty {
+              <p class="hm-mobile-empty">אין חיובים לטווח/עמותה שנבחרו</p>}
+ </div>
+} @else {
+ <table class="admin-mobile-table col-table" role="table">
           <thead>
             <tr><th>עמותה</th><th>תקופה</th><th>סכום לחיוב</th><th>נגבה</th><th>יתרה</th><th>סטטוס</th></tr>
           </thead>
@@ -523,6 +633,7 @@
             }
           </tbody>
         </table>
+}
       }
     </section>
   }

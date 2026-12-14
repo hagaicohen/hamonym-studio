@@ -1,3 +1,5 @@
+import { DropdownComponent } from '../../../../shared/ui/dropdown/dropdown.component';
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DateRangePickerComponent } from '../../../../shared/components/date-range-picker/date-range-picker.component';
@@ -196,11 +198,12 @@ const DONATION_STATUS_LABELS: Record<string, string> = {
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-cardcom-ops-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
+  imports: [DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
   templateUrl: './platform-cardcom-ops-page.component.html',
-  styleUrls: ['./platform-cardcom-ops-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-cardcom-ops-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformCardcomOpsPageComponent implements OnInit {
+  readonly mobile = injectAdminMobile();
   private cardcomOps = inject(CardcomOpsService);
   private http = inject(HttpClient);
   private platformService = inject(PlatformService);

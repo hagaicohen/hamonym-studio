@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
@@ -46,11 +47,12 @@ const SORT_FIELDS: SortField[] = ['name', 'status', 'created_at', 'campaigns', '
 @Component({
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-organizations-page', standalone: true,
-  imports: [AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, RouterLink, ColumnPickerComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, RouterLink, ColumnPickerComponent],
   templateUrl: './platform-organizations-page.component.html',
-  styleUrls: ['./platform-organizations-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-organizations-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformOrganizationsPageComponent implements OnInit, OnDestroy {
+  readonly mobile = injectAdminMobile();
   private platformService = inject(PlatformService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);

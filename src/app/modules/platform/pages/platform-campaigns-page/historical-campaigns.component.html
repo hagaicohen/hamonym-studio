@@ -1,4 +1,4 @@
-<div class="history-region">
+<div class="history-region hm-mobile-page">
 <section class="portal-history" dir="rtl" aria-labelledby="historical-heading" [attr.aria-busy]="loading">
   <header class="head">
     <p class="breadcrumb">ניהול הפורטל / {{templateSample ? 'מדגם הארכיון' : 'קמפיינים היסטוריים'}}</p>
@@ -165,7 +165,7 @@
   }
 </ng-template>
 @if (editing && draft; as form) {
-  <app-admin-details-drawer heading="מאפייני הקמפיין" [closeDisabled]="saving" (closed)="closeEdit()">
+  <app-admin-details-drawer mobileBottomSheet heading="מאפייני הקמפיין" [closeDisabled]="saving" (closed)="closeEdit()">
     <form id="campaign-attributes-form" class="history-edit" (ngSubmit)="saveEdit()">
       <p class="cell-secondary">מקור @if (sourceUrl(editing); as source) { <a [href]="source" target="_blank" rel="noopener noreferrer">WordPress · #{{ editing.id }}</a> } @else { כתובת מקור חסרה }</p>
       @if (editing.conflict || !editing.verified) { <p class="cell-secondary">נתוני הגיוס טעונים אימות</p> }
@@ -250,7 +250,7 @@
 </ng-template>
 
 @if (bulkRows.length) {
-  <app-admin-details-drawer [heading]="'מאפיינים לקבוצה (' + bulkRows.length + ')'" [closeDisabled]="saving" (closed)="closeBulk()">
+  <app-admin-details-drawer mobileBottomSheet [heading]="'מאפיינים לקבוצה (' + bulkRows.length + ')'" [closeDisabled]="saving" (closed)="closeBulk()">
     <div class="history-edit">
       <label class="planned-edit"><input type="checkbox" [(ngModel)]="changeCategory"> להחיל קטגוריה</label>
       @if (mixed('category')) { <small>קטגוריות קיימות שונות</small> }

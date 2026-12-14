@@ -1,3 +1,6 @@
+import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
+import { DropdownComponent } from '../../../../shared/ui/dropdown/dropdown.component';
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
@@ -51,11 +54,12 @@ type SortDir = 'asc' | 'desc';
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-partners-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, AdminDetailsDrawerComponent],
+  imports: [DropdownOptionComponent, DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, AdminDetailsDrawerComponent],
   templateUrl: './platform-partners-page.component.html',
-  styleUrls: ['./platform-partners-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-partners-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformPartnersPageComponent implements OnInit, OnDestroy {
+  readonly mobile = injectAdminMobile();
   private platformService = inject(PlatformService);
 
   readonly columns = COLUMNS;

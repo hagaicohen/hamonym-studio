@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { AnalyticsRange, AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from '../../../../core/services/analytics-range.service';
@@ -25,13 +26,14 @@ interface TaskGroup extends TaskRow { events: TaskRow[]; }
 
 @Component({
   host: { 'class': 'admin-mobile-optin' },
-  styleUrls: ['../../styles/admin-mobile.css'],
+  styleUrls: ['../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
   providers: [AnalyticsRangeService, { provide: CAMPAIGN_RANGE_DEFAULT, useValue: 'month' }],
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, HmIconComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, HmIconComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent],
   templateUrl: './platform-v1-tools.component.html',
 })
 export class PlatformV1ToolsComponent {
+  readonly mobile = injectAdminMobile();
   readonly screen = inject(ActivatedRoute).snapshot.data['screen'] as 'tasks' | 'business' | 'audit' | 'catalog' | 'portal';
   private readonly destroyRef = inject(DestroyRef);
   private readonly dashboard = inject(PlatformDashboardService);

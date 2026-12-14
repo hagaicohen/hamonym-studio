@@ -1,4 +1,4 @@
-<main class="plat-page sa-v1 cm-v7 mr03-dashboard admin-mobile mr03-r1" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
+<main class="plat-page sa-v1 cm-v7 mr03-dashboard admin-mobile mr03-r1 hm-mobile-page hm-mobile-dashboard" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
   <header class="plat-header">
     <div><h1>לוח הבקרה</h1><p class="page-subtitle">הפעילות החשובה והנושאים שממתינים לטיפולך</p></div>
     @if (data) { <span class="updated-at">עודכן <time [attr.datetime]="data.generatedAt" dir="ltr">{{ fmtDate(data.generatedAt, true) }}</time></span> }
@@ -18,6 +18,12 @@
     <div class="loading-panel skeleton"><span>טוען נתונים…</span></div>
   }
   @if (data; as overview) {
+    @if (mobile() && context.isSuperAdmin() && overview.kpis.attentionCount > 0) {
+      <div class="hm-mobile-alert hm-mobile-row hm-mobile-between">
+        <strong>{{ overview.kpis.attentionCount | number }} פריטים דורשים טיפול</strong>
+        <a class="hm-mobile-control" routerLink="/platform/tasks">לחריגות</a>
+      </div>
+    }
     <section class="kpi-row admin-mobile-metrics" aria-label="מדדים מרכזיים">
       @if (context.hasPlatformSection('organizations')) {
         <a class="admin-mobile-metric kpi-card" routerLink="/platform/organizations" [queryParams]="{ status: 'active' }">
@@ -64,11 +70,8 @@
         <div class="section-header"><div><h2 id="attention-title">דורש טיפול</h2><p>מצב נוכחי</p></div>@if (context.isSuperAdmin()) { <a class="count-badge" routerLink="/platform/tasks">{{ overview.kpis.attentionCount }}</a> } @else { <span class="count-badge">{{ overview.kpis.attentionCount }}</span> }</div>
         @if (visibleAttention.length) {
           <ng-template #attentionItem let-item><li><a class="attention-item" [routerLink]="item.route" [queryParams]="item.query" [fragment]="item.fragment"><strong>{{ item.name }}</strong><span>{{ item.reason }}</span><span class="action-label">{{ item.action }} <span aria-hidden="true">←</span></span></a></li></ng-template>
-          <ul class="attention-list r1-desktop-attention">
-            @for (item of visibleAttention; track item.id) {
-              <ng-container *ngTemplateOutlet="attentionItem; context: { $implicit: item }" />
-            }
-          </ul>
+          @if (mobile()) {
+
           <ul class="attention-list r1-mobile-only" id="mobile-attention" [class.r1-limit-two]="!mobileAttentionExpanded">
             @for (item of overview.attention; track item.id) {
               <ng-container *ngTemplateOutlet="attentionItem; context: { $implicit: item }" />
@@ -77,7 +80,15 @@
           @if (overview.attention.length > 2) {
             <button type="button" class="r1-mobile-only r1-action" [attr.aria-expanded]="mobileAttentionExpanded" aria-controls="mobile-attention" (click)="mobileAttentionExpanded = !mobileAttentionExpanded">{{ mobileAttentionExpanded ? 'הצג פחות' : 'הצג את כל החריגות' }}</button>
           }
+
+} @else {
+<ul class="attention-list r1-desktop-attention">
+            @for (item of visibleAttention; track item.id) {
+              <ng-container *ngTemplateOutlet="attentionItem; context: { $implicit: item }" />
+            }
+          </ul>
           @if (attentionPages > 1) { <nav class="pager r1-desktop-attention" aria-label="דפדוף פריטים הדורשים טיפול"><button (click)="attentionPage = attentionPage - 1" [disabled]="attentionPage === 0" aria-label="פריטים קודמים">→</button><span>{{ attentionPage + 1 }} מתוך {{ attentionPages }}</span><button (click)="attentionPage = attentionPage + 1" [disabled]="attentionPage + 1 >= attentionPages" aria-label="פריטים נוספים">←</button></nav> }
+}
         } @else { <div class="empty-state attention-empty"><span class="empty-mark success-mark" aria-hidden="true">✓</span><strong>אין פריטים הממתינים לטיפול</strong></div> }
       </section>
 
@@ -111,7 +122,11 @@
               <div class="chart-axis"><span>{{ fmtDayLabel(donationsDaily[0].date) }}</span><span>{{ fmtDayLabel(donationsDaily[donationsDaily.length - 1].date) }}</span></div>
               @if (lineHover; as hover) { <div class="chart-tooltip" dir="rtl">{{ fmtDayLabel(donationsDaily[hover.index].date) }} · {{ fmtMoney(donationsDaily[hover.index].value) }}</div> }
             </div>
-            <details class="chart-details"><summary>פירוט לפי תאריך</summary><div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th>תאריך</th><th>סכום</th></tr></thead><tbody>@for (point of donationsDaily; track point.date) { <tr><td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תאריך" role="cell">{{ fmtDayLabel(point.date) }}</td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(point.value) }}</td></tr> }</tbody></table></div></details>
+            <details class="chart-details"><summary>פירוט לפי תאריך</summary>@if (mobile()) {
+    <ul class="hm-mobile-list">@for (point of donationsDaily; track point.date) {
+      <li class="hm-mobile-row hm-mobile-between"><bdi>{{ fmtDayLabel(point.date) }}</bdi><strong><bdi>{{ fmtMoney(point.value) }}</bdi></strong></li>
+    }</ul>
+  } @else { <div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th>תאריך</th><th>סכום</th></tr></thead><tbody>@for (point of donationsDaily; track point.date) { <tr><td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תאריך" role="cell">{{ fmtDayLabel(point.date) }}</td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(point.value) }}</td></tr> }</tbody></table></div> }</details>
           } @else { <div class="empty-state chart-empty"><span class="empty-mark" aria-hidden="true">↗</span><strong>עדיין אין תרומות ששולמו בתקופה זו</strong></div> }
         </section>
       }
@@ -125,14 +140,14 @@
       <section class="panel activity-panel" aria-labelledby="activity-title">
         <div class="section-header"><div><h2 id="activity-title">פעילות אחרונה</h2><p>האירועים העסקיים האחרונים בפלטפורמה</p></div></div>
         @if (recentActivity.length) {
-          <div class="sa-table-wrap activity-table"><table class="sa-table">
+          @if (!mobile()) { <div class="sa-table-wrap activity-table"><table class="sa-table">
             <thead><tr><th>מועד</th><th>ישות</th><th>פעילות</th><th>סכום</th></tr></thead>
             <tbody>@for (item of recentActivity; track item.id) {
               <tr><td><time [attr.datetime]="item.timestamp" dir="ltr">{{ fmtDate(item.timestamp, true) }}</time></td>
                 <td><a [routerLink]="item.route" [queryParams]="item.query">{{ item.name }}</a></td>
                 <td>{{ item.label }}</td><td><bdi>{{ item.amount === null ? '—' : fmtMoney(item.amount) }}</bdi></td></tr>
             }</tbody>
-          </table></div>
+          </table></div> } @else {
           <ul class="admin-mobile-records activity-records" id="mobile-activity" [class.r1-limit-three]="!mobileActivityExpanded" role="list">
             @for (item of recentActivity; track item.id) {
               <li>
@@ -153,6 +168,7 @@
           @if (recentActivity.length > 3) {
             <button type="button" class="r1-mobile-only r1-action" [attr.aria-expanded]="mobileActivityExpanded" aria-controls="mobile-activity" (click)="mobileActivityExpanded = !mobileActivityExpanded">{{ mobileActivityExpanded ? 'הצג פחות' : 'לכל הפעילות' }}</button>
           }
+          }
         } @else { <div class="empty-state"><strong>עדיין אין פעילות להצגה</strong><span>פעילות חדשה תופיע כאן לאחר שתתרחש.</span></div> }
       </section>
       <section class="panel quick-panel" aria-labelledby="quick-title"><h2 id="quick-title">פעולות מהירות</h2><div class="quick-actions">
@@ -169,9 +185,13 @@
       <header class="drawer-header"><div><h2 id="donors-title">תורמים חדשים</h2><p id="donors-period">{{ periodDonors?.length }} תורמים שתרומתם הראשונה שולמה בתקופה שנבחרה</p></div><button #drawerClose type="button" class="close-button" aria-label="סגירת חלונית התורמים" (click)="closeDonors()">×</button></header>
       @if (data.newDonors.length) {
         <p class="drawer-note">הסכום מתייחס לתרומה הראשונה ששולמה, לפי המידע הקיים.</p>
-        <div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th scope="col">שם התורם</th><th scope="col">תרומה ראשונה</th><th scope="col">סכום</th></tr></thead><tbody>
+        @if (mobile()) {
+    <ul class="hm-mobile-list">@for (donor of visibleDonors; track $index) {
+      <li class="hm-mobile-row hm-mobile-between"><div class="hm-mobile-grow"><strong>{{ donor.name || 'שם לא זמין' }}</strong><p class="hm-mobile-sub"><time [attr.datetime]="donor.firstDonationAt" dir="ltr">{{ fmtDate(donor.firstDonationAt) }}</time></p></div><strong><bdi>{{ fmtMoney(donor.firstDonationAmount) }}</bdi></strong></li>
+    }</ul>
+  } @else { <div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th scope="col">שם התורם</th><th scope="col">תרומה ראשונה</th><th scope="col">סכום</th></tr></thead><tbody>
           @for (donor of visibleDonors; track $index) { <tr><td class="admin-mobile-primary" data-mobile-label="תורם" role="cell">{{ donor.name || 'שם לא זמין' }}</td><td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תרומה ראשונה" role="cell"><time [attr.datetime]="donor.firstDonationAt" dir="ltr">{{ fmtDate(donor.firstDonationAt) }}</time></td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(donor.firstDonationAmount) }}</td></tr> }
-        </tbody></table></div>
+        </tbody></table></div> }
         @if (donorPages > 1) { <nav class="pager" aria-label="דפדוף תורמים"><button (click)="donorPage = donorPage - 1" [disabled]="donorPage === 0">הקודם</button><span>{{ donorPage + 1 }} מתוך {{ donorPages }}</span><button (click)="donorPage = donorPage + 1" [disabled]="donorPage + 1 >= donorPages">הבא</button></nav> }
       } @else { <div class="empty-state"><span class="empty-mark" aria-hidden="true"><app-icon name="heart" /></span><strong>אין תורמים חדשים בתקופה זו</strong><span>תורמים יופיעו כאן לאחר שתרומתם הראשונה תשולם.</span></div> }
     </aside>

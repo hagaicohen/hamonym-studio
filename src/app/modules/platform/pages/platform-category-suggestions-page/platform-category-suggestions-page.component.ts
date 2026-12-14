@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,14 +21,15 @@ const STATUS_LABELS: Record<CategorySuggestionStatus, string> = {
  */
 
 @Component({
-  imports: [AdminMobileRecordComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent],
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-category-suggestions-page',
   standalone: true,
   templateUrl: './platform-category-suggestions-page.component.html',
-  styleUrls: ['./platform-category-suggestions-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-category-suggestions-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformCategorySuggestionsPageComponent implements OnInit {
+  readonly mobile = injectAdminMobile();
   private readonly api = inject(CategorySuggestionsService);
   private readonly destroyRef = inject(DestroyRef);
 

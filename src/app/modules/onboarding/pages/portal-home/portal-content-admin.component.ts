@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import helpGuides from './portal-help-guides.json';
@@ -18,10 +19,11 @@ import { CONTENT_TYPES, ContentBlock, ContentDocument, ContentRow, PortalContent
 
 @Component({
   host: { 'class': 'admin-mobile-optin' },
-  selector:'app-portal-content-admin', standalone:true, imports:[AdminMobileRecordComponent, AdminMobileFiltersComponent, DatePipe,RouterLink,HmIconComponent,FormsModule,RichTextEditorComponent,PortalContentImageComponent,PortalStoryEditorComponent,PortalContentIconSettingsComponent],
-  templateUrl:'./portal-content-admin.component.html', styleUrls: ['./portal-content-admin.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css'],
+  selector:'app-portal-content-admin', standalone:true, imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DatePipe,RouterLink,HmIconComponent,FormsModule,RichTextEditorComponent,PortalContentImageComponent,PortalStoryEditorComponent,PortalContentIconSettingsComponent],
+  templateUrl:'./portal-content-admin.component.html', styleUrls: ['./portal-content-admin.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
 export class PortalContentAdminComponent implements OnInit, OnDestroy {
+  readonly mobile = injectAdminMobile();
   isHelpGuide(slug: string): boolean { return helpGuides.some(guide => guide.slug === slug); }
 
   helpAwaitingAcceptance(doc: ContentDocument): boolean {

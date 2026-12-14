@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { organizationHealthChecks } from '../../../../shared/utils/organization-health';
 import { organizationMissingItems, MasavReadiness, ReadinessItem } from '../../../../shared/utils/organization-readiness';
@@ -55,11 +56,12 @@ const ACTION_LABELS: Record<string, string> = {
   host: { class: 'admin-mobile-optin' },
   selector: 'app-platform-organization-detail-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
   templateUrl: './platform-organization-detail-page.component.html',
-  styleUrls: ['./platform-organization-detail-page.component.css', '../../styles/admin-mobile.css'],
+  styleUrls: ['./platform-organization-detail-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformOrganizationDetailPageComponent implements OnInit {
+  readonly mobile = injectAdminMobile();
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private platformService = inject(PlatformService);

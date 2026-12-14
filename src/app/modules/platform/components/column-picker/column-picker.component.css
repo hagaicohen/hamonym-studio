@@ -81,3 +81,7 @@
 @media (max-width: 768px) {
   :host(.r1-column-picker) .col-picker-btn { inline-size: 100%; min-block-size: 44px; }
 }
+
+@media (max-width: 768px) {
+  :host-context(.hm-mobile-page) .col-picker-btn { inline-size: 100%; min-block-size: 44px; }
+}

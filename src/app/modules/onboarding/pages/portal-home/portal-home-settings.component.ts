@@ -35,7 +35,7 @@ import { DEFAULT_NEWS_STRIP, newsStripMode, PortalNewsStripMode, PortalNewsStrip
   selector:'app-portal-home-settings', standalone:true,
   imports:[AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, PortalContentIconSettingsComponent, PortalContentAdminComponent, DecimalPipe, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl:'./portal-home-settings.component.html',
-  styleUrls: ['./portal-home-settings.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css'],
+  styleUrls: ['./portal-home-settings.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
 export class PortalHomeSettingsComponent {
   private cataloguePage = false;

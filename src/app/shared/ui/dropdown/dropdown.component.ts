@@ -61,6 +61,7 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   @Input() selectedId?: string;
   @Input() selectedLabel = '';
   @Input() placeholder = this.entityMode ? 'כל העמותות' : 'בחירה';
+  @Input({ transform: booleanAttribute }) preferMobileSheet = false;
   @Input() actionMode = false;
   @Input() triggerText = '';
   @Input() label = '';
@@ -129,8 +130,7 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
     if (this.open || this.isDisabled) return;
     this.query = '';
     const element = this.host.nativeElement;
-    this.mobileSheet = !!element.closest('.admin-mobile-optin')
-      && this.searchable
+    this.mobileSheet = (this.preferMobileSheet || (!!element.closest('.admin-mobile-optin') && this.searchable))
       && !!element.ownerDocument.defaultView?.matchMedia('(max-width: 768px)').matches
       && typeof element.ownerDocument.createElement('dialog').showModal === 'function';
     this.open = true;

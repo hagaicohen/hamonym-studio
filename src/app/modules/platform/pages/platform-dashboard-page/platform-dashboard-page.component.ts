@@ -1,3 +1,4 @@
+import { injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from '../../../../core/services/analytics-range.service';
 import { DateRangePickerComponent, shiftCivilDate } from '../../../../shared/components/date-range-picker/date-range-picker.component';
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, effect, inject, untracked } from '@angular/core';
@@ -19,9 +20,10 @@ interface ChartPoint { date: string; value: number; }
   standalone: true,
   imports: [DateRangePickerComponent, HmIconComponent, CommonModule, RouterLink],
   templateUrl: './platform-dashboard-page.component.html',
-  styleUrls: ['./platform-dashboard-page.component.css', '../../styles/admin-mobile.css'],
+  styleUrls: ['./platform-dashboard-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformDashboardPageComponent implements OnDestroy {
+  readonly mobile = injectAdminMobile();
   private service = inject(PlatformDashboardService);
   readonly context = inject(CurrentContextService);
   @ViewChild('donorDrawer') donorDrawer?: ElementRef<HTMLElement>;

@@ -1,0 +1,87 @@
+@media (max-width: 768px) {
+  .hm-mobile-page { --hm-mobile-gap: 8px; --hm-mobile-line: #e2e5ec; --hm-mobile-muted: #667184; }
+  .sa-v1.hm-mobile-page { padding: 12px; gap: 12px; border: 0; background: #f6f7fa; }
+  .hm-mobile-page h1 { font-size: 23px; line-height: 1.3; }
+  .hm-mobile-page h2 { font-size: 16px; }
+  .hm-mobile-page .hm-mobile-ledger { border: 0; padding: 0; background: transparent; box-shadow: none; }
+  .hm-mobile-page .plat-card:has(.hm-mobile-records) { border: 0; background: transparent; padding: 0; }
+  .hm-mobile-toolbar, .hm-mobile-records { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-inline-size: 0; }
+  .hm-mobile-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hm-mobile-toolbar > *, .hm-mobile-tools > * { min-inline-size: 0; max-inline-size: 100%; }
+  .hm-mobile-toolbar :is(.plat-search, app-dropdown, app-entity-combobox, input[type=date]),
+  .hm-mobile-tools > app-dropdown { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; box-sizing: border-box; }
+  .hm-mobile-toolbar > label:not(.super-admin-filter) { display: grid; gap: 4px; }
+  .hm-mobile-control { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-block-size: 44px; padding: 6px 12px; color: #514096; background: #fff; border: 1px solid #d7dbe5; border-radius: 8px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .hm-mobile-tools > .hm-mobile-control, .hm-mobile-toolbar > .hm-mobile-control { inline-size: 100%; }
+  .hm-mobile-card { display: grid; gap: 8px; min-inline-size: 0; inline-size: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #e2e5ec; border-radius: 10px; background: #fff; }
+  .hm-mobile-card h3 { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+  .hm-mobile-card h3 > button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  .hm-mobile-sub { margin: 0; color: #667184; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+  .hm-mobile-email { text-align: right; }
+  .hm-mobile-row { display: flex; gap: 8px; align-items: center; min-inline-size: 0; }
+  .hm-mobile-row > * { min-inline-size: 0; }
+  .hm-mobile-between { justify-content: space-between; flex-wrap: wrap; }
+  .hm-mobile-grow { min-inline-size: 0; flex: 1; overflow-wrap: anywhere; }
+  .hm-mobile-thumb, .hm-mobile-avatar { flex: none; display: grid; place-items: center; border-radius: 8px; color: #514096; background: #f0edf8; }
+  .hm-mobile-thumb { inline-size: 58px; block-size: 58px; overflow: hidden; }
+  .hm-mobile-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .hm-mobile-avatar { inline-size: 40px; block-size: 40px; border-radius: 50%; }
+  .hm-mobile-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-block-start: 1px solid #eef0f4; }
+  .hm-mobile-card-footer :is(button, a) { min-block-size: 44px; }
+  .hm-mobile-card :is(bdi, time), .hm-mobile-list :is(bdi, time) { white-space: nowrap; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+  .hm-mobile-amount { font-size: 20px; }
+  .hm-mobile-progress { inline-size: 100%; block-size: 5px; accent-color: #514096; }
+  .hm-mobile-list { list-style: none; padding: 0; margin: 0; }
+  .hm-mobile-list > li { padding-block: 8px; border-block-end: 1px solid #eef0f4; }
+  .hm-mobile-list > li:last-child { border-block-end: 0; }
+  .hm-mobile-alert { padding: 10px; border: 1px solid #f0dbb9; border-radius: 9px; background: #fff8ed; color: #80501e; }
+  .hm-mobile-page .sa-summary { grid-auto-flow: row; padding: 0; background: transparent; border: 0; }
+  .hm-mobile-page .sa-summary > div { min-block-size: 68px; padding: 9px 10px; border: 1px solid #e2e5ec; border-radius: 9px; background: #fff; }
+  .hm-mobile-page .sa-summary > div strong { font-size: 21px; }
+  .hm-mobile-page .admin-mobile-metrics .admin-mobile-metric { min-block-size: 68px; padding: 9px 10px; }
+  .hm-mobile-page .admin-mobile-metric strong { font-size: 21px; }
+  .hm-mobile-dashboard .plat-header app-date-range-picker { inline-size: 100%; }
+  .hm-mobile-dashboard .quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hm-mobile-dashboard .quick-actions a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .donor-drawer:has(.hm-mobile-list) { inset: auto 0 0; inline-size: 100%; max-block-size: 86dvh; border-radius: 16px 16px 0 0; }
+}
+@media (max-width: 760px) {
+  :host-context(app-layout) .sa-v1.hm-mobile-page { padding-inline: 0; }
+}
+
+@media (max-width: 768px) {
+  .hm-mobile-card-heading { display: grid; gap: 4px; }
+  .hm-mobile-figures { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+  .hm-mobile-figure { display: grid; gap: 2px; max-inline-size: 100%; }
+  .hm-mobile-figure small, .hm-mobile-fact > span { color: #667184; font-size: 12px; }
+  .hm-mobile-figure strong { font-size: 16px; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+  .hm-mobile-fact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; padding-block: 8px; border-block-end: 1px solid #eef0f4; overflow-wrap: anywhere; }
+  .hm-mobile-fact > div { min-inline-size: 0; }
+  .hm-mobile-empty { margin: 0; padding: 12px; border: 1px dashed #d7dbe5; border-radius: 8px; text-align: center; color: #667184; }
+  :is(.plat-table-wrap, .sa-table-wrap, .ops-donations-table-wrap, .don-table-wrap, .col-table-wrap):has(.hm-mobile-records) {
+    max-block-size: none; min-inline-size: 0; overflow: visible; border: 0;
+  }
+  .hm-mobile-tools .sort-control { margin: 0; grid-column: 1 / -1; }
+}
+
+@media (max-width: 768px) {
+  .col-month-nav:has(.hm-mobile-period) { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start; gap: 8px; }
+  .col-month-nav:has(.hm-mobile-period) > strong { grid-area: 1 / 1 / 2 / -1; }
+  .col-month-nav > .hm-mobile-period { grid-area: 2 / 2; }
+  .col-month-nav:has(.hm-mobile-period) > button:first-of-type { grid-area: 2 / 3; }
+  .col-month-nav:has(.hm-mobile-period) > button:last-of-type { grid-area: 2 / 1; }
+  .col-month-nav:has(.hm-mobile-period) > button { inline-size: 44px; min-block-size: 44px; }
+  .hm-mobile-create { inline-size: 100%; }
+  .mr03-dashboard.hm-mobile-dashboard .admin-mobile-metric { min-block-size: 68px; }
+  .mr03-dashboard.hm-mobile-dashboard .admin-mobile-metric strong { font-size: 21px; }
+}
+
+@media (max-width: 768px) {
+  .hm-mobile-page :is(.sa-fields, .portal-admin-header .actions) { min-inline-size: 0; }
+  .hm-mobile-page .sa-fields :is(input:not([type=checkbox], [type=radio]), select, app-dropdown) { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; box-sizing: border-box; }
+  .hm-mobile-page .sa-ledger > :is(nav, form) { min-inline-size: 0; }
+  .hm-mobile-page.toolbar, .hm-mobile-page > .toolbar { gap: 8px; }
+  .hm-mobile-page > .toolbar h1 { font-size: 23px; }
+  .hm-mobile-page > .toolbar .actions { gap: 8px; }
+  .hm-mobile-page > .toolbar .actions :is(button, a) { min-block-size: 44px; }
+}

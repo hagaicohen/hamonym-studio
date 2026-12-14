@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
@@ -68,11 +69,12 @@ const COLUMNS_STORAGE_KEY = 'donors-hidden-columns';
   host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-donors-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
+  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
   templateUrl: './donors-page.component.html',
-  styleUrls: ['./donors-page.component.css', "../../../platform/styles/admin-mobile.css"],
+  styleUrls: ['./donors-page.component.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
 export class DonorsPageComponent implements OnInit {
+  readonly mobile = injectAdminMobile();
   protected readonly mobileAdminContext = inject(CurrentContextService);
   readonly Users = Users;
   private http          = inject(HttpClient);

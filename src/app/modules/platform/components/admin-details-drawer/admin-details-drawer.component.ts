@@ -1,10 +1,10 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { booleanAttribute, AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 
 @Component({
   selector: 'app-admin-details-drawer',
   standalone: true,
   template: `<div class="drawer-backdrop" (click)="requestClose()"></div>
-    <section #panel class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="heading" tabindex="-1" dir="rtl">
+    <section #panel class="drawer" [class.mobile-bottom-sheet]="mobileBottomSheet" role="dialog" aria-modal="true" [attr.aria-label]="heading" tabindex="-1" dir="rtl">
       <header><h2>{{ heading }}</h2><button #closeButton type="button" [disabled]="closeDisabled" aria-label="סגירת פרטים" (click)="requestClose()">✕</button></header>
       <div class="drawer-content"><ng-content /></div>
       <footer><ng-content select="[drawerActions]" /></footer>
@@ -25,11 +25,17 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input
       :host-context(.admin-mobile-optin) .drawer-content { padding: 12px; }
       :host-context(.admin-mobile-optin) header button { inline-size: 44px; block-size: 44px; }
     }
+    @media (max-width: 768px) {
+      .drawer.mobile-bottom-sheet { inset-block: auto 0; inline-size: 100%; max-block-size: 86dvh; border-radius: 16px 16px 0 0; }
+      .mobile-bottom-sheet header { padding: 12px; }
+      .mobile-bottom-sheet .drawer-content { padding: 12px; overscroll-behavior: contain; }
+    }
     @media(max-width: 700px) { .drawer { width:100%; } header, .drawer-content { padding: 12px; } button { width:44px;height:44px; } }
   `],
 })
 export class AdminDetailsDrawerComponent implements AfterViewInit, OnDestroy {
   @Input({ required: true }) heading = '';
+  @Input({ transform: booleanAttribute }) mobileBottomSheet = false;
   @Input() closeDisabled = false;
   @Output() closed = new EventEmitter<void>();
   @ViewChild('panel') panel!: ElementRef<HTMLElement>;
@@ -42,6 +48,8 @@ export class AdminDetailsDrawerComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    const isMobileSheet = this.mobileBottomSheet && this.panel.nativeElement.ownerDocument.defaultView?.matchMedia('(max-width: 768px)').matches;
+    if (isMobileSheet && (event.defaultPrevented || (event.target as HTMLElement | null)?.closest?.('dialog[open]'))) return;
     if (event.key === 'Escape') { event.preventDefault(); this.requestClose(); return; }
     if (event.key !== 'Tab') return;
     const elements = Array.from(this.panel.nativeElement.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length > 0);

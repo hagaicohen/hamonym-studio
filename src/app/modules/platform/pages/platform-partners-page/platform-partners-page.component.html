@@ -1,4 +1,4 @@
-<main class="plat-page sa-v1 cm-v7" dir="rtl">
+<main class="plat-page sa-v1 cm-v7 hm-mobile-page" dir="rtl">
   <header class="plat-header"><div><h1 class="plat-title">שותפים וחסויות</h1><p class="plat-subtitle">שותפים המשויכים לקמפיינים, מנהלים ונראות</p></div><span class="cell-secondary">{{ total | number }} שותפים</span></header>
 <div class="cm-summary sa-summary" aria-label="מדדים מרכזיים">
   <div><small>שותפים במערכת</small><strong>{{ directoryCounts[0] == null ? '—' : (directoryCounts[0] | number) }}</strong></div>
@@ -16,7 +16,7 @@
 } @else {
 
   <div class="plat-filters"><label class="sr-only" for="partner-search">חיפוש שותפים</label><input id="partner-search" class="plat-search" type="search" placeholder="חיפוש לפי שם שותף" [(ngModel)]="searchQuery" (input)="onSearch()" />
-      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" /><app-column-picker [columns]="columns" storageKey="platformColumns_partners" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker></div>
+      <app-column-picker [columns]="columns" storageKey="platformColumns_partners" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker></div>
   <nav class="plat-chips" aria-label="סינון שותפים">
     <button class="plat-chip" [class.active]="!activeChip" [attr.aria-pressed]="!activeChip" (click)="activeChip = null; page = 0; load()">הכול</button>
     <button class="plat-chip" [class.active]="activeChip === 'no_campaigns'" [attr.aria-pressed]="activeChip === 'no_campaigns'" (click)="selectChip('no_campaigns')">ללא קמפיינים</button>
@@ -30,7 +30,24 @@
     @else if (partners.length === 0 && !error) { <div class="plat-empty"><strong>{{ hasFilters ? 'אין שותפים התואמים לסינון' : 'עדיין אין שותפים במערכת' }}</strong><span>{{ hasFilters ? 'ניתן לשנות את החיפוש או לנקות את הסינון.' : 'שותפים שייווצרו דרך כלי השותפים הקיימים יוצגו כאן.' }}</span>@if (hasFilters) { <button class="text-button" (click)="clearFilters()">הצג את כל השותפים</button> }</div> }
     @else if (partners.length) {
       <div class="plat-table-wrap" [class.refreshing]="refreshing" tabindex="0" aria-label="טבלת שותפים; ניתן לגלול לרוחב">
-        <table class="admin-mobile-table plat-table" role="table"><thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr><tr>
+        @if (mobile()) {
+ <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">שם השותף @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="campaigns">קמפיינים @if (sortField === 'campaigns') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="created_at">תאריך הרשמה @if (sortField === 'created_at') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
+ <div class="hm-mobile-records">
+  @for (p of partners; track p.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3><div class="name-cell">@if (p.logo_url) { <img class="plat-logo" [src]="p.logo_url" alt="" /> } @else { <span class="plat-logo-placeholder" aria-hidden="true">{{ partnerName(p).charAt(0) }}</span> }<button class="text-button" (click)="selectedPartner = p">{{ partnerName(p) }}</button></div></h3>@if (visibleColumns.has('website')) { <div class="hm-mobile-sub">@if (partnerLink(p); as link) { <a [href]="link" target="_blank" rel="noopener">צפייה בקמפיין משויך ↗</a> } @else { <span class="cell-secondary">ללא עמוד קמפיין זמין</span> }</div> }
+@if (visibleColumns.has('hidden')) { <div class="hm-mobile-sub"><span class="plat-status" [class.status-warning]="p.is_hidden">{{ p.is_hidden ? 'מוסתר מגילוי ציבורי' : 'גלוי' }}</span></div> }</div>
+    <div class="hm-mobile-figures">@if (visibleColumns.has('campaigns')) { <div class="hm-mobile-figure"><small>קמפיינים</small><strong>{{ p.campaigns_count }}</strong></div> }</div>
+    <div class="hm-mobile-card-footer"><div><button class="secondary-button" (click)="selectedPartner = p">פרטים</button></div><hm-admin-mobile-details>
+@if (visibleColumns.has('owner')) { <div class="hm-mobile-fact"><span>מנהל</span><div>{{ p.owner_name || '—' }}</div></div> }
+@if (visibleColumns.has('created_at')) { <div class="hm-mobile-fact"><span>הרשמה</span><div><time dir="ltr" [attr.datetime]="p.created_at">{{ fmtDate(p.created_at) }}</time></div></div> }
+@if (visibleColumns.has('activity')) { <div class="hm-mobile-fact"><span>עדכון פרטים</span><div><time dir="ltr" [attr.datetime]="p.updated_at" [title]="relativeTime(p.updated_at)">{{ fmtDate(p.updated_at) }}</time></div></div> }
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table"><thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr><tr>
           <th scope="col" class="admin-mobile-sort-cell"><button (click)="sortBy('name')">שם השותף {{ sortField === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
           @if (visibleColumns.has('owner')) { <th scope="col">מנהל</th> }
           @if (visibleColumns.has('campaigns')) { <th scope="col" class="admin-mobile-sort-cell"><button (click)="sortBy('campaigns')">קמפיינים {{ sortField === 'campaigns' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
@@ -51,6 +68,7 @@
             <td class="admin-mobile-primary" data-mobile-label="פעולות" role="cell"><button class="secondary-button" (click)="selectedPartner = p">פרטים</button></td>
           <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr> }
         </tbody></table>
+}
       </div>
       @if (total > 0) { <app-management-pagination [page]="page" [total]="total" [pageSize]="limit" (pageChange)="page = $event; load()" /> }
     }

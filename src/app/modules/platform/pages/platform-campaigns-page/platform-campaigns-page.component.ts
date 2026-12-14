@@ -1,8 +1,10 @@
+import { AdminMobileCardDirective, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +28,7 @@ const COLUMNS: ColumnDef[] = [
 interface Campaign {
   id: string;
   title: string;
+  cover_image_url?: string | null;
   slug: string;
   status: string;
   current_amount: number;
@@ -75,11 +78,13 @@ interface PendingAction {
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-campaigns-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
+  imports: [AdminMobileCardDirective, HmIconComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
   templateUrl: './platform-campaigns-page.component.html',
-  styleUrls: ['./platform-campaigns-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-campaigns-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformCampaignsPageComponent implements OnInit, OnDestroy {
+  mobileFiltersOpen = false;
+  readonly mobile = injectAdminMobile(() => this.mobileFiltersOpen = false);
   private platformService = inject(PlatformService);
   private route = inject(ActivatedRoute);
   readonly context = inject(CurrentContextService);

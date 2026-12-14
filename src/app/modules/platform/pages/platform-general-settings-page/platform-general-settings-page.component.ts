@@ -26,7 +26,7 @@ type SettingsTab = 'billing' | 'simulation' | 'design';
   standalone: true,
   imports: [DropdownComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './platform-general-settings-page.component.html',
-  styleUrls: ['./platform-general-settings-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-general-settings-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformGeneralSettingsPageComponent implements OnInit {
   private settingsService = inject(BillingSettingsService);

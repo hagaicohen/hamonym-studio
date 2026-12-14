@@ -23,7 +23,7 @@ interface ReviewResult { draftRevision:number; runtimeAnalysis:boolean; rows:Rev
   standalone:true,
   imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,RouterLink],
   templateUrl:'./portal-metadata-review.component.html',
-  styleUrls: ['./portal-metadata-review.component.css', "../../../platform/styles/admin-mobile.css"],
+  styleUrls: ['./portal-metadata-review.component.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
 export class PortalMetadataReviewComponent implements OnInit {
   private readonly http = inject(HttpClient);

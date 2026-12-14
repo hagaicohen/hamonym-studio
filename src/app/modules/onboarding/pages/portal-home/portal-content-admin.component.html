@@ -29,7 +29,41 @@
   @if (loading()) { <p class="publication-meta" role="status">טוען פרסומים…</p> }
   @if (deleteNotice()) { <p class="publication-meta" role="status">{{deleteNotice()}}</p> }
   @if (loadError()) { <p class="publication-error" role="alert">{{loadError()}}</p> }
-  <table class="admin-mobile-table publication-table" aria-label="פרסומים" role="table">
+  @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (item of rows; track item.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3><strong>{{item.draft.title}}</strong>
+            @if (visibilityPending().has(item.id)) { <small class="publication-meta" role="status">שומר…</small> }
+            @if (visibilitySaved().has(item.id)) { <small class="publication-meta" role="status">נשמר בטיוטה</small> }
+            @if (visibilityErrors()[item.id]; as error) { <small class="publication-error" role="alert">{{error}}</small> }</h3><div class="hm-mobile-sub">{{typeLabels[item.draft.type]}}</div>
+<div class="hm-mobile-sub"><span class="publication-tag">{{status(item)}}</span>
+            <small class="publication-meta">{{visibilityState(item) === 'expired' ? 'פג תוקף' : visibilityState(item) === 'visible' ? 'מיועד להצגה' : 'מוסתר'}}</small></div></div>
+
+    <div class="hm-mobile-card-footer"><div><input type="checkbox" [attr.aria-label]="'הצגה בדף הבית: '+item.draft.title"
+            [checked]="item.draft.showOnHome" [disabled]="isHelpGuide(item.draft.slug) || busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showOnHome',$event)"></div>
+<div><input type="checkbox" [attr.aria-label]="'הצגה בפס: '+item.draft.title"
+            [checked]="!!item.draft.showInStrip" [disabled]="isHelpGuide(item.draft.slug) || busy || visibilityPending().has(item.id)" (change)="setVisibility(item,'showInStrip',$event)"></div>
+<div><div class="publication-item-tools">
+              <button class="publication-icon-button" type="button" [attr.aria-label]="'עריכת '+item.draft.title" title="עריכה"
+                [disabled]="busy || visibilityPending().has(item.id)" (click)="edit(item)"><app-icon name="pencil" [size]="16" /></button>
+              <button class="publication-icon-button" type="button" [attr.aria-label]="'תצוגה מקדימה של '+item.draft.title" title="תצוגה מקדימה"
+                [disabled]="busy" (click)="previewRow(item)"><app-icon name="eye" [size]="16" /></button>
+              <button class="publication-icon-button publication-delete" type="button" [attr.aria-label]="'מחיקת '+item.draft.title" title="מחיקת פרסום"
+                [disabled]="busy || visibilityPending().has(item.id)" (click)="openDelete(item)"><app-icon name="trash" [size]="15" /></button>
+            </div>
+            @if (item.public) { <a class="publication-public-link" [href]="'/news/'+item.public.slug" target="_blank" rel="noopener">גרסה ציבורית</a> }</div><hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>יצירה</span><div>{{item.createdAt ? (item.createdAt | date:'dd/MM/yyyy HH:mm') : '—'}}</div></div>
+<div class="hm-mobile-fact"><span>פקיעה</span><div>{{item.draft.expiresOn | date:'dd/MM/yyyy'}} @if (!item.draft.expiresOn) { ללא הגבלה }</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  } @empty {
+        @if (!loading() && !loadError()) { <p class="hm-mobile-empty">אין פרסומים מתאימים.</p>}
+      }
+ </div>
+} @else {
+ <table class="admin-mobile-table publication-table" aria-label="פרסומים" role="table">
     <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
       <tr>
         <th scope="col">כותרת הפרסום</th><th scope="col">סוג</th>
@@ -76,6 +110,7 @@
       }
     </tbody>
   </table>
+}
 
   <dialog #editorDrawer class="publication-drawer" [class.is-expanded]="expanded" aria-labelledby="publication-editor-heading" (cancel)="close($event)">
   @if (document; as doc) {

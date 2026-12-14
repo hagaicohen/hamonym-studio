@@ -1,3 +1,4 @@
+import { AdminMobileCardDirective, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
@@ -77,11 +78,13 @@ interface PendingAction {
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-users-page',
   standalone: true,
-  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
+  imports: [AdminMobileCardDirective, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
   templateUrl: './platform-users-page.component.html',
-  styleUrls: ['./platform-users-page.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./platform-users-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformUsersPageComponent implements OnInit, OnDestroy {
+  mobileFiltersOpen = false;
+  readonly mobile = injectAdminMobile(() => this.mobileFiltersOpen = false);
   private platformService = inject(PlatformService);
   private route = inject(ActivatedRoute);
   private ctx = inject(CurrentContextService);
@@ -124,6 +127,19 @@ export class PlatformUsersPageComponent implements OnInit, OnDestroy {
       error: () => { if (this.selectedUser?.id !== user.id) return; this.detailLoading = false; this.detailError = 'לא ניתן לטעון את פרטי המשתמש.'; },
     });
   }
+  runMobileUserAction(user: PlatformUser, action: string): void {
+    switch (action) {
+      case 'details': this.openUser(user); break;
+      case 'restore': this.restore(user); break;
+      case 'toggle': this.toggleActive(user); break;
+      case 'reset': this.generateResetLink(user); break;
+      case 'impersonate': this.requestImpersonate(user); break;
+      case 'permissions': this.requestPermissionsEdit(user); break;
+      case 'super-admin': this.toggleSuperAdmin(user); break;
+      case 'delete': this.requestDelete(user); break;
+    }
+  }
+
   closeUser(): void { this.detailRequest?.unsubscribe(); this.selectedUser = null; }
   userEventLabel(action: string): string {
     return ({ enable: 'החשבון הופעל', disable: 'החשבון הושבת', delete: 'החשבון נמחק', restore: 'החשבון שוחזר', grant_super_admin: 'ניתנה הרשאת מנהל־על', revoke_super_admin: 'הוסרה הרשאת מנהל־על', set_permissions: 'הרשאות עודכנו', impersonate: 'התחברות בשם המשתמש', reset_password_link: 'נוצר קישור לאיפוס סיסמה' } as Record<string, string>)[action] || 'פעולת ניהול בחשבון';

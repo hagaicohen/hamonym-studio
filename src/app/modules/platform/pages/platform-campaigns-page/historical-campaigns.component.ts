@@ -108,7 +108,7 @@ interface Catalog {
   standalone: true,
   imports: [AdminMobileFiltersComponent, CurrencyPipe, DecimalPipe, NgTemplateOutlet, RouterLink, FormsModule, AdminDetailsDrawerComponent, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent],
   templateUrl: './historical-campaigns.component.html',
-  styleUrls: ['./historical-campaigns.component.css', "../../styles/admin-mobile.css"],
+  styleUrls: ['./historical-campaigns.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class HistoricalCampaignsComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);

@@ -1,10 +1,10 @@
-<div class="plat-page sa-v1 cm-v7">
+<div class="plat-page sa-v1 cm-v7 hm-mobile-page">
 
   @if (error) { <div class="plat-error" role="alert">{{ error }} <button class="secondary-button" (click)="load()">נסה שוב</button></div> }
 
   <div class="plat-header">
     <h1 class="plat-title">משתמשים והרשאות</h1>
-    <button class="secondary-button" (click)="openCreateAdmin()">+ הוסף מנהל פלטפורמה</button>
+    @if (!mobile()) { <button class="secondary-button" (click)="openCreateAdmin()">+ הוסף מנהל פלטפורמה</button> }
   </div>
 
   @if (actionError) {
@@ -18,9 +18,47 @@
   <div><small>מנהלי פלטפורמה</small><strong>{{ directoryCounts[2] == null ? '—' : (directoryCounts[2] | number) }}</strong></div>
   <div><small>חשבונות מושבתים</small><strong>{{ directoryCounts[3] == null ? '—' : (directoryCounts[3] | number) }}</strong></div>
 </div>
-<section class="cm-ledger sa-ledger">
+@if (mobile()) { <button class="secondary-button hm-mobile-control hm-mobile-create" (click)="openCreateAdmin()">+ הוסף מנהל פלטפורמה</button> }
+<section class="cm-ledger sa-ledger hm-mobile-ledger">
     <h2>רשימת משתמשים</h2>
-  <div class="plat-filters">
+  @if (mobile()) {
+  <div class="hm-mobile-toolbar">
+    <input
+      class="plat-search"
+      type="search"
+      aria-label="חיפוש לפי שם או אימייל" placeholder="חיפוש לפי שם או אימייל..."
+      [(ngModel)]="searchQuery"
+      (input)="onSearch()"
+    />
+    <div class="hm-mobile-tools">
+      <button type="button" class="hm-mobile-control" aria-haspopup="dialog" (click)="mobileFiltersOpen = true">סינון @if (hasFilters) { <small>פעיל</small> }</button>
+      <app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון רשומות" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">שם משתמש @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="email">דוא״ל @if (sortField === 'email') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="role">תפקיד @if (sortField === 'role') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="last_login_at">כניסה אחרונה @if (sortField === 'last_login_at') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="created_at">תאריך הרשמה @if (sortField === 'created_at') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown>
+    </div>
+    <app-column-picker [columns]="columns" storageKey="platformColumns_users" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker>
+    @if (organizationOptionsError) { <p role="alert">{{ organizationOptionsError }} <button class="text-button" (click)="loadOrganizationOptions()">נסה שוב</button></p> }
+@if (rolesError) { <p role="alert">{{ rolesError }} <button class="text-button" (click)="loadRoles()">נסה שוב</button></p> }
+  </div>
+  @if (mobileFiltersOpen) {
+    <app-admin-details-drawer heading="סינון" mobileBottomSheet (closed)="mobileFiltersOpen = false">
+      <div class="hm-mobile-toolbar">
+        <app-dropdown label="סטטוס" [ngModel]="activeChip" (ngModelChange)="selectChip($event)">
+          <app-dropdown-option value="all">כל הסטטוסים</app-dropdown-option>
+          @for (chip of chips; track chip.key) { @if (chip.key !== 'super_admin') { <app-dropdown-option [value]="chip.key">{{ chip.label }}</app-dropdown-option> } }
+        </app-dropdown>
+        @if (advancedListAvailable && canViewOrganizations()) { <app-entity-combobox [entities]="organizationOptions" [(selectedId)]="entityFilter" (selectedIdChange)="page = 0; load()"></app-entity-combobox> }
+        <app-dropdown label="תפקיד" [(ngModel)]="roleFilter" (ngModelChange)="onRoleChange()"><app-dropdown-option value="">כל התפקידים</app-dropdown-option>@for (role of roles; track role.id) { <app-dropdown-option [value]="role.id">{{ role.name }}</app-dropdown-option> }</app-dropdown>
+@if (advancedListAvailable) { <label class="super-admin-filter"><input type="checkbox" [(ngModel)]="superAdminOnly" (ngModelChange)="page = 0; load()" /> מנהלי־על בלבד</label> } @else { <button class="plat-chip" [class.active]="activeChip === 'super_admin'" [attr.aria-pressed]="activeChip === 'super_admin'" (click)="selectChip('super_admin')">הרשאות: מנהלי־על בלבד</button> }
+        @if (hasFilters) { <button type="button" class="hm-mobile-control" (click)="clearFilters()">נקה סינון</button> }
+      </div>
+      <button drawerActions type="button" class="hm-mobile-control" (click)="mobileFiltersOpen = false">הצג תוצאות</button>
+    </app-admin-details-drawer>
+  }
+} @else {
+<div class="plat-filters">
     <input
       class="plat-search"
       type="search"
@@ -51,6 +89,7 @@
     } }
     @if (advancedListAvailable) { <label class="super-admin-filter"><input type="checkbox" [(ngModel)]="superAdminOnly" (ngModelChange)="page = 0; load()" /> מנהלי־על בלבד</label> } @else { <button class="plat-chip" [class.active]="activeChip === 'super_admin'" [attr.aria-pressed]="activeChip === 'super_admin'" (click)="selectChip('super_admin')">הרשאות: מנהלי־על בלבד</button> }
   </nav>
+}
 
   <div class="plat-card">
     @if (loading) {
@@ -58,7 +97,31 @@
     } @else if (users.length === 0 && !error) {
       <div class="plat-empty"><strong>{{ hasFilters ? 'אין משתמשים התואמים לסינון' : 'עדיין אין משתמשים במערכת' }}</strong>@if (hasFilters) { <button class="text-button" (click)="clearFilters()">הצג את כל המשתמשים</button> }</div>
     } @else if (users.length) {
-      <div class="plat-table-wrap" [class.refreshing]="refreshing">
+      @if (mobile()) { <div class="hm-mobile-records" [attr.aria-busy]="refreshing">@for (u of users; track u.id) {
+  <article hmAdminMobileCard>
+    <div class="hm-mobile-row">
+      <span class="hm-mobile-avatar"><app-icon name="user" /></span>
+      <div class="hm-mobile-grow"><h3><button class="text-button" (click)="openUser(u)">{{ u.full_name || 'ללא שם' }}</button> @if (isSelf(u)) { <small>(אתה)</small> }</h3><p class="hm-mobile-sub hm-mobile-email" dir="ltr">{{ u.email }}</p></div>
+      <app-dropdown [actionMode]="true" preferMobileSheet triggerText="⋮" [label]="'פעולות עבור ' + (u.full_name || u.email)" [disabled]="actionInProgress" (selectionChange)="runMobileUserAction(u, $event)">
+        <app-dropdown-option value="details">פרטי משתמש ושיוכים</app-dropdown-option>
+        @if (u.deleted_at) { <app-dropdown-option value="restore">שחזור</app-dropdown-option> }
+        @else {
+          <app-dropdown-option value="toggle" [disabled]="isSelf(u)">{{ u.is_active ? 'השבת חשבון' : 'הפעל חשבון' }}</app-dropdown-option>
+          <app-dropdown-option value="reset">קישור לאיפוס סיסמה</app-dropdown-option>
+          @if (!u.is_super_admin) {
+            <app-dropdown-option value="impersonate" [disabled]="isSelf(u)">התחבר כמשתמש</app-dropdown-option>
+            <app-dropdown-option value="permissions" [disabled]="isSelf(u)">הרשאות</app-dropdown-option>
+          }
+          <app-dropdown-option value="super-admin" [disabled]="isSelf(u)">{{ u.is_super_admin ? 'הסרת סופר אדמין' : 'הפוך לסופר אדמין' }}</app-dropdown-option>
+          <app-dropdown-option value="delete" [disabled]="isSelf(u)" destructive>מחיקה</app-dropdown-option>
+        }
+      </app-dropdown>
+    </div>
+    <div class="hm-mobile-row hm-mobile-between">@if (visibleColumns.has('role')) { <span class="hm-mobile-sub">{{ u.role_name }}</span> } @if (visibleColumns.has('status')) { <span class="plat-status" [ngClass]="statusBadge(u).cls">{{ statusBadge(u).label }}</span> }</div>
+    <div class="hm-mobile-card-footer"><button type="button" class="text-button" (click)="openUser(u)">פרטים והרשאות</button></div>
+  </article>
+}</div> } @else {
+<div class="plat-table-wrap" [class.refreshing]="refreshing">
         <table class="admin-mobile-table plat-table" role="table">
           <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
             <tr>
@@ -155,6 +218,7 @@
           </tbody>
         </table>
       </div>
+}
 
       @if (total > 0) { <app-management-pagination [page]="page" [total]="total" [pageSize]="limit" (pageChange)="page = $event; load()" /> }
     }
@@ -162,8 +226,8 @@
 
   </section>
 
-  @if (selectedUser; as u) { <app-admin-details-drawer [heading]="u.full_name || u.email" (closed)="closeUser()">
-    <dl class="detail-grid"><dt>אימייל</dt><dd dir="ltr">{{ u.email }}</dd><dt>תפקיד</dt><dd>{{ u.role_name }}</dd><dt>מצב חשבון</dt><dd>{{ statusBadge(u).label }}</dd><dt>הרשאות מיוחדות</dt><dd>{{ u.is_super_admin ? 'מנהל־על · גישה מלאה' : (u.platform_permissions?.length ? 'גישה לאזורי פלטפורמה נבחרים' : 'ללא הרשאות מיוחדות') }}</dd><dt>כניסה אחרונה</dt><dd>{{ u.last_login_at ? fmtDate(u.last_login_at) : 'טרם התחבר' }}</dd><dt>הצטרפות</dt><dd dir="ltr">{{ fmtDate(u.created_at) }}</dd></dl>
+  @if (selectedUser; as u) { <app-admin-details-drawer mobileBottomSheet [heading]="u.full_name || u.email" (closed)="closeUser()">
+    <dl class="detail-grid">@if (mobile()) { @if (visibleColumns.has('entities')) { <dt>שיוכים לעמותות</dt><dd>{{ u.entities_count | number }}</dd> } @if (visibleColumns.has('permissions') && u.platform_permissions?.length) { <dt>אזורי הרשאה</dt><dd>@for (p of u.platform_permissions; track p) { <span class="perm-pill">{{ p === 'organizations' ? 'עמותות' : p === 'campaigns' ? 'קמפיינים' : 'הרשאה נוספת' }}</span> }</dd> } }<dt>אימייל</dt><dd dir="ltr">{{ u.email }}</dd><dt>תפקיד</dt><dd>{{ u.role_name }}</dd><dt>מצב חשבון</dt><dd>{{ statusBadge(u).label }}</dd><dt>הרשאות מיוחדות</dt><dd>{{ u.is_super_admin ? 'מנהל־על · גישה מלאה' : (u.platform_permissions?.length ? 'גישה לאזורי פלטפורמה נבחרים' : 'ללא הרשאות מיוחדות') }}</dd><dt>כניסה אחרונה</dt><dd>{{ u.last_login_at ? fmtDate(u.last_login_at) : 'טרם התחבר' }}</dd><dt>הצטרפות</dt><dd dir="ltr">{{ fmtDate(u.created_at) }}</dd></dl>
     @if (detailLoading) { <p role="status">טוען שיוכים ופעילות…</p> }
     @if (detailError) { <p role="alert">{{ detailError }} <button class="text-button" (click)="openUser(u)">נסה שוב</button></p> }
     @if (userDetail) {

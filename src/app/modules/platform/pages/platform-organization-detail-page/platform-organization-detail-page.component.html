@@ -1,4 +1,4 @@
-<div class="plat-page sa-v1 cm-v7" [class.refreshing]="refreshing">
+<div class="plat-page sa-v1 cm-v7 hm-mobile-page" [class.refreshing]="refreshing">
 
   <div class="plat-back">
     <a routerLink="/platform/organizations" [queryParams]="organizationListQuery">← כל העמותות</a>
@@ -197,7 +197,23 @@
           @if (campaigns.length === 0) {
             <div class="plat-empty">אין קמפיינים</div>
           } @else {
-            <table class="admin-mobile-table plat-table" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (c of campaigns; track c.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>@if (context.hasPlatformSection('campaigns')) { <a routerLink="/platform/campaigns" [queryParams]="{ campaignId: c.id }">{{ c.title }}</a> } @else { {{ c.title }} }</h3><div class="hm-mobile-sub">{{ c.status === 'published' ? 'פעיל' : c.status === 'draft' ? 'טיוטה' : c.status === 'paused' ? 'מושהה' : c.status === 'ended' ? 'הסתיים' : 'מצב נוסף' }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>גויס</small><strong>{{ fmtMoney(c.current_amount) }}</strong></div>
+<div class="hm-mobile-figure"><small>יעד</small><strong>{{ fmtMoney(c.target_amount) }}</strong></div>
+<div class="hm-mobile-figure"><small>תומכים</small><strong>{{ c.supporters_count }}</strong></div></div>
+    <div class="hm-mobile-card-footer"><hm-admin-mobile-details>
+<div class="hm-mobile-fact"><span>נוצר</span><div>{{ fmtDate(c.created_at) }}</div></div>
+</hm-admin-mobile-details></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
               <thead>
                 <tr>
                   <th>כותרת</th>
@@ -221,6 +237,7 @@
                 }
               </tbody>
             </table>
+}
           }
         </div>
       }
@@ -230,7 +247,20 @@
           @if (ambassadors.length === 0) {
             <div class="plat-empty">אין שגרירים</div>
           } @else {
-            <table class="admin-mobile-table plat-table" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (a of ambassadors; track a.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ a.full_name }}</h3><div class="hm-mobile-sub">{{ a.campaign_title }}</div>
+<div class="hm-mobile-sub">{{ a.status }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>גויס</small><strong>{{ fmtMoney(a.raised_total) }}</strong></div></div>
+
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
               <thead>
                 <tr>
                   <th>שם</th>
@@ -250,6 +280,7 @@
                 }
               </tbody>
             </table>
+}
           }
         </div>
       }
@@ -266,7 +297,20 @@
           @if (donations.length === 0) {
             <div class="plat-empty">אין תרומות</div>
           } @else {
-            <table class="admin-mobile-table plat-table" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (d of donations; track d.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ d.is_anonymous ? 'אנונימי' : (d.donor_name || '—') }}</h3><div class="hm-mobile-sub">{{ d.campaign_title }}</div>
+<div class="hm-mobile-sub">{{ d.status === 'paid' ? 'שולם' : d.status === 'pending' ? 'ממתין' : d.status === 'failed' ? 'נכשל' : 'מצב נוסף' }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום</small><strong>{{ fmtMoney(d.amount) }}</strong></div></div>
+    <div class="hm-mobile-card-footer"><div>{{ fmtDate(d.created_at) }}</div></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
               <thead>
                 <tr>
                   <th>תורם</th>
@@ -288,6 +332,7 @@
                 }
               </tbody>
             </table>
+}
           }
         </div>
       }
@@ -297,7 +342,19 @@
           @if (users.length === 0) {
             <div class="plat-empty">אין משתמשים משויכים</div>
           } @else {
-            <table class="admin-mobile-table plat-table" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (u of users; track u.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ u.full_name }}</h3><div class="hm-mobile-sub">{{ u.email }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>תפקיד</small><strong>{{ u.role === 'owner' ? 'בעלים' : u.role === 'admin' ? 'מנהל' : 'משויך לעמותה' }}</strong></div></div>
+
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
               <thead>
                 <tr>
                   <th>שם</th>
@@ -315,6 +372,7 @@
                 }
               </tbody>
             </table>
+}
           }
         </div>
       }
@@ -324,7 +382,20 @@
           @if (auditLog.length === 0) {
             <div class="plat-empty">אין רשומות</div>
           } @else {
-            <table class="admin-mobile-table plat-table" role="table">
+            @if (mobile()) {
+
+ <div class="hm-mobile-records">
+  @for (a of auditLog; track a.id) {
+   <article hmAdminMobileCard>
+    <div class="hm-mobile-card-heading"><h3>{{ actionLabel(a.action) }}</h3><div class="hm-mobile-sub">{{ auditDescription(a) }}</div>
+<div class="hm-mobile-sub">{{ a.super_admin_name }}</div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>מועד</small><strong><time dir="ltr">{{ fmtDateTime(a.created_at) }}</time></strong></div></div>
+    <div class="hm-mobile-card-footer"><div><details class="audit-details"><summary>פרטים מתקדמים</summary><p>סוג הפעולה: {{ a.action }}</p><p>{{ a.notes || 'ללא הערה' }}</p></details></div></div>
+   </article>
+  }
+ </div>
+} @else {
+ <table class="admin-mobile-table plat-table" role="table">
               <thead>
                 <tr>
                   <th>פעולה</th>
@@ -344,6 +415,7 @@
                 }
               </tbody>
             </table>
+}
           }
         </div>
       }
@@ -355,7 +427,7 @@
 </div>
 
 @if (pendingManagementAction) {
-  <app-admin-details-drawer [heading]="managementActionTitle" [closeDisabled]="actionInProgress" (closed)="closeManagementAction()">
+  <app-admin-details-drawer mobileBottomSheet [heading]="managementActionTitle" [closeDisabled]="actionInProgress" (closed)="closeManagementAction()">
     <form class="management-form" (ngSubmit)="confirmManagementAction()" [attr.aria-busy]="actionInProgress">
       @if (pendingManagementAction === 'approve') {
       <div class="approve-summary">

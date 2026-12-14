@@ -1,4 +1,19 @@
-<div class="plat-page sa-v1 cm-v7" dir="rtl">
+<ng-template #campaignActions let-c><app-dropdown [actionMode]="true" triggerText="⋯" [preferMobileSheet]="mobile()" [label]="'פעולות עבור ' + c.title" [disabled]="actionInProgress" (selectionChange)="runCampaignMenu(c, $event)">
+              <app-dropdown-option value="details" icon="file">פרטי קמפיין</app-dropdown-option>
+              @if (!c.deleted_at) {
+                <app-dropdown-option value="view" icon="eye">צפייה בעמוד התרומה</app-dropdown-option>
+                <app-dropdown-option value="copy" icon="link">העתקת קישור לתרומה</app-dropdown-option>
+                @if (context.hasPlatformSection('campaigns')) {
+                  <app-dropdown-option value="featured" icon="star">{{ c.is_featured ? 'הסרת המלצה' : 'סימון כמומלץ' }}</app-dropdown-option>
+                  <app-dropdown-option value="lock" icon="lock">{{ c.is_locked ? 'אפשר עריכה' : 'נעילת עריכה' }}</app-dropdown-option>
+                  <app-dropdown-option value="slug" icon="pencil">שינוי כתובת</app-dropdown-option>
+                  <app-dropdown-option value="duplicate" icon="copy">שכפול לטיוטה</app-dropdown-option>
+                  @for (status of availableStatuses(c); track status) { <app-dropdown-option [value]="'status:' + status">שינוי סטטוס · {{ statusLabel(status) }}</app-dropdown-option> }
+                  <app-dropdown-option value="delete" icon="trash" destructive>מחיקת קמפיין</app-dropdown-option>
+                }
+              } @else if (context.hasPlatformSection('campaigns')) { <app-dropdown-option value="restore" icon="refresh">שחזור קמפיין</app-dropdown-option> }
+            </app-dropdown></ng-template>
+<div class="plat-page sa-v1 cm-v7 hm-mobile-page" dir="rtl">
   <header class="plat-header"><div><h1 class="plat-title">קמפיינים</h1><p class="plat-subtitle">מצב הקמפיינים, גיוס ופעולות ניהול</p></div><span class="cell-secondary">{{ total | number }} קמפיינים</span></header>
 <div class="cm-summary sa-summary" aria-label="מדדים מרכזיים">
   <div><small>כלל הקמפיינים</small><strong>{{ directoryCounts[0] == null ? '—' : (directoryCounts[0] | number) }}</strong></div>
@@ -6,23 +21,75 @@
   <div><small>קמפיינים מומלצים</small><strong>{{ directoryCounts[2] == null ? '—' : (directoryCounts[2] | number) }}</strong></div>
   <div><small>סך גיוס מצטבר</small><strong>{{ directoryCounts[3] == null ? '—' : (directoryCounts[3] | number) }}</strong></div>
 </div>
-<section class="cm-ledger sa-ledger">
+<section class="cm-ledger sa-ledger hm-mobile-ledger">
   @if (error) { <div class="plat-error" role="alert">{{ error }} <button class="secondary-button" (click)="load()">נסה שוב</button></div> }
   @if (actionError) { <div class="plat-action-error" role="alert">{{ actionError }}</div> }
   @if (feedback) { <p class="feedback" role="status">{{ feedback }}</p> }
-  <div class="plat-filters"><label class="sr-only" for="campaign-search">חיפוש קמפיין</label><input id="campaign-search" class="plat-search" type="search" [placeholder]="advancedListAvailable ? 'חיפוש לפי קמפיין או עמותה' : 'חיפוש לפי שם קמפיין'" [(ngModel)]="searchQuery" (input)="onSearch()" />
+  @if (mobile()) {
+  <div class="hm-mobile-toolbar">
+    <input aria-label="חיפוש קמפיין" class="plat-search" type="search" [placeholder]="advancedListAvailable ? 'חיפוש לפי קמפיין או עמותה' : 'חיפוש לפי שם קמפיין'" [(ngModel)]="searchQuery" (input)="onSearch()" />
+    <div class="hm-mobile-tools">
+      <button type="button" class="hm-mobile-control" aria-haspopup="dialog" (click)="mobileFiltersOpen = true">סינון @if (hasFilters) { <small>פעיל</small> }</button>
+      <app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון רשומות" (selectionChange)="sortBy($event)"><app-dropdown-option value="title">שם הקמפיין @if (sortField === 'title') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="entity">עמותה @if (sortField === 'entity') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="status">סטטוס @if (sortField === 'status') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="raised">סכום שגויס @if (sortField === 'raised') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+<app-dropdown-option value="created_at">תאריך יצירה @if (sortField === 'created_at') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option>
+@if (advancedListAvailable) { <app-dropdown-option value="progress">אחוז גיוס @if (sortField === 'progress') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option> }
+@if (advancedListAvailable) { <app-dropdown-option value="end_date">מועד סיום @if (sortField === 'end_date') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option> }</app-dropdown>
+    </div>
+    <app-column-picker [columns]="columns" storageKey="platformColumns_campaigns" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker>
+    @if (organizationOptionsError) { <p class="plat-error" role="alert">{{ organizationOptionsError }} <button class="secondary-button" (click)="loadOrganizationOptions()">נסה שוב</button></p> }
+  </div>
+  @if (mobileFiltersOpen) {
+    <app-admin-details-drawer heading="סינון" mobileBottomSheet (closed)="mobileFiltersOpen = false">
+      <div class="hm-mobile-toolbar">
+        <app-dropdown label="סטטוס" [ngModel]="activeChip" (ngModelChange)="selectChip($event)">
+          <app-dropdown-option value="all">כל הסטטוסים</app-dropdown-option>
+          @for (chip of chips; track chip.key) { <app-dropdown-option [value]="chip.key">{{ chip.label }}</app-dropdown-option> }
+        </app-dropdown>
+        @if (context.hasPlatformSection('organizations')) { <app-entity-combobox [entities]="organizationOptions" [selectedId]="entityFilter || undefined" (selectedIdChange)="entityFilter = $event || ''; page = 0; load()"></app-entity-combobox> }
+        @if (advancedListAvailable) { <label>נוצר מתאריך<input type="date" lang="he-IL" [(ngModel)]="dateFrom" (ngModelChange)="page = 0; load()"></label><label>עד תאריך<input type="date" lang="he-IL" [(ngModel)]="dateTo" (ngModelChange)="page = 0; load()"></label> }
+        @if (hasFilters) { <button type="button" class="hm-mobile-control" (click)="clearFilters()">נקה סינון</button> }
+      </div>
+      <button drawerActions type="button" class="hm-mobile-control" (click)="mobileFiltersOpen = false">הצג תוצאות</button>
+    </app-admin-details-drawer>
+  }
+} @else {
+<div class="plat-filters"><label class="sr-only" for="campaign-search">חיפוש קמפיין</label><input id="campaign-search" class="plat-search" type="search" [placeholder]="advancedListAvailable ? 'חיפוש לפי קמפיין או עמותה' : 'חיפוש לפי שם קמפיין'" [(ngModel)]="searchQuery" (input)="onSearch()" />
       <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="hasFilters" />@if (context.hasPlatformSection('organizations')) { <app-entity-combobox [entities]="organizationOptions" [selectedId]="entityFilter || undefined" (selectedIdChange)="entityFilter = $event || ''; page = 0; load()"></app-entity-combobox> }<app-column-picker [columns]="columns" storageKey="platformColumns_campaigns" (visibleChange)="onVisibleColumnsChange($event)"></app-column-picker>@if (hasFilters) { <button class="text-button" (click)="clearFilters()">נקה סינון</button> }</div>
   @if (organizationOptionsError) { <p class="plat-error" role="alert">{{ organizationOptionsError }} <button class="secondary-button" (click)="loadOrganizationOptions()">נסה שוב</button></p> }
   @if (advancedListAvailable) { <div class="plat-filters campaign-dates"><label>נוצר מתאריך <input type="date" lang="he-IL" [(ngModel)]="dateFrom" (ngModelChange)="page = 0; load()" /></label><label>עד תאריך <input type="date" lang="he-IL" [(ngModel)]="dateTo" (ngModelChange)="page = 0; load()" /></label><button class="secondary-button" (click)="sortBy('end_date')">מיון לפי מועד סיום</button></div> }
   <nav class="plat-chips" aria-label="סינון קמפיינים"><button class="plat-chip" [class.active]="activeChip === 'all'" [attr.aria-pressed]="activeChip === 'all'" (click)="selectChip('all')">הכול</button>
     @for (chip of chips; track chip.key) { <button class="plat-chip" [class.active]="activeChip === chip.key" [attr.aria-pressed]="activeChip === chip.key" (click)="selectChip(chip.key)">{{ chip.label }}</button> }
   </nav>
+}
   <h2>רשימת קמפיינים</h2>
   <section class="sa-list-content" aria-label="רשימת קמפיינים" [attr.aria-busy]="loading || refreshing">
     @if (loading) { <div class="plat-loading" role="status">טוען קמפיינים…</div> }
     @else if (campaigns.length === 0 && !error) { <div class="plat-empty"><strong>{{ hasFilters ? 'אין קמפיינים התואמים לסינון' : 'עדיין אין קמפיינים במערכת' }}</strong>@if (hasFilters) { <button class="text-button" (click)="clearFilters()">הצג את כל הקמפיינים</button> }</div> }
     @else if (campaigns.length) {
-      <div class="plat-table-wrap" [class.refreshing]="refreshing" tabindex="0" aria-label="טבלת קמפיינים; ניתן לגלול לרוחב">
+      @if (mobile()) { <div class="hm-mobile-records" [attr.aria-busy]="refreshing">@for (c of campaigns; track c.id) {
+  <article hmAdminMobileCard>
+    <div class="hm-mobile-row">
+      <span class="hm-mobile-thumb">@if (c.cover_image_url; as cover) { <img [src]="cover" alt="" loading="lazy" (error)="coverFallback.hidden = false; coverImage.hidden = true" #coverImage><span #coverFallback hidden><app-icon name="image" /></span> } @else { <app-icon name="image" /> }</span>
+      <div class="hm-mobile-grow"><h3><button class="text-button" (click)="openCampaign(c)">{{ c.title }}</button></h3>
+        @if (visibleColumns.has('entity')) { <p class="hm-mobile-sub">@if (context.hasPlatformSection('organizations')) { <a [routerLink]="['/platform/organizations', c.entity_id]">{{ c.entity_name }}</a> } @else { {{ c.entity_name }} }</p> }
+        @if (visibleColumns.has('status')) { <span class="plat-status" [ngClass]="'status-' + (c.deleted_at ? 'deleted' : c.status)">{{ c.deleted_at ? 'נמחק' : statusLabel(c.status) }}</span> }
+      </div>
+    </div>
+    @if (visibleColumns.has('raised')) {
+      <div class="hm-mobile-row hm-mobile-between"><strong class="hm-mobile-amount"><bdi>{{ fmtMoney(c.current_amount) }}</bdi></strong><span class="hm-mobile-sub"> @if (c.target_amount > 0) { מתוך <bdi>{{ fmtMoney(c.target_amount) }}</bdi> } @else { ללא יעד כספי }</span></div>
+      @if (c.target_amount > 0) { <progress class="hm-mobile-progress" max="100" [value]="progressPct(c)" aria-label="התקדמות גיוס"></progress> }
+    }
+    <div class="hm-mobile-row hm-mobile-between hm-mobile-sub">
+      @if (visibleColumns.has('raised') && c.target_amount > 0) { <bdi>{{ progressPct(c) }}%</bdi> }
+      <span>{{ c.supporters_count | number }} תורמים</span>
+    </div>
+    <div class="hm-mobile-card-footer"><button type="button" class="text-button" (click)="openCampaign(c)">פרטים נוספים</button><ng-container *ngTemplateOutlet="campaignActions; context: { $implicit: c }" /></div>
+  </article>
+}</div> } @else {
+<div class="plat-table-wrap" [class.refreshing]="refreshing" tabindex="0" aria-label="טבלת קמפיינים; ניתן לגלול לרוחב">
         <table class="admin-mobile-table plat-table" role="table"><thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr><tr>
           <th scope="col" class="admin-mobile-sort-cell"><button (click)="sortBy('title')">קמפיין {{ sortField === 'title' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
           @if (visibleColumns.has('entity')) { <th scope="col" class="admin-mobile-sort-cell"><button (click)="sortBy('entity')">עמותה {{ sortField === 'entity' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
@@ -41,30 +108,17 @@
             @if (visibleColumns.has('featured')) { <td class="admin-mobile-secondary" data-mobile-label="המלצת פלטפורמה" role="cell"><span class="cell-secondary" title="סימון קמפיין כמומלץ על ידי הפלטפורמה">{{ c.is_featured ? 'מומלץ' : 'ללא המלצה' }}</span></td> }
             @if (visibleColumns.has('locked')) { <td class="admin-mobile-secondary" data-mobile-label="הרשאת עריכה" role="cell"><span class="cell-secondary" title="נעילה מונעת עריכה של הקמפיין; מצב הפרסום מופיע בנפרד">{{ c.is_locked ? 'נעול לעריכה' : 'ללא נעילת עריכה' }}</span></td> }
             @if (visibleColumns.has('created_at')) { <td class="admin-mobile-secondary admin-mobile-temporal" data-mobile-label="יצירה וסיום" role="cell"><time dir="ltr" [attr.datetime]="c.created_at">{{ fmtDate(c.created_at) }}</time>@if (advancedListAvailable) { <span class="cell-secondary">סיום: <bdi>{{ c.end_date ? fmtDate(c.end_date) : 'לא נקבע' }}</bdi></span> }</td> }
-            <td class="admin-mobile-primary" data-mobile-label="פעולות" role="cell"><app-dropdown [actionMode]="true" triggerText="⋯" [label]="'פעולות עבור ' + c.title" [disabled]="actionInProgress" (selectionChange)="runCampaignMenu(c, $event)">
-              <app-dropdown-option value="details" icon="file">פרטי קמפיין</app-dropdown-option>
-              @if (!c.deleted_at) {
-                <app-dropdown-option value="view" icon="eye">צפייה בעמוד התרומה</app-dropdown-option>
-                <app-dropdown-option value="copy" icon="link">העתקת קישור לתרומה</app-dropdown-option>
-                @if (context.hasPlatformSection('campaigns')) {
-                  <app-dropdown-option value="featured" icon="star">{{ c.is_featured ? 'הסרת המלצה' : 'סימון כמומלץ' }}</app-dropdown-option>
-                  <app-dropdown-option value="lock" icon="lock">{{ c.is_locked ? 'אפשר עריכה' : 'נעילת עריכה' }}</app-dropdown-option>
-                  <app-dropdown-option value="slug" icon="pencil">שינוי כתובת</app-dropdown-option>
-                  <app-dropdown-option value="duplicate" icon="copy">שכפול לטיוטה</app-dropdown-option>
-                  @for (status of availableStatuses(c); track status) { <app-dropdown-option [value]="'status:' + status">שינוי סטטוס · {{ statusLabel(status) }}</app-dropdown-option> }
-                  <app-dropdown-option value="delete" icon="trash" destructive>מחיקת קמפיין</app-dropdown-option>
-                }
-              } @else if (context.hasPlatformSection('campaigns')) { <app-dropdown-option value="restore" icon="refresh">שחזור קמפיין</app-dropdown-option> }
-            </app-dropdown></td>
+            <td class="admin-mobile-primary" data-mobile-label="פעולות" role="cell"><ng-container *ngTemplateOutlet="campaignActions; context: { $implicit: c }" /></td>
           <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr> }
         </tbody></table>
       </div>
+}
       @if (total > 0) { <app-management-pagination [page]="page" [total]="total" [pageSize]="limit" (pageChange)="page = $event; load()" /> }
     }
   </section>
-  @if (selectedCampaign; as c) { <app-admin-details-drawer [heading]="c.title" (closed)="closeCampaign()">
+  @if (selectedCampaign; as c) { <app-admin-details-drawer mobileBottomSheet [heading]="c.title" (closed)="closeCampaign()">
     @if (campaignDetail?.cover_image_url; as cover) { <img class="sa-campaign-cover" [src]="cover" alt=""> }
-    <dl class="detail-grid sa-detail-list"><dt>עמותה</dt><dd>@if (context.hasPlatformSection('organizations')) { <a [routerLink]="['/platform/organizations', c.entity_id]">{{ c.entity_name }}</a> } @else { {{ c.entity_name }} }</dd><dt>סטטוס</dt><dd>{{ c.deleted_at ? 'נמחק' : statusLabel(c.status) }}</dd><dt>גויס</dt><dd>{{ fmtMoney(c.current_amount) }}</dd><dt>יעד</dt><dd>{{ c.target_amount > 0 ? fmtMoney(c.target_amount) : 'ללא יעד' }}</dd><dt>יצירה</dt><dd dir="ltr">{{ fmtDate(c.created_at) }}</dd>@if (campaignDetail) { <dt>מועד סיום</dt><dd dir="ltr">{{ fmtDate(campaignDetail.end_date) }}</dd> }</dl>
+    <dl class="detail-grid sa-detail-list">@if (mobile()) { @if (visibleColumns.has('featured')) { <dt>המלצת פלטפורמה</dt><dd>{{ c.is_featured ? 'מומלץ' : 'ללא המלצה' }}</dd> } @if (visibleColumns.has('locked')) { <dt>הרשאת עריכה</dt><dd>{{ c.is_locked ? 'נעול לעריכה' : 'ללא נעילת עריכה' }}</dd> } }<dt>עמותה</dt><dd>@if (context.hasPlatformSection('organizations')) { <a [routerLink]="['/platform/organizations', c.entity_id]">{{ c.entity_name }}</a> } @else { {{ c.entity_name }} }</dd><dt>סטטוס</dt><dd>{{ c.deleted_at ? 'נמחק' : statusLabel(c.status) }}</dd><dt>גויס</dt><dd>{{ fmtMoney(c.current_amount) }}</dd><dt>יעד</dt><dd>{{ c.target_amount > 0 ? fmtMoney(c.target_amount) : 'ללא יעד' }}</dd><dt>יצירה</dt><dd dir="ltr">{{ fmtDate(c.created_at) }}</dd>@if (campaignDetail) { <dt>מועד סיום</dt><dd dir="ltr">{{ fmtDate(campaignDetail.end_date) }}</dd> }</dl>
     @if (detailLoading) { <p role="status">טוען פרטים נוספים…</p> } @if (detailError) { <p role="alert">{{ detailError }} <button class="text-button" (click)="openCampaign(c)">נסה שוב</button></p> }
     <div drawerActions class="sa-drawer-actions">
       <button type="button" class="cm-button" (click)="closeCampaign()">סגור</button>
