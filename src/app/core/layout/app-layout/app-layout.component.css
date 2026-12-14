@@ -63,8 +63,9 @@
     display: block;
   }
 
-  .app-content {
-    padding: 0px;
+  .app-shell, .app-body, .app-content {
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .mobile-overlay {

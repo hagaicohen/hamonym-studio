@@ -142,28 +142,30 @@
         </label>
         <button type="button" (click)="setDonationSort(donationSort)" aria-label="שינוי כיוון המיון">↕</button>
       </div>
-      <table class="compact-table">
-        <thead>
-          <tr>
-            <th scope="col" [attr.aria-sort]="donationSort === 'donor' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('donor')">תורם ↕</button></th>
-            <th scope="col" [attr.aria-sort]="donationSort === 'campaign' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('campaign')">קמפיין ↕</button></th>
-            <th scope="col" [attr.aria-sort]="donationSort === 'amount' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('amount')">סכום ↕</button></th>
-            <th scope="col" [attr.aria-sort]="donationSort === 'date' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('date')">זמן ↕</button></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (d of displayDonations; track d.id) {
+      <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="תרומות אחרונות">
+        <table class="compact-table">
+          <thead>
             <tr>
-              <td>{{ d.donor_name }}</td>
-              <td class="td-campaign">{{ d.campaign_title }}</td>
-              <td class="td-amount"><bdi>{{ fmt(d.amount) }}</bdi></td>
-              <td class="td-muted">{{ timeAgo(d.completed_at) }}</td>
+              <th scope="col" [attr.aria-sort]="donationSort === 'donor' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('donor')">תורם ↕</button></th>
+              <th scope="col" [attr.aria-sort]="donationSort === 'campaign' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('campaign')">קמפיין ↕</button></th>
+              <th scope="col" [attr.aria-sort]="donationSort === 'amount' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('amount')">סכום ↕</button></th>
+              <th scope="col" [attr.aria-sort]="donationSort === 'date' ? (donationDescending ? 'descending' : 'ascending') : null"><button type="button" (click)="setDonationSort('date')">זמן ↕</button></th>
             </tr>
-          } @empty {
-            <tr><td colspan="4" class="empty-state-row">אין עדיין תרומות</td></tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (d of displayDonations; track d.id) {
+              <tr>
+                <td>{{ d.donor_name }}</td>
+                <td class="td-campaign">{{ d.campaign_title }}</td>
+                <td class="td-amount"><bdi>{{ fmt(d.amount) }}</bdi></td>
+                <td class="td-muted">{{ timeAgo(d.completed_at) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty-state-row">אין עדיין תרומות</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="stack">
@@ -186,23 +188,25 @@
             <circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>
           </svg>
         </div>
-        <table class="compact-table">
-          <thead>
-            <tr><th>סיבה</th><th>סכום</th><th>קמפיין</th><th>תאריך</th></tr>
-          </thead>
-          <tbody>
-            @for (f of displayFailedPayments; track f.id) {
-              <tr>
-                <td class="text-danger">{{ failureReason(f) }}</td>
-                <td class="td-amount">{{ fmt(f.amount) }}</td>
-                <td>{{ f.campaign_title }}</td>
-                <td class="td-muted">{{ fmtDate(f.updated_at) }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="4" class="empty-state-row">אין תשלומים שנכשלו</td></tr>
-            }
-          </tbody>
-        </table>
+        <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="תשלומים שנכשלו">
+          <table class="compact-table">
+            <thead>
+              <tr><th>סיבה</th><th>סכום</th><th>קמפיין</th><th>תאריך</th></tr>
+            </thead>
+            <tbody>
+              @for (f of displayFailedPayments; track f.id) {
+                <tr>
+                  <td class="text-danger">{{ failureReason(f) }}</td>
+                  <td class="td-amount">{{ fmt(f.amount) }}</td>
+                  <td>{{ f.campaign_title }}</td>
+                  <td class="td-muted">{{ fmtDate(f.updated_at) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="empty-state-row">אין תשלומים שנכשלו</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
         } @else {
           <div class="failed-payments-empty">אין תשלומים שנכשלו בתקופה המוצגת</div>
         }

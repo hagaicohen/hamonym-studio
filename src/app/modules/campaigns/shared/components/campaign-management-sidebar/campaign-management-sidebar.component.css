@@ -25,7 +25,7 @@
 .cms-item:hover, .cms-item--active { background: var(--campaign-soft); color: var(--campaign-accent); }
 .cms-item--active { font-weight: 700; }
 .cms-mobile-bar, .cms-backdrop { display: none; }
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   :host { position: relative; z-index: 15; background: transparent; border: 0; }
   .cms-mobile-bar {
     display: flex; align-items: center; gap: 10px; width: calc(100% - 24px);

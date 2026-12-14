@@ -97,16 +97,18 @@
     position: fixed;
     top: var(--header-height, 72px);
     inset-inline-start: 0;
-    width: 260px;
-    height: calc(100vh - var(--header-height, 72px));
-    transform: translateX(100%);
-    transition: transform 0.2s ease;
+    inline-size: min(260px, 100%);
+    height: calc(100dvh - var(--header-height, 72px));
+    overflow-wrap: anywhere;
     z-index: 250;
   }
 
-  .sidebar.mobile-open {
-    transform: translateX(0);
+  .sidebar:not(.mobile-open) {
+    display: none;
+  }
+
+  .sidebar-item {
+    height: auto;
+    min-height: 46px;
   }
 }
-
-@media (max-width: 768px) { .sidebar:dir(ltr):not(.mobile-open) { transform: translateX(-100%); } }

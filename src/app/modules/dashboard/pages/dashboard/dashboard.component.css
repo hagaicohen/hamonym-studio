@@ -547,7 +547,6 @@
   .trend-label { flex-basis: 100%; font-size: 11px; }
   .bottom-tables-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .table-card { padding: 16px; min-width: 0; overflow-x: auto; }
-  .compact-table { min-width: 400px; }
   .card-header-flex, .section-header { gap: 10px; flex-wrap: wrap; }
   .chart-section { padding: 16px; }
   .chart-wrapper { height: 220px; }
@@ -628,6 +627,8 @@
 .workspace .view-all-link { display: inline-flex; align-items: center; min-height: 36px; padding: 7px; color: var(--hm-admin-primary); font: inherit; border: 0; background: transparent; text-decoration: none; }
 .workspace .view-all-link:hover { text-decoration: underline; color: var(--hm-admin-primary-hover); }
 .workspace :is(a, button, select):focus-visible { outline: 2px solid var(--hm-admin-focus-ring); outline-offset: 2px; }
+.dashboard-table-scroll { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; }
+.dashboard-table-scroll:focus-visible { outline: 2px solid var(--hm-admin-focus-ring); outline-offset: 2px; }
 .panel .compact-table { margin-top: 16px; width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
 .panel .compact-table :is(th, td) { padding: 11px 6px; border-bottom: 1px solid var(--dashboard-line); white-space: normal; overflow-wrap: anywhere; }
 .panel .compact-table th { background: #f5f7fa; color: var(--dashboard-muted); font-weight: 600; }
@@ -645,11 +646,12 @@
 .panel .organization-first-campaign { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--dashboard-line); border-radius: 0; }
 .mobile-sort { display: none; }
 
-@media (max-width: 700px) {
-  .workspace { margin: 12px; padding: 12px; gap: 14px; }
+@media (max-width: 768px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); margin: 12px; padding: 12px; gap: 14px; }
   .heading { align-items: stretch; flex-direction: column; gap: 10px; }
   .heading-controls { flex-wrap: wrap; }
-  .period { flex: 1; }
+  .period { flex: 1 1 100%; min-inline-size: 0; }
+  .workspace :is(h1, h2, h3, p), .stat { overflow-wrap: anywhere; }
   .heading h1 { font-size: 21px; }
   .org-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
   .stat { padding: 13px; }
@@ -660,10 +662,11 @@
   .dashcols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .stack { gap: 14px; }
   .panel { padding: 12px; }
-  .panel-head { align-items: flex-start; gap: 5px; }
+  .panel-head { align-items: flex-start; flex-wrap: wrap; gap: 5px; }
+  .dashboard-table-scroll .compact-table { min-inline-size: 400px; }
+  .workspace .view-all-link { min-block-size: 44px; }
   .panel-head p, .panel-head .view-all-link { font-size: 11px; }
   .panel .compact-table :is(th, td) { font-size: 10px; padding: 10px 3px; }
-  .recent th button { pointer-events: none; }
-  .mobile-sort { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; }
-  .mobile-sort :is(select, button) { padding: 5px; color: inherit; background: white; border: 1px solid var(--dashboard-line); border-radius: 6px; font: inherit; }
+  .mobile-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; }
+  .mobile-sort :is(select, button) { min-block-size: 44px; padding: 5px; color: inherit; background: white; border: 1px solid var(--dashboard-line); border-radius: 6px; font: inherit; }
 }
