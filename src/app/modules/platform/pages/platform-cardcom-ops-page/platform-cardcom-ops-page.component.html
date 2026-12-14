@@ -109,7 +109,7 @@
                       {{ donationStatusLabel(donation.status) }}
                     </span></div> }</div>
     <div class="hm-mobile-figures">@if (visibleDonationsColumns.has('amount')) { <div class="hm-mobile-figure"><small>סכום</small><strong>₪{{ donation.amount }}</strong></div> }
-<div class="hm-mobile-figure"><small>תאריך</small><strong>{{ fmtDateTime(donation.created_at) }}</strong></div></div>
+<div class="hm-mobile-figure"><small>תאריך</small><strong><bdi class="hm-mobile-token">{{ fmtDateTime(donation.created_at) }}</bdi></strong></div></div>
     <div class="hm-mobile-card-footer"><div><button type="button" class="cm-button" (click)="selectedDonation = donation; receiptDownloadError = ''">פרטים</button></div><hm-admin-mobile-details>
 @if (visibleDonationsColumns.has('entity')) { <div class="hm-mobile-fact"><span>עמותה</span><div>{{ donation.entity_name }}</div></div> }
 @if (visibleDonationsColumns.has('type')) { <div class="hm-mobile-fact"><span>סוג</span><div>{{ donation.is_recurring ? 'הוראת קבע' : 'חד פעמית' }}</div></div> }

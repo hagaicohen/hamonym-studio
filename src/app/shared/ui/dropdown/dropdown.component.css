@@ -79,32 +79,72 @@ button:disabled { opacity: .55; cursor: default; }
   }
   :host-context(.admin-mobile-optin) .dropdown-chevron { inline-size: 14px; block-size: 14px; }
   :host-context(.admin-mobile-optin) .dropdown-option { min-block-size: 44px; }
-  :host-context(.admin-mobile-optin) .dropdown-panel.dropdown-mobile-sheet {
+  .dropdown-panel.dropdown-mobile-sheet {
     position: fixed;
     inset: auto 0 0;
     margin: 0;
     direction: inherit;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: none;
-    max-block-size: min(78dvh, 540px);
-    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    max-block-size: min(86vh, 540px);
+    max-block-size: min(86dvh, 540px);
+    padding: 0;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 26px #17212f35;
   }
+
+  .dropdown-mobile-sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dropdown-sheet-heading {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-block-end: 1px solid var(--campaign-border, #e0e5eb);
+  }
+
+  .dropdown-sheet-heading h2 {
+    min-inline-size: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
   .dropdown-mobile-sheet .dropdown-sheet-close {
-    display: block;
-    align-self: flex-end;
-    min-block-size: 44px;
-    margin-block-end: 6px;
-    padding-inline: 12px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    block-size: 44px;
+    padding: 0;
     border: 1px solid var(--campaign-border, #e0e5eb);
     border-radius: 8px;
     color: var(--hm-admin-primary, #514098);
     background: white;
     font: inherit;
+    cursor: pointer;
   }
-  .dropdown-mobile-sheet .dropdown-search { min-block-size: 44px; }
+
+  .dropdown-sheet-content {
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .dropdown-sheet-content .dropdown-options { max-block-size: none; overflow: visible; }
+  .dropdown-sheet-content .dropdown-option { min-block-size: 44px; gap: 8px; }
+  .dropdown-sheet-content .dropdown-option-label > app-icon { flex: 0 0 18px; }
+  .dropdown-sheet-content .dropdown-search { box-sizing: border-box; min-block-size: 44px; }
 }
 
 .dropdown-mobile-sheet::backdrop { background: #17212f66; }

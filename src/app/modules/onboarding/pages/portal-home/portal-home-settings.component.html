@@ -354,7 +354,7 @@
                     <small>{{historical ? 'הסתיים' : 'פעיל'}} · {{info?.organizer || active?.entity_name || row.id}}</small>
                     @if (historicalCards.get(row.id)?.raised; as raised) {
                       <small><bdi>{{formatAmount(raised.value,raised.currency)}}</bdi>
-                        @if (historicalCards.get(row.id)?.target; as target) { ? ??? <bdi>{{formatAmount(target.value,target.currency)}}</bdi> }
+                        @if (historicalCards.get(row.id)?.target; as target) { יעד <bdi>{{formatAmount(target.value,target.currency)}}</bdi> }
                         @if (historicalCards.get(row.id)?.supporters; as supporters) { · {{supporters | number}} תומכים }
                       </small>
                     } @else if (active) { <small><bdi>{{formatAmount(active.current_amount)}}</bdi> · {{active.supporters_count | number}} תומכים</small> }

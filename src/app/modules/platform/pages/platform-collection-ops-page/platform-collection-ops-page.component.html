@@ -454,7 +454,7 @@
  <div class="hm-mobile-records">
   @for (p of selectedStatement.payments; track p.id) {
    <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3>₪{{ fmtMoney(p.amount) }}</h3><div class="hm-mobile-sub">{{ fmtDate(p.received_at) }}</div></div>
+    <div class="hm-mobile-card-heading"><h3>₪{{ fmtMoney(p.amount) }}</h3><div class="hm-mobile-sub"><bdi class="hm-mobile-token">{{ fmtDate(p.received_at) }}</bdi></div></div>
 
 
    </article>
@@ -522,7 +522,7 @@
  <div class="hm-mobile-records">
   @for (r of historyRows; track r.id) {
    <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3>{{ r.entity_name }}</h3><div class="hm-mobile-sub">{{ fmtDate(r.period_start) }} – {{ fmtDate(r.period_end) }}</div>
+    <div class="hm-mobile-card-heading"><h3>{{ r.entity_name }}</h3><div class="hm-mobile-sub hm-mobile-row hm-mobile-between"><bdi class="hm-mobile-token">{{ fmtDate(r.period_start) }}</bdi><span aria-hidden="true">–</span><bdi class="hm-mobile-token">{{ fmtDate(r.period_end) }}</bdi></div>
 <div class="hm-mobile-sub">{{ statusLabel(r.status) }}</div></div>
     <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום לחיוב</small><strong>₪{{ fmtMoney(r.total_due) }}</strong></div>
 <div class="hm-mobile-figure"><small>נגבה</small><strong>₪{{ fmtMoney(r.collected) }}</strong></div></div>
@@ -602,7 +602,7 @@
  <div class="hm-mobile-records">
   @for (r of reportRows; track r.entityName) {
    <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3>{{ r.entityName }}</h3><div class="hm-mobile-sub">{{ fmtDate(r.periodStart) }} – {{ fmtDate(r.periodEnd) }}</div>
+    <div class="hm-mobile-card-heading"><h3>{{ r.entityName }}</h3><div class="hm-mobile-sub hm-mobile-row hm-mobile-between"><bdi class="hm-mobile-token">{{ fmtDate(r.periodStart) }}</bdi><span aria-hidden="true">–</span><bdi class="hm-mobile-token">{{ fmtDate(r.periodEnd) }}</bdi></div>
 <div class="hm-mobile-sub">{{ statusLabel(r.status) }}</div></div>
     <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>יתרה</small><strong>₪{{ fmtMoney(r.outstanding) }}</strong></div></div>
     <div class="hm-mobile-card-footer"><hm-admin-mobile-details>

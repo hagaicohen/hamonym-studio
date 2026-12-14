@@ -91,17 +91,19 @@
  <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">תורם @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="total">סה״כ נתרם @if (sortField === 'total') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="count">מספר תרומות @if (sortField === 'count') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="last">תרומה אחרונה @if (sortField === 'last') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
 <div class="hm-mobile-records">
   @for (d of donors; track d.donor_key) {
-   <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3><button type="button" class="cm-row-link" (click)="$event.stopPropagation(); openDrawer(d)">{{ d.display_name }}</button></h3>@if (isColVisible('last'))      { <div class="hm-mobile-sub">{{ fmtDate(d.last_donation_at) }}</div> }</div>
-    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סה״כ נתרם</small><strong>{{ fmtMoney(d.total_donated) }}</strong></div>
-@if (isColVisible('count'))     { <div class="hm-mobile-figure"><small>תרומות</small><strong>{{ d.donation_count | number }}</strong></div> }</div>
-    <div class="hm-mobile-card-footer">@if (campaignScoped) { <div><button class="cm-button" type="button" (click)="$event.stopPropagation(); openDrawer(d)">פרטים</button></div> }<hm-admin-mobile-details>
-@if (isColVisible('email')) { <div class="hm-mobile-fact"><span>אימייל</span><div>{{ d.email || '—' }}</div></div> }
-@if (isColVisible('phone')) { <div class="hm-mobile-fact"><span>טלפון</span><div>{{ d.phone || '—' }}</div></div> }
-@if (!campaignScoped && isColVisible('campaigns')) { <div class="hm-mobile-fact"><span>קמפיינים</span><div>{{ d.campaigns_count | number }}</div></div> }
-@if (!campaignScoped) { <div class="hm-mobile-fact"><span>שגרירים</span><div>{{ d.ambassador_names || '—' }}</div></div> }
-</hm-admin-mobile-details></div>
-   </article>
+   <article hmAdminMobileCard class="hm-mobile-person-card">
+      <div class="hm-mobile-card-heading">
+        <h3><button type="button" class="cm-row-link" (click)="openDrawer(d)">{{ d.display_name }}</button></h3>
+        @if (isColVisible('email') && d.email) { <bdi class="hm-mobile-email hm-mobile-sub" dir="ltr">{{ d.email }}</bdi> }
+        @if (isColVisible('phone') && d.phone) { <bdi class="hm-mobile-token hm-mobile-sub" dir="ltr">{{ d.phone }}</bdi> }
+      </div>
+      <div class="hm-mobile-row hm-mobile-between">
+        <div class="hm-mobile-figure"><small>סה״כ נתרם</small><strong class="hm-mobile-amount"><bdi>{{ fmtMoney(d.total_donated) }}</bdi></strong></div>
+        @if (isColVisible('count')) { <span class="hm-mobile-sub"><bdi>{{ d.donation_count | number }}</bdi> תרומות</span> }
+      </div>
+      @if (isColVisible('last')) { <p class="hm-mobile-sub">תרומה אחרונה <bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.last_donation_at) }}</bdi></p> }
+      <div class="hm-mobile-card-footer"><button type="button" class="cm-row-link" (click)="openDrawer(d)">פרטים נוספים</button></div>
+    </article>
   }
  </div>
 } @else {
@@ -178,7 +180,7 @@
 <!-- ══ DRAWER ══ -->
 @if (selected) {
   <div class="don-overlay" (click)="closeDrawer()"></div>
-  <div class="don-drawer" [class.cm-drawer]="campaignScoped" role="dialog" aria-modal="true" aria-labelledby="cm-detail-title" (keydown.escape)="closeDrawer()">
+  <div class="don-drawer" [class.hm-mobile-person-drawer]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [hmAdminDrawerFocus]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [class.cm-drawer]="campaignScoped" role="dialog" aria-modal="true" aria-labelledby="cm-detail-title" (keydown.escape)="closeDrawer()">
     <div class="drawer-header">
       <button aria-label="סגירה" class="drawer-close" (click)="closeDrawer()">✕</button>
       <h2 class="drawer-title" id="cm-detail-title">פרטי תורם</h2>
@@ -218,13 +220,13 @@
         @if (selected.email) {
           <div class="drawer-row">
             <span class="dr-label">אימייל</span>
-            <span class="dr-value">{{ selected.email }}</span>
+            <span class="dr-value"><span [class.hm-mobile-email]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ selected.email }}</span></span>
           </div>
         }
         @if (selected.phone) {
           <div class="drawer-row">
             <span class="dr-label">טלפון</span>
-            <span class="dr-value">{{ selected.phone }}</span>
+            <span class="dr-value"><span [class.hm-mobile-token]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ selected.phone }}</span></span>
           </div>
         }
       </div>
@@ -246,16 +248,19 @@
         </div>
       </div>
 
+      @if (mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() && !campaignScoped) {
+        <div class="drawer-section"><div class="drawer-row"><span class="dr-label">שגרירים</span><span class="dr-value">{{ selected.ambassador_names || '—' }}</span></div></div>
+      }
       <div class="drawer-divider"></div>
 
       <div class="drawer-section">
         <div class="drawer-row">
           <span class="dr-label">תרומה ראשונה</span>
-          <span class="dr-value">{{ fmtDate(selected.first_donation_at) }}</span>
+          <span class="dr-value"><span [class.hm-mobile-token]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ fmtDate(selected.first_donation_at) }}</span></span>
         </div>
         <div class="drawer-row">
           <span class="dr-label">תרומה אחרונה</span>
-          <span class="dr-value">{{ fmtDate(selected.last_donation_at) }}</span>
+          <span class="dr-value"><span [class.hm-mobile-token]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ fmtDate(selected.last_donation_at) }}</span></span>
         </div>
       </div>
 

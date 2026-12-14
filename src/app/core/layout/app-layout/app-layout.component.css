@@ -98,3 +98,34 @@
   outline: 2px solid var(--hm-admin-focus-ring);
   outline-offset: 2px;
 }
+
+@media (max-width: 768px) {
+  .mobile-navigation-dialog {
+    inset: auto;
+    inset-block-start: var(--header-height, 60px);
+    inset-inline-start: 0;
+    block-size: max(0px, calc(100vh - var(--header-height, 60px)));
+    block-size: max(0px, calc(100dvh - var(--header-height, 60px)));
+    max-block-size: none;
+    max-inline-size: 100%;
+  }
+
+  .mobile-navigation-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .mobile-navigation-dialog > app-sidebar {
+    display: block;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .mobile-navigation-heading {
+    padding: 4px 12px;
+    min-inline-size: 0;
+  }
+
+  .mobile-navigation-heading strong { overflow-wrap: anywhere; }
+  .mobile-navigation-heading button { flex: 0 0 44px; }
+}

@@ -1,4 +1,4 @@
-import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
+import { AdminDrawerFocusDirective, AdminMobileCardDirective, adminGoalProgress, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
@@ -63,12 +63,13 @@ const COLUMNS_STORAGE_KEY = 'ambassadors-hidden-columns';
   host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-ambassadors-page',
   standalone: true,
-  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule],
+  imports: [AdminDrawerFocusDirective, AdminMobileCardDirective, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './ambassadors-page.component.html',
   styleUrls: ['./ambassadors-page.component.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
 export class AmbassadorsPageComponent implements OnInit {
   readonly mobile = injectAdminMobile();
+  readonly progressPercent = adminGoalProgress;
   protected readonly mobileAdminContext = inject(CurrentContextService);
   private http          = inject(HttpClient);
   private currentEntity = inject(CurrentEntityService);

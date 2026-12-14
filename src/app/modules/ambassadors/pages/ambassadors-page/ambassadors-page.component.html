@@ -89,17 +89,26 @@
  <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">שגריר @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="campaign">קמפיין @if (sortField === 'campaign') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="goal">יעד אישי @if (sortField === 'goal') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="raised">גויס @if (sortField === 'raised') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="donors">תורמים @if (sortField === 'donors') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="status">סטטוס @if (sortField === 'status') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
 <div class="hm-mobile-records">
   @for (a of ambassadors; track a.id) {
-   <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3><button type="button" class="cm-row-link" (click)="$event.stopPropagation(); openDrawer(a)">{{ a.full_name }}</button></h3>@if (isColVisible('campaign')) { <div class="hm-mobile-sub">{{ a.campaign_title }}</div> }
-@if (isColVisible('status'))   { <div class="hm-mobile-sub"><span class="status-badge status-{{ a.status }}">{{ statusLabel(a.status) }}</span></div> }</div>
-    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>גויס</small><strong>{{ fmtMoney(a.raised_total) }}</strong></div>
-@if (isColVisible('donors'))   { <div class="hm-mobile-figure"><small>תורמים</small><strong>{{ a.donor_count | number }}</strong></div> }</div>
-    <div class="hm-mobile-card-footer"><hm-admin-mobile-details>
-@if (isColVisible('email'))    { <div class="hm-mobile-fact"><span>אימייל</span><div>{{ a.email || '—' }}</div></div> }
-@if (isColVisible('phone'))    { <div class="hm-mobile-fact"><span>טלפון</span><div>{{ a.phone || '—' }}</div></div> }
-@if (isColVisible('goal'))     { <div class="hm-mobile-fact"><span>יעד אישי</span><div>{{ a.goal_amount ? fmtMoney(a.goal_amount) : '—' }}</div></div> }
-</hm-admin-mobile-details></div>
-   </article>
+   <article hmAdminMobileCard class="hm-mobile-person-card">
+      <div class="hm-mobile-card-heading">
+        <div class="hm-mobile-row hm-mobile-between">
+          <h3><button type="button" class="cm-row-link" (click)="openDrawer(a)">{{ a.full_name }}</button></h3>
+          @if (isColVisible('status')) { <span class="status-badge status-{{ a.status }}">{{ statusLabel(a.status) }}</span> }
+        </div>
+        @if (isColVisible('campaign')) { <p class="hm-mobile-sub">{{ a.campaign_title }}</p> }
+      </div>
+      <div class="hm-mobile-row hm-mobile-between">
+        <div class="hm-mobile-figure"><small>גויס</small><strong class="hm-mobile-amount"><bdi>{{ fmtMoney(a.raised_total) }}</bdi></strong></div>
+        @if (isColVisible('goal') && a.goal_amount && a.goal_amount > 0) { <span class="hm-mobile-sub">מתוך <bdi class="hm-mobile-token">{{ fmtMoney(a.goal_amount) }}</bdi></span> }
+      </div>
+      @let progress = progressPercent(a.raised_total, a.goal_amount);
+      @if (isColVisible('goal') && progress !== null) {
+        <progress class="hm-mobile-progress" max="100" [value]="progress" aria-label="התקדמות ליעד האישי"></progress>
+        <p class="hm-mobile-sub"><bdi>{{ progress }}%</bdi> מהיעד האישי</p>
+      }
+      @if (isColVisible('donors')) { <p class="hm-mobile-sub"><bdi>{{ a.donor_count | number }}</bdi> תורמים</p> }
+      <div class="hm-mobile-card-footer"><button type="button" class="cm-row-link" (click)="openDrawer(a)">פרטים נוספים</button></div>
+    </article>
   }
  </div>
 } @else {
@@ -166,9 +175,9 @@
 <!-- ══ DRAWER ══ -->
 @if (selected) {
   <div class="don-overlay" (click)="closeDrawer()"></div>
-  <div class="don-drawer">
+  <div class="don-drawer" [class.hm-mobile-person-drawer]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [hmAdminDrawerFocus]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.role]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'dialog' : null" [attr.aria-modal]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'true' : null" [attr.aria-label]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'פרטי שגריר' : null" (keydown.escape)="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() && closeDrawer()">
     <div class="drawer-header">
-      <button class="drawer-close" (click)="closeDrawer()">✕</button>
+      <button class="drawer-close" aria-label="סגירה" (click)="closeDrawer()">✕</button>
       <h2 class="drawer-title">פרטי שגריר</h2>
     </div>
 
@@ -188,13 +197,13 @@
         @if (selected.email) {
           <div class="drawer-row">
             <span class="dr-label">אימייל</span>
-            <span class="dr-value">{{ selected.email }}</span>
+            <span class="dr-value"><span [class.hm-mobile-email]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ selected.email }}</span></span>
           </div>
         }
         @if (selected.phone) {
           <div class="drawer-row">
             <span class="dr-label">טלפון</span>
-            <span class="dr-value">{{ selected.phone }}</span>
+            <span class="dr-value"><span [class.hm-mobile-token]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()" [attr.dir]="mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin() ? 'ltr' : null">{{ selected.phone }}</span></span>
           </div>
         }
       </div>

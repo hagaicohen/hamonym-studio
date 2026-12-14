@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, Directive, input, inject, signal } from '@angular/core';
+import { AfterViewInit, ElementRef, HostListener, OnDestroy, Component, DestroyRef, Directive, input, inject, signal } from '@angular/core';
 
 export function injectAdminMobile(onDesktop?: () => void) {
   const media = inject(DOCUMENT).defaultView?.matchMedia('(max-width: 768px)');
@@ -51,5 +51,44 @@ export class AdminMobileDetailsComponent {
     const bounds = panel.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right ||
         event.clientY < bounds.top || event.clientY > bounds.bottom) panel.close();
+  }
+}
+
+export function adminGoalProgress(raised: number, goal: number | null | undefined): number | null {
+  if (goal == null || !Number.isFinite(goal) || goal <= 0 || !Number.isFinite(raised)) return null;
+  return Math.max(0, Math.round(raised / goal * 100));
+}
+
+@Directive({ selector: '[hmAdminDrawerFocus]', standalone: true })
+export class AdminDrawerFocusDirective implements AfterViewInit, OnDestroy {
+  readonly hmAdminDrawerFocus = input(false);
+  private readonly panel = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private returnFocus: HTMLElement | null = null;
+
+  ngAfterViewInit(): void {
+    if (!this.hmAdminDrawerFocus()) return;
+    this.returnFocus = this.panel.ownerDocument.activeElement as HTMLElement | null;
+    this.focusable()[0]?.focus();
+  }
+
+  ngOnDestroy(): void {
+    if (this.returnFocus?.isConnected) this.returnFocus.focus();
+  }
+
+  @HostListener('keydown', ['$event'])
+  trapTab(event: KeyboardEvent): void {
+    if (!this.hmAdminDrawerFocus() || event.key !== 'Tab') return;
+    const focusable = this.focusable();
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey ? event.target === first : event.target === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  }
+
+  private focusable(): HTMLElement[] {
+    return Array.from(this.panel.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'))
+      .filter(element => element.getClientRects().length > 0);
   }
 }

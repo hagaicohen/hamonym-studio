@@ -85,3 +85,38 @@
   .hm-mobile-page > .toolbar .actions { gap: 8px; }
   .hm-mobile-page > .toolbar .actions :is(button, a) { min-block-size: 44px; }
 }
+
+@media (max-width: 768px) {
+  .hm-mobile-token { direction: ltr; unicode-bidi: isolate; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  .hm-mobile-email { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; word-break: normal; }
+  .hm-mobile-person-card .hm-mobile-card-heading { min-inline-size: 0; }
+  .hm-mobile-person-card .hm-mobile-card-heading > bdi { justify-self: start; max-inline-size: 100%; }
+  .hm-mobile-person-card .hm-mobile-card-footer .cm-row-link { text-align: start; }
+  .don-drawer.hm-mobile-person-drawer { inset: auto 0 0; inline-size: 100%; max-inline-size: 100%; block-size: auto; max-block-size: 86dvh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; }
+  .hm-mobile-person-drawer .drawer-header { flex: none; gap: 8px; padding: 8px 12px; }
+  .hm-mobile-person-drawer .drawer-body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); }
+  .hm-mobile-person-drawer .drawer-row { gap: 8px; flex-wrap: wrap; }
+  .hm-mobile-person-drawer .dr-value { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .hm-mobile-person-drawer .drawer-close { min-inline-size: 44px; min-block-size: 44px; }
+  .hm-mobile-fact:has(.hm-mobile-token) { grid-template-columns: minmax(0, 1fr); }
+  .hm-mobile-page .sa-tool-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hm-mobile-page .sa-tool-grid > .plat-card { box-sizing: border-box; min-inline-size: 0; padding: 12px; }
+  .hm-mobile-page :is(.sim-clock-inputs, .ba-form-actions, .sim-confirm-box) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-inline-size: 0; }
+  .hm-mobile-page .sa-tool-grid :is(.ba-field, .sim-campaign-picker) { min-inline-size: 0; max-inline-size: 100%; }
+  .hm-mobile-page .sa-tool-grid :is(.ba-field input, app-dropdown, .ops-btn) { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; min-block-size: 44px; }
+  .hm-mobile-page .sa-tool-grid .ops-btn { block-size: auto; white-space: normal; overflow-wrap: anywhere; justify-content: center; }
+  .hm-mobile-page .sim-clock-status-row { flex-wrap: wrap; gap: 8px; }
+  .hm-mobile-page .sim-clock-effective { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+  .hm-mobile-page .sim-reset-hash { overflow-wrap: anywhere; }
+  .hm-mobile-page .plat-modal :is(.plat-modal-campaign-slug, .reset-link-box) { overflow-wrap: anywhere; }
+  .hm-mobile-page .plat-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hm-mobile-page .plat-modal-actions > button { box-sizing: border-box; flex: 1 1 120px; min-block-size: 44px; min-inline-size: 0; white-space: normal; }
+}
+
+@media (max-width: 768px) {
+  .hm-mobile-figure strong { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  .hm-mobile-fact time { white-space: nowrap; }
+  .hm-mobile-card h3 > button:focus-visible, .hm-mobile-control:focus-visible { outline: 2px solid #514096; outline-offset: 2px; }
+  .hm-mobile-card-footer > :is(div, button, a, app-dropdown, hm-admin-mobile-details) { min-inline-size: 0; max-inline-size: 100%; }
+  .hm-mobile-card-footer :is(button, a).cm-button { white-space: normal; text-align: center; }
+}

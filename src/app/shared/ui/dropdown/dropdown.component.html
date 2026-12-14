@@ -12,10 +12,15 @@
 </button>
 @if (open) {
   @if (mobileSheet) {
-    <dialog class="dropdown-panel dropdown-mobile-sheet" #panel [id]="panelId" [attr.aria-label]="label || caption"
+    <dialog class="dropdown-panel dropdown-mobile-sheet" #panel [id]="panelId" [attr.aria-labelledby]="panelId + '-title'"
       (cancel)="$event.preventDefault(); close(true)" (click)="closeSheetBackdrop($event)">
-      <button type="button" class="dropdown-sheet-close" (click)="close(true)" autofocus>?????</button>
-      <ng-container [ngTemplateOutlet]="choices" />
+      <header class="dropdown-sheet-heading">
+        <h2 [id]="panelId + '-title'">{{ label || (actionMode ? 'פעולות' : caption) }}</h2>
+        <button type="button" class="dropdown-sheet-close" aria-label="סגירה" (click)="close(true)" autofocus>
+          <app-icon name="x" aria-hidden="true" />
+        </button>
+      </header>
+      <div class="dropdown-sheet-content"><ng-container [ngTemplateOutlet]="choices" /></div>
     </dialog>
   } @else {
     <div class="dropdown-panel" #panel [id]="panelId" role="group" [attr.aria-label]="label || caption">
@@ -24,7 +29,7 @@
   }
 }
 <ng-template #choices>
-    @if (searchable) {
+    @if (searchable && (!mobileSheet || !actionMode || searchMode === 'remote')) {
       <input class="dropdown-search" type="search" aria-label="חיפוש ברשימה" placeholder="חיפוש..."
              [value]="query" (input)="setQuery($any($event.target).value)">
     }
