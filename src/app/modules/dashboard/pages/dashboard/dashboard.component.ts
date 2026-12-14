@@ -265,7 +265,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get displayAmbassadors()     { return this.data?.topAmbassadors ?? []; }
-  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }, { key: 'amount', label: 'סכום' }, { key: 'donor', label: 'תורם' }, { key: 'campaign', label: 'קמפיין' }];
+  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישן ביותר', desc: 'החדש ביותר' }, { key: 'amount', label: 'סכום' }, { key: 'donor', label: 'תורם', asc: 'א–ת', desc: 'ת–א' }, { key: 'campaign', label: 'קמפיין', asc: 'א–ת', desc: 'ת–א' }];
   readonly mobile = injectAdminMobile();
   donationSort: 'date' | 'amount' | 'donor' | 'campaign' = 'date';
   donationDescending = true;

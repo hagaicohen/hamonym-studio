@@ -1,3 +1,4 @@
+import { ChevronDown, LucideAngularModule, Phone } from 'lucide-angular';
 import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { AdminDrawerFocusDirective, AdminMobileCardDirective, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
@@ -69,7 +70,7 @@ const COLUMNS_STORAGE_KEY = 'donors-hidden-columns';
   host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-donors-page',
   standalone: true,
-  imports: [AdminMobileSortComponent, AdminDrawerFocusDirective, AdminMobileCardDirective, AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
+  imports: [LucideAngularModule, AdminMobileSortComponent, AdminDrawerFocusDirective, AdminMobileCardDirective, AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
   templateUrl: './donors-page.component.html',
   styleUrls: ['./donors-page.component.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
@@ -149,7 +150,9 @@ export class DonorsPageComponent implements OnInit {
   }
 
   searchQuery = '';
-  readonly mobileSortFields = [{ key: 'name', label: 'תורם' }, { key: 'total', label: 'סה״כ נתרם' }, { key: 'count', label: 'מספר תרומות' }, { key: 'last', label: 'תרומה אחרונה', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }];
+  readonly contactPhoneIcon = Phone;
+  readonly detailsChevronIcon = ChevronDown;
+  readonly mobileSortFields = [{ key: 'name', label: 'שם התורם', asc: 'א–ת', desc: 'ת–א' }, { key: 'total', label: 'סה״כ נתרם' }, { key: 'count', label: 'מספר תרומות' }, { key: 'last', label: 'תרומה אחרונה', asc: 'הישן ביותר', desc: 'החדש ביותר' }];
   sortField: SortField = 'total';
   sortDir:   SortDir   = 'desc';
 

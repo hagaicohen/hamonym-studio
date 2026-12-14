@@ -93,24 +93,44 @@
 
           <div class="hm-mobile-records">
             @for (d of donors; track d.donor_key) {
-              <article hmAdminMobileCard>
-                <div class="hm-mobile-row hm-mobile-between">
-                  <h3 class="r4-name"><button type="button" class="cm-row-link" (click)="openDrawer(d)">{{ d.display_name }}</button></h3>
-                  <strong class="r4-amount"><bdi>{{ fmtMoney(d.total_donated) }}</bdi></strong>
+              <article hmAdminMobileCard class="mobile-donor">
+                <div class="mobile-donor-heading">
+                  <span class="mobile-donor-avatar"><app-icon name="user" [size]="22" /></span>
+                  <div class="mobile-donor-identity">
+                    <h3><button type="button" class="cm-row-link" (click)="openDrawer(d)">{{ d.display_name }}</button></h3>
+                    <span class="hm-mobile-sub">סה״כ תרומות</span>
+                  </div>
+                  <strong class="mobile-donor-amount"><bdi dir="ltr">{{ fmtMoney(d.total_donated) }}</bdi></strong>
                 </div>
-                @if (isColVisible('email') && d.email) { <bdi class="hm-mobile-email hm-mobile-sub r4-contact" dir="ltr">{{ d.email }}</bdi> }
-                @if (isColVisible('phone') && d.phone) { <bdi class="hm-mobile-token hm-mobile-sub r4-contact" dir="ltr">{{ d.phone }}</bdi> }
-                <dl class="r4-donor-meta">
-                  @if (isColVisible('count')) { <div><dt>תרומות</dt><dd>{{ d.donation_count | number }}</dd></div> }
-                  @if (!campaignScoped && isColVisible('campaigns')) { <div><dt>קמפיינים</dt><dd>{{ d.campaigns_count | number }}</dd></div> }
-                  @if (isColVisible('last')) { <div><dt>תרומה אחרונה</dt><dd><bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.last_donation_at) }}</bdi></dd></div> }
-                  @if (!campaignScoped) { <div><dt>שגרירים</dt><dd class="r4-name">{{ d.ambassador_names || '—' }}</dd></div> }
+                @if (d.email || d.phone) {
+                  <div class="mobile-donor-contacts">
+                    @if (d.email) {
+                      <div class="mobile-donor-contact hm-mobile-sub"><app-icon name="mail" [size]="18" /><bdi class="hm-mobile-email" dir="ltr">{{ d.email }}</bdi></div>
+                    }
+                    @if (d.phone) {
+                      <div class="mobile-donor-contact hm-mobile-sub"><lucide-icon [img]="contactPhoneIcon" [size]="18" aria-hidden="true" /><bdi class="hm-mobile-token" dir="ltr">{{ d.phone }}</bdi></div>
+                    }
+                  </div>
+                }
+                <dl class="mobile-donor-metrics" [class.two-metrics]="campaignScoped">
+                  <div><dt class="hm-mobile-sub">תרומות</dt><dd><bdi>{{ d.donation_count | number }}</bdi></dd></div>
+                  @if (!campaignScoped) { <div><dt class="hm-mobile-sub">קמפיינים</dt><dd><bdi>{{ d.campaigns_count | number }}</bdi></dd></div> }
+                  <div class="last-donation"><dt class="hm-mobile-sub">תרומה אחרונה</dt><dd><bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.last_donation_at) }}</bdi></dd></div>
                 </dl>
-                <div class="hm-mobile-card-footer"><button type="button" class="cm-row-link" (click)="openDrawer(d)">פרטים נוספים</button></div>
+                <details class="mobile-donor-details">
+                  <summary>
+                    @if (!campaignScoped && d.ambassador_names) { <span class="mobile-donor-ambassadors hm-mobile-sub">שגרירים: {{ d.ambassador_names }}</span> }
+                    <span class="mobile-donor-expand">פרטים נוספים <lucide-icon [img]="detailsChevronIcon" [size]="14" aria-hidden="true" /></span>
+                  </summary>
+                  <div class="mobile-donor-extra">
+                    <span class="hm-mobile-sub">תרומה ראשונה <bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.first_donation_at) }}</bdi></span>
+                    <button type="button" class="cm-row-link" (click)="openDrawer(d)">היסטוריית תרומות ופרטי תורם</button>
+                  </div>
+                </details>
               </article>
-  }
- </div>
-} @else {
+            }
+          </div>
+        } @else {
  <table class="admin-mobile-table don-table" role="table">
           <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
             <tr>

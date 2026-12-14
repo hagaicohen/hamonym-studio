@@ -277,7 +277,7 @@ export class PlatformCardcomOpsPageComponent implements OnInit {
 
   readonly donationsColumns = DONATIONS_COLUMNS;
   visibleDonationsColumns = new Set(DONATIONS_COLUMNS.map((c) => c.key));
-  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }, { key: 'donor', label: 'תורם' }, { key: 'entity', label: 'עמותה' }, { key: 'campaign', label: 'קמפיין' }, { key: 'amount', label: 'סכום' }, { key: 'type', label: 'סוג' }, { key: 'status', label: 'סטטוס' }];
+  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישן ביותר', desc: 'החדש ביותר' }, { key: 'donor', label: 'תורם', asc: 'א–ת', desc: 'ת–א' }, { key: 'entity', label: 'עמותה', asc: 'א–ת', desc: 'ת–א' }, { key: 'campaign', label: 'קמפיין', asc: 'א–ת', desc: 'ת–א' }, { key: 'amount', label: 'סכום' }, { key: 'type', label: 'סוג' }, { key: 'status', label: 'סטטוס' }];
   donationsSortField: DonationsSortField = 'date';
   donationsSortDir: 'asc' | 'desc' = 'desc';
 
