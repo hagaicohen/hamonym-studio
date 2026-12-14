@@ -26,7 +26,7 @@ export class AdminMobileCardDirective {}
   selector: 'hm-admin-mobile-details',
   standalone: true,
   template: `
-    <button type="button" aria-haspopup="dialog" (click)="panel.showModal()">פרטים נוספים</button>
+    <button type="button" aria-haspopup="dialog" [class.outlined]="outlined()" (click)="panel.showModal()">פרטים נוספים</button>
     <dialog #panel [attr.aria-label]="heading()" (click)="closeOnBackdrop($event, panel)">
       <header><strong>{{ heading() }}</strong><button type="button" (click)="panel.close()" aria-label="סגירה">×</button></header>
       <div class="content"><ng-content /></div>
@@ -35,6 +35,7 @@ export class AdminMobileCardDirective {}
   styles: [`
     :host { display: block; min-inline-size: 0; }
     button { min-block-size: 44px; color: #514096; background: transparent; border: 0; font: inherit; cursor: pointer; }
+    .outlined { inline-size: 100%; block-size: 100%; border: 1px solid #dedee7; border-radius: 8px; padding: 6px 4px; }
     button:focus-visible { outline: 2px solid #514096; outline-offset: 2px; }
     dialog { box-sizing: border-box; inset: auto 0 0; margin: 0 auto; inline-size: 100%; max-inline-size: 100%; max-block-size: 86dvh; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 16px 16px 0 0; color: #252c3d; overscroll-behavior: contain; }
     dialog::backdrop { background: #20243770; }
@@ -44,6 +45,7 @@ export class AdminMobileCardDirective {}
   `],
 })
 export class AdminMobileDetailsComponent {
+  readonly outlined = input(false);
   readonly heading = input('פרטים נוספים');
 
   closeOnBackdrop(event: MouseEvent, panel: HTMLDialogElement): void {

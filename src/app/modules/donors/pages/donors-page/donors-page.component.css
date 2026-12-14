@@ -457,3 +457,10 @@
   .cm-v7 .don-header { flex-direction: column; align-items: stretch; }
   .cm-v7 .don-table :is(th, td) { padding: 0; }
 }
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .don-filters > .don-search { min-block-size: 44px; }
+  :host(.admin-mobile-optin) .don-col-menu-wrap { display: block; }
+  :host(.admin-mobile-optin) .don-col-menu-wrap > button { inline-size: 100%; }
+  :host(.admin-mobile-optin) .don-col-panel { max-inline-size: 100%; }
+}

@@ -120,3 +120,21 @@
   .hm-mobile-card-footer > :is(div, button, a, app-dropdown, hm-admin-mobile-details) { min-inline-size: 0; max-inline-size: 100%; }
   .hm-mobile-card-footer :is(button, a).cm-button { white-space: normal; text-align: center; }
 }
+
+@media (max-width: 768px) {
+  .hm-mobile-records:has(.r4-amount) > .hm-mobile-card { border-radius: 12px; }
+  .r4-paid { padding: 4px 9px; border-radius: 16px; background: #e7f5eb; color: #166534; font-size: 12px; }
+  .hm-mobile-card .r4-name { min-inline-size: 0; overflow-wrap: anywhere; }
+  .hm-mobile-card .r4-amount { font-size: 22px; line-height: 1.2; }
+  .hm-mobile-card .r4-contact { display: block; max-inline-size: 100%; }
+  .hm-mobile-card .r4-contact.hm-mobile-email { white-space: normal; overflow-wrap: anywhere; }
+  .hm-mobile-card .r4-donor-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
+  .r4-donor-meta dt { color: #667184; font-size: 12px; }
+  .r4-donor-meta dd { margin: 0; }
+  .hm-mobile-card .r4-transaction-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; padding-block-start: 8px; }
+  .r4-transaction-actions > * { min-inline-size: 0; }
+  .r4-transaction-actions > button { inline-size: 100%; min-block-size: 44px; margin: 0; }
+}
+@media (max-width: 350px) {
+  .hm-mobile-card .r4-donor-meta { grid-template-columns: minmax(0, 1fr); }
+}

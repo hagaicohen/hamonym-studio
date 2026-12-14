@@ -133,6 +133,24 @@
         <h2>תרומות אחרונות</h2>
         <a class="view-all-link" routerLink="/donations">לכל התרומות ←</a>
       </div>
+      @if (mobile() && ctx.isSuperAdmin()) {
+        <hm-admin-mobile-sort class="admin-mobile-optin" [fields]="mobileSortFields" [field]="donationSort" [direction]="donationDescending ? 'desc' : 'asc'" (sortChange)="setDonationSort($any($event.field), $event.direction)" />
+        <div class="hm-mobile-records admin-mobile-optin">
+          @for (d of displayDonations; track d.id) {
+            <article hmAdminMobileCard>
+              <div class="hm-mobile-row hm-mobile-between">
+                <strong class="r4-name">{{ d.donor_name }}</strong>
+                <strong class="r4-amount"><bdi>{{ fmt(d.amount) }}</bdi></strong>
+              </div>
+              <p class="hm-mobile-sub r4-name">{{ d.campaign_title }}</p>
+              <div class="hm-mobile-row hm-mobile-between">
+                <time class="hm-mobile-token hm-mobile-sub" dir="ltr" [attr.datetime]="d.completed_at" [title]="timeAgo(d.completed_at)">{{ d.completed_at | date:'dd/MM/yyyy · HH:mm' }}</time>
+                <span class="r4-paid">שולם</span>
+              </div>
+            </article>
+          } @empty { <p class="empty-state-row">אין עדיין תרומות</p> }
+        </div>
+      } @else {
       <div class="mobile-sort">
         <label>מיון לפי
           <app-dropdown [value]="donationSort" (selectionChange)="setDonationSort($event)">
@@ -166,6 +184,7 @@
           </tbody>
         </table>
       </div>
+      }
     </div>
 
     <div class="stack">

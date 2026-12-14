@@ -1,3 +1,4 @@
+import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { DropdownComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
@@ -198,7 +199,7 @@ const DONATION_STATUS_LABELS: Record<string, string> = {
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-cardcom-ops-page',
   standalone: true,
-  imports: [DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
+  imports: [AdminMobileSortComponent, DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
   templateUrl: './platform-cardcom-ops-page.component.html',
   styleUrls: ['./platform-cardcom-ops-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
@@ -276,6 +277,7 @@ export class PlatformCardcomOpsPageComponent implements OnInit {
 
   readonly donationsColumns = DONATIONS_COLUMNS;
   visibleDonationsColumns = new Set(DONATIONS_COLUMNS.map((c) => c.key));
+  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }, { key: 'donor', label: 'תורם' }, { key: 'entity', label: 'עמותה' }, { key: 'campaign', label: 'קמפיין' }, { key: 'amount', label: 'סכום' }, { key: 'type', label: 'סוג' }, { key: 'status', label: 'סטטוס' }];
   donationsSortField: DonationsSortField = 'date';
   donationsSortDir: 'asc' | 'desc' = 'desc';
 
@@ -385,8 +387,11 @@ export class PlatformCardcomOpsPageComponent implements OnInit {
 
   // Same toggle-direction-on-repeat-click convention as
   // platform-organizations-page's own sortBy().
-  sortDonationsBy(field: DonationsSortField): void {
-    if (this.donationsSortField === field) {
+  sortDonationsBy(field: DonationsSortField, direction?: AdminSortDirection): void {
+    if (direction) {
+      this.donationsSortField = field;
+      this.donationsSortDir = direction;
+    } else if (this.donationsSortField === field) {
       this.donationsSortDir = this.donationsSortDir === 'asc' ? 'desc' : 'asc';
     } else {
       this.donationsSortField = field;

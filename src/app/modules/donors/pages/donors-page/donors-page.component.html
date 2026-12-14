@@ -47,7 +47,6 @@
       [(ngModel)]="searchQuery"
       (input)="onSearch()"
     />
-      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="!!(campaignId || ambassadorQuery)" />
     @if (!campaignScoped) {
       <app-dropdown class="don-select" label="סינון לפי קמפיין" [ngModel]="campaignId" (ngModelChange)="applyCampaignFilter($event)">
         <app-dropdown-option value="">כל הקמפיינים</app-dropdown-option>
@@ -78,6 +77,10 @@
     </div>
   </div>
 
+    @if (mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()) {
+      <hm-admin-mobile-sort [fields]="mobileSortFields" [field]="sortField" [direction]="sortDir" (sortChange)="sortBy($any($event.field), $event.direction)" />
+    }
+
   <!-- ══ TABLE ══ -->
   <div class="don-card">
     @if (loading) {
@@ -88,22 +91,23 @@
       <div class="don-table-wrap" [class.refreshing]="refreshing">
         @if (mobile() && mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()) {
 
- <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortBy($event)"><app-dropdown-option value="name">תורם @if (sortField === 'name') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="total">סה״כ נתרם @if (sortField === 'total') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="count">מספר תרומות @if (sortField === 'count') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option><app-dropdown-option value="last">תרומה אחרונה @if (sortField === 'last') { {{ sortDir === 'asc' ? '↑' : '↓' }} }</app-dropdown-option></app-dropdown></div>
-<div class="hm-mobile-records">
-  @for (d of donors; track d.donor_key) {
-   <article hmAdminMobileCard class="hm-mobile-person-card">
-      <div class="hm-mobile-card-heading">
-        <h3><button type="button" class="cm-row-link" (click)="openDrawer(d)">{{ d.display_name }}</button></h3>
-        @if (isColVisible('email') && d.email) { <bdi class="hm-mobile-email hm-mobile-sub" dir="ltr">{{ d.email }}</bdi> }
-        @if (isColVisible('phone') && d.phone) { <bdi class="hm-mobile-token hm-mobile-sub" dir="ltr">{{ d.phone }}</bdi> }
-      </div>
-      <div class="hm-mobile-row hm-mobile-between">
-        <div class="hm-mobile-figure"><small>סה״כ נתרם</small><strong class="hm-mobile-amount"><bdi>{{ fmtMoney(d.total_donated) }}</bdi></strong></div>
-        @if (isColVisible('count')) { <span class="hm-mobile-sub"><bdi>{{ d.donation_count | number }}</bdi> תרומות</span> }
-      </div>
-      @if (isColVisible('last')) { <p class="hm-mobile-sub">תרומה אחרונה <bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.last_donation_at) }}</bdi></p> }
-      <div class="hm-mobile-card-footer"><button type="button" class="cm-row-link" (click)="openDrawer(d)">פרטים נוספים</button></div>
-    </article>
+          <div class="hm-mobile-records">
+            @for (d of donors; track d.donor_key) {
+              <article hmAdminMobileCard>
+                <div class="hm-mobile-row hm-mobile-between">
+                  <h3 class="r4-name"><button type="button" class="cm-row-link" (click)="openDrawer(d)">{{ d.display_name }}</button></h3>
+                  <strong class="r4-amount"><bdi>{{ fmtMoney(d.total_donated) }}</bdi></strong>
+                </div>
+                @if (isColVisible('email') && d.email) { <bdi class="hm-mobile-email hm-mobile-sub r4-contact" dir="ltr">{{ d.email }}</bdi> }
+                @if (isColVisible('phone') && d.phone) { <bdi class="hm-mobile-token hm-mobile-sub r4-contact" dir="ltr">{{ d.phone }}</bdi> }
+                <dl class="r4-donor-meta">
+                  @if (isColVisible('count')) { <div><dt>תרומות</dt><dd>{{ d.donation_count | number }}</dd></div> }
+                  @if (!campaignScoped && isColVisible('campaigns')) { <div><dt>קמפיינים</dt><dd>{{ d.campaigns_count | number }}</dd></div> }
+                  @if (isColVisible('last')) { <div><dt>תרומה אחרונה</dt><dd><bdi class="hm-mobile-token" dir="ltr">{{ fmtDate(d.last_donation_at) }}</bdi></dd></div> }
+                  @if (!campaignScoped) { <div><dt>שגרירים</dt><dd class="r4-name">{{ d.ambassador_names || '—' }}</dd></div> }
+                </dl>
+                <div class="hm-mobile-card-footer"><button type="button" class="cm-row-link" (click)="openDrawer(d)">פרטים נוספים</button></div>
+              </article>
   }
  </div>
 } @else {

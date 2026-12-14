@@ -89,6 +89,10 @@
       ></app-column-picker>
     </div>
 
+    @if (mobile()) {
+      <hm-admin-mobile-sort [fields]="mobileSortFields" [field]="donationsSortField" [direction]="donationsSortDir" (sortChange)="sortDonationsBy($any($event.field), $event.direction)" />
+    }
+
     @if (filterOptionsError) { <p class="sa-empty" role="status">{{ filterOptionsError }}</p> }
     @if (donationsError) {
       <div class="ops-action-error">{{ donationsError }}</div>
@@ -100,17 +104,23 @@
       <div class="ops-donations-table-wrap" [class.refreshing]="donationsRefreshing">
         @if (mobile()) {
 
- <div class="hm-mobile-toolbar"><app-dropdown [actionMode]="true" preferMobileSheet triggerText="מיון" label="מיון" (selectionChange)="sortDonationsBy($event)"><app-dropdown-option value="date">תאריך {{ donationsSortIndicator('date') }}</app-dropdown-option><app-dropdown-option value="donor">תורם {{ donationsSortIndicator('donor') }}</app-dropdown-option><app-dropdown-option value="entity">עמותה {{ donationsSortIndicator('entity') }}</app-dropdown-option><app-dropdown-option value="campaign">קמפיין {{ donationsSortIndicator('campaign') }}</app-dropdown-option><app-dropdown-option value="amount">סכום {{ donationsSortIndicator('amount') }}</app-dropdown-option><app-dropdown-option value="type">סוג {{ donationsSortIndicator('type') }}</app-dropdown-option><app-dropdown-option value="status">סטטוס {{ donationsSortIndicator('status') }}</app-dropdown-option></app-dropdown></div>
-<div class="hm-mobile-records">
-  @for (donation of donations; track donation.id) {
-   <article hmAdminMobileCard>
-    <div class="hm-mobile-card-heading"><h3>{{ visibleDonationsColumns.has('donor') ? (donation.is_anonymous ? 'אנונימי' : (donation.donor_name || 'תרומה')) : 'תרומה' }}</h3>@if (visibleDonationsColumns.has('campaign')) { <div class="hm-mobile-sub">{{ donation.campaign_title }}</div> }
-@if (visibleDonationsColumns.has('status')) { <div class="hm-mobile-sub"><span class="ops-donation-status" [class]="'ops-donation-status-' + donation.status">
-                      {{ donationStatusLabel(donation.status) }}
-                    </span></div> }</div>
-    <div class="hm-mobile-figures">@if (visibleDonationsColumns.has('amount')) { <div class="hm-mobile-figure"><small>סכום</small><strong>₪{{ donation.amount }}</strong></div> }
-<div class="hm-mobile-figure"><small>תאריך</small><strong><bdi class="hm-mobile-token">{{ fmtDateTime(donation.created_at) }}</bdi></strong></div></div>
-    <div class="hm-mobile-card-footer"><div><button type="button" class="cm-button" (click)="selectedDonation = donation; receiptDownloadError = ''">פרטים</button></div><hm-admin-mobile-details>
+          <div class="hm-mobile-records">
+            @for (donation of donations; track donation.id) {
+              <article hmAdminMobileCard>
+                <div class="hm-mobile-row hm-mobile-between">
+                  <strong class="r4-name">{{ visibleDonationsColumns.has('donor') ? (donation.is_anonymous ? 'אנונימי' : (donation.donor_name || 'תרומה')) : 'תרומה' }}</strong>
+                  @if (visibleDonationsColumns.has('status')) {
+                    <span class="ops-donation-status" [class]="'ops-donation-status-' + donation.status">{{ donationStatusLabel(donation.status) }}</span>
+                  }
+                </div>
+                @if (visibleDonationsColumns.has('campaign')) { <p class="hm-mobile-sub r4-name">{{ donation.campaign_title }}</p> }
+                <div class="hm-mobile-row hm-mobile-between">
+                  @if (visibleDonationsColumns.has('amount')) { <strong class="r4-amount"><bdi>₪{{ donation.amount | number }}</bdi></strong> }
+                  <time class="hm-mobile-token hm-mobile-sub" dir="ltr" [attr.datetime]="donation.created_at">{{ fmtDateTime(donation.created_at) }}</time>
+                </div>
+                <div class="hm-mobile-card-footer r4-transaction-actions">
+                  <button type="button" class="cm-button" (click)="selectedDonation = donation; receiptDownloadError = ''">פרטים</button>
+                  <hm-admin-mobile-details [outlined]="true">
 @if (visibleDonationsColumns.has('entity')) { <div class="hm-mobile-fact"><span>עמותה</span><div>{{ donation.entity_name }}</div></div> }
 @if (visibleDonationsColumns.has('type')) { <div class="hm-mobile-fact"><span>סוג</span><div>{{ donation.is_recurring ? 'הוראת קבע' : 'חד פעמית' }}</div></div> }
 <div class="hm-mobile-fact"><span>שגריר</span><div>{{ donation.ambassador_name || '—' }}</div></div>

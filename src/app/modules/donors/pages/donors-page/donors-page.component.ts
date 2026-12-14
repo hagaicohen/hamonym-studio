@@ -1,6 +1,6 @@
+import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { AdminDrawerFocusDirective, AdminMobileCardDirective, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
-import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
@@ -69,7 +69,7 @@ const COLUMNS_STORAGE_KEY = 'donors-hidden-columns';
   host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-donors-page',
   standalone: true,
-  imports: [AdminDrawerFocusDirective, AdminMobileCardDirective, AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
+  imports: [AdminMobileSortComponent, AdminDrawerFocusDirective, AdminMobileCardDirective, AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, EmptyStateComponent],
   templateUrl: './donors-page.component.html',
   styleUrls: ['./donors-page.component.css', '../../../platform/styles/admin-mobile.css', '../../../platform/styles/admin-mobile-foundation.css'],
 })
@@ -149,6 +149,7 @@ export class DonorsPageComponent implements OnInit {
   }
 
   searchQuery = '';
+  readonly mobileSortFields = [{ key: 'name', label: 'תורם' }, { key: 'total', label: 'סה״כ נתרם' }, { key: 'count', label: 'מספר תרומות' }, { key: 'last', label: 'תרומה אחרונה', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }];
   sortField: SortField = 'total';
   sortDir:   SortDir   = 'desc';
 
@@ -226,8 +227,11 @@ export class DonorsPageComponent implements OnInit {
   toggleColumnsMenu(): void { this.columnsMenuOpen = !this.columnsMenuOpen; }
   closeColumnsMenu(): void  { this.columnsMenuOpen = false; }
 
-  sortBy(field: SortField): void {
-    if (this.sortField === field) {
+  sortBy(field: SortField, direction?: AdminSortDirection): void {
+    if (direction) {
+      this.sortField = field;
+      this.sortDir = direction;
+    } else if (this.sortField === field) {
       this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
     } else {
       this.sortField = field;

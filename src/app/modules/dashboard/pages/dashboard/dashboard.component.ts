@@ -1,3 +1,5 @@
+import { injectAdminMobile, AdminMobileCardDirective } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
+import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { DataLoad } from '../../../../shared/ui/data-load';
 import { DataLoadStatusComponent } from '../../../../shared/ui/data-load-status.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
@@ -59,9 +61,9 @@ interface DashboardData {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DataLoadStatusComponent, DropdownComponent, DropdownOptionComponent, CommonModule, RouterLink, LucideAngularModule, OrganizationStatusCardComponent, DateRangePickerComponent, OtherOrganizationsComponent],
+  imports: [AdminMobileCardDirective, AdminMobileSortComponent, DataLoadStatusComponent, DropdownComponent, DropdownOptionComponent, CommonModule, RouterLink, LucideAngularModule, OrganizationStatusCardComponent, DateRangePickerComponent, OtherOrganizationsComponent],
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.css', './organization-card-heading.css', '../../../../shared/styles/new-campaign-button.css'],
+  styleUrls: ['./dashboard.component.css', '../../../platform/styles/admin-mobile-foundation.css', './organization-card-heading.css', '../../../../shared/styles/new-campaign-button.css'],
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   readonly createCampaignPath = campaignCreatePath();
@@ -263,11 +265,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get displayAmbassadors()     { return this.data?.topAmbassadors ?? []; }
+  readonly mobileSortFields = [{ key: 'date', label: 'תאריך', asc: 'הישנות ביותר', desc: 'החדשות ביותר' }, { key: 'amount', label: 'סכום' }, { key: 'donor', label: 'תורם' }, { key: 'campaign', label: 'קמפיין' }];
+  readonly mobile = injectAdminMobile();
   donationSort: 'date' | 'amount' | 'donor' | 'campaign' = 'date';
   donationDescending = true;
 
-  setDonationSort(field: 'date' | 'amount' | 'donor' | 'campaign'): void {
-    this.donationDescending = field === this.donationSort ? !this.donationDescending : field === 'date' || field === 'amount';
+  setDonationSort(field: 'date' | 'amount' | 'donor' | 'campaign', direction?: AdminSortDirection): void {
+    this.donationDescending = direction ? direction === 'desc' : (field === this.donationSort ? !this.donationDescending : field === 'date' || field === 'amount');
     this.donationSort = field;
   }
 
