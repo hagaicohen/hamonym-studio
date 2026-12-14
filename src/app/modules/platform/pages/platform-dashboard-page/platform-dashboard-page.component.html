@@ -1,8 +1,8 @@
-<main class="plat-page sa-v1 cm-v7" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
+<main class="plat-page sa-v1 cm-v7 mr03-dashboard admin-mobile" dir="rtl" [attr.inert]="donorsOpen ? '' : null" [attr.aria-busy]="loading">
   <header class="plat-header">
     <div><h1>לוח הבקרה</h1><p class="page-subtitle">הפעילות החשובה והנושאים שממתינים לטיפולך</p></div>
     @if (data) { <span class="updated-at">עודכן <time [attr.datetime]="data.generatedAt" dir="ltr">{{ fmtDate(data.generatedAt, true) }}</time></span> }
-    @if (context.isSuperAdmin()) { <app-date-range-picker class="sa-header-period" [campaign]="true" [includeCalendarMonths]="true" [showRange]="true" /> }
+    @if (context.isSuperAdmin()) { <app-date-range-picker class="sa-header-period mr03-dashboard-period" [campaign]="true" [includeCalendarMonths]="true" [showRange]="true" /> }
   </header>
 
   @if (error) {
@@ -12,54 +12,64 @@
     }
   }
   @if (loading && !data) {
-    <div class="kpi-row" role="status" aria-label="טוען את הדשבורד">
-      @for (i of [1,2,3,4,5,6]; track i) { <div class="kpi-card skeleton"><span></span><strong></strong></div> }
+    <div class="kpi-row admin-mobile-metrics" role="status" aria-label="טוען את הדשבורד">
+      @for (i of [1,2,3,4,5,6]; track i) { <div class="admin-mobile-metric kpi-card skeleton"><span></span><strong></strong></div> }
     </div>
     <div class="loading-panel skeleton"><span>טוען נתונים…</span></div>
   }
   @if (data; as overview) {
-    <section class="kpi-row" aria-label="מדדים מרכזיים">
+    <section class="kpi-row admin-mobile-metrics" aria-label="מדדים מרכזיים">
       @if (context.hasPlatformSection('organizations')) {
-        <a class="kpi-card" routerLink="/platform/organizations" [queryParams]="{ status: 'active' }">
+        <a class="admin-mobile-metric kpi-card" routerLink="/platform/organizations" [queryParams]="{ status: 'active' }">
           <span class="kpi-label">עמותות פעילות</span><strong>{{ overview.kpis.activeEntities | number }}</strong><span class="kpi-foot">מצב נוכחי <span aria-hidden="true">←</span></span>
         </a>
       }
       @if (context.hasPlatformSection('campaigns')) {
-        <a class="kpi-card" routerLink="/platform/campaigns" [queryParams]="{ status: 'published' }">
+        <a class="admin-mobile-metric kpi-card" routerLink="/platform/campaigns" [queryParams]="{ status: 'published' }">
           <span class="kpi-label">קמפיינים פעילים</span><strong>{{ overview.kpis.activeCampaigns | number }}</strong><span class="kpi-foot">מצב נוכחי <span aria-hidden="true">←</span></span>
         </a>
       }
       @if (context.isSuperAdmin()) {
         @if (period === 'month' && !loading && !error) {
-          <a class="kpi-card" routerLink="/platform/donations" [queryParams]="{ status: 'paid', period: 'this_month_israel' }">
+          <a class="admin-mobile-metric kpi-card" routerLink="/platform/donations" [queryParams]="{ status: 'paid', period: 'this_month_israel' }">
             <span class="kpi-label">תרומות בתקופה</span><strong class="collected">{{ fmtMoney(overview.kpis.donationsMonth) }}</strong><span class="kpi-foot">תרומות ששולמו בלבד <span aria-hidden="true">←</span></span>
           </a>
         } @else {
-          <div class="kpi-card"><span class="kpi-label">תרומות בתקופה</span><strong class="collected">{{ fmtMoney(donationTotal) }}</strong><span class="kpi-foot">תרומות ששולמו בלבד</span></div>
+          <div class="admin-mobile-metric kpi-card"><span class="kpi-label">תרומות בתקופה</span><strong class="collected">{{ fmtMoney(donationTotal) }}</strong><span class="kpi-foot">תרומות ששולמו בלבד</span></div>
         }
         @if (periodDonors; as donors) {
-        <button #donorTrigger type="button" class="kpi-card" (click)="openDonors(donorTrigger)" aria-haspopup="dialog" [attr.aria-expanded]="donorsOpen">
+        <button #donorTrigger type="button" class="admin-mobile-metric kpi-card" (click)="openDonors(donorTrigger)" aria-haspopup="dialog" [attr.aria-expanded]="donorsOpen">
           <span class="kpi-label">תורמים חדשים</span><strong>{{ donors.length | number }}</strong><span class="kpi-foot">תרומה ראשונה בתקופה <span aria-hidden="true">←</span></span>
         </button>
         } @else {
-          <div class="kpi-card"><span class="kpi-label">תורמים חדשים</span><strong>—</strong><span class="kpi-foot">אין כיסוי מלא של תורמים חדשים לתקופה</span></div>
+          <div class="admin-mobile-metric kpi-card"><span class="kpi-label">תורמים חדשים</span><strong>—</strong><span class="kpi-foot">אין כיסוי מלא של תורמים חדשים לתקופה</span></div>
         }
-        <a class="kpi-card" routerLink="/platform/collection-ops" [queryParams]="{ tab: 'reports', scope: 'all' }">
+        <a class="admin-mobile-metric kpi-card" routerLink="/platform/collection-ops" [queryParams]="{ tab: 'reports', scope: 'all' }">
           <span class="kpi-label">עמלות לגבייה</span><strong [class.attention-value]="(overview.kpis.feesOutstanding ?? 0) > 0">{{ fmtMoney(overview.kpis.feesOutstanding) }}</strong><span class="kpi-foot">יתרת חיובים מאושרים · כל התקופות <span aria-hidden="true">←</span></span>
         </a>
       }
       @if (context.hasPlatformSection('organizations')) {
-        <a class="kpi-card attention-kpi" routerLink="/platform/organizations" [queryParams]="{ status: 'pending_review' }">
+        <a class="admin-mobile-metric kpi-card attention-kpi" routerLink="/platform/organizations" [queryParams]="{ status: 'pending_review' }">
           <span class="kpi-label">פריטים הדורשים טיפול</span><strong [class.attention-value]="overview.kpis.attentionCount > 0">{{ overview.kpis.attentionCount | number }}</strong><span class="kpi-foot">מצב נוכחי <span aria-hidden="true">←</span></span>
         </a>
       } @else {
-        <button type="button" class="kpi-card attention-kpi" (click)="focusAttention(attentionSection)">
+        <button type="button" class="admin-mobile-metric kpi-card attention-kpi" (click)="focusAttention(attentionSection)">
           <span class="kpi-label">פריטים הדורשים טיפול</span><strong [class.attention-value]="overview.kpis.attentionCount > 0">{{ overview.kpis.attentionCount | number }}</strong><span class="kpi-foot">מצב נוכחי <span aria-hidden="true">←</span></span>
         </button>
       }
     </section>
 
     <div class="dashboard-grid">
+      <section #attentionSection class="panel attention-panel" id="dashboard-attention" tabindex="-1" aria-labelledby="attention-title">
+        <div class="section-header"><div><h2 id="attention-title">דורש טיפול</h2><p>מצב נוכחי</p></div>@if (context.isSuperAdmin()) { <a class="count-badge" routerLink="/platform/tasks">{{ overview.kpis.attentionCount }}</a> } @else { <span class="count-badge">{{ overview.kpis.attentionCount }}</span> }</div>
+        @if (visibleAttention.length) {
+          <ul class="attention-list">@for (item of visibleAttention; track item.id) {
+            <li><a class="attention-item" [routerLink]="item.route" [queryParams]="item.query" [fragment]="item.fragment"><strong>{{ item.name }}</strong><span>{{ item.reason }}</span><span class="action-label">{{ item.action }} <span aria-hidden="true">←</span></span></a></li>
+          }</ul>
+          @if (attentionPages > 1) { <nav class="pager" aria-label="דפדוף פריטים הדורשים טיפול"><button (click)="attentionPage = attentionPage - 1" [disabled]="attentionPage === 0" aria-label="פריטים קודמים">→</button><span>{{ attentionPage + 1 }} מתוך {{ attentionPages }}</span><button (click)="attentionPage = attentionPage + 1" [disabled]="attentionPage + 1 >= attentionPages" aria-label="פריטים נוספים">←</button></nav> }
+        } @else { <div class="empty-state attention-empty"><span class="empty-mark success-mark" aria-hidden="true">✓</span><strong>אין פריטים הממתינים לטיפול</strong></div> }
+      </section>
+
       @if (period === 'custom' && !loading && !error && !seriesAvailable) {
         <section class="panel chart-panel"><h2>מגמת התרומות</h2><p>מקור הנתונים אינו תומך בטווח שנבחר.</p></section>
       } @else if (!loading && !error && overview.trend) {
@@ -94,27 +104,17 @@
           } @else { <div class="empty-state chart-empty"><span class="empty-mark" aria-hidden="true">↗</span><strong>עדיין אין תרומות ששולמו בתקופה זו</strong></div> }
         </section>
       }
-      <section #attentionSection class="panel attention-panel" id="dashboard-attention" tabindex="-1" aria-labelledby="attention-title">
-        <div class="section-header"><div><h2 id="attention-title">דורש טיפול</h2><p>מצב נוכחי</p></div>@if (context.isSuperAdmin()) { <a class="count-badge" routerLink="/platform/tasks">{{ overview.kpis.attentionCount }}</a> } @else { <span class="count-badge">{{ overview.kpis.attentionCount }}</span> }</div>
-        @if (visibleAttention.length) {
-          <ul class="attention-list">@for (item of visibleAttention; track item.id) {
-            <li><a class="attention-item" [routerLink]="item.route" [queryParams]="item.query" [fragment]="item.fragment"><strong>{{ item.name }}</strong><span>{{ item.reason }}</span><span class="action-label">{{ item.action }} <span aria-hidden="true">←</span></span></a></li>
-          }</ul>
-          @if (attentionPages > 1) { <nav class="pager" aria-label="דפדוף פריטים הדורשים טיפול"><button (click)="attentionPage = attentionPage - 1" [disabled]="attentionPage === 0" aria-label="פריטים קודמים">→</button><span>{{ attentionPage + 1 }} מתוך {{ attentionPages }}</span><button (click)="attentionPage = attentionPage + 1" [disabled]="attentionPage + 1 >= attentionPages" aria-label="פריטים נוספים">←</button></nav> }
-        } @else { <div class="empty-state attention-empty"><span class="empty-mark success-mark" aria-hidden="true">✓</span><strong>אין פריטים הממתינים לטיפול</strong></div> }
-      </section>
-
       @if (context.isSuperAdmin()) {
         <section class="panel revenue-panel">
           <div class="section-header"><div><h2>גבייה והכנסות</h2><p>יתרת חיובים מאושרים בכל התקופות</p></div></div>
           <p><strong>{{ fmtMoney(overview.kpis.feesOutstanding) }}</strong></p>
-          <a class="cm-button" routerLink="/platform/collection-ops">לעמלות וגבייה</a>
+          <a class="cm-button admin-mobile-action" routerLink="/platform/collection-ops">לעמלות וגבייה</a>
         </section>
       }
       <section class="panel activity-panel" aria-labelledby="activity-title">
         <div class="section-header"><div><h2 id="activity-title">פעילות אחרונה</h2><p>האירועים העסקיים האחרונים בפלטפורמה</p></div></div>
         @if (recentActivity.length) {
-          <div class="sa-table-wrap"><table class="sa-table">
+          <div class="sa-table-wrap activity-table"><table class="sa-table">
             <thead><tr><th>מועד</th><th>ישות</th><th>פעילות</th><th>סכום</th></tr></thead>
             <tbody>@for (item of recentActivity; track item.id) {
               <tr><td><time [attr.datetime]="item.timestamp" dir="ltr">{{ fmtDate(item.timestamp, true) }}</time></td>
@@ -122,6 +122,23 @@
                 <td>{{ item.label }}</td><td><bdi>{{ item.amount === null ? '—' : fmtMoney(item.amount) }}</bdi></td></tr>
             }</tbody>
           </table></div>
+          <ul class="admin-mobile-records activity-records" role="list">
+            @for (item of recentActivity; track item.id) {
+              <li>
+                <a class="admin-mobile-record activity-record-link" [routerLink]="item.route" [queryParams]="item.query">
+                  <span class="admin-mobile-record-icon" aria-hidden="true"><app-icon name="clock" /></span>
+                  <span class="admin-mobile-record-body">
+                    <strong class="activity-record-name">{{ item.name }}</strong>
+                    <span class="activity-record-label">{{ item.label }}</span>
+                    <span class="activity-record-meta">
+                      <time class="admin-mobile-date" [attr.datetime]="item.timestamp" dir="ltr">{{ fmtDate(item.timestamp, true) }}</time>
+                      <span class="activity-record-amount">סכום <bdi>{{ item.amount === null ? '—' : fmtMoney(item.amount) }}</bdi></span>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
         } @else { <div class="empty-state"><strong>עדיין אין פעילות להצגה</strong><span>פעילות חדשה תופיע כאן לאחר שתתרחש.</span></div> }
       </section>
       <section class="panel quick-panel" aria-labelledby="quick-title"><h2 id="quick-title">פעולות מהירות</h2><div class="quick-actions">

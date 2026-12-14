@@ -18,7 +18,7 @@ interface ChartPoint { date: string; value: number; }
   standalone: true,
   imports: [DateRangePickerComponent, HmIconComponent, CommonModule, RouterLink],
   templateUrl: './platform-dashboard-page.component.html',
-  styleUrl: './platform-dashboard-page.component.css',
+  styleUrls: ['./platform-dashboard-page.component.css', '../../styles/admin-mobile.css'],
 })
 export class PlatformDashboardPageComponent implements OnDestroy {
   private service = inject(PlatformDashboardService);

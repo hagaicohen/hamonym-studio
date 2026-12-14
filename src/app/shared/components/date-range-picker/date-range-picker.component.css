@@ -243,3 +243,66 @@
 :host(.sa-header-period) .range-trigger {
   min-height: 40px;
 }
+
+/* The mobile Super Admin dashboard opts in without changing other date pickers. */
+@media (max-width: 768px) {
+  :host(.mr03-dashboard-period) {
+    inline-size: 100%;
+    margin-inline-start: 0;
+  }
+  :host(.mr03-dashboard-period) .range-trigger {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 14px;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-weight: 600;
+  }
+  :host(.mr03-dashboard-period) .range-chevron {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+  :host(.mr03-dashboard-period) .range-trigger[aria-expanded="true"] .range-chevron {
+    transform: rotate(180deg);
+  }
+  :host(.mr03-dashboard-period) .campaign-range-display {
+    margin-block-start: 5px;
+    text-align: start;
+    overflow-wrap: normal;
+  }
+  :host(.mr03-dashboard-period) .campaign-range-panel {
+    inline-size: min(100%, 460px);
+    inset-inline: 0 auto;
+    top: calc(100% + 4px);
+    max-block-size: min(65dvh, 480px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+    border-radius: 10px;
+  }
+  :host(.mr03-dashboard-period) .campaign-presets,
+  :host(.mr03-dashboard-period) .campaign-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+    gap: 8px;
+  }
+  :host(.mr03-dashboard-period) .campaign-relative {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 8px;
+  }
+  :host(.mr03-dashboard-period) .campaign-relative > button { grid-column: 1 / -1; }
+  :host(.mr03-dashboard-period) .campaign-range-panel :is(input, button) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+  }
+  /* The unit uses the shared Dropdown; the height override applies only inside this picker. */
+  :host(.mr03-dashboard-period) ::ng-deep .campaign-relative .dropdown-trigger {
+    min-block-size: 44px;
+  }
+}

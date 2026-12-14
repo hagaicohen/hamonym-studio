@@ -114,3 +114,128 @@ td:nth-child(2), td:nth-child(3) { white-space: nowrap; font-variant-numeric: ta
   pointer-events: none;
   transform: translateY(-.75em);
 }
+
+/* Mobile layout is scoped to this dashboard. */
+.activity-records { display: none; }
+
+@media (max-width: 768px) {
+  .plat-page.sa-v1.mr03-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px var(--admin-mobile-space) 20px;
+    border: 0;
+    border-radius: 0;
+    background: #f4f5f8;
+  }
+
+  .mr03-dashboard .plat-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .mr03-dashboard h1 { font-size: 23px; line-height: 1.3; }
+  .mr03-dashboard h2 { font-size: 16px; line-height: 1.4; }
+  .mr03-dashboard .page-subtitle { line-height: 1.55; }
+  .mr03-dashboard .updated-at { flex-wrap: wrap; margin: 0; font-size: 11px; }
+  .mr03-dashboard .updated-at time { white-space: nowrap; }
+
+  .mr03-dashboard .kpi-label { font-size: 12px; font-weight: 600; }
+  .mr03-dashboard .kpi-card strong { font-size: clamp(21px, 6vw, 24px); letter-spacing: -.4px; }
+  .mr03-dashboard .kpi-foot { font-size: 11px; }
+  .mr03-dashboard .attention-kpi { border-color: #ded6f2; background: #fbf9ff; }
+
+  .mr03-dashboard .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "attention" "trend" "revenue" "activity" "quick";
+    grid-template-rows: auto;
+    align-items: start;
+    gap: 12px;
+  }
+  .mr03-dashboard .dashboard-grid .panel {
+    padding: var(--admin-mobile-space);
+    border-radius: 11px;
+  }
+  .mr03-dashboard .section-header { margin-block-end: 8px; gap: 8px; }
+  .mr03-dashboard .section-header p { font-size: 12px; }
+  .mr03-dashboard .attention-panel {
+    grid-area: attention;
+    scroll-margin-block-start: calc(var(--header-height, 60px) + 8px);
+  }
+  .mr03-dashboard .attention-item {
+    gap: 4px;
+    padding: 10px 0;
+    border: 0;
+    border-block-end: 1px solid var(--campaign-border);
+    border-radius: 0;
+    background: transparent;
+    min-block-size: var(--admin-mobile-control);
+  }
+  .mr03-dashboard .attention-list li:last-child .attention-item { border-block-end: 0; }
+  .mr03-dashboard a.count-badge {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--admin-mobile-control);
+    min-block-size: var(--admin-mobile-control);
+  }
+
+  .mr03-dashboard .chart-wrap {
+    --chart-height: 112px;
+    --chart-amount-axis: clamp(62px, 27%, 90px);
+    margin-block-start: 12px;
+  }
+  .mr03-dashboard .chart-svg { block-size: var(--chart-height); }
+  .mr03-dashboard .chart-amount-axis {
+    top: calc(var(--chart-height) * .0625);
+    block-size: calc(var(--chart-height) * .8125);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .mr03-dashboard .chart-summary { gap: 4px 8px; }
+  .mr03-dashboard .chart-summary strong,
+  .mr03-dashboard .revenue-panel p > strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .mr03-dashboard .chart-tooltip { max-inline-size: calc(100% - 24px); overflow-wrap: anywhere; }
+  .mr03-dashboard .chart-details summary {
+    display: list-item;
+    align-content: center;
+    inline-size: 100%;
+    min-block-size: var(--admin-mobile-control);
+  }
+  .mr03-dashboard .chart-details { margin-block-start: 6px; }
+
+  .mr03-dashboard .revenue-panel > p { margin-block-end: 8px; }
+  .mr03-dashboard .revenue-panel > .admin-mobile-action { display: inline-flex; justify-content: center; }
+
+  .mr03-dashboard .activity-table { display: none; }
+  .mr03-dashboard .activity-records { display: grid; }
+  .activity-record-link {
+    min-block-size: var(--admin-mobile-control);
+    color: var(--campaign-ink);
+  }
+  .activity-record-link:hover { text-decoration: none; }
+  .activity-record-link:hover .activity-record-name { text-decoration: underline; }
+  .activity-record-name { font-weight: 700; overflow-wrap: anywhere; }
+  .activity-record-label, .activity-record-meta { color: var(--campaign-muted); font-size: 12px; }
+  .activity-record-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .activity-record-meta time { font-size: 11px; }
+  .activity-record-amount { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .mr03-dashboard .quick-panel h2 { margin-block-end: 8px; }
+  .mr03-dashboard .quick-actions a { min-block-size: var(--admin-mobile-control); }
+  .mr03-dashboard .pager button, .mr03-dashboard .error-state .text-button {
+    min-inline-size: var(--admin-mobile-control);
+    min-block-size: var(--admin-mobile-control);
+  }
+  .mr03-dashboard .empty-state { padding-block: 12px; gap: 4px; }
+  .mr03-dashboard .loading-panel { min-block-size: 96px; padding: var(--admin-mobile-space); }
+
+  .drawer-backdrop { z-index: 600; }
+  .donor-drawer { inline-size: min(600px, 100%); block-size: 100dvh; padding: 16px; }
+  .donor-drawer .close-button { inline-size: 44px; block-size: 44px; flex-basis: 44px; }
+  .donor-drawer .pager button { min-block-size: 44px; min-inline-size: 44px; }
+  .donor-drawer th, .donor-drawer td { padding-inline: 5px; }
+}
+
+@media (max-width: 760px) {
+  /* The platform shell already supplies the outer 12px gutter at these widths. */
+  .plat-page.sa-v1.mr03-dashboard { padding: 4px 0 8px; }
+}
