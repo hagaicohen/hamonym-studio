@@ -28,33 +28,33 @@
     } @else if (organizations.length) {
       @if (refreshing) { <div class="refresh-note" role="status">מעדכן את הרשימה…</div> }
       <div class="plat-table-wrap" [class.refreshing]="refreshing" tabindex="0" aria-label="טבלת עמותות; במסך צר ניתן לגלול לרוחב">
-        <table class="plat-table"><thead><tr>
-          <th scope="col" class="org-cell" [attr.aria-sort]="sortAria('name')"><button class="sort-button" (click)="sortBy('name')">שם העמותה <span aria-hidden="true">{{ sortMark('name') }}</span></button></th>
-          @if (visibleColumns.has('status')) { <th scope="col" [attr.aria-sort]="sortAria('status')"><button class="sort-button" (click)="sortBy('status')">סטטוס <span aria-hidden="true">{{ sortMark('status') }}</span></button></th> }
+        <table class="admin-mobile-table plat-table" role="table"><thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr><tr>
+          <th scope="col" class="admin-mobile-sort-cell org-cell" [attr.aria-sort]="sortAria('name')"><button class="sort-button" (click)="sortBy('name')">שם העמותה <span aria-hidden="true">{{ sortMark('name') }}</span></button></th>
+          @if (visibleColumns.has('status')) { <th scope="col" [attr.aria-sort]="sortAria('status')" class="admin-mobile-sort-cell"><button class="sort-button" (click)="sortBy('status')">סטטוס <span aria-hidden="true">{{ sortMark('status') }}</span></button></th> }
           @if (visibleColumns.has('owner')) { <th scope="col">מנהל</th> }
           @if (visibleColumns.has('completion')) { <th scope="col">השלמות מהותיות</th> }
-          @if (visibleColumns.has('campaigns')) { <th scope="col" [attr.aria-sort]="sortAria('campaigns')"><button class="sort-button" (click)="sortBy('campaigns')">קמפיינים <span aria-hidden="true">{{ sortMark('campaigns') }}</span></button><small>פעילים מתוך סך הכול</small></th> }
-          @if (visibleColumns.has('raised')) { <th scope="col" [attr.aria-sort]="sortAria('raised')"><button class="sort-button" (click)="sortBy('raised')">סכום מצטבר שגויס <span aria-hidden="true">{{ sortMark('raised') }}</span></button></th> }
-          @if (visibleColumns.has('activity')) { <th scope="col" [attr.aria-sort]="sortAria('activity')"><button class="sort-button" [disabled]="!extendedOrganizationDataAvailable" (click)="sortBy('activity')">עדכון פרטים אחרון <span aria-hidden="true">{{ sortMark('activity') }}</span></button></th> }
+          @if (visibleColumns.has('campaigns')) { <th scope="col" [attr.aria-sort]="sortAria('campaigns')" class="admin-mobile-sort-cell"><button class="sort-button" (click)="sortBy('campaigns')">קמפיינים <span aria-hidden="true">{{ sortMark('campaigns') }}</span></button><small>פעילים מתוך סך הכול</small></th> }
+          @if (visibleColumns.has('raised')) { <th scope="col" [attr.aria-sort]="sortAria('raised')" class="admin-mobile-sort-cell"><button class="sort-button" (click)="sortBy('raised')">סכום מצטבר שגויס <span aria-hidden="true">{{ sortMark('raised') }}</span></button></th> }
+          @if (visibleColumns.has('activity')) { <th scope="col" [attr.aria-sort]="sortAria('activity')" class="admin-mobile-sort-cell"><button class="sort-button" [disabled]="!extendedOrganizationDataAvailable" (click)="sortBy('activity')">עדכון פרטים אחרון <span aria-hidden="true">{{ sortMark('activity') }}</span></button></th> }
           <th scope="col" class="actions-heading">פעולות</th>
         </tr></thead><tbody>
           @for (org of organizations; track org.id) { <tr class="plat-row" (click)="openOrganization(org)">
-            <td class="org-cell"><a class="org-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" (click)="$event.stopPropagation()">
+            <td class="admin-mobile-primary org-cell" data-mobile-label="עמותה" role="cell"><a class="org-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" (click)="$event.stopPropagation()">
               @if (org.logo_url) { <img [src]="org.logo_url" class="plat-logo" alt="" /> } @else { <span class="plat-logo-placeholder" aria-hidden="true">{{ orgName(org).charAt(0) }}</span> }
               <span class="org-name"><strong>{{ orgName(org) }}</strong>@if (org.registration_number) { <small>{{ org.registration_number }}</small> }</span>
             </a></td>
-            @if (visibleColumns.has('status')) { <td><span class="plat-status" [ngClass]="'status-' + org.status">{{ statusLabel(org.status) }}</span>@if (org.flagged_for_review) { <small class="review-note" [title]="org.flagged_for_review_reason || ''">דורשת בדיקה חוזרת</small> }</td> }
-            @if (visibleColumns.has('owner')) { <td class="owner-cell">@if (org.owner_name && context.isSuperAdmin()) { <a routerLink="/platform/users" [queryParams]="{ search: org.owner_name }" (click)="$event.stopPropagation()">{{ org.owner_name }}</a> } @else { {{ org.owner_name || '—' }} }</td> }
-            @if (visibleColumns.has('completion')) { <td>
+            @if (visibleColumns.has('status')) { <td class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell"><span class="plat-status" [ngClass]="'status-' + org.status">{{ statusLabel(org.status) }}</span>@if (org.flagged_for_review) { <small class="review-note" [title]="org.flagged_for_review_reason || ''">דורשת בדיקה חוזרת</small> }</td> }
+            @if (visibleColumns.has('owner')) { <td class="admin-mobile-secondary owner-cell" data-mobile-label="מנהל" role="cell">@if (org.owner_name && context.isSuperAdmin()) { <a routerLink="/platform/users" [queryParams]="{ search: org.owner_name }" (click)="$event.stopPropagation()">{{ org.owner_name }}</a> } @else { {{ org.owner_name || '—' }} }</td> }
+            @if (visibleColumns.has('completion')) { <td class="admin-mobile-secondary" data-mobile-label="השלמות" role="cell">
               @if (org.missing_profile_fields) { @if (org.missing_profile_fields.length === 0) { <span class="complete-label">הפרטים מלאים</span> } @else { <a class="missing-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" [title]="org.missing_profile_fields.join(', ')" (click)="$event.stopPropagation()">{{ org.missing_profile_fields[0] }}<span class="missing-count">{{ org.missing_profile_fields.length }} להשלמה</span></a> } }
               @else if (org.profile_completion === 100) { <span class="complete-label">הפרטים מלאים</span> }
               @else { <a class="missing-link" [routerLink]="['/platform/organizations', org.id]" [queryParams]="listQuery" (click)="$event.stopPropagation()">לבדיקת פרטים חסרים ←</a> }
             </td> }
-            @if (visibleColumns.has('campaigns')) { <td class="numeric"><span [title]="org.active_campaigns_count === undefined ? 'מספר הקמפיינים הפעילים אינו זמין' : 'קמפיינים פעילים'">פעילים: {{ org.active_campaigns_count ?? '—' }}</span><span class="muted"> מתוך {{ org.campaigns_count }} בסך הכול</span></td> }
-            @if (visibleColumns.has('raised')) { <td class="numeric">{{ fmtMoney(org.total_raised) }}</td> }
-            @if (visibleColumns.has('activity')) { <td><time [attr.datetime]="org.updated_at" [title]="relativeTime(org.updated_at)" dir="ltr">{{ fmtDate(org.updated_at) }}</time></td> }
-            <td class="actions-cell"><button class="row-menu-trigger" [attr.aria-label]="'פעולות עבור ' + orgName(org)" aria-haspopup="true" [attr.aria-expanded]="actionOrganization?.id === org.id" (click)="openActionMenu(org, $event)">⋯</button></td>
-          </tr>}</tbody></table>
+            @if (visibleColumns.has('campaigns')) { <td class="admin-mobile-secondary numeric" data-mobile-label="קמפיינים" role="cell"><span [title]="org.active_campaigns_count === undefined ? 'מספר הקמפיינים הפעילים אינו זמין' : 'קמפיינים פעילים'">פעילים: {{ org.active_campaigns_count ?? '—' }}</span><span class="muted"> מתוך {{ org.campaigns_count }} בסך הכול</span></td> }
+            @if (visibleColumns.has('raised')) { <td class="admin-mobile-value admin-mobile-primary numeric" data-mobile-label="גיוס מצטבר" role="cell">{{ fmtMoney(org.total_raised) }}</td> }
+            @if (visibleColumns.has('activity')) { <td class="admin-mobile-secondary admin-mobile-temporal" data-mobile-label="עדכון פרטים" role="cell"><time [attr.datetime]="org.updated_at" [title]="relativeTime(org.updated_at)" dir="ltr">{{ fmtDate(org.updated_at) }}</time></td> }
+            <td class="admin-mobile-primary actions-cell" data-mobile-label="פעולות" role="cell"><button class="row-menu-trigger" [attr.aria-label]="'פעולות עבור ' + orgName(org)" aria-haspopup="true" [attr.aria-expanded]="actionOrganization?.id === org.id" (click)="openActionMenu(org, $event)">⋯</button></td>
+          <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>}</tbody></table>
       </div>
       @if (total > 0) { <app-management-pagination [page]="page" [total]="total" [pageSize]="limit" (pageChange)="page = $event; load()" /> }
     }

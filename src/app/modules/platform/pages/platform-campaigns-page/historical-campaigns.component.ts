@@ -1,3 +1,4 @@
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { CategorySelectorComponent } from '../../../../shared/ui/category-picker/category-selector.component';
 import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
 import { PlatformService } from '../../services/platform.service';
@@ -100,12 +101,14 @@ interface Catalog {
   located: number;
 }
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-historical-campaigns',
   standalone: true,
-  imports: [CurrencyPipe, DecimalPipe, NgTemplateOutlet, RouterLink, FormsModule, AdminDetailsDrawerComponent, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent],
+  imports: [AdminMobileFiltersComponent, CurrencyPipe, DecimalPipe, NgTemplateOutlet, RouterLink, FormsModule, AdminDetailsDrawerComponent, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent],
   templateUrl: './historical-campaigns.component.html',
-  styleUrl: './historical-campaigns.component.css',
+  styleUrls: ['./historical-campaigns.component.css', "../../styles/admin-mobile.css"],
 })
 export class HistoricalCampaignsComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);

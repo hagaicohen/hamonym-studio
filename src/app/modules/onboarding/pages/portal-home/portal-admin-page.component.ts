@@ -7,6 +7,8 @@ import { PortalContentService } from './portal-content.service';
 import { PortalHomeSettingsComponent } from './portal-home-settings.component';
 
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
+  styleUrls: ['../../../platform/styles/admin-mobile.css'],
   standalone: true,
   imports: [PortalHomeSettingsComponent, RouterOutlet],
   styles: [`:host{display:block;min-inline-size:0}main{box-sizing:border-box;min-inline-size:0;padding:16px}@media(max-width:720px){main{padding:12px}}`],

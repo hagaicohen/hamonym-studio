@@ -51,6 +51,8 @@ export function resolveStoryAssets(nodes: StoryNode[], resolve: (ref:string)=>st
 }
 
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
+  styleUrls: ['../../../platform/styles/admin-mobile.css'],
   selector:'app-portal-story-editor',
   standalone:true,
   imports:[StoryBuilderComponent],
@@ -67,7 +69,7 @@ export function resolveStoryAssets(nodes: StoryNode[], resolve: (ref:string)=>st
     <div ham-story-builder id="storyBuilder" class="sb-overlay" backLabel="חזרה לעריכת הפרסום" (click)="galleryClick($event)"></div>`,
   styles:[`:host{display:block;min-width:0} #storyBuilder.sb-overlay.open{
     position:relative!important;inset:auto!important;z-index:auto!important;min-height:620px;height:min(78vh,900px);border-radius:8px;overflow:hidden
-  }`],
+  }@media (max-width:768px){:host #storyBuilder.sb-overlay.open{min-height:min(52dvh,420px);height:74dvh}} `],
 })
 export class PortalStoryEditorComponent implements StoryBuilderDocumentAdapter, AfterViewInit {
   private readonly sanitizer = inject(DomSanitizer);

@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DateRangePickerComponent } from '../../../../shared/components/date-range-picker/date-range-picker.component';
 import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { AdminDetailsDrawerComponent } from '../../components/admin-details-drawer/admin-details-drawer.component';
@@ -189,12 +191,14 @@ const DONATION_STATUS_LABELS: Record<string, string> = {
   failed: 'נכשל',
 };
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-cardcom-ops-page',
   standalone: true,
-  imports: [DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
   templateUrl: './platform-cardcom-ops-page.component.html',
-  styleUrl: './platform-cardcom-ops-page.component.css',
+  styleUrls: ['./platform-cardcom-ops-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformCardcomOpsPageComponent implements OnInit {
   private cardcomOps = inject(CardcomOpsService);

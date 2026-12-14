@@ -28,6 +28,7 @@
       </div>
       <div class="filters panel">
         <label class="search">חיפוש<input type="search" placeholder="שם, ארגון, מזהה או תגיות" [(ngModel)]="query" (ngModelChange)="goToPage(1)"></label>
+      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" />
         <div class="filter-category"><app-category-selector inputId="catalog-category" label="סינון לפי קטגוריה" emptyLabel="כל הקטגוריות"
           [compact]="true" [filterMode]="true" [multiple]="false" [categories]="taxonomy" [selected]="filterValue('category') ? [filterValue('category')] : []"
           (selectedChange)="setFilter('category',$event[0] || '')" /></div>

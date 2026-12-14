@@ -385,3 +385,19 @@
   font-size: 12px;
   color: #9a3412;
 }
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .bes-section { padding: 12px; }
+  :host(.admin-mobile-optin) .bes-row { flex-wrap: wrap; gap: 6px 10px; }
+  :host(.admin-mobile-optin) :is(.bes-input, .bes-primary-action, .bes-checklist-actions) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  :host(.admin-mobile-optin) .bes-input input { flex: 1; min-inline-size: 0; min-block-size: 44px; }
+  :host(.admin-mobile-optin) :is(.bes-primary-action, .bes-checklist-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  :host(.admin-mobile-optin) :is(.ops-btn, .bes-toggle) { min-block-size: 44px; }
+}

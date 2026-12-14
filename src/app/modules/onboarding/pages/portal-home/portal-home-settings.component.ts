@@ -1,3 +1,5 @@
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
+import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import type { PortalView } from './portal-view-picker.component';
 import { formatPortalAmount } from './portal-amount';
 import { HmIconComponent, HmIconName } from '../../../../shared/ui/design-system/icon.component';
@@ -27,11 +29,13 @@ import { PortalContentAdminComponent } from './portal-content-admin.component';
 import { CONTENT_TYPES, ContentRow, ContentType, PortalContentService } from './portal-content.service';
 import { DEFAULT_NEWS_STRIP, newsStripMode, PortalNewsStripMode, PortalNewsStripSettings, HOME_SECTIONS, PORTAL_ICONS, PORTAL_PALETTE, PortalCampaignSetting, PortalHistoricalCard, PortalHistory, PortalSettings, PortalSettingsService, PortalVersion, defaultPortalCategoryIcon, portalCategoryIconOverride, portalCategoryTiles } from './portal-settings.service';
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector:'app-portal-home-settings', standalone:true,
-  imports:[PortalContentIconSettingsComponent, PortalContentAdminComponent, DecimalPipe, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule, NgTemplateOutlet, RouterLink],
+  imports:[AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, PortalContentIconSettingsComponent, PortalContentAdminComponent, DecimalPipe, HmIconComponent, CategorySelectorComponent, CategoryLabelComponent, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl:'./portal-home-settings.component.html',
-  styleUrls:['./portal-home-settings.component.css','./portal-content-select.css'],
+  styleUrls: ['./portal-home-settings.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css'],
 })
 export class PortalHomeSettingsComponent {
   private cataloguePage = false;
@@ -286,6 +290,12 @@ export class PortalHomeSettingsComponent {
   private previewChannel?: BroadcastChannel;
   private lastPreview = '';
   private readonly router = inject(Router);
+
+  openMobilePortalArea(tab: string): void {
+    if (this.tiles.some(item => item.tab === tab)) {
+      void this.router.navigate(['/platform/portal'], { queryParams: { tab } });
+    }
+  }
   private readonly sanitizer = inject(DomSanitizer);
   private previewQueued = false;
   editingRow?: { kind: 'active'|'historical'; row:PortalCampaignSetting };

@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import helpGuides from './portal-help-guides.json';
 import { Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
@@ -13,9 +15,11 @@ import { PortalContentImageComponent } from './portal-content-render.component';
 import { RichTextEditorComponent } from '../../../../shared/ui/rich-text-editor/rich-text-editor.component';
 import { CONTENT_TYPES, ContentBlock, ContentDocument, ContentRow, PortalContentService } from './portal-content.service';
 
+
 @Component({
-  selector:'app-portal-content-admin', standalone:true, imports:[DatePipe,RouterLink,HmIconComponent,FormsModule,RichTextEditorComponent,PortalContentImageComponent,PortalStoryEditorComponent,PortalContentIconSettingsComponent],
-  templateUrl:'./portal-content-admin.component.html', styleUrls:['./portal-content-admin.component.css','./portal-content-select.css'],
+  host: { 'class': 'admin-mobile-optin' },
+  selector:'app-portal-content-admin', standalone:true, imports:[AdminMobileRecordComponent, AdminMobileFiltersComponent, DatePipe,RouterLink,HmIconComponent,FormsModule,RichTextEditorComponent,PortalContentImageComponent,PortalStoryEditorComponent,PortalContentIconSettingsComponent],
+  templateUrl:'./portal-content-admin.component.html', styleUrls: ['./portal-content-admin.component.css','./portal-content-select.css', '../../../platform/styles/admin-mobile.css'],
 })
 export class PortalContentAdminComponent implements OnInit, OnDestroy {
   isHelpGuide(slug: string): boolean { return helpGuides.some(guide => guide.slug === slug); }

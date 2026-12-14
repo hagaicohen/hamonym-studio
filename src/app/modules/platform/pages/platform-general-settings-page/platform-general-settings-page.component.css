@@ -298,3 +298,18 @@
 .sim-reset-counts div { display:flex; gap:8px; }
 .sim-reset-counts dd { margin:0; font-weight:700; }
 .sim-reset-hash { overflow-wrap:anywhere; font-size:11px; }
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .plat-page.sa-v1 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  :host(.admin-mobile-optin) :is(.sa-fields, .sa-tool-grid, .sa-drawer-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  :host(.admin-mobile-optin) :is(.sa-fields, .sa-tool-grid, .sa-drawer-actions) :is(input, select, app-dropdown, button) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+  }
+}

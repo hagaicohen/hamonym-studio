@@ -12,11 +12,12 @@ import { BillingEntitySetupComponent } from '../../components/billing-entity-set
 // business logic lives here anymore, only route-param reading and the
 // page-level "back" chrome a full page (but not a drawer) actually needs.
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-billing-setup-page',
   standalone: true,
   imports: [CommonModule, RouterModule, BillingEntitySetupComponent],
   templateUrl: './platform-billing-setup-page.component.html',
-  styleUrl: './platform-billing-setup-page.component.css',
+  styleUrls: ['./platform-billing-setup-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformBillingSetupPageComponent implements OnInit {
   private route = inject(ActivatedRoute);

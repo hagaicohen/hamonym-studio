@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import type { HmIconName, HmIconTone } from '../../../../shared/ui/design-system/icon.component';
@@ -70,12 +72,14 @@ interface PendingAction {
   user: PlatformUser;
 }
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-users-page',
   standalone: true,
-  imports: [DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
   templateUrl: './platform-users-page.component.html',
-  styleUrl: './platform-users-page.component.css',
+  styleUrls: ['./platform-users-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformUsersPageComponent implements OnInit, OnDestroy {
   private platformService = inject(PlatformService);

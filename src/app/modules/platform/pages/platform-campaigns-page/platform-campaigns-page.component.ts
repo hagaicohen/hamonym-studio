@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
@@ -68,12 +70,14 @@ interface PendingAction {
   status?: string;
 }
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-campaigns-page',
   standalone: true,
-  imports: [DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, RouterLink, AdminDetailsDrawerComponent, EntityComboboxComponent],
   templateUrl: './platform-campaigns-page.component.html',
-  styleUrl: './platform-campaigns-page.component.css',
+  styleUrls: ['./platform-campaigns-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformCampaignsPageComponent implements OnInit, OnDestroy {
   private platformService = inject(PlatformService);

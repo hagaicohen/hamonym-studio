@@ -11,7 +11,19 @@
   }
 </button>
 @if (open) {
-  <div class="dropdown-panel" #panel [id]="panelId" role="group" [attr.aria-label]="label || caption">
+  @if (mobileSheet) {
+    <dialog class="dropdown-panel dropdown-mobile-sheet" #panel [id]="panelId" [attr.aria-label]="label || caption"
+      (cancel)="$event.preventDefault(); close(true)" (click)="closeSheetBackdrop($event)">
+      <button type="button" class="dropdown-sheet-close" (click)="close(true)" autofocus>?????</button>
+      <ng-container [ngTemplateOutlet]="choices" />
+    </dialog>
+  } @else {
+    <div class="dropdown-panel" #panel [id]="panelId" role="group" [attr.aria-label]="label || caption">
+      <ng-container [ngTemplateOutlet]="choices" />
+    </div>
+  }
+}
+<ng-template #choices>
     @if (searchable) {
       <input class="dropdown-search" type="search" aria-label="חיפוש ברשימה" placeholder="חיפוש..."
              [value]="query" (input)="setQuery($any($event.target).value)">
@@ -31,5 +43,4 @@
         <button type="button" class="dropdown-option" (click)="moreRequested.emit()">הצגת אפשרויות נוספות</button>
       }
     </div>
-  </div>
-}
+</ng-template>

@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -44,12 +46,14 @@ type SortDir = 'asc' | 'desc';
 // admin detail view is real future work, not built here (see
 // PARTNER_DOMAIN_MODEL_ADR.md §14 for the "Partner Library owns manual
 // management" split this respects).
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-partners-page',
   standalone: true,
-  imports: [ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, AdminDetailsDrawerComponent],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, ManagementPaginationComponent, CommonModule, FormsModule, ColumnPickerComponent, AdminDetailsDrawerComponent],
   templateUrl: './platform-partners-page.component.html',
-  styleUrl: './platform-partners-page.component.css',
+  styleUrls: ['./platform-partners-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformPartnersPageComponent implements OnInit, OnDestroy {
   private platformService = inject(PlatformService);

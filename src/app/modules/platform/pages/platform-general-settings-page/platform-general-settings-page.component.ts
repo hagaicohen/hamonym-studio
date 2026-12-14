@@ -21,11 +21,12 @@ type SettingsTab = 'billing' | 'simulation' | 'design';
 // used when it briefly lived on platform-billing-ops-page -- this is a
 // placement/navigation change only, no backend/financial logic touched.
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-general-settings-page',
   standalone: true,
   imports: [DropdownComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './platform-general-settings-page.component.html',
-  styleUrl: './platform-general-settings-page.component.css',
+  styleUrls: ['./platform-general-settings-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformGeneralSettingsPageComponent implements OnInit {
   private settingsService = inject(BillingSettingsService);

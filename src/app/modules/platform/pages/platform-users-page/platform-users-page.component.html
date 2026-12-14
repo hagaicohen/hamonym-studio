@@ -28,6 +28,7 @@
       [(ngModel)]="searchQuery"
       (input)="onSearch()"
     />
+      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="hasFilters" />
     <label class="sr-only" for="user-role-filter">תפקיד</label><app-dropdown inputId="user-role-filter" [(ngModel)]="roleFilter" (ngModelChange)="onRoleChange()"><app-dropdown-option value="">כל התפקידים</app-dropdown-option>@for (role of roles; track role.id) { <app-dropdown-option [value]="role.id">{{ role.name }}</app-dropdown-option> }</app-dropdown>
     @if (hasFilters) { <button class="text-button" (click)="clearFilters()">נקה סינון</button> }
     @if (advancedListAvailable && canViewOrganizations()) { <app-entity-combobox [entities]="organizationOptions" [(selectedId)]="entityFilter" (selectedIdChange)="page = 0; load()"></app-entity-combobox> }
@@ -58,37 +59,37 @@
       <div class="plat-empty"><strong>{{ hasFilters ? 'אין משתמשים התואמים לסינון' : 'עדיין אין משתמשים במערכת' }}</strong>@if (hasFilters) { <button class="text-button" (click)="clearFilters()">הצג את כל המשתמשים</button> }</div>
     } @else if (users.length) {
       <div class="plat-table-wrap" [class.refreshing]="refreshing">
-        <table class="plat-table">
-          <thead>
+        <table class="admin-mobile-table plat-table" role="table">
+          <thead class="admin-mobile-sort-head"><tr class="admin-mobile-sort-disclosure"><th><details><summary>מיון ובחירה</summary></details></th></tr>
             <tr>
-              <th scope="col" [attr.aria-sort]="sortField === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null"><button class="text-button" type="button" (click)="sortBy('name')">משתמש {{ sortField === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button><button type="button" class="text-button" (click)="sortBy('email')">אימייל {{ sortField === 'email' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+              <th scope="col" [attr.aria-sort]="sortField === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null" class="admin-mobile-sort-cell"><button class="text-button" type="button" (click)="sortBy('name')">משתמש {{ sortField === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button><button type="button" class="text-button" (click)="sortBy('email')">אימייל {{ sortField === 'email' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
 
-              @if (visibleColumns.has('role')) { <th scope="col" [attr.aria-sort]="sortField === 'role' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null"><button class="text-button" type="button" (click)="sortBy('role')">תפקיד {{ sortField === 'role' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
+              @if (visibleColumns.has('role')) { <th scope="col" [attr.aria-sort]="sortField === 'role' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null" class="admin-mobile-sort-cell"><button class="text-button" type="button" (click)="sortBy('role')">תפקיד {{ sortField === 'role' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
               @if (visibleColumns.has('entities')) { <th>עמותות</th> }
               @if (visibleColumns.has('status')) { <th>סטטוס</th> }
               @if (visibleColumns.has('permissions')) { <th>הרשאות פלטפורמה</th> }
-              @if (visibleColumns.has('last_login_at')) { <th scope="col" [attr.aria-sort]="sortField === 'last_login_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null"><button class="text-button" type="button" (click)="sortBy('last_login_at')">כניסה אחרונה {{ sortField === 'last_login_at' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
-              @if (visibleColumns.has('created_at')) { <th scope="col" [attr.aria-sort]="sortField === 'created_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null"><button class="text-button" type="button" (click)="sortBy('created_at')">נרשם {{ sortField === 'created_at' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
+              @if (visibleColumns.has('last_login_at')) { <th scope="col" [attr.aria-sort]="sortField === 'last_login_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null" class="admin-mobile-sort-cell"><button class="text-button" type="button" (click)="sortBy('last_login_at')">כניסה אחרונה {{ sortField === 'last_login_at' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
+              @if (visibleColumns.has('created_at')) { <th scope="col" [attr.aria-sort]="sortField === 'created_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : null" class="admin-mobile-sort-cell"><button class="text-button" type="button" (click)="sortBy('created_at')">נרשם {{ sortField === 'created_at' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th> }
               <th class="actions-col">פעולות</th>
             </tr>
           </thead>
           <tbody>
             @for (u of users; track u.id) {
               <tr class="plat-row" [class.deleted-row]="u.deleted_at">
-                <td data-label="שם">
+                <td data-label="שם" class="admin-mobile-primary" data-mobile-label="משתמש" role="cell">
                   <button class="text-button user-name" (click)="openUser(u)">{{ u.full_name || 'ללא שם' }}</button><span class="cell-secondary" dir="ltr">{{ u.email }}</span>
                   @if (isSelf(u)) { <span class="user-self-tag">(אתה)</span> }
                 </td>
 
-                @if (visibleColumns.has('role')) { <td data-label="תפקיד">{{ u.role_name }}</td> }
-                @if (visibleColumns.has('entities')) { <td data-label="עמותות">@if (u.entities?.length && canViewOrganizations()) { <div class="user-entity-links">@for (entity of u.entities; track entity.entity_id) { <a [routerLink]="['/platform/organizations', entity.entity_id]">{{ entity.entity_name }}</a> }</div> } @else if (u.entities_count > 0) { <button class="text-button" (click)="openUser(u)">{{ u.entities_count }} שיוכים</button> } @else { <span class="cell-secondary">ללא שיוך</span> }</td> }
+                @if (visibleColumns.has('role')) { <td data-label="תפקיד" class="admin-mobile-primary" data-mobile-label="תפקיד" role="cell">{{ u.role_name }}</td> }
+                @if (visibleColumns.has('entities')) { <td data-label="עמותות" class="admin-mobile-secondary" data-mobile-label="עמותות" role="cell">@if (u.entities?.length && canViewOrganizations()) { <div class="user-entity-links">@for (entity of u.entities; track entity.entity_id) { <a [routerLink]="['/platform/organizations', entity.entity_id]">{{ entity.entity_name }}</a> }</div> } @else if (u.entities_count > 0) { <button class="text-button" (click)="openUser(u)">{{ u.entities_count }} שיוכים</button> } @else { <span class="cell-secondary">ללא שיוך</span> }</td> }
                 @if (visibleColumns.has('status')) {
-                  <td data-label="סטטוס">
+                  <td data-label="סטטוס" class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell">
                     <span class="plat-status" [ngClass]="statusBadge(u).cls">{{ statusBadge(u).label }}</span>
                   </td>
                 }
                 @if (visibleColumns.has('permissions')) {
-                  <td data-label="הרשאות פלטפורמה">
+                  <td data-label="הרשאות פלטפורמה" class="admin-mobile-secondary" data-mobile-label="הרשאות פלטפורמה" role="cell">
                     @if (u.is_super_admin) {
                       <span class="perm-pill perm-full">מנהל־על · גישה מלאה</span>
                     } @else if (u.platform_permissions?.length) {
@@ -100,9 +101,9 @@
                     }
                   </td>
                 }
-                @if (visibleColumns.has('last_login_at')) { <td data-label="כניסה אחרונה">@if (u.last_login_at) { <time dir="ltr" [title]="relativeTime(u.last_login_at)" [attr.datetime]="u.last_login_at">{{ fmtDate(u.last_login_at) }}</time> } @else { טרם התחבר }</td> }
-                @if (visibleColumns.has('created_at')) { <td data-label="נרשם">{{ fmtDate(u.created_at) }}</td> }
-                <td data-label="פעולות" class="actions-col">
+                @if (visibleColumns.has('last_login_at')) { <td data-label="כניסה אחרונה" class="admin-mobile-secondary" data-mobile-label="כניסה אחרונה" role="cell">@if (u.last_login_at) { <time dir="ltr" [title]="relativeTime(u.last_login_at)" [attr.datetime]="u.last_login_at">{{ fmtDate(u.last_login_at) }}</time> } @else { טרם התחבר }</td> }
+                @if (visibleColumns.has('created_at')) { <td data-label="נרשם" class="admin-mobile-secondary" data-mobile-label="נרשם" role="cell">{{ fmtDate(u.created_at) }}</td> }
+                <td data-label="פעולות" class="admin-mobile-primary actions-col" data-mobile-label="פעולות" role="cell">
                   <div class="user-actions">
                     @if (u.deleted_at) {
                       <button class="btn-restore" [disabled]="actionInProgress" (click)="restore(u)">שחזור</button>
@@ -149,7 +150,7 @@
                     }
                   </div>
                 </td>
-              </tr>
+              <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>
             }
           </tbody>
         </table>

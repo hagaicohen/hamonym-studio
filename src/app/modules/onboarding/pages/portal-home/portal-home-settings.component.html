@@ -24,6 +24,14 @@
 @if (release?.publicationEnabled === false) {
   <p class="portal-release-status">הפרסום מושבת בסביבת הקבלה. אפשר לשמור שינויים ולבדוק אותם בתצוגה המקדימה.</p>
 }
+<div class="admin-mobile-portal-select">
+  <app-dropdown label="אזור ניהול הפורטל" [value]="catalogue ? null : tab" placeholder="בחרו אזור ניהול"
+    (selectionChange)="openMobilePortalArea($event)">
+    @for (item of tiles; track item.tab) {
+      <app-dropdown-option [value]="item.tab">{{ item.label }}</app-dropdown-option>
+    }
+  </app-dropdown>
+</div>
 <nav class="portal-subnav" aria-label="ניהול הפורטל">
   @for (item of tiles; track item.tab) {
     <a routerLink="/platform/portal" [queryParams]="{tab:item.tab}" [attr.aria-current]="!catalogue && tab===item.tab ? 'page' : null"><app-icon [name]="item.icon" [size]="17" />{{item.label}}</a>
@@ -296,6 +304,7 @@
           </div>
           <div class="campaign-filters">
             <input type="search" aria-label="חיפוש קמפיינים" placeholder="חיפוש לפי שם, ארגון או מזהה" [(ngModel)]="query">
+      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="!!(categoryFilter || organizationFilter || campaignFilter)" />
             <app-category-selector inputId="portal-campaign-category" label="קטגוריה" emptyLabel="כל הקטגוריות"
               [compact]="true" [filterMode]="true" [multiple]="false" [categories]="taxonomy" [selected]="categoryFilter ? [categoryFilter] : []"
               (selectedChange)="categoryFilter = $event[0] || '';bulk.clear()" />
@@ -351,10 +360,10 @@
                     } @else if (active) { <small><bdi>{{formatAmount(active.current_amount)}}</bdi> · {{active.supporters_count | number}} תומכים</small> }
                   </div>
                 </div>
-                <div class="campaign-fact" role="cell"><app-category-label [id]="campaignCategory(item.kind,row.id) ?? ''" empty="ללא קטגוריה" />
+                <div class="campaign-fact portal-mobile-secondary" role="cell"><app-category-label [id]="campaignCategory(item.kind,row.id) ?? ''" empty="ללא קטגוריה" />
                   <small>{{metadataLocationFor(row.id)}}</small>
                 </div>
-                <div class="campaign-media" role="cell">
+                <div class="campaign-media portal-mobile-secondary" role="cell">
                   <span class="pill" [class.warn]="historical ? !historicalCards.get(row.id)?.hasCover : !active?.cover_image_url">
                     {{ (historical ? historicalCards.get(row.id)?.hasCover : !!active?.cover_image_url) ? 'כיסוי זמין' : 'חסר כיסוי מאומת' }}
                   </span>
@@ -365,6 +374,7 @@
                     (click)="$event.preventDefault();setPortalSelection(item.kind,row,!row.selected)">
                   <small>{{isPublished(item.kind,row) ? 'מוצג בציבור' : row.selected ? 'נבחר לפורטל' : 'בקטלוג'}}</small>
                 </div>
+                <details class="portal-mobile-disclosure" (click)="$event.stopPropagation()"><summary>פרטים נוספים</summary></details>
                 <div class="actions row-actions" role="cell">
                   @if (row.selected) {
                     <button type="button" class="square" aria-label="העלאה בסדר" (click)="moveChosen(settings[item.kind],row,-1);campaignOrder='order'">↑</button>

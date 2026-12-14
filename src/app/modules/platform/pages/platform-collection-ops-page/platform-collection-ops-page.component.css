@@ -669,3 +669,19 @@
 .col-metric-sub { color: #64748b; }
 #collection-attention { scroll-margin-top: 20px; }
 @media (max-width: 400px) { .col-page { padding: 12px; } .col-metrics { grid-template-columns: 1fr; } }
+
+@media (max-width: 768px) {
+  :host .col-page.sa-v1 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  :host .sa-period-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
+  :host .sa-header-period { inline-size: 100%; }
+  :host .col-month-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  :host .col-month-nav :is(strong, app-date-range-picker) { grid-column: 1 / -1; }
+  :host .col-month-nav button { min-block-size: 44px; }
+  :host .col-filter-buttons-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  :host .col-filter-buttons-row button { min-block-size: 44px; }
+  :host .col-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

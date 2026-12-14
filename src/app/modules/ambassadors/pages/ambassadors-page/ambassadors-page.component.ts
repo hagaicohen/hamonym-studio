@@ -1,3 +1,6 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
+import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, OnInit, inject, effect, untracked } from '@angular/core';
@@ -54,14 +57,17 @@ const COLUMN_DEFS: { key: ColumnKey; label: string }[] = [
 ];
 const COLUMNS_STORAGE_KEY = 'ambassadors-hidden-columns';
 
+
 @Component({
+  host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-ambassadors-page',
   standalone: true,
-  imports: [DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './ambassadors-page.component.html',
-  styleUrl: './ambassadors-page.component.css',
+  styleUrls: ['./ambassadors-page.component.css', "../../../platform/styles/admin-mobile.css"],
 })
 export class AmbassadorsPageComponent implements OnInit {
+  protected readonly mobileAdminContext = inject(CurrentContextService);
   private http          = inject(HttpClient);
   private currentEntity = inject(CurrentEntityService);
   private loader        = inject(AppLoaderService);

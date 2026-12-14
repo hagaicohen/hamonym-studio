@@ -1,3 +1,4 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { organizationHealthChecks } from '../../../../shared/utils/organization-health';
 import { organizationMissingItems, MasavReadiness, ReadinessItem } from '../../../../shared/utils/organization-readiness';
 import { OrganizationChecklistComponent } from '../../../../shared/components/organization-checklist/organization-checklist.component';
@@ -51,11 +52,12 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 @Component({
+  host: { class: 'admin-mobile-optin' },
   selector: 'app-platform-organization-detail-page',
   standalone: true,
-  imports: [HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
+  imports: [AdminMobileRecordComponent, HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
   templateUrl: './platform-organization-detail-page.component.html',
-  styleUrl: './platform-organization-detail-page.component.css',
+  styleUrls: ['./platform-organization-detail-page.component.css', '../../styles/admin-mobile.css'],
 })
 export class PlatformOrganizationDetailPageComponent implements OnInit {
   private route = inject(ActivatedRoute);

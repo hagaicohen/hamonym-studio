@@ -13,3 +13,15 @@ a{color:#503aa0}
 :is(button,select,input,a):focus-visible{outline:2px solid #503aa0;outline-offset:2px}
 button:disabled{opacity:.5}
 @media(max-width:740px){.fields{grid-template-columns:minmax(0,1fr)}.review{padding:10px}}
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  :host(.admin-mobile-optin) .fields section { padding: 8px 0; border: 0; border-block-start: 1px solid #e0e4eb; }
+  :host(.admin-mobile-optin) :is(.fields, .bulk) :is(select, app-category-selector, input:not([type=checkbox])) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+  }
+  :host(.admin-mobile-optin) :is(.bulk, .actions) button { min-block-size: 44px; }
+}

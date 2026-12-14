@@ -1,3 +1,4 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from '../../../../core/services/analytics-range.service';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -44,13 +45,15 @@ type ReportPeriodMode = 'period' | 'range' | 'all';
 // read-only aggregation (overview/needs-attention/system-activity/history/
 // report) -- no new write path, no new financial logic, anywhere in this
 // page.
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   providers: [AnalyticsRangeService, { provide: CAMPAIGN_RANGE_DEFAULT, useValue: 'month' }],
   selector: 'app-platform-collection-ops-page',
   standalone: true,
-  imports: [DateRangePickerComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, RouterModule, EntityComboboxComponent],
+  imports: [AdminMobileRecordComponent, DateRangePickerComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule, RouterModule, EntityComboboxComponent],
   templateUrl: './platform-collection-ops-page.component.html',
-  styleUrl: './platform-collection-ops-page.component.css',
+  styleUrls: ['./platform-collection-ops-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformCollectionOpsPageComponent implements OnInit {
   private billingOps = inject(BillingOpsService);

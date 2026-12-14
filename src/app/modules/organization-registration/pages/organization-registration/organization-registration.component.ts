@@ -1,3 +1,4 @@
+import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { LucideAngularModule, Save, Trash2, Plus, Pencil } from 'lucide-angular';
 import { HM_ICON_SIZE, HM_ICON_STROKE } from '../../../../shared/ui/design-system/icons';
@@ -31,6 +32,7 @@ const DRAFT_DELETE_ERRORS: Record<string, string> = {
 };
 
 @Component({
+  host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-organization-registration',
   standalone: true,
   providers: [OrganizationRegistrationStateService],
@@ -55,6 +57,7 @@ export class OrganizationRegistrationComponent implements OnInit {
   readonly iconSize = HM_ICON_SIZE.sm;
   readonly iconStroke = HM_ICON_STROKE;
 
+  protected readonly mobileAdminContext = inject(CurrentContextService);
   protected stateService = inject(OrganizationRegistrationStateService);
   private entitiesService = inject(EntitiesService);
   private route = inject(ActivatedRoute);

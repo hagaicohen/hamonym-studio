@@ -126,3 +126,12 @@
 }
 .sort > button { block-size:36px; padding-block:0; }
 .filter-category { --hm-category-control-height:34px; --hm-category-control-padding:0 10px; }
+
+@media (max-width: 768px) {
+  :host .portal-history { min-inline-size: 0; }
+  :host .portal-history .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :host .portal-history .kpi { min-block-size: 44px; min-inline-size: 0; }
+  :host .portal-history .row { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  :host .portal-history .row :is(button, a) { min-block-size: 44px; }
+  :host .portal-history .filters app-category-selector { --hm-category-control-height: 44px; }
+}

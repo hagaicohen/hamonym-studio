@@ -1,3 +1,4 @@
+import { CurrentContextService } from '../../../../core/services/current-context.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -40,13 +41,15 @@ const DEFAULT_FEE_RATE = 0.03;
 // Nothing about the underlying requirements (ack before upload, bank
 // details before ack, etc.) changed -- only what's visible by default.
 @Component({
+  host: { '[class.admin-mobile-optin]': 'mobileAdminContext.adminMode() && mobileAdminContext.isSuperAdmin()' },
   selector: 'app-billing-entity-setup',
   standalone: true,
   imports: [DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './billing-entity-setup.component.html',
-  styleUrl: './billing-entity-setup.component.css',
+  styleUrls: ['./billing-entity-setup.component.css', "../../styles/admin-mobile.css"],
 })
 export class BillingEntitySetupComponent implements OnInit {
+  protected readonly mobileAdminContext = inject(CurrentContextService);
   private provisioningService = inject(BillingProvisioningService);
   private opsService = inject(BillingOpsService);
   private settingsService = inject(BillingSettingsService);

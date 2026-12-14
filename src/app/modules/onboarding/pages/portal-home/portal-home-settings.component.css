@@ -141,3 +141,61 @@ input[type=checkbox]:not(.switch){box-sizing:border-box;inline-size:16px;block-s
 .portal-release-spinner{box-sizing:border-box;inline-size:15px;block-size:15px;border:2px solid color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor;border-radius:50%;animation:portal-release-spin .75s linear infinite}
 @keyframes portal-release-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.portal-release-spinner{animation-duration:1.8s}}
+
+@media (max-width: 768px) {
+  :host .portal-admin-header { padding-inline: 0; }
+  :host .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  :host .toolbar h1 { font-size: 23px; }
+  :host .toolbar .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :host .toolbar .actions button {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    white-space: normal;
+    padding-inline: 6px;
+  }
+  :host .toolbar .actions .save { grid-column: 1 / -1; }
+  :host .portal-subnav { display: none; }
+  :host .admin-mobile-portal-select { display: grid; margin-block: 10px; }
+  :host .campaign-filters { grid-template-columns: minmax(0, 1fr); }
+  :host .campaign-filters > app-category-selector { --hm-category-control-height: 44px; }
+  :host .campaign-line { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
+  :host .campaign-line > :not(:first-child) { grid-column: 2; min-inline-size: 0; }
+  :host .campaign-line > .campaign-actions { grid-column: 1 / -1; }
+  :host .campaign-line button { min-block-size: 44px; }
+  :host .campaign-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :host .paired { grid-template-columns: minmax(0, 1fr); }
+  :host .admin-editor :is(select, input:not([type=checkbox], [type=radio], [type=color])) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 44px;
+  }
+}
+
+.portal-mobile-disclosure { display: none; }
+@media (max-width: 768px) {
+  :host .campaign-line.campaign-head { display: none; }
+  :host .campaign-line .portal-mobile-disclosure { display: block; grid-column: 2; }
+  :host .portal-mobile-disclosure summary {
+    min-block-size: 44px;
+    align-content: center;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  :host .campaign-line:has(.portal-mobile-disclosure:not([open])) > .portal-mobile-secondary {
+    display: none;
+  }
+  :host .campaign-line .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  :host .campaign-line .row-actions :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}

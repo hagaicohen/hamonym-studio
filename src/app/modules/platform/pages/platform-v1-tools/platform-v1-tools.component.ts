@@ -1,3 +1,5 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
+import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { AnalyticsRange, AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from '../../../../core/services/analytics-range.service';
 import { DateRangePickerComponent, shiftCivilDate } from '../../../../shared/components/date-range-picker/date-range-picker.component';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
@@ -20,10 +22,13 @@ interface ActivityRow { type: string; title: string; subtitle: string | null; ti
 interface TaskRow extends DashboardAttention { kind: 'organizations' | 'payment' | 'collection'; count: number; amount?: number; }
 interface TaskGroup extends TaskRow { events: TaskRow[]; }
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
+  styleUrls: ['../../styles/admin-mobile.css'],
   providers: [AnalyticsRangeService, { provide: CAMPAIGN_RANGE_DEFAULT, useValue: 'month' }],
   standalone: true,
-  imports: [DateRangePickerComponent, HmIconComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent],
+  imports: [AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, HmIconComponent, DropdownOptionComponent, CommonModule, FormsModule, RouterLink, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent],
   templateUrl: './platform-v1-tools.component.html',
 })
 export class PlatformV1ToolsComponent {

@@ -1,5 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HmIconComponent, HmIconName } from '../design-system/icon.component';
-import { booleanAttribute, Component, contentChildren, ElementRef, EventEmitter, forwardRef, HostListener, inject, Input, Output, ViewChild } from '@angular/core';
+import { booleanAttribute, Component, contentChildren, ElementRef, EventEmitter, forwardRef, HostListener, inject, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export interface ComboboxEntity { id: string; name: string; }
@@ -24,14 +25,14 @@ interface DropdownItem { value: unknown; name: string; disabled?: boolean; icon?
 @Component({
   selector: 'app-dropdown, app-entity-combobox',
   standalone: true,
-  imports: [HmIconComponent],
+  imports: [HmIconComponent, NgTemplateOutlet],
   templateUrl: './dropdown.component.html',
   styleUrl: './dropdown.component.css',
   providers: [{
     provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DropdownComponent), multi: true,
   }],
 })
-export class DropdownComponent implements ControlValueAccessor {
+export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   private static sequence = 0;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly entityMode = this.host.nativeElement.localName === 'app-entity-combobox';
@@ -39,11 +40,20 @@ export class DropdownComponent implements ControlValueAccessor {
   private readonly projected = contentChildren(DropdownOptionComponent, { descendants: true });
   @ViewChild('trigger') private trigger?: ElementRef<HTMLButtonElement>;
   private panel?: HTMLElement;
+  protected mobileSheet = false;
+  private sheetScroll?: { style: CSSStyleDeclaration; value: string; priority: string };
   @ViewChild('panel') set dropdownPanel(ref: ElementRef<HTMLElement> | undefined) {
     this.panel = ref?.nativeElement;
-    if (this.panel?.showPopover) {
-      this.panel.setAttribute('popover', 'manual');
-      this.panel.showPopover();
+    const panel = this.panel;
+    if (!panel) return;
+    if (this.mobileSheet) {
+      (panel as HTMLDialogElement).showModal();
+      const style = panel.ownerDocument.documentElement.style;
+      this.sheetScroll = { style, value: style.getPropertyValue('overflow'), priority: style.getPropertyPriority('overflow') };
+      style.setProperty('overflow', 'hidden', 'important');
+    } else if (panel.showPopover) {
+      panel.setAttribute('popover', 'manual');
+      panel.showPopover();
       this.positionPanel();
     }
   }
@@ -118,6 +128,11 @@ export class DropdownComponent implements ControlValueAccessor {
   show(): void {
     if (this.open || this.isDisabled) return;
     this.query = '';
+    const element = this.host.nativeElement;
+    this.mobileSheet = !!element.closest('.admin-mobile-optin')
+      && this.searchable
+      && !!element.ownerDocument.defaultView?.matchMedia('(max-width: 768px)').matches
+      && typeof element.ownerDocument.createElement('dialog').showModal === 'function';
     this.open = true;
     this.openedChange.emit(true);
   }
@@ -125,6 +140,11 @@ export class DropdownComponent implements ControlValueAccessor {
   close(restoreFocus = false): void {
     if (!this.open) return;
     this.open = false;
+    if (this.mobileSheet) {
+      (this.panel as HTMLDialogElement | undefined)?.close();
+      this.unlockSheetScroll();
+      this.mobileSheet = false;
+    }
     this.openedChange.emit(false);
     this.touchModel();
     if (restoreFocus) this.trigger?.nativeElement.focus();
@@ -152,14 +172,29 @@ export class DropdownComponent implements ControlValueAccessor {
     }
   }
 
+  ngOnDestroy(): void { this.unlockSheetScroll(); }
+
+  private unlockSheetScroll(): void {
+    const saved = this.sheetScroll;
+    if (!saved) return;
+    saved.style.setProperty('overflow', saved.value, saved.priority);
+    this.sheetScroll = undefined;
+  }
+
+  protected closeSheetBackdrop(event: MouseEvent): void {
+    if (!this.panel || event.target !== this.panel) return;
+    const { left, right, top, bottom } = this.panel.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) this.close(true);
+  }
+
   @HostListener('document:pointerdown', ['$event'])
   onOutside(event: PointerEvent): void {
-    if (this.open && !this.host.nativeElement.contains(event.target as Node)) this.close();
+    if (this.open && !this.mobileSheet && !this.host.nativeElement.contains(event.target as Node)) this.close();
   }
 
   @HostListener('focusout', ['$event'])
   onBlur(event: FocusEvent): void {
-    if (this.open && event.relatedTarget && !this.host.nativeElement.contains(event.relatedTarget as Node)) this.close();
+    if (this.open && !this.mobileSheet && event.relatedTarget && !this.host.nativeElement.contains(event.relatedTarget as Node)) this.close();
   }
 
   @HostListener('keydown', ['$event'])
@@ -191,7 +226,12 @@ export class DropdownComponent implements ControlValueAccessor {
   positionPanel(): void {
     const panel = this.panel;
     const trigger = this.trigger?.nativeElement;
-    if (!this.open || !panel?.hasAttribute('popover') || !trigger) return;
+    if (!this.open || !panel || !trigger) return;
+    if (this.mobileSheet) {
+      if (!trigger.ownerDocument.defaultView?.matchMedia('(max-width: 768px)').matches) this.close(true);
+      return;
+    }
+    if (!panel.hasAttribute('popover')) return;
     const bounds = trigger.getBoundingClientRect();
     const view = trigger.ownerDocument.documentElement;
     const edge = 8;

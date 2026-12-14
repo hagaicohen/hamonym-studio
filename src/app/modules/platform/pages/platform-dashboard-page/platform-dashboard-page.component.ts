@@ -13,6 +13,7 @@ type DashboardPeriod = 'month' | DashboardRange | 'custom';
 interface ChartPoint { date: string; value: number; }
 
 @Component({
+  host: { class: 'admin-mobile-optin' },
   providers: [AnalyticsRangeService, { provide: CAMPAIGN_RANGE_DEFAULT, useValue: 'month' }],
   selector: 'app-platform-dashboard-page',
   standalone: true,

@@ -19,10 +19,11 @@ interface ReviewRow { id:string; title:string; revision:number; sourceHash:strin
 interface ReviewResult { draftRevision:number; runtimeAnalysis:boolean; rows:ReviewRow[]; }
 
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   standalone:true,
   imports:[CategorySelectorComponent, CategoryLabelComponent, FormsModule,RouterLink],
   templateUrl:'./portal-metadata-review.component.html',
-  styleUrl:'./portal-metadata-review.component.css',
+  styleUrls: ['./portal-metadata-review.component.css', "../../../platform/styles/admin-mobile.css"],
 })
 export class PortalMetadataReviewComponent implements OnInit {
   private readonly http = inject(HttpClient);

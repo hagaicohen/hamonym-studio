@@ -1,3 +1,4 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { ManagementPaginationComponent } from '../../../../shared/components/management-pagination/management-pagination.component';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
@@ -41,11 +42,13 @@ const FILTER_CHIPS: { key: FilterKey; label: string }[] = [
 ];
 const SORT_FIELDS: SortField[] = ['name', 'status', 'created_at', 'campaigns', 'raised', 'activity'];
 
+
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-organizations-page', standalone: true,
-  imports: [DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, RouterLink, ColumnPickerComponent],
+  imports: [AdminMobileRecordComponent, DropdownComponent, DropdownOptionComponent, ManagementPaginationComponent, CommonModule, FormsModule, RouterLink, ColumnPickerComponent],
   templateUrl: './platform-organizations-page.component.html',
-  styleUrl: './platform-organizations-page.component.css',
+  styleUrls: ['./platform-organizations-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformOrganizationsPageComponent implements OnInit, OnDestroy {
   private platformService = inject(PlatformService);

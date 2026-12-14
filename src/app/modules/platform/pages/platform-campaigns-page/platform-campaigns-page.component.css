@@ -119,3 +119,13 @@
 .plat-modal { max-height: calc(100dvh - 32px); overflow: auto; max-width: calc(100vw - 32px); }
 
 .campaign-dates label { font-size: 12px; color: #64748b; }.progress-sort { display: block; margin-top: 3px; font-size: 11px !important; color: #7655d7 !important; }
+
+@media (max-width: 768px) {
+  .plat-page.sa-v1 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sa-ledger .sa-list-content { min-block-size: 0; min-inline-size: 0; max-inline-size: 100%; }
+  .sa-ledger .plat-table-wrap { max-block-size: none; }
+  .raised-wrap { min-inline-size: 0; }
+  .raised-progress-track { flex: 0 1 95px; }
+  .campaign-dates label { display: grid; gap: 4px; }
+  .campaign-dates input { inline-size: 100%; }
+}

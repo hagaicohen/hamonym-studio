@@ -511,3 +511,18 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: 768px) {
+  :host-context(.admin-mobile-optin) :is(input:not([type=checkbox], [type=radio]), select, textarea, app-dropdown, app-entity-combobox) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+  }
+  :host-context(.admin-mobile-optin) :is(.form-grid, .fields-grid, .form-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

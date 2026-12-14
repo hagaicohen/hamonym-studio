@@ -100,7 +100,7 @@
               <div class="chart-axis"><span>{{ fmtDayLabel(donationsDaily[0].date) }}</span><span>{{ fmtDayLabel(donationsDaily[donationsDaily.length - 1].date) }}</span></div>
               @if (lineHover; as hover) { <div class="chart-tooltip" dir="rtl">{{ fmtDayLabel(donationsDaily[hover.index].date) }} · {{ fmtMoney(donationsDaily[hover.index].value) }}</div> }
             </div>
-            <details class="chart-details"><summary>פירוט לפי תאריך</summary><div class="table-wrap"><table><thead><tr><th>תאריך</th><th>סכום</th></tr></thead><tbody>@for (point of donationsDaily; track point.date) { <tr><td>{{ fmtDayLabel(point.date) }}</td><td>{{ fmtMoney(point.value) }}</td></tr> }</tbody></table></div></details>
+            <details class="chart-details"><summary>פירוט לפי תאריך</summary><div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th>תאריך</th><th>סכום</th></tr></thead><tbody>@for (point of donationsDaily; track point.date) { <tr><td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תאריך" role="cell">{{ fmtDayLabel(point.date) }}</td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(point.value) }}</td></tr> }</tbody></table></div></details>
           } @else { <div class="empty-state chart-empty"><span class="empty-mark" aria-hidden="true">↗</span><strong>עדיין אין תרומות ששולמו בתקופה זו</strong></div> }
         </section>
       }
@@ -155,8 +155,8 @@
       <header class="drawer-header"><div><h2 id="donors-title">תורמים חדשים</h2><p id="donors-period">{{ periodDonors?.length }} תורמים שתרומתם הראשונה שולמה בתקופה שנבחרה</p></div><button #drawerClose type="button" class="close-button" aria-label="סגירת חלונית התורמים" (click)="closeDonors()">×</button></header>
       @if (data.newDonors.length) {
         <p class="drawer-note">הסכום מתייחס לתרומה הראשונה ששולמה, לפי המידע הקיים.</p>
-        <div class="table-wrap"><table><thead><tr><th scope="col">שם התורם</th><th scope="col">תרומה ראשונה</th><th scope="col">סכום</th></tr></thead><tbody>
-          @for (donor of visibleDonors; track $index) { <tr><td>{{ donor.name || 'שם לא זמין' }}</td><td><time [attr.datetime]="donor.firstDonationAt" dir="ltr">{{ fmtDate(donor.firstDonationAt) }}</time></td><td>{{ fmtMoney(donor.firstDonationAmount) }}</td></tr> }
+        <div class="table-wrap"><table class="admin-mobile-table" role="table"><thead><tr><th scope="col">שם התורם</th><th scope="col">תרומה ראשונה</th><th scope="col">סכום</th></tr></thead><tbody>
+          @for (donor of visibleDonors; track $index) { <tr><td class="admin-mobile-primary" data-mobile-label="תורם" role="cell">{{ donor.name || 'שם לא זמין' }}</td><td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תרומה ראשונה" role="cell"><time [attr.datetime]="donor.firstDonationAt" dir="ltr">{{ fmtDate(donor.firstDonationAt) }}</time></td><td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(donor.firstDonationAmount) }}</td></tr> }
         </tbody></table></div>
         @if (donorPages > 1) { <nav class="pager" aria-label="דפדוף תורמים"><button (click)="donorPage = donorPage - 1" [disabled]="donorPage === 0">הקודם</button><span>{{ donorPage + 1 }} מתוך {{ donorPages }}</span><button (click)="donorPage = donorPage + 1" [disabled]="donorPage + 1 >= donorPages">הבא</button></nav> }
       } @else { <div class="empty-state"><span class="empty-mark" aria-hidden="true"><app-icon name="heart" /></span><strong>אין תורמים חדשים בתקופה זו</strong><span>תורמים יופיעו כאן לאחר שתרומתם הראשונה תשולם.</span></div> }

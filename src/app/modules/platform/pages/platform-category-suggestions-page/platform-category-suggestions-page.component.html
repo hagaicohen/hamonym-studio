@@ -27,7 +27,7 @@
       </div>
     } @else if (suggestions.length) {
       <div class="plat-table-wrap" tabindex="0" aria-label="טבלת הצעות קטגוריה; ניתן לגלול לרוחב">
-        <table class="plat-table">
+        <table class="admin-mobile-table plat-table" role="table">
           <thead>
             <tr>
               <th scope="col">קטגוריה מוצעת</th>
@@ -41,30 +41,30 @@
           <tbody>
             @for (s of suggestions; track s.id) {
               <tr class="plat-row">
-                <td><strong>{{ s.label }}</strong></td>
-                <td>{{ s.entity_name || '—' }}</td>
-                <td>
+                <td class="admin-mobile-primary" data-mobile-label="קטגוריה" role="cell"><strong>{{ s.label }}</strong></td>
+                <td class="admin-mobile-primary" data-mobile-label="עמותה" role="cell">{{ s.entity_name || '—' }}</td>
+                <td class="admin-mobile-secondary" data-mobile-label="הוצע על ידי" role="cell">
                   <div>{{ s.suggested_by_name || '—' }}</div>
                   @if (s.suggested_by_email) { <div class="cell-secondary" dir="ltr">{{ s.suggested_by_email }}</div> }
                 </td>
-                <td><time dir="ltr" [attr.datetime]="s.created_at">{{ fmtDate(s.created_at) }}</time></td>
-                <td>
+                <td class="admin-mobile-secondary admin-mobile-temporal" data-mobile-label="תאריך" role="cell"><time dir="ltr" [attr.datetime]="s.created_at">{{ fmtDate(s.created_at) }}</time></td>
+                <td class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell">
                   <span class="plat-status" [class.status-active]="s.status === 'approved'" [class.status-deleted]="s.status === 'rejected'" [class.status-warning]="s.status === 'pending'">
                     {{ s.status === 'pending' ? 'ממתינה' : s.status === 'approved' ? 'אושרה' : 'נדחתה' }}
                   </span>
                   @if (s.reviewed_at) { <div class="cell-secondary">{{ s.reviewed_by_name || '' }} · <span dir="ltr">{{ fmtDate(s.reviewed_at) }}</span></div> }
                 </td>
                 @if (status === 'pending') {
-                  <td>
+                  <td class="admin-mobile-primary" data-mobile-label="פעולות" role="cell">
                     <div class="cs-actions">
                       <button type="button" class="secondary-button cs-approve" (click)="openReview(s, 'approve')">אישור</button>
                       <button type="button" class="secondary-button cs-reject" (click)="openReview(s, 'reject')">דחייה</button>
                     </div>
                   </td>
                 } @else {
-                  <td>{{ s.review_note || '—' }}</td>
+                  <td class="admin-mobile-secondary" data-mobile-label="הערת בדיקה" role="cell">{{ s.review_note || '—' }}</td>
                 }
-              </tr>
+              <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>
             }
           </tbody>
         </table>

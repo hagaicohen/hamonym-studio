@@ -20,6 +20,11 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input
     button:focus-visible { outline: 2px solid var(--hm-admin-focus-ring); outline-offset: 2px; }
     .drawer-content { padding: 20px; overflow: auto; flex: 1; min-height: 0; }
     footer:not(:empty) { flex: none; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid #e2e8f0; }
+    @media (max-width: 768px) {
+      :host-context(.admin-mobile-optin) .drawer { inline-size: 100%; max-block-size: 100dvh; }
+      :host-context(.admin-mobile-optin) .drawer-content { padding: 12px; }
+      :host-context(.admin-mobile-optin) header button { inline-size: 44px; block-size: 44px; }
+    }
     @media(max-width: 700px) { .drawer { width:100%; } header, .drawer-content { padding: 12px; } button { width:44px;height:44px; } }
   `],
 })

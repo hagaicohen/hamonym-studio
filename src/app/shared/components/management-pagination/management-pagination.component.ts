@@ -25,6 +25,12 @@
     button[aria-current='page'] { color: var(--hm-admin-primary); border-color: var(--hm-admin-selected-border); background: var(--hm-admin-primary-soft); }
     button:disabled { opacity: .45; }
     .mobile { display: none; }
+    @media (max-width: 768px) {
+      :host-context(.admin-mobile-optin) button { min-block-size: 44px; min-inline-size: 44px; }
+      :host-context(.admin-mobile-optin) nav > div { gap: 4px; }
+      :host-context(.admin-mobile-optin) .desktop { display: none; }
+      :host-context(.admin-mobile-optin) .mobile { display: inline; }
+    }
     @media (max-width: 700px) { .desktop { display: none; } .mobile { display: inline; } }
   `],
 })

@@ -4,6 +4,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
 import { CONTENT_ICONS, CONTENT_ICON_TONES, ContentIcon, ContentIconSettings } from './portal-content.service';
 
 @Component({
+  host: { 'class': 'admin-mobile-optin' },
   selector:'app-portal-content-icon-settings', standalone:true, imports:[FormsModule,HmIconComponent],
   template:`<label>
     אייקון <span class="icon-choice">
@@ -21,7 +22,7 @@ import { CONTENT_ICONS, CONTENT_ICON_TONES, ContentIcon, ContentIconSettings } f
       </select>
     </label>
   }`,
-  styleUrls:['./portal-content-select.css'],
+  styleUrls: ['./portal-content-select.css', '../../../platform/styles/admin-mobile.css'],
   styles:[`:host,label{display:grid;gap:6px} .icon-choice{display:flex;align-items:center;gap:8px}
     select:not(.publication-select){box-sizing:border-box;min-width:0;width:100%;height:36px;padding:0 10px;border:1px solid var(--portal-border,#dce2ec);
     border-radius:6px;background:#fff;color:inherit;font:inherit}`],

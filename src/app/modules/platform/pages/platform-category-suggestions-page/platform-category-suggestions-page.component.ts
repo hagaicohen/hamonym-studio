@@ -1,3 +1,4 @@
+import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,11 +18,14 @@ const STATUS_LABELS: Record<CategorySuggestionStatus, string> = {
  * Super Admin review of category suggestions. Approving records agreement
  * only: the official category list changes in a separate release, never here.
  */
+
 @Component({
+  imports: [AdminMobileRecordComponent],
+  host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-category-suggestions-page',
   standalone: true,
   templateUrl: './platform-category-suggestions-page.component.html',
-  styleUrl: './platform-category-suggestions-page.component.css',
+  styleUrls: ['./platform-category-suggestions-page.component.css', "../../styles/admin-mobile.css"],
 })
 export class PlatformCategorySuggestionsPageComponent implements OnInit {
   private readonly api = inject(CategorySuggestionsService);

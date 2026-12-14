@@ -54,3 +54,261 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Opt-in administration layouts. Desktop continues to use the native table. */
+.admin-mobile-disclosure,
+.admin-mobile-sort-disclosure,
+.admin-mobile-filter-toggle,
+.admin-mobile-portal-select { display: none; }
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) {
+    --admin-mobile-control: 44px;
+    --admin-mobile-gap: 8px;
+    --admin-mobile-space: 12px;
+    min-inline-size: 0;
+  }
+
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .col-filters, .campaign-dates) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--admin-mobile-gap);
+    min-inline-size: 0;
+    align-items: stretch;
+  }
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .col-filters, .campaign-dates) > :not(.sr-only),
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .col-filters, .campaign-dates) :is(input:not([type=checkbox], [type=radio]), select, app-dropdown, app-entity-combobox) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  :host(.admin-mobile-optin) :is(.plat-search, .cm-input, .plat-filters button, .col-filters button, .cm-filters button, .don-filters button, .campaign-dates input) {
+    min-block-size: var(--admin-mobile-control);
+  }
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .col-filters):has(.admin-mobile-filter-toggle:not(.is-expanded)) > .admin-mobile-extra-filter {
+    display: none;
+  }
+
+  :host(.admin-mobile-optin) :is(.plat-table-wrap, .sa-table-wrap, .col-collection-table-scroll, .ops-donations-table-wrap, .table-wrap, .don-table-wrap, .col-table-wrap):has(.admin-mobile-table) {
+    max-block-size: none;
+    min-inline-size: 0;
+    overflow: visible;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-width: 0;
+    max-inline-size: 100%;
+    border: 0;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table > thead { display: none; }
+  :host(.admin-mobile-optin) .admin-mobile-table > .admin-mobile-sort-head {
+    display: block;
+    margin-block-end: var(--admin-mobile-gap);
+  }
+  :host(.admin-mobile-optin) .admin-mobile-sort-head > tr { display: none; }
+  :host(.admin-mobile-optin) .admin-mobile-sort-head:has(details[open]) > tr:not(.admin-mobile-sort-disclosure) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 6px;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-sort-head .admin-mobile-sort-disclosure { display: block; }
+  :host(.admin-mobile-optin) .admin-mobile-sort-head th { display: none; }
+  :host(.admin-mobile-optin) .admin-mobile-sort-head :is(.admin-mobile-sort-disclosure > th, .admin-mobile-sort-cell) {
+    display: block;
+    position: static;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    white-space: normal;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-sort-cell :is(button, select) {
+    min-block-size: var(--admin-mobile-control);
+    padding-inline: 8px;
+    color: var(--hm-admin-primary, #514098);
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table > tbody {
+    display: grid;
+    gap: var(--admin-mobile-gap);
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--admin-mobile-space);
+    background: white;
+    border: 1px solid var(--campaign-border, #e1e5ec);
+    border-radius: 10px;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table > tbody > tr > td {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table td[data-mobile-label]::before {
+    content: attr(data-mobile-label);
+    color: var(--campaign-muted, #657185);
+    font-size: 12px;
+    flex: none;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table td:first-child[data-mobile-label] {
+    color: var(--campaign-ink, #243149);
+    font-weight: 650;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table td:first-child[data-mobile-label]::before { display: none; }
+  :host(.admin-mobile-optin) .admin-mobile-table td.admin-mobile-temporal,
+  :host(.admin-mobile-optin) .admin-mobile-table td :is(time, bdi, .numeric, .money) {
+    white-space: nowrap;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table tr:has(.admin-mobile-disclosure:not(.is-expanded)) > .admin-mobile-secondary {
+    display: none;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table td.admin-mobile-disclosure { order: 1; }
+  :host(.admin-mobile-optin) .admin-mobile-table tr:not(:has(.admin-mobile-secondary)) > .admin-mobile-disclosure { display: none; }
+  :host(.admin-mobile-optin) :is(.admin-mobile-disclosure, .admin-mobile-sort-disclosure) details { inline-size: 100%; }
+  :host(.admin-mobile-optin) :is(.admin-mobile-disclosure, .admin-mobile-sort-disclosure) summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--admin-mobile-control);
+    gap: 8px;
+    color: var(--hm-admin-primary, #514098);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  :host(.admin-mobile-optin) :is(.admin-mobile-disclosure, .admin-mobile-sort-disclosure) summary::-webkit-details-marker { display: none; }
+  :host(.admin-mobile-optin) :is(.admin-mobile-disclosure, .admin-mobile-sort-disclosure) summary::after {
+    content: '';
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline-end: 4px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  :host(.admin-mobile-optin) :is(.admin-mobile-disclosure, .admin-mobile-sort-disclosure) details[open] summary::after {
+    transform: rotate(225deg);
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table :is(summary, button, a):focus-visible {
+    outline: 2px solid var(--hm-admin-focus-ring, #7660bd);
+    outline-offset: 2px;
+  }
+  :host(.admin-mobile-optin) .admin-mobile-table td :is(button, a, app-dropdown) { max-inline-size: 100%; }
+  :host(.admin-mobile-optin) .admin-mobile-table td > button,
+  :host(.admin-mobile-optin) .admin-mobile-table td > a {
+    min-block-size: var(--admin-mobile-control);
+    display: inline-flex;
+    align-items: center;
+    white-space: normal;
+    text-align: start;
+  }
+  :host(.admin-mobile-optin) :is(.plat-loading, .plat-empty, .sa-empty) {
+    min-block-size: 0;
+    padding: 12px;
+  }
+  :host(.admin-mobile-optin) .sa-summary {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+  :host(.admin-mobile-optin) .sa-summary > div { min-inline-size: 0; padding: 8px; overflow-wrap: anywhere; }
+  :host(.admin-mobile-optin) .sa-summary > div strong { font-size: clamp(17px, 5vw, 22px); }
+  :host(.admin-mobile-optin) :is(.cm-tabs, .plat-chips) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow: visible;
+  }
+  :host(.admin-mobile-optin) :is(.cm-tabs, .plat-chips) button {
+    flex: 0 1 auto;
+    min-block-size: var(--admin-mobile-control);
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) :is(.ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-inline-size: 0;
+    align-items: stretch;
+  }
+  :host(.admin-mobile-optin) :is(.ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters) > *,
+  :host(.admin-mobile-optin) :is(.ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters) :is(input:not([type=checkbox], [type=radio]), select, app-dropdown, app-date-range-picker, app-category-selector, app-entity-combobox) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    grid-column: auto;
+  }
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .ops-donations-toolbar, .publication-filters, .campaign-filters, .portal-history .filters):has(> .admin-mobile-filter-toggle:not(.is-expanded)) > :not(.admin-mobile-filter-toggle, .sr-only, input[type=search], .admin-mobile-search, label:has(input[type=search]), label.search, .don-export-btn) {
+    display: none;
+  }
+  :host(.admin-mobile-optin) .sa-ledger:has(.admin-mobile-filter-toggle:not(.is-expanded)) > .campaign-dates { display: none; }
+  :host(.admin-mobile-optin) :is(.ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters, .filter-panel, .plat-modal, .col-retry-modal, .drawer, .admin-editor) :is(input:not([type=checkbox], [type=radio], [type=color]), select, textarea, app-dropdown, app-entity-combobox) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+  }
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters) select {
+    appearance: none;
+    padding-inline-end: 30px;
+    background: white no-repeat left 12px center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23687589' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  :host(.admin-mobile-optin) :is(.plat-filters, .don-filters, .cm-filters, .ops-donations-toolbar, .publication-filters, .campaign-filters, .col-filter-grid, .col-filter-row, .portal-history .filters) select:dir(ltr) { background-position: right 12px center; }
+  :host(.admin-mobile-optin) :is(.plat-modal, .don-col-panel, .ops-col-panel, .col-retry-modal, .workspace-dialog) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 24px);
+    max-block-size: calc(100dvh - 24px);
+    overflow: auto;
+  }
+  :host(.admin-mobile-optin) .plat-filters .search-field input { inline-size: 100%; }
+  :host(.admin-mobile-optin) .admin-mobile-table:not(.activity-table) td[colspan] { inline-size: 100%; }
+}
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .admin-mobile-table td.admin-mobile-value {
+    white-space: nowrap;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+  :host(.admin-mobile-optin) :is(.sa-period-heading, .donation-period-heading) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  :host(.admin-mobile-optin) :is(.sa-period-heading, .donation-period-heading) > app-date-range-picker {
+    inline-size: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  :host(.admin-mobile-optin) .admin-mobile-filter-toggle { display: block; }
+  :host(.admin-mobile-optin) .admin-mobile-table td.admin-mobile-value { white-space: nowrap; }
+}

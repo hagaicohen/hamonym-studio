@@ -306,3 +306,21 @@
     min-block-size: 44px;
   }
 }
+
+@media (max-width: 768px) {
+  :host-context(.admin-mobile-optin) { display: block; inline-size: 100%; min-inline-size: 0; }
+  :host-context(.admin-mobile-optin) .range-trigger {
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding-inline: 12px;
+  }
+  :host-context(.admin-mobile-optin) .campaign-range-panel {
+    inline-size: min(100%, 460px);
+    min-inline-size: 0;
+    max-block-size: min(65dvh, 480px);
+    overflow: auto;
+  }
+  :host-context(.admin-mobile-optin) .campaign-range-panel :is(input, .range-option, .range-apply) {
+    min-block-size: 44px;
+  }
+}

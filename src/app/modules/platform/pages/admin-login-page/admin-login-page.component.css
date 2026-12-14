@@ -150,3 +150,9 @@
   font-size: 13px;
   text-align: center;
 }
+
+@media (max-width: 768px) {
+  .admin-login-page { padding: 12px; }
+  .admin-login-card { box-sizing: border-box; padding: 20px 16px; }
+  .admin-login-form :is(input, button) { min-block-size: 44px; box-sizing: border-box; }
+}
