@@ -1,5 +1,10 @@
-import { Component, Input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { filter } from 'rxjs';
+import { MobileNavigationDialog } from '../../../../../core/layout/app-layout/app-layout.component';
 
 import { HmIconComponent, HmIconName } from '../../../../../shared/ui/design-system/icon.component';
 
@@ -14,11 +19,11 @@ interface WorkspaceNavItem {
 @Component({
   selector: 'app-campaign-management-sidebar',
   standalone: true,
-  imports: [HmIconComponent, RouterLink, RouterLinkActive],
+  imports: [HmIconComponent, NgTemplateOutlet, RouterLink, RouterLinkActive, TranslocoPipe],
   templateUrl: './campaign-management-sidebar.component.html',
   styleUrl: './campaign-management-sidebar.component.css',
 })
-export class CampaignManagementSidebarComponent {
+export class CampaignManagementSidebarComponent implements OnDestroy {
   @Input() campaignId = '';
   @Input() isRace = false;
   @Input() isMinimalFormat = false;
@@ -45,8 +50,25 @@ export class CampaignManagementSidebarComponent {
     { path: 'donation', label: 'טופס תרומה', icon: 'card' },
   ];
 
-  mobileOpen = false;
+  @ViewChild('navigationDialog', { static: true }) private dialog!: ElementRef<HTMLDialogElement>;
+  protected readonly navigation = new MobileNavigationDialog();
 
-  toggleMobile(): void { this.mobileOpen = !this.mobileOpen; }
-  closeMobile(): void { this.mobileOpen = false; }
+  get mobileOpen(): boolean { return this.navigation.open; }
+
+  constructor() {
+    inject(Router).events.pipe(
+      filter(event => event instanceof NavigationStart),
+      takeUntilDestroyed(),
+    ).subscribe(() => this.closeMobile());
+  }
+
+  toggleMobile(opener: HTMLElement): void {
+    this.navigation.toggle(this.dialog.nativeElement, opener);
+  }
+  closeMobile(): void { this.navigation.close(); }
+
+  @HostListener('window:resize')
+  closeDesktopDrawer(): void { this.navigation.closeOnDesktop(); }
+
+  ngOnDestroy(): void { this.navigation.close(false); }
 }

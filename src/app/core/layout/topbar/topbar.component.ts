@@ -11,6 +11,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export class TopbarComponent {
  private readonly auth = inject(AuthService);
  @Input() publicPage = false;
- @Output() menuClick = new EventEmitter<void>();
+ @Input() navigationId: string | null = null;
+ @Input() navigationOpen = false;
+ @Output() menuClick = new EventEmitter<HTMLElement>();
  get authenticated(): boolean { return !!this.auth.currentUser() && !!this.auth.getToken(); }
 }

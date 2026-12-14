@@ -31,7 +31,9 @@ export class CampaignWorkspaceShellComponent implements OnInit, OnDestroy {
   campaignId = '';
   loadError = '';
 
-  toggleSidebar(): void { this.sidebar?.toggleMobile(); }
+  get navigationOpen(): boolean { return this.sidebar?.mobileOpen === true; }
+
+  toggleSidebar(opener: HTMLElement): void { this.sidebar?.toggleMobile(opener); }
   readonly draft = this.ctx.draft;
 
   get isRace(): boolean {

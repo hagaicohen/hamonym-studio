@@ -2,7 +2,8 @@
 @if (sharedHeader() && !loadingCampaignRoute()) {
   <div class="shared-header" [class.studio-header]="studioWorkspace()" [class.campaign-workspace-header]="campaignWorkspace()" #fixedHeader>
     <app-impersonation-banner />
-    <app-topbar (menuClick)="toggleSidebar()" />
+    <app-topbar [navigationId]="studioWorkspace() ? null : campaignWorkspace() ? 'campaign-workspace-nav' : 'organization-workspace-nav'"
+      [navigationOpen]="navigationOpen" (menuClick)="toggleSidebar($event)" />
   </div>
 }
 @if (loadingCampaignRoute()) { <app-campaign-pending /> }

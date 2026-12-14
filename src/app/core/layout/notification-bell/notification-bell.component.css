@@ -101,3 +101,18 @@
   word-break: break-word;
 }
 .bell-item-meta { font-size: 11px; color: #94a3b8; margin-top: 5px; }
+
+@media (max-width: 768px) {
+  :host(.topbar-notifications) .bell-btn { inline-size: 44px; block-size: 44px; }
+  :host(.topbar-notifications) .bell-dropdown {
+    position: fixed;
+    inset-block-start: calc(var(--header-height, 60px) + 8px);
+    inset-inline: 12px;
+    box-sizing: border-box;
+    inline-size: auto;
+    max-inline-size: 360px;
+    margin-inline: auto;
+    max-block-size: min(400px, calc(100dvh - var(--header-height, 60px) - 20px));
+    overflow-wrap: anywhere;
+  }
+}

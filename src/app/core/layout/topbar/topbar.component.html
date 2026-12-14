@@ -2,7 +2,8 @@
 
   <!-- RIGHT: mobile menu + logo -->
   <div class="topbar-right">
-    <button *ngIf="!publicPage" type="button" [attr.aria-label]="'shell.topbar.openNavigationMenu' | transloco" class="topbar-icon-btn mobile-menu-btn" (click)="menuClick.emit()">
+    <button *ngIf="navigationId && !publicPage" #navigationTrigger type="button" aria-haspopup="dialog"
+      [attr.aria-controls]="navigationId" [attr.aria-expanded]="navigationOpen" [attr.aria-label]="'shell.topbar.openNavigationMenu' | transloco" class="topbar-icon-btn mobile-menu-btn" (click)="menuClick.emit(navigationTrigger)">
       <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5" />
         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5" />
@@ -15,8 +16,8 @@
   </div>
 
   <div class="topbar-left">
-    <app-notification-bell *ngIf="authenticated && !publicPage"></app-notification-bell>
-    <hm-language-switcher *ngIf="authenticated"></hm-language-switcher>
-    <app-account-menu [publicPage]="publicPage" />
+    <app-notification-bell class="topbar-notifications" *ngIf="authenticated && !publicPage"></app-notification-bell>
+    <hm-language-switcher class="topbar-language" *ngIf="authenticated"></hm-language-switcher>
+    <app-account-menu class="topbar-account" [publicPage]="publicPage" />
   </div>
 </header>

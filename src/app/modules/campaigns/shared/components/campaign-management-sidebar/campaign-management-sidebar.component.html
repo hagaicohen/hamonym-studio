@@ -1,12 +1,35 @@
-<button #menuTrigger type="button" aria-controls="campaign-workspace-nav" class="cms-mobile-bar" (click)="toggleMobile()" [attr.aria-expanded]="mobileOpen">
+<button #menuTrigger type="button" aria-controls="campaign-workspace-nav" aria-haspopup="dialog"
+  class="cms-mobile-bar" (click)="toggleMobile(menuTrigger)" [attr.aria-expanded]="mobileOpen">
   <app-icon name="list" />
   <span class="cms-mobile-label">ניהול קמפיין</span>
+  <svg class="cms-mobile-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
 </button>
-@if (mobileOpen) {
-  <button type="button" class="cms-backdrop" tabindex="-1" aria-label="סגירת תפריט" (click)="closeMobile(); menuTrigger.focus()"></button>
+@if (!mobileOpen) {
+  <nav class="cms-sidebar" aria-label="סביבת הקמפיין">
+    <span class="cms-workspace-label">סביבת הקמפיין</span>
+    <ng-container [ngTemplateOutlet]="links" />
+  </nav>
 }
-<nav id="campaign-workspace-nav" (keydown.escape)="closeMobile(); menuTrigger.focus()" class="cms-sidebar" [class.cms-sidebar--mobile-open]="mobileOpen" aria-label="סביבת הקמפיין">
-  <span class="cms-workspace-label">סביבת הקמפיין</span>
+
+<dialog #navigationDialog id="campaign-workspace-nav" class="cms-dialog" aria-label="סביבת הקמפיין"
+  (cancel)="$event.preventDefault(); closeMobile()" (click)="navigation.closeOnBackdrop($event)">
+  <header class="cms-dialog-heading">
+    <strong>סביבת הקמפיין</strong>
+    <button type="button" autofocus [attr.aria-label]="'shell.sidebar.closeNavigation' | transloco"
+      (click)="closeMobile()">
+      <app-icon name="x" />
+    </button>
+  </header>
+  @if (mobileOpen) {
+    <nav class="cms-sidebar cms-dialog-menu" aria-label="סביבת הקמפיין">
+      <ng-container [ngTemplateOutlet]="links" />
+    </nav>
+  }
+</dialog>
+
+<ng-template #links>
   @for (item of items; track item.path) {
     @if ((!item.race || isRace) && (!item.full || !isMinimalFormat)) {
       <a class="cms-item" [routerLink]="['/campaigns', campaignId, item.path]"
@@ -15,4 +38,4 @@
       </a>
     }
   }
-</nav>
+</ng-template>

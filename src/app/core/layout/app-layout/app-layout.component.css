@@ -50,48 +50,51 @@
   background: #f8fafc;
 }
 
-/* MOBILE OVERLAY */
-
-.mobile-overlay {
-  display: none;
-}
-
-/* MOBILE */
 
 @media (max-width: 768px) {
-  .app-body {
-    display: block;
-  }
-
+  .app-body { display: block; }
   .app-shell, .app-body, .app-content {
     min-inline-size: 0;
     max-inline-size: 100%;
   }
+}
 
-  .mobile-overlay {
-    display: block;
-
-    position: fixed;
-
-    top: var(--header-height, 72px);
-    right: 0;
-    left: 0;
-    bottom: 0;
-
-    background: rgba(15, 23, 42, 0.4);
-
-    opacity: 0;
-    visibility: hidden;
-
-    transition:
-      opacity 0.2s ease,
-      visibility 0.2s ease;
-
-    z-index: 150;
-  }
-
-  .mobile-overlay.open {
-    opacity: 1;
-    visibility: visible;
-  }
+.mobile-navigation-dialog {
+  position: fixed;
+  inset: var(--header-height, 60px) auto 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: min(290px, calc(100% - 24px));
+  block-size: calc(100dvh - var(--header-height, 60px));
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: white;
+  overscroll-behavior: contain;
+}
+.mobile-navigation-dialog::backdrop { background: #0f172a66; }
+.mobile-navigation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-block-end: 1px solid #e2e8f0;
+}
+.mobile-navigation-heading button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+.mobile-navigation-heading button:focus-visible {
+  outline: 2px solid var(--hm-admin-focus-ring);
+  outline-offset: 2px;
 }

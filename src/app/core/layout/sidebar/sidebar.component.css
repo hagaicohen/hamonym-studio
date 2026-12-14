@@ -94,13 +94,12 @@
 /* MOBILE */
 @media (max-width: 768px) {
   .sidebar {
-    position: fixed;
-    top: var(--header-height, 72px);
-    inset-inline-start: 0;
-    inline-size: min(260px, 100%);
-    height: calc(100dvh - var(--header-height, 72px));
+    position: static;
+    inline-size: 100%;
+    height: auto;
+    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    border: 0;
     overflow-wrap: anywhere;
-    z-index: 250;
   }
 
   .sidebar:not(.mobile-open) {

@@ -15,6 +15,8 @@
     "openFailed": "Couldn't open the page. Please try again."
   },
   "sidebar": {
+    "navigation": "System navigation",
+    "closeNavigation": "Close navigation menu",
     "platform": "Platform",
     "myOrganization": "My organization",
     "newCampaign": "+ New campaign"

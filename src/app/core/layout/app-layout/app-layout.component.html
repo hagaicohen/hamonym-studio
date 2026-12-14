@@ -1,31 +1,30 @@
-<!-- src/app/core/layout/app-layout/app-layout.component.html -->
 <div class="app-shell">
-  <app-idle-warning-modal></app-idle-warning-modal>
-  <app-paid-donation-toast></app-paid-donation-toast>
-
-  <!-- MOBILE OVERLAY -->
-
-  <div
-    class="mobile-overlay"
-    [class.open]="mobileSidebarOpen"
-    (click)="closeSidebar()"
-  ></div>
-
-  <!-- BODY -->
+  <app-idle-warning-modal />
+  <app-paid-donation-toast />
 
   <div class="app-body">
-    <!-- SIDEBAR -->
-
-    <app-sidebar
-      [mobileOpen]="mobileSidebarOpen"
-      (closeMobile)="closeSidebar()"
-    >
-    </app-sidebar>
-
-    <!-- CONTENT -->
+    @if (!navigationOpen) {
+      <app-sidebar />
+    }
 
     <main class="app-content">
-      <router-outlet></router-outlet>
+      <router-outlet />
     </main>
   </div>
 </div>
+
+<dialog #navigationDialog id="organization-workspace-nav" class="mobile-navigation-dialog"
+  [attr.aria-label]="'shell.sidebar.navigation' | transloco"
+  (cancel)="$event.preventDefault(); closeSidebar()"
+  (click)="navigation.closeOnBackdrop($event)">
+  <header class="mobile-navigation-heading">
+    <strong>{{ 'shell.sidebar.navigation' | transloco }}</strong>
+    <button type="button" autofocus [attr.aria-label]="'shell.sidebar.closeNavigation' | transloco"
+      (click)="closeSidebar()">
+      <app-icon name="x" />
+    </button>
+  </header>
+  @if (navigationOpen) {
+    <app-sidebar [mobileOpen]="true" (closeMobile)="closeSidebar()" />
+  }
+</dialog>

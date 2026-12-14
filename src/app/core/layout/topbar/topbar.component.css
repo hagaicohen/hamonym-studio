@@ -1,1 +1,19 @@
-:host{display:block}.topbar{box-sizing:border-box;height:72px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-family:inherit}.topbar-right,.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}.brand{display:flex;align-items:center}.brand-logo{height:34px;width:auto;object-fit:contain;display:block}.topbar-icon-btn{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:12px;background:#fff;color:#64748b;cursor:pointer;align-items:center;justify-content:center}.topbar-icon-btn:hover{background:#f5f5f5}.menu-icon{width:18px;height:18px}.mobile-menu-btn{display:none}@media(max-width:768px){.topbar{padding:0 16px}.topbar-right,.topbar-left{gap:6px}.brand-logo{height:28px}.mobile-menu-btn{display:flex}}button:focus-visible{outline:2px solid var(--hm-admin-header-focus, #408a70);outline-offset:2px}
+:host{display:block}.topbar{box-sizing:border-box;height:72px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-family:inherit}.topbar-right,.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}.brand{display:flex;align-items:center}.brand-logo{height:34px;width:auto;object-fit:contain;display:block}.topbar-icon-btn{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:12px;background:#fff;color:#64748b;cursor:pointer;align-items:center;justify-content:center}.topbar-icon-btn:hover{background:#f5f5f5}.menu-icon{width:18px;height:18px}.mobile-menu-btn{display:none}
+@media (max-width: 768px) {
+  :host .topbar {
+    height: 60px;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .topbar-right, .topbar-left { gap: 6px; }
+  .topbar-left { flex: none; }
+  .brand { min-inline-size: 0; }
+  :host .brand-logo { width: auto; height: auto; max-height: 28px; max-inline-size: min(100%, 100px); }
+  :host .mobile-menu-btn {
+    display: flex;
+    flex: 0 0 44px;
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+button:focus-visible{outline:2px solid var(--hm-admin-header-focus, #408a70);outline-offset:2px}

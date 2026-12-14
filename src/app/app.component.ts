@@ -90,9 +90,14 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.headerElement) document.documentElement.style.setProperty('--header-height', `${this.headerElement.offsetHeight}px`);
   };
 
-  toggleSidebar(): void {
+  get navigationOpen(): boolean {
+    return !!this.outlet?.isActivated
+      && (this.outlet.component as { navigationOpen?: boolean }).navigationOpen === true;
+  }
+
+  toggleSidebar(opener: HTMLElement): void {
     if (this.outlet?.isActivated) {
-      (this.outlet.component as { toggleSidebar?: () => void }).toggleSidebar?.();
+      (this.outlet.component as { toggleSidebar?: (opener: HTMLElement) => void }).toggleSidebar?.(opener);
     }
   }
 
