@@ -114,13 +114,10 @@
 
 @media (max-width: 768px) {
   .sidebar.mobile-open {
-    block-size: 100%;
-    min-block-size: 0;
+    block-size: auto;
     min-inline-size: 0;
-    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scrollbar-gutter: stable;
+    padding: 0;
+    overflow-y: visible;
   }
 
   .mobile-open .sidebar-nav { gap: 4px; }

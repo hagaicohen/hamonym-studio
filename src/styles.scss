@@ -637,3 +637,70 @@ body:has(iframe#nl-badge-frame) .with-portal-shell app-platform-footer {
   :root .grid[data-campaign-view="grid"] { grid-template-columns:minmax(0,1fr); }
   :root .grid[data-campaign-view="compact"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+// Native management navigation dialogs share the viewport, header and scroll region.
+@media (max-width: 768px) {
+  .hm-mobile-navigation {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inset-inline: 0 auto;
+    box-sizing: border-box;
+    inline-size: min(290px, calc(100% - 24px));
+    block-size: 100vh;
+    block-size: 100dvh;
+    max-block-size: none;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+    color: inherit;
+  }
+
+  .hm-mobile-navigation[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .hm-mobile-navigation::backdrop { background: #0f172a66; }
+
+  .hm-mobile-navigation-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-inline-size: 0;
+    padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    border-block-end: 1px solid #e2e8f0;
+  }
+
+  .hm-mobile-navigation-heading strong { overflow-wrap: anywhere; }
+
+  .hm-mobile-navigation-heading button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: white;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .hm-mobile-navigation-heading button:focus-visible {
+    outline: 2px solid var(--hm-admin-focus-ring);
+    outline-offset: -2px;
+  }
+
+  dialog.hm-mobile-navigation > .hm-mobile-navigation-body {
+    box-sizing: border-box;
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding: 8px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+}

@@ -41,47 +41,11 @@
     display: grid;
     position: static;
     max-block-size: none;
-    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    padding: 0;
   }
   .cms-item { min-height: 44px; box-sizing: border-box; overflow-wrap: anywhere; }
 }
-.cms-dialog {
-  position: fixed;
-  inset: var(--header-height, 60px) auto 0;
-  inset-inline-start: 0;
-  box-sizing: border-box;
-  inline-size: min(290px, calc(100% - 24px));
-  block-size: calc(100dvh - var(--header-height, 60px));
-  max-block-size: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: white;
-  color: inherit;
-  overscroll-behavior: contain;
-}
-.cms-dialog::backdrop { background: #0f172a66; }
-.cms-dialog-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-block-end: 1px solid #e2e8f0;
-}
-.cms-dialog-heading button {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  block-size: 44px;
-  padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background: white;
-  color: inherit;
-  cursor: pointer;
-}
-:is(.cms-item, .cms-mobile-bar, .cms-dialog-heading button):focus-visible {
+:is(.cms-item, .cms-mobile-bar):focus-visible {
   outline: 2px solid var(--hm-admin-focus-ring);
   outline-offset: -2px;
 }

@@ -13,9 +13,9 @@
   </nav>
 }
 
-<dialog #navigationDialog id="campaign-workspace-nav" class="cms-dialog" aria-label="סביבת הקמפיין"
+<dialog #navigationDialog id="campaign-workspace-nav" class="hm-mobile-navigation" aria-label="סביבת הקמפיין"
   (cancel)="$event.preventDefault(); closeMobile()" (click)="navigation.closeOnBackdrop($event)">
-  <header class="cms-dialog-heading">
+  <header class="hm-mobile-navigation-heading">
     <strong>סביבת הקמפיין</strong>
     <button type="button" autofocus [attr.aria-label]="'shell.sidebar.closeNavigation' | transloco"
       (click)="closeMobile()">
@@ -23,7 +23,7 @@
     </button>
   </header>
   @if (mobileOpen) {
-    <nav class="cms-sidebar cms-dialog-menu" aria-label="סביבת הקמפיין">
+    <nav class="cms-sidebar cms-dialog-menu hm-mobile-navigation-body" aria-label="סביבת הקמפיין">
       <ng-container [ngTemplateOutlet]="links" />
     </nav>
   }

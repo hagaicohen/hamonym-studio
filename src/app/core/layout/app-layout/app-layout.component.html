@@ -13,11 +13,11 @@
   </div>
 </div>
 
-<dialog #navigationDialog id="organization-workspace-nav" class="mobile-navigation-dialog"
+<dialog #navigationDialog id="organization-workspace-nav" class="hm-mobile-navigation"
   [attr.aria-label]="'shell.sidebar.navigation' | transloco"
   (cancel)="$event.preventDefault(); closeSidebar()"
   (click)="navigation.closeOnBackdrop($event)">
-  <header class="mobile-navigation-heading">
+  <header class="hm-mobile-navigation-heading">
     <strong>{{ 'shell.sidebar.navigation' | transloco }}</strong>
     <button type="button" autofocus [attr.aria-label]="'shell.sidebar.closeNavigation' | transloco"
       (click)="closeSidebar()">
@@ -25,6 +25,6 @@
     </button>
   </header>
   @if (navigationOpen) {
-    <app-sidebar [mobileOpen]="true" (closeMobile)="closeSidebar()" />
+    <app-sidebar class="hm-mobile-navigation-body" [mobileOpen]="true" (closeMobile)="closeSidebar()" />
   }
 </dialog>
