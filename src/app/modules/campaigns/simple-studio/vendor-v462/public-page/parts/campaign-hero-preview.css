@@ -360,3 +360,82 @@
   #preview .cex-give-cards button { min-height: 65px; }
   #preview .cex-give-cards .cex-give-other { grid-column: 1 / -1; min-height: 43px; }
 }
+
+/* The ambassador card is in normal flow before the existing sticky HERO. */
+#preview.preview:is(.desktop,.mobile).layout-panorama > app-public-ambassador-panel.dynamic-hero {
+  inline-size: min(1130px, calc(100% - 56px));
+  margin: 16px auto 20px;
+}
+#preview .cex-split .cex-raised-label.cex-campaign-total { display: block; }
+#preview .cex-context:has(.cex-ambassador-share) {
+  padding-block: 12px;
+  gap: 15px;
+}
+#preview .cex-context > [data-part="share"]:has(.cex-ambassador-share) {
+  margin-inline-start: auto !important;
+}
+#preview.preview:is(.desktop,.mobile).layout-panorama .cex-context [data-part="share"] .cex-ambassador-share {
+  display: flex;
+  align-items: center;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  color: var(--accent, #21695f);
+}
+#preview .cex-context .cex-ambassador-share .ham-share-strip-icon { display: none; }
+#preview.preview.layout-panorama .cex-context [data-part="share"] .cex-ambassador-share .ham-share-strip-title { font-size: 13px !important; }
+#preview.preview.layout-panorama .cex-context [data-part="share"] .cex-ambassador-share .share-actions {
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+  padding: 0 !important;
+}
+#preview.preview.layout-panorama .cex-context [data-part="share"] .cex-ambassador-share .share-action {
+  inline-size: 34px;
+  block-size: 34px;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+}
+#preview .cex-ambassador-anchor[data-cex-mode="compact"] .cex-fluid-row { grid-template-columns: minmax(0, 1fr); }
+#preview .cex-ambassador-anchor[data-cex-mode="compact"] :is(.cex-panel-media, .cex-panel-poster) { display: none; }
+#preview .cex-ambassador-anchor[data-cex-mode="compact"] .cex-fluid-data { grid-column: 1; }
+/* Measure wrapped names at the same width before and after the sticky bar becomes visible. */
+#preview .cex-ambassador-anchor .cex-compact[inert] { inset-inline-end: auto; width: var(--cex-ambassador-bar-width, 100%); }
+#preview .cex-ambassador-anchor .cex-compact-inner.cex-ambassador-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+}
+#preview .cex-ambassador-identity { display: flex; align-items: center; flex: 1 1 100px; min-width: 0; gap: 9px; }
+#preview .cex-ambassador-identity img { inline-size: 46px; block-size: 46px; flex: none; object-fit: cover; border-radius: 50%; }
+#preview .cex-ambassador-name { min-width: 0; }
+#preview .cex-ambassador-name :is(strong,small) { display: block; overflow-wrap: anywhere; }
+#preview .cex-ambassador-name strong { font-size: 16px; line-height: 1.15; }
+#preview .cex-ambassador-name small { font-size: 12px; color: #737872; line-height: 1.15; }
+#preview .cex-ambassador-raised { flex: none; text-align: center; }
+#preview .cex-ambassador-raised .cex-money { font-size: min(25px, calc(47cqw / var(--cex-money-length))); }
+#preview .cex-ambassador-raised small { display: block; color: #707772; font-size: 11px; }
+#preview .cex-ambassador-raised progress { width: 100px; margin: 4px auto 0; }
+#preview .cex-ambassador-compact .cex-donate { flex: none; max-inline-size: none; white-space: nowrap; }
+@media (max-width: 570px) {
+  #preview.preview:is(.desktop,.mobile).layout-panorama > app-public-ambassador-panel.dynamic-hero {
+    inline-size: min(1130px, calc(100% - 28px));
+    margin-block: 12px;
+  }
+  #preview .cex-context:has(.cex-ambassador-share) { gap: 9px; }
+  #preview.preview:is(.desktop,.mobile).layout-panorama .cex-context [data-part="share"] .cex-ambassador-share,
+  #preview.preview.layout-panorama .cex-context [data-part="share"] .cex-ambassador-share .share-actions { gap: 7px !important; }
+}
+@container cex-frame (max-width: 570px) {
+  #preview .cex-ambassador-anchor .cex-compact-inner.cex-ambassador-compact { gap: 8px; padding-block: 8px; }
+  #preview .cex-ambassador-identity { gap: 6px; flex-basis: 85px; }
+  #preview .cex-ambassador-identity img { inline-size: 34px; block-size: 34px; }
+  #preview .cex-ambassador-name strong { font-size: 13px; }
+  #preview .cex-ambassador-name small { font-size: 10px; }
+  #preview .cex-ambassador-raised .cex-money { font-size: min(19px, calc(47cqw / var(--cex-money-length))); }
+  #preview .cex-ambassador-raised progress { display: none; }
+  #preview .cex-ambassador-compact .cex-donate { font-size: 12px; padding: 8px; }
+}

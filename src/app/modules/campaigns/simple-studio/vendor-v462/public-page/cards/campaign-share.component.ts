@@ -71,7 +71,9 @@ export class CampaignShareComponent extends PagePart {
    */
   @Input() strip = false;
 
-  get mode(): string { return this.cfg['mode'] || 'button'; }
+  @Input() inlineIcons = false;
+
+  get mode(): string { return this.inlineIcons ? 'icons' : this.cfg['mode'] || 'button'; }
   get actions(): ShareAction[] { return ACTIONS.filter(a => this.cfg[a.setting] !== false); }
   get vars(): string {
     const c = this.cfg;

@@ -171,6 +171,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
           return this.ambassador ? {
           ambassador: this.ambassador,
           campaignUrl: '/campaigns/' + encodeURIComponent(this.draft.slug) + '/view',
+          campaignTitle: this.draft.title,
           accent: this.campaignAccent,
           edit: this.canEditAmbassador ? () => this.editAmbassador.emit() : undefined,
           showAmounts: this.environment?.get(CampaignStateService).current.management?.modules?.ambassadors?.publicAmounts !== false,

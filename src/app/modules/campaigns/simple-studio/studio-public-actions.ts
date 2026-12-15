@@ -9,7 +9,7 @@ export interface StudioPublicActions {
   join(): void;
   campaignAccent?(): string;
   donateThroughAmbassador?(id: string, url: string): void;
-  ambassadorPanel?(): { ambassador: Ambassador; campaignUrl: string; accent: string; showAmounts: boolean; edit?: () => void } | null;
+  ambassadorPanel?(): { ambassador: Ambassador; campaignUrl: string; campaignTitle: string; accent: string; showAmounts: boolean; edit?: () => void } | null;
   ambassadorActionLabel?(): string | null;
   navigate(section: string): void;
   isAmbassadorPage?(): boolean;

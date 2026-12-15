@@ -198,7 +198,7 @@ export class TitlePartComponent extends PagePart {
     @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
       <div class="cex-raised-summary">
         @if (metrics.raised) {
-          <div class="cex-raised-label">עד כה גויסו</div>
+          <div class="cex-raised-label" [class.cex-campaign-total]="cexCampaignTotal">{{ cexCampaignTotal ? 'סך גיוס הקמפיין' : 'עד כה גויסו' }}</div>
           <bdi dir="ltr" class="cex-money cex-raised" [style.--cex-money-length]="metrics.raised.length"><span class="cex-currency">{{ metrics.raised.symbol }}</span><span>{{ metrics.raised.number }}</span></bdi>
         }
         @if (metrics.goal) { <p class="cex-goal">מתוך יעד <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="metrics.goal.length"><span class="cex-currency">{{ metrics.goal.symbol }}</span><span>{{ metrics.goal.number }}</span></bdi></p> }
@@ -369,6 +369,7 @@ export class StatsPartComponent extends PagePart {
 
   s!: CardData;
   @Input() cexSecondary = false;
+  @Input() cexCampaignTotal = false;
   get cexMetrics() { return campaignHeroMetrics(this.s); }
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   get meter(): boolean { return this.s[this.device + 'Appearance'] === 'meter'; }

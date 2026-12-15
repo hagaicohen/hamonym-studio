@@ -100,7 +100,7 @@ export function collapsingHeroFrame(
     : mode === 'compact' ? Math.max(0, (height - mediaHeight) / 2) : padding;
 
   return {
-    progress, height, expanded, mode, splitHeight, splitTight, splitDataWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
+    progress, height, expanded, mode, splitHeight, splitTight, splitDataWidth, contentWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
     mediaTop, mediaWidth: hasImage || (hasPoster && mode === 'compact') ? mediaWidth : 0, mediaHeight,
     logoScale: mode === 'immersive' ? 1 : mix(.72, .44, splitProgress),
     logoOpacity: mode === 'compact' ? 0 : mode === 'immersive' ? 1 : clamp((height - compactHeight) / 85),
