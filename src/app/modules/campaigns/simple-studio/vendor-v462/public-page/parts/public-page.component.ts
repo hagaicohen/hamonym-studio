@@ -202,7 +202,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
     <div class="cex-anchor" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
-      <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="(cexFrame()?.r ?? 0) >= .90">
+      <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="cexCompactVisible()" [class.cex-compact-intermediate]="cexFrame()?.compactIntermediate">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       </section>
     </div>
@@ -211,14 +211,17 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     <div class="cex-fluid-row">
       <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       <div class="cex-fluid-data">
-        <div class="cex-split" [attr.inert]="cexMode() === 'split' ? null : ''"
-             [attr.aria-hidden]="cexMode() !== 'split'" [class.cex-split-active]="cexMode() === 'split'" [class.cex-split-tight]="cexFrame()?.splitTight">
-          <ng-container *ngTemplateOutlet="cexIdentity; context: { split: true }" />
-          @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" cls="cex-split-stats"></section> }
-          @if (cexDonationAvailable) {
-            <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
-          }
-        </div>
+        @for (tight of cexSplitDensities; track tight) {
+          @let visible = cexMode() === 'split' && (cexFrame()?.splitTight ?? false) === tight;
+          <div class="cex-split" [attr.inert]="visible ? null : ''" [attr.aria-hidden]="!visible"
+               [class.cex-split-active]="visible" [class.cex-split-tight]="tight">
+            <ng-container *ngTemplateOutlet="cexIdentity; context: { split: true }" />
+            @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" cls="cex-split-stats"></section> }
+            @if (cexDonationAvailable) {
+              <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+            }
+          </div>
+        }
         <ng-container *ngTemplateOutlet="cexCompactContents" />
       </div>
     </div>
@@ -350,6 +353,7 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
+  readonly cexSplitDensities = [false, true];
   readonly cexFrame = signal<ReturnType<typeof collapsingHeroFrame> | null>(null);
   readonly cexMode = computed(() => this.cexFrame()?.mode ?? 'immersive');
   readonly cexCompactVisible = computed(() => this.cexMode() === 'compact');
@@ -365,8 +369,9 @@ export class PublicPageComponent implements OnDestroy {
       '--cex-row-margin': frame.margin + 'px',
       '--cex-row-gap': frame.gap + 'px',
       '--cex-progress': frame.progress,
-      '--cex-summary-shift': frame.summaryShift + 'px',
-      '--cex-to-compact': frame.r,
+      '--cex-split-data-width': frame.splitDataWidth + 'px',
+      '--cex-logo-scale': frame.logoScale,
+      '--cex-logo-opacity': frame.logoOpacity,
     };
   });
   readonly cexHeaderOffset = signal(0);
@@ -493,6 +498,7 @@ export class PublicPageComponent implements OnDestroy {
     let observedHeader: HTMLElement | null = null;
     let observedSummary: HTMLElement | null = null;
     let observedCompact: HTMLElement | null = null;
+    let observedSplit: HTMLElement[] = [];
     const measure = () => {
       frame = null;
       if (!element.isConnected) return;
@@ -538,30 +544,41 @@ export class PublicPageComponent implements OnDestroy {
         if (compact) observer?.observe(compact);
         observedCompact = compact;
       }
-      const split = element.querySelector<HTMLElement>('.cex-split');
+      const splitVariants = Array.from(element.querySelectorAll<HTMLElement>('.cex-split'));
+      if (splitVariants.some((variant, index) => variant !== observedSplit[index]) || splitVariants.length !== observedSplit.length) {
+        observedSplit.forEach(variant => observer?.unobserve(variant));
+        splitVariants.forEach(variant => observer?.observe(variant));
+        observedSplit = splitVariants;
+      }
+      const split = element.querySelector<HTMLElement>('.cex-split-active');
       if (!element.clientWidth || !compact?.offsetHeight) return;
-      const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth, summary?.offsetHeight ?? 0, compact.offsetHeight,
-        !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'));
+      const [normal, tight] = splitVariants;
+      const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth,
+        summary?.offsetHeight ?? 0, Number.parseFloat(win.getComputedStyle(compact).minHeight) || compact.offsetHeight,
+        !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
+        normal?.offsetHeight, tight?.offsetHeight);
       const previousMode = this.cexMode();
+      const densityChanged = previousMode === 'split' && nextFrame.mode === 'split'
+        && this.cexFrame()?.splitTight !== nextFrame.splitTight;
       const nextMode = nextFrame.mode;
       const active = doc.activeElement;
       const previousSummary = previousMode === 'compact' ? compact : previousMode === 'split' ? split : summary;
       const focusedHeaderDonation = active === header?.querySelector('.ham-header-donate');
-      const moveFocus = previousMode !== nextMode && (previousSummary?.contains(active) || focusedHeaderDonation);
+      const moveFocus = (previousMode !== nextMode || densityChanged) && (previousSummary?.contains(active) || focusedHeaderDonation);
       this.cexHeaderOffset.set(headerOffset);
       this.cexFrame.set(nextFrame);
       if (previousMode !== nextMode) this.syncCtas();
       this.cdr.detectChanges();
       // The sticky inset is expressed in the scroller's coordinate space.
       // The final correction uses the actual header/anchor edges in the same viewport.
-      const dock = nextMode === 'compact' && headerBottom !== null
+      const dock = headerBottom !== null && (summary || nextMode === 'compact')
         ? headerBottom - element.getBoundingClientRect().top : 0;
       if (dock !== this.cexPanelDock()) {
         this.cexPanelDock.set(dock);
         this.cdr.detectChanges();
       }
       if (moveFocus) {
-        const destination = nextMode === 'compact' ? compact : nextMode === 'split' ? split : nextMode === 'immersive' ? summary : header;
+        const destination = nextMode === 'compact' ? compact : nextMode === 'split' ? element.querySelector<HTMLElement>('.cex-split-active') : nextMode === 'immersive' ? summary : header;
         const target = destination?.querySelector<HTMLElement>('.cex-donate, h1, h2, .cex-compact-title') ?? header;
         if (target) {
           if (!target.matches('button')) target.tabIndex = -1;

@@ -54,58 +54,58 @@ function metric(value: unknown): number | null {
 
 export function collapsingHeroFrame(
   offset: number, width: number, summary: number, collapsed: number,
-  hasImage: boolean, hasPoster = false,
+  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0,
 ) {
   const mobile = width <= 570;
   const gutter = mobile ? 14 : 28;
   const contentWidth = Math.max(1, Math.min(1130, width - 2 * gutter));
   const margin = (width - contentWidth) / 2;
-  const mediaWidth = hasImage ? contentWidth : 0;
-  const mediaHeight = Math.min(465, mediaWidth / (mobile ? 1.6 : 2.28));
-  const splitGap = mobile ? 10 : 16;
-  const splitMediaWidth = hasImage ? (mobile ? mediaWidth : (mediaWidth - splitGap) * .66) : 0;
-  const splitMediaHeight = hasImage ? (mobile ? 134 : Math.min(330, Math.max(270, splitMediaWidth / 1.95))) : 0;
-  const splitMediaTop = mobile ? 5 : 10;
-  const splitHeight = Math.max(collapsed + 1, summary
-    ? mobile ? splitMediaHeight + Math.min(205, summary) + 18 : Math.max(splitMediaHeight, Math.min(330, summary)) + 20
-    : collapsed + 1);
-  const expanded = summary ? Math.max(summary + mediaHeight + (hasImage ? 8 : 0), splitHeight + 40) : 0;
-  const range = Math.max(1, summary ? expanded - collapsed : collapsed);
+  const gap = 16;
+  const splitGap = mobile ? 8 : gap;
+  const padding = mobile ? 10 : 12;
+  const thumbWidth = mobile ? 48 : 64;
+  const thumbHeight = mobile ? 42 : 52;
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
   const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
+  const fullMediaHeight = hasImage ? Math.min(465, contentWidth / (mobile ? 1.6 : 2.28)) : 0;
+  const fullMediaTop = summary + (hasImage ? gap : 0);
+  const splitMediaWidth = Math.max(0, (contentWidth - gap) * .66);
+  const splitDataWidth = mobile || !hasImage ? contentWidth : contentWidth - gap - splitMediaWidth;
+  const expanded = summary ? fullMediaTop + fullMediaHeight : 0;
+  const range = Math.max(1, summary ? expanded - collapsed : collapsed);
   const progress = clamp(offset / range);
-  const height = summary ? mix(expanded, collapsed, progress) : collapsed * progress;
-  const toSplit = Math.max(1, expanded - splitHeight);
-  const q = summary ? clamp(offset / toSplit) : 0;
-  const r = summary ? clamp((offset - toSplit) / Math.max(1, splitHeight - collapsed)) : progress;
-  const thumbWidth = mobile ? 44 : 64;
-  const thumbHeight = mobile ? 42 : 52;
-  const narrow = clamp(q / .48);
-  const raise = mobile ? clamp((q - .48) / .52) : clamp((q - .24) / .24);
-  // Complete the thumbnail geometry before allowing the horizontal compact layout.
-  const compactStart = .84;
-  const splitStart = mobile ? .88 : .48;
-  const widthProgress = clamp(r / compactStart);
-  const splitTop = mix(summary, splitMediaTop, raise);
-  const remaining = Math.max(0, height - thumbHeight);
-  const rowTop = widthProgress === 0 ? splitTop : Math.min(mix(splitTop, remaining / 2, widthProgress), remaining);
-  const initialHeight = Math.min(mix(mediaHeight, splitMediaHeight, q), Math.max(1, height - splitTop - 8));
-  const imageHeight = Math.min(Math.max(1, mix(initialHeight, thumbHeight, widthProgress)), Math.max(1, height - rowTop - 4));
-  const dataHeight = mobile && hasImage ? height - rowTop - imageHeight - splitGap : height - rowTop;
-  const splitTight = q >= splitStart && dataHeight < (mobile ? 170 : 175);
-  const mode = summary
-    ? r >= compactStart ? 'compact' : q >= splitStart ? 'split' : 'immersive'
-    : progress >= .5 ? 'compact' : 'immersive';
-  const imageWidth = hasImage ? mix(mix(mediaWidth, splitMediaWidth, narrow), thumbWidth, widthProgress)
-    : hasPoster && mode === 'compact' ? thumbWidth : 0;
-  return {
-    progress, height, expanded, mode, splitHeight, splitTight, q, r, gap: mode === 'compact' ? 16 : splitGap, margin,
-    mediaTop: hasImage ? rowTop : Math.max(0, (height - thumbHeight) / 2),
-    mediaWidth: imageWidth, mediaHeight: imageHeight,
-    summaryShift: hasImage && mode === 'immersive' ? Math.min(0, rowTop - summary) : 0,
-    radius: mix(11, 6, r),
-  };
+  const height = summary ? Math.max(collapsed, expanded - offset) : collapsed * progress;
+  const compactAt = mobile ? 220 : 144;
+  const stackedRoom = mobile && hasImage ? 64 + splitGap : 0;
+  const shortAt = Math.max(mobile ? 285 : 205, splitContent + stackedRoom + 2 * padding);
+  const compactHeight = Math.max(collapsed, compactAt, shortContent + stackedRoom + 2 * padding);
+  const splitHeight = Math.max(
+    shortAt, compactHeight, fullMediaTop + Math.min(64, fullMediaHeight),
+    mobile ? 395 : Math.max(390, Math.min(535, expanded - 90)),
+  );
+  const mode = !summary ? progress >= .5 ? 'compact' : 'immersive'
+    : offset <= 0 ? 'immersive' : height <= compactHeight ? 'compact' : height > splitHeight ? 'immersive' : 'split';
+  const splitTight = mode === 'split' && height <= shortAt;
+  const compactProgress = clamp((height - collapsed) / Math.max(1, compactHeight - collapsed));
+  const splitProgress = clamp((splitHeight - height) / Math.max(1, splitHeight - compactHeight));
+  const compactEntryWidth = Math.min(splitMediaWidth, mobile ? 104 : 124);
+  const mediaWidth = mode === 'immersive' ? contentWidth
+    : mode === 'compact' ? mix(thumbWidth, summary ? compactEntryWidth : thumbWidth, compactProgress)
+    : mobile ? contentWidth : mix(splitMediaWidth, compactEntryWidth, splitProgress);
+  const splitDataHeight = splitTight ? shortContent : splitContent;
+  const mediaHeight = mode === 'immersive' ? Math.max(0, height - fullMediaTop)
+    : mode === 'compact' ? mix(thumbHeight, summary ? (mobile ? 102 : 126) : thumbHeight, compactProgress)
+    : Math.max(0, height - 2 * padding - (mobile ? splitGap + splitDataHeight : 0));
+  const mediaTop = mode === 'immersive' ? fullMediaTop
+    : mode === 'compact' ? Math.max(0, (height - mediaHeight) / 2) : padding;
 
+  return {
+    progress, height, expanded, mode, splitHeight, splitTight, splitDataWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
+    mediaTop, mediaWidth: hasImage || (hasPoster && mode === 'compact') ? mediaWidth : 0, mediaHeight,
+    logoScale: mode === 'immersive' ? 1 : mix(.72, .44, splitProgress),
+    logoOpacity: mode === 'compact' ? 0 : mode === 'immersive' ? 1 : clamp((height - compactHeight) / 85),
+    radius: mix(11, 6, progress),
+  };
 }
 
 export function campaignHeroMetrics(stats: CardData | undefined) {
