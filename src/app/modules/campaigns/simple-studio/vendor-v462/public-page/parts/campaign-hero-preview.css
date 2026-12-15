@@ -116,6 +116,7 @@
   height: var(--cex-height, 0px);
   overflow: hidden;
   isolation: isolate;
+  translate: 0 var(--cex-panel-dock, 0px);
   background: #faf9f6;
 }
 #preview .cex-panel::after {
@@ -125,7 +126,7 @@
   border-bottom: 1px solid #e4e8e3;
   opacity: var(--cex-progress, 0);
 }
-#preview .cex-panel-settled { background: white; }
+#preview .cex-panel-settled, #preview .cex-anchor[data-cex-mode="compact"] .cex-panel { background: white; }
 #preview .cex-anchor:has(.cex-panel-settled) { filter: drop-shadow(0 4px 6px #253d3122); }
 #preview .cex-reserve { pointer-events: none; }
 #preview .cex-panel > .cex-summary {
@@ -185,8 +186,16 @@
   padding: 8px 2px;
   text-align: start;
 }
+#preview .cex-anchor[data-cex-mode="split"] .cex-fluid-data { align-self: start; margin-block-start: var(--cex-media-top, 0px); }
+@container (max-width: 570px) {
+  #preview .cex-anchor[data-cex-mode="split"] .cex-fluid-data { margin-block-start: 0; }
+}
 #preview .cex-split[inert] { position: absolute; inset-inline: 0; visibility: hidden; }
 #preview .cex-split-active { pointer-events: auto; }
+#preview .cex-split.cex-split-tight { gap: 3px; padding-block: 2px; }
+#preview .cex-split-tight :is(.cex-headline p, .cex-indicators) { display: none; }
+#preview .cex-split.cex-split-tight .cex-headline h2 { font-size: clamp(14px, 3cqw, 22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#preview .cex-split.cex-split-tight .cex-donate { padding-block: 5px; }
 #preview .cex-split .cex-headline h2 { font-size: clamp(22px, 3cqw, 36px); line-height: 1.12; letter-spacing: -.035em; margin: 0; overflow-wrap: anywhere; }
 #preview .cex-panel .cex-split .cex-headline p { margin: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 #preview .cex-split-stats { container-type: inline-size; }
@@ -278,7 +287,8 @@
   #preview .cex-fluid-data .cex-compact-progress { display: none; }
   #preview .cex-fluid-data .cex-compact .cex-donate { grid-column: 3; padding-inline: 8px; }
 }
-#preview .cex-give-section { container-type: inline-size; max-width: 780px; margin-inline: auto; padding-block: 15px 18px; }
+#preview .cex-reserve + .cex-opening-actions:not(:has(> [data-part="hero"])) .cex-give-section { padding-block-start: 12px; }
+#preview .cex-give-section { container-type: inline-size; max-width: 780px; margin-inline: auto; padding-block: 20px 18px; }
 #preview .cex-give-section h2 { margin: 0 0 11px; text-align: center; font-size: 17px; color: #29473e; }
 #preview .cex-give-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 #preview .cex-give-cards button {
@@ -312,8 +322,13 @@
 #preview .cex-context :is(.campaign-info, .share-row) { margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
 #preview.preview:is(.desktop, .mobile).layout-panorama > .campaign-body.cex-content {
   width: min(1130px, calc(100% - 56px)) !important;
-  margin-inline: auto !important;
+  margin: 0 auto !important;
+  padding-block-start: 12px !important;
 }
+#preview .cex-content :is(.ham-desktop-content-columns, .ham-desktop-story-column, .ham-desktop-donation-column),
+#preview .cex-content :is(.ham-desktop-story-column, .ham-desktop-donation-column) > :first-child,
+#preview .cex-content > :first-child { margin-block-start: 0 !important; }
+#preview .cex-content .ham-desktop-content-columns { align-items: start; }
 #preview.preview.mobile.layout-panorama > .campaign-body.cex-content {
   width: min(1130px, calc(100% - 28px)) !important;
 }
