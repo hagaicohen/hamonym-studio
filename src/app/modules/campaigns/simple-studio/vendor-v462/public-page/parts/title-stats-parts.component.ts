@@ -192,7 +192,7 @@ export class TitlePartComponent extends PagePart {
     #preview .public-archive-secondary-value{font-size:inherit}
     #preview.preview.desktop .ham-hero-stats-mount[data-shape="tall"] .ham-cdl-kpi > app-icon{width:19px;height:19px}
     #preview.preview.desktop .ham-hero-stats-mount.ham-cdl-icons-variant:not(.ham-sidebar-stats-mount) .ham-cdl-text-stats.ham-with-five-metrics{grid-template-columns:repeat(5,minmax(0,1fr))!important}`],
-  host: { '[attr.class]': 'parts.partClass("stats", cls)', 'data-part': 'stats' },
+  host: { '[attr.class]': 'cexSecondary ? cls : parts.partClass("stats", cls)', '[attr.data-part]': 'cexSecondary ? null : "stats"' },
   template: `@let review = archiveReview; @if (parts.layout.wideHeroPreview) {
     @let metrics = cexMetrics;
     @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
@@ -368,6 +368,7 @@ export class StatsPartComponent extends PagePart {
   @Input() cls = '';
 
   s!: CardData;
+  @Input() cexSecondary = false;
   get cexMetrics() { return campaignHeroMetrics(this.s); }
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   get meter(): boolean { return this.s[this.device + 'Appearance'] === 'meter'; }

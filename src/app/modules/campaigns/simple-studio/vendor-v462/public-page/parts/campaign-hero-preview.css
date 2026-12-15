@@ -59,7 +59,7 @@
 #preview .cex-indicators > div + div { border-inline-start: 1px solid #deded9; }
 #preview .cex-indicators strong { color: #242132; font-size: 20px; font-weight: 800; }
 #preview .cex-indicators span { color: #676763; font-size: 12px; }
-#preview :is(.cex-opening, .cex-summary, .cex-compact) progress {
+#preview :is(.cex-opening, .cex-summary, .cex-split, .cex-compact) progress {
   display: block;
   width: 100%;
   height: 8px;
@@ -70,9 +70,9 @@
   background: #e0e8e2;
   accent-color: var(--accent, #21695f);
 }
-#preview :is(.cex-opening, .cex-summary, .cex-compact) progress::-webkit-progress-bar { background: #e0e8e2; }
-#preview :is(.cex-opening, .cex-summary, .cex-compact) progress::-webkit-progress-value { background: var(--accent, #21695f); border-radius: 9px; }
-#preview :is(.cex-opening, .cex-summary, .cex-compact) progress::-moz-progress-bar { background: var(--accent, #21695f); border-radius: 9px; }
+#preview :is(.cex-opening, .cex-summary, .cex-split, .cex-compact) progress::-webkit-progress-bar { background: #e0e8e2; }
+#preview :is(.cex-opening, .cex-summary, .cex-split, .cex-compact) progress::-webkit-progress-value { background: var(--accent, #21695f); border-radius: 9px; }
+#preview :is(.cex-opening, .cex-summary, .cex-split, .cex-compact) progress::-moz-progress-bar { background: var(--accent, #21695f); border-radius: 9px; }
 #preview .cex-opening > [data-part="hero"] > .hero {
   width: 100%;
   height: auto !important;
@@ -135,7 +135,7 @@
   text-align: center;
   opacity: var(--cex-full-alpha, 1);
   transform-origin: center top;
-  transform: translateY(calc(var(--cex-progress, 0) * -30px)) scale(calc(1 - var(--cex-progress, 0) * .2));
+  transform: translateY(calc(var(--cex-to-split, 0) * -25px)) scale(calc(1 - var(--cex-to-split, 0) * .12));
 }
 #preview .cex-panel .cex-headline h1 { font-size: clamp(29px, 4.6cqw, 57px); line-height: 1.12; }
 #preview .cex-panel .cex-headline p { margin-bottom: 17px; font-size: clamp(14px, 1.5cqw, 17px); }
@@ -161,7 +161,7 @@
   height: 52px;
   border-radius: 6px;
   object-fit: cover;
-  opacity: clamp(0, calc((var(--cex-progress, 0) - .7) / .3), 1);
+  opacity: var(--cex-to-compact, 0);
 }
 #preview .cex-panel-media > [data-part="hero"],
 #preview .cex-panel-media > [data-part="hero"] > .hero {
@@ -169,14 +169,43 @@
   height: 100% !important;
   min-height: 0 !important;
 }
+#preview .cex-split {
+  position: absolute;
+  z-index: 3;
+  top: var(--cex-split-top, 10px);
+  right: var(--cex-split-right, 0px);
+  width: var(--cex-split-width, calc((min(1130px, 100cqw - 56px) - 16px) * .34));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px;
+  text-align: start;
+  opacity: var(--cex-split-alpha, 0);
+  pointer-events: none;
+}
+#preview .cex-panel:not(:has(.cex-panel-media)) .cex-split { width: var(--cex-split-width, min(1130px, 100cqw - 28px)); }
+#preview .cex-split-active { pointer-events: auto; }
+#preview .cex-split .cex-headline h2 { font-size: clamp(22px, 3cqw, 36px); line-height: 1.12; letter-spacing: -.035em; margin: 0; overflow-wrap: anywhere; }
+#preview .cex-panel .cex-split .cex-headline p { margin: 0; font-size: 13px; line-height: 1.35; }
+#preview .cex-split-stats { container-type: inline-size; }
+#preview .cex-split .cex-raised-summary { text-align: inherit; }
+#preview .cex-panel .cex-split .cex-raised { font-size: min(clamp(29px, 15cqw, 43px), calc(86cqw / var(--cex-money-length))); }
+#preview .cex-split .cex-raised-label { display: none; }
+#preview .cex-split .cex-goal { font-size: 12px; margin: 3px 0 6px; }
+#preview .cex-split .cex-indicators { margin-top: 8px; text-align: center; }
+#preview .cex-split .cex-indicators strong { font-size: 16px; }
+#preview .cex-split .cex-indicators span { font-size: 11px; }
+#preview .cex-split .cex-donate { font-size: 14px; padding: 10px; }
 #preview .cex-panel:has(.cex-compact-visible) .cex-panel-media .hero-content { visibility: hidden; }
-#preview .cex-panel:not(:has(.cex-compact-visible)) :is(.cex-summary, .cex-panel-media) { pointer-events: auto; }
+#preview .cex-panel:not(:has(.cex-compact-visible)) .cex-panel-media,
+#preview .cex-panel .cex-summary:not([inert]) { pointer-events: auto; }
 #preview .cex-compact {
   position: absolute;
   inset: 0 0 auto;
-  z-index: 3;
+  z-index: 4;
   opacity: var(--cex-compact-alpha, 0);
-  transform: translateY(calc((1 - var(--cex-progress, 0)) * -9px));
+  transform: translateY(calc((1 - var(--cex-to-compact, 0)) * -9px));
   pointer-events: none;
 }
 #preview .cex-compact-inner {
@@ -197,11 +226,20 @@
 #preview .cex-compact-progress progress { margin-top: 6px; }
 #preview .cex-compact .cex-donate { grid-column: 4; max-inline-size: min(28cqw, 280px); }
 #preview:has(> .cex-anchor) [data-part] { scroll-margin-top: calc(var(--cex-header-offset, 0px) + var(--cex-bar-height) + 12px); }
-#preview:has(> .cex-anchor .cex-compact-visible .cex-donate) > [data-part="header"] .ham-header-donate { visibility: hidden; }
-#preview:has(> .cex-anchor .cex-compact-visible) .nav-component.nav-sticky {
+#preview:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active) .cex-donate) > [data-part="header"] .ham-header-donate { visibility: hidden; }
+#preview:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active)) .nav-component.nav-sticky {
   top: calc(var(--cex-header-offset, 0px) + var(--cex-current-height, var(--cex-bar-height)));
 }
 @container (max-width: 570px) {
+  #preview .cex-split { width: var(--cex-split-width, calc(100cqw - 28px)); padding: 7px 8px; gap: 5px; text-align: center; }
+  #preview .cex-split .cex-headline h2 { font-size: 23px; }
+  #preview .cex-panel .cex-split .cex-headline p { font-size: 12px; }
+  #preview .cex-panel .cex-split .cex-raised { font-size: min(31px, calc(86cqw / var(--cex-money-length))); }
+  #preview .cex-split .cex-goal { font-size: 11px; }
+  #preview .cex-split .cex-indicators { margin-top: 6px; }
+  #preview .cex-split .cex-indicators strong { font-size: 14px; }
+  #preview .cex-split .cex-indicators span { font-size: 10px; }
+  #preview .cex-split .cex-donate { padding: 7px; font-size: 13px; }
   #preview .cex-compact-inner { min-height: 62px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-inline: calc(10px + var(--cex-thumb-gap, 0px)) 10px; }
   #preview .cex-compact-title { font-size: 12px; }
   #preview .cex-panel-poster { inset-inline-start: 10px; top: 10px; width: 44px; height: 42px; }

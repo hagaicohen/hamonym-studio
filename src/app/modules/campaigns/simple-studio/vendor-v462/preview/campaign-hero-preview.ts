@@ -27,33 +27,52 @@ function metric(value: unknown): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
-export function collapsingHeroFrame(offset: number, width: number, summary: number, collapsed: number, hasImage: boolean, hasPoster = false) {
+export function collapsingHeroFrame(
+  offset: number, width: number, summary: number, collapsed: number,
+  hasImage: boolean, hasPoster = false, splitSummary = 0,
+) {
   const mobile = width <= 570;
   const gutter = mobile ? 14 : 28;
-  const mediaWidth = hasImage ? Math.max(1, Math.min(1130, width - 2 * gutter)) : 0;
+  const contentWidth = Math.max(1, Math.min(1130, width - 2 * gutter));
+  const margin = (width - contentWidth) / 2;
+  const mediaWidth = hasImage ? contentWidth : 0;
   const mediaHeight = Math.min(465, mediaWidth / (mobile ? 1.6 : 2.28));
-  const expanded = summary ? Math.max(collapsed, summary + mediaHeight + (hasImage ? 8 : 0)) : 0;
+  const splitGap = 16;
+  const splitMediaWidth = !hasImage ? 0 : mobile ? mediaWidth : Math.max(0, mediaWidth - splitGap) * .66;
+  const splitMediaHeight = !hasImage ? 0 : mobile ? 134 : Math.min(330, Math.max(270, splitMediaWidth / 1.95));
+  const splitMediaTop = mobile ? 5 : 10;
+  const stacked = mobile || !hasImage;
+  const splitWidth = stacked ? contentWidth : contentWidth - splitMediaWidth - splitGap;
+  const splitRight = stacked ? margin : margin + splitMediaWidth + splitGap;
+  const splitTop = mobile && hasImage ? splitMediaHeight + 10 : 10;
+  const splitHeight = Math.max(collapsed + 1, splitTop + splitSummary + 8, splitMediaHeight + 20);
+  const expanded = summary ? Math.max(summary + mediaHeight + (hasImage ? 8 : 0), splitHeight + 40) : 0;
   const range = Math.max(1, summary ? expanded - collapsed : collapsed);
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
   const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
   const progress = clamp(offset / range);
   const height = summary ? mix(expanded, collapsed, progress) : collapsed * progress;
-  const thumbnail = clamp((progress - .7) / .3);
+  const toSplit = Math.max(1, expanded - splitHeight);
+  const q = summary ? clamp(offset / toSplit) : 0;
+  const r = summary ? clamp((offset - toSplit) / Math.max(1, splitHeight - collapsed)) : progress;
   const thumbWidth = mobile ? 44 : 64;
   const thumbHeight = mobile ? 42 : 52;
-  const right = mix((width - mix(mediaWidth, thumbWidth, progress * .75)) / 2,
-    mobile ? 10 : Math.max(12, Math.min(36, width * .03)), thumbnail);
-  const top = mix(mix(summary, collapsed, progress), (collapsed - thumbHeight) / 2, thumbnail);
-  const imageHeight = mix(mediaHeight * (1 - progress), thumbHeight, thumbnail);
+  const right = mix(margin, mobile ? 10 : Math.max(12, Math.min(36, width * .03)), r);
+  const top = mix(mix(summary, splitMediaTop, q), (collapsed - thumbHeight) / 2, r);
+  const imageHeight = mix(mix(mediaHeight, splitMediaHeight, q), thumbHeight, r);
+  const mode = summary
+    ? r >= .65 ? 'compact' : q >= .75 && r < .42 ? 'split' : q < .5 ? 'immersive' : 'transition'
+    : progress >= .5 ? 'compact' : 'immersive';
   return {
-    progress, height, expanded,
+    progress, height, expanded, mode, splitHeight, splitWidth, splitRight, splitTop, q, r,
     mediaTop: top, mediaRight: right,
-    mediaWidth: mix(mediaWidth, thumbWidth, progress * .75 + .25 * thumbnail),
-    mediaHeight: Math.min(Math.max(1, imageHeight), Math.max(1, height - top - 5)),
-    radius: mix(11, 6, progress),
-    thumbnailGap: hasImage || hasPoster ? (thumbWidth + 10) * thumbnail : 0,
-    fullAlpha: clamp(1 - progress * 3.1),
-    compactAlpha: clamp((progress - .25) / .25),
+    mediaWidth: mix(mix(mediaWidth, splitMediaWidth, q), thumbWidth, r),
+    mediaHeight: Math.min(Math.max(1, imageHeight), Math.max(1, height - top - 4)),
+    radius: mix(11, 6, r),
+    thumbnailGap: hasImage || hasPoster ? (thumbWidth + 10) * r : 0,
+    fullAlpha: clamp(1 - q * 2),
+    splitAlpha: clamp((q - .40) / .45) * clamp(1 - r * 2.4),
+    compactAlpha: summary ? clamp((r - .42) / .42) : clamp((progress - .25) / .25),
   };
 }
 
