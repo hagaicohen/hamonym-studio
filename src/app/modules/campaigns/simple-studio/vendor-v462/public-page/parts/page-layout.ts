@@ -118,6 +118,7 @@ export interface StatsCard {
 
 export interface LayoutInput {
   campaign: CardData;
+  heroPreview?: { wide: boolean; compact: boolean };
   device: string;
   /** The block is shown on this device (core `deviceAllowed`). */
   allowed(id: string): boolean;
@@ -153,6 +154,7 @@ export class PageLayout {
   /** Desktop panorama: the Hero's logo follows the text (`.ham-logo-following-text`). */
   logoBelowText = false;
   splitHero = false;
+  wideHeroPreview = false;
   splitIdentity = true;
   splitCta = false;
   /** Desktop panorama: the campaign manager, as the first fact of the details strip. */
@@ -242,8 +244,33 @@ export function pageLayout(input: LayoutInput): PageLayout {
       }
     }
   }
+  if (input.heroPreview?.wide || input.heroPreview?.compact) applyHeroPreview(page, layout, input.heroPreview);
   layout.top.push(...page.children);
   return layout;
+}
+
+function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullable<LayoutInput['heroPreview']>): void {
+  const hero = page.find('hero');
+  if (!hero?.parent) return;
+  let anchor = hero;
+  if (preview.wide) {
+    layout.wideHeroPreview = true;
+    const opening = new PageNode('box', 'cex-opening', 'section', ['cex-opening']);
+    hero.before(opening);
+    opening.append(new PageNode('part', 'cexIntro'));
+    const stats = page.find('stats');
+    if (stats) {
+      stats.styles.delete('order');
+      stats.addClass('cex-opening-stats');
+      opening.append(stats);
+    }
+    opening.append(hero, new PageNode('part', 'cexAction'));
+    anchor = opening;
+  }
+  if (preview.compact) {
+    page.prepend(new PageNode('part', 'cexCompact'));
+    anchor.append(new PageNode('part', 'cexMarker'));
+  }
 }
 
 function focusDonation(body: PageNode): void {

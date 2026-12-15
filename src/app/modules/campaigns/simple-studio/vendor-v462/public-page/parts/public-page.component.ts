@@ -1,8 +1,9 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { CampaignHeroPreview, campaignHeroMetrics, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -191,6 +192,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     #preview:has(.ham-split-opening) [data-part="donationBox"]{scroll-margin-top:90px}
   `],
   standalone: true,
+  styleUrl: './campaign-hero-preview.css',
   host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle' },
   imports: [PublicAmbassadorPanelComponent, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
@@ -218,6 +220,47 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 }}</ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('hero') {<section ham-hero-part [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('cexIntro') {
+    @if (cexHeadingVisible) {
+      <div class="cex-headline">
+        @if (c['hero']?.tag) { <span class="cex-tag">{{ c['hero'].tag }}</span> }
+        @if (cexTitle) { <h1>{{ cexTitle }}</h1> }
+        @if (c['hero']?.subtitle) { <p>{{ c['hero'].subtitle }}</p> }
+      </div>
+    }
+  }
+  @case ('cexAction') {
+    @if (cexDonationAvailable || cexShareAvailable) {
+      <div class="cex-actions">
+        @if (cexDonationAvailable) {
+          <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+        }
+        @if (cexShareAvailable) {
+          <button type="button" class="cex-share" (click)="focusCexShare()">שיתוף הקמפיין</button>
+        }
+      </div>
+    }
+  }
+  @case ('cexCompact') {
+    @let metrics = cexMetrics;
+    <div class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
+         [attr.aria-hidden]="!cexCompactVisible()" [class.cex-compact-visible]="cexCompactVisible()">
+      <div class="cex-compact-inner">
+        @if (cexTitle) { <strong class="cex-compact-title" [title]="cexTitle">{{ cexTitle }}</strong> }
+        @if (metrics?.raised; as raised) { <bdi class="cex-compact-amount">{{ raised }}</bdi> }
+        @if (metrics?.progress != null) {
+          <div class="cex-compact-progress">
+            <progress [value]="metrics!.progress!" max="100" aria-label="התקדמות הגיוס"></progress>
+            <small>{{ metrics!.progress }}%</small>
+          </div>
+        }
+        @if (cexDonationAvailable && !cexDonationInView()) {
+          <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+        }
+      </div>
+    </div>
+  }
+  @case ('cexMarker') { <span #cexMarker class="cex-marker" aria-hidden="true"></span> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') {<section ham-stats-part [cls]="n.cls" [attr.style]="n.style"></section>}
@@ -252,6 +295,12 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
+  private readonly heroPreview = inject(CampaignHeroPreview, { optional: true });
+  readonly cexCompactVisible = signal(false);
+  readonly cexDonationInView = signal(false);
+  private cexObserver?: IntersectionObserver;
+  private cexCompactEnabled = false;
+  cexMetrics: ReturnType<typeof campaignHeroMetrics> | null = null;
   private readonly parts = inject(PublicPartsService);
   private readonly blocks = inject(CollectionBlocksService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -294,6 +343,54 @@ export class PublicPageComponent implements OnDestroy {
   hostStyle: Record<string, string> = {};
   private host_: PreviewHost | null = null;
 
+  get cexTitle(): string {
+    return this.parts.heroNameHidden || this.c['hero']?.showText === false ? '' : this.c['hero']?.title || '';
+  }
+
+  get cexHeadingVisible(): boolean {
+    return this.c['hero']?.showText !== false;
+  }
+
+  get cexDonationAvailable(): boolean {
+    return !!this.donationBox && this.parts.deviceAllowed('donate') && this.splitDonationAvailable;
+  }
+
+  get cexShareAvailable(): boolean {
+    return this.parts.deviceAllowed('share')
+      && this.layout.top.some(function hasShare(node: PageNode): boolean {
+        return (node.t === 'part' && node.id === 'share') || node.children.some(hasShare);
+      });
+  }
+
+  focusCexShare(): void {
+    const share = this.host.querySelector<HTMLElement>('[data-part="share"]');
+    if (!share) return;
+    const target = share.querySelector<HTMLElement>('button, a[href]') ?? share;
+    if (target === share) share.tabIndex = -1;
+    share.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+  }
+
+  get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
+
+  @ViewChild('cexMarker') set cexMarker(marker: ElementRef<HTMLElement> | undefined) {
+    this.cexObserver?.disconnect();
+    this.cexCompactVisible.set(false);
+    if (!marker || typeof IntersectionObserver === 'undefined') return;
+    let root: HTMLElement | null = marker.nativeElement.parentElement;
+    while (root && !/^(auto|scroll)$/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    this.cexObserver = new IntersectionObserver(([entry]) => {
+      if (!marker.nativeElement.isConnected) return;
+      const top = entry.rootBounds?.top ?? 0;
+      const visible = !entry.isIntersecting && entry.boundingClientRect.bottom <= top;
+      if (visible === this.cexCompactVisible()) return;
+      this.cexCompactVisible.set(visible);
+      this.syncCtas();
+      this.cdr.detectChanges();
+    }, { root });
+    this.cexObserver.observe(marker.nativeElement);
+  }
+
   get splitDonationAvailable(): boolean {
     const end = this.parts.campaign['content'].campaignInfo?.endAt;
     return !end || !Number.isFinite(Date.parse(end)) || Date.parse(end) > Date.now();
@@ -328,7 +425,10 @@ export class PublicPageComponent implements OnDestroy {
     this.cdr.markForCheck();
   }
 
-  ngOnDestroy(): void { if (this.parts.page === this) this.parts.page = null; }
+  ngOnDestroy(): void {
+    this.cexObserver?.disconnect();
+    if (this.parts.page === this) this.parts.page = null;
+  }
 
   /**
    * v4.53: a render (the core's `renderPreview`, through `CampaignCardsService.renderPage`) computes the page again
@@ -391,8 +491,12 @@ export class PublicPageComponent implements OnDestroy {
     const style = { ...this.hostStyle };
     for (const [k, v] of host.vars.slice(0, 5)) style[k] = v;
     this.hostStyle = style;
+    const heroPreview = this.heroPreview && !this.archiveParts && supportsCampaignHeroPreview(campaign)
+      && parts.deviceAllowed('hero') ? this.heroPreview : undefined;
+    this.cexCompactEnabled = !!heroPreview?.compact;
+    this.cexMetrics = this.cexCompactEnabled && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
-      campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
+      heroPreview, campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
         !['donate','sticky','races'].includes(id)), order: parts.order(),
       tab: () => parts.panoramaTab(), setTab: id => parts.setPanoramaTab(id), design: () => parts.cardDesign(),
       mobileTab: () => parts.mobileTab(), setMobileTab: id => parts.setMobileTab(id), rewardTiles: this.rewardTiles(),
@@ -460,7 +564,8 @@ export class PublicPageComponent implements OnDestroy {
       this.donates?.find(d => d.element === regular)?.setDuplicate(adjacent || !!focusBox?.querySelector('.donation-continue'));
     }
     const sticky = this.sticky_;
-    if (sticky?.element.isConnected && p.contains(sticky.element)) {
+    const hasSticky = !!sticky?.element.isConnected && p.contains(sticky.element);
+    if (hasSticky || this.cexCompactEnabled) {
       const viewport = p.getBoundingClientRect();
       const regularButton = regular && !regular.classList.contains('donate-duplicate') ? regular.querySelector('.donate-button') : null;
       const candidates = [box?.querySelector('.donation-continue'), regularButton];
@@ -469,7 +574,11 @@ export class PublicPageComponent implements OnDestroy {
         const rect = btn.getBoundingClientRect();
         return rect.bottom > viewport.top + 8 && rect.top < viewport.bottom - 8;
       });
-      sticky.setHidden(visible);
+      if (hasSticky) sticky.setHidden(visible || (this.cexCompactVisible() && this.cexDonationAvailable));
+      if (this.cexCompactEnabled && visible !== this.cexDonationInView()) {
+        this.cexDonationInView.set(visible);
+        this.cdr.detectChanges();
+      }
     }
   }
 

@@ -1,0 +1,49 @@
+#preview [data-part="hero"]:has(> .cex-marker) { position: relative; }
+#preview .cex-opening { position: relative; min-width: 0; }
+#preview .cex-headline { margin: 0 auto; max-width: 800px; padding: 44px 20px 24px; text-align: center; }
+#preview .cex-tag { color: var(--accent, #503a95); font-size: 13px; font-weight: 700; }
+#preview .cex-headline h1 {
+  margin: 10px 0; color: #222033; font-size: clamp(44px, 6vw, 80px); line-height: 1.05;
+  font-weight: 800; letter-spacing: -.035em; overflow-wrap: anywhere;
+}
+#preview .cex-headline p { color: #625e70; margin: 10px auto 0; max-width: 620px; font-size: 19px; line-height: 1.6; }
+#preview .cex-opening-stats { width: auto !important; margin: 0 auto 28px !important; max-width: 760px; padding: 0 20px; }
+#preview .cex-raised-summary {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center;
+  gap: 26px; padding-top: 22px; border-top: 1px solid #e6e2eb; text-align: start;
+}
+#preview .cex-raised { color: #222033; font-size: clamp(52px, 6.5vw, 82px); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+#preview .cex-goal { margin: 8px 0 0; color: #625e70; font-size: 14px; }
+#preview .cex-indicators { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: #625e70; }
+#preview .cex-indicators strong { color: #222033; font-size: 17px; }
+#preview .cex-opening progress, #preview .cex-compact progress { width: 100%; height: 7px; accent-color: var(--accent, #503a95); }
+#preview .cex-opening > [data-part="hero"] { max-width: 1320px; margin: 0 auto; padding-inline: clamp(18px, 3vw, 48px); }
+#preview .cex-opening > [data-part="hero"] > .hero {
+  min-height: clamp(300px, 43vw, 530px) !important; border-radius: 10px; overflow: hidden;
+}
+#preview .cex-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 22px 0 30px; }
+#preview .cex-donate { padding: 12px 20px; border: 0; border-radius: 9px; background: var(--accent, #503a95); color: white; font-weight: 700; }
+#preview .cex-share { padding: 12px 18px; border: 1px solid #ddd8e7; border-radius: 9px; background: white; color: #222033; font-weight: 650; }
+#preview .cex-share:focus-visible, #preview .cex-donate:focus-visible { outline: 2px solid #503a95; outline-offset: 3px; }
+#preview .cex-marker { position: absolute; inset-block-start: 68%; inline-size: 1px; block-size: 1px; pointer-events: none; }
+#preview .cex-compact { position: sticky; inset-block-start: 0; z-index: 12; height: 0; pointer-events: none; }
+#preview .cex-compact-inner {
+  min-height: 72px; display: flex; align-items: center; gap: 16px; padding: 8px clamp(12px, 4vw, 56px);
+  color: #222033; background: white; border-bottom: 1px solid #e6e2eb; box-shadow: 0 5px 18px #22203314;
+  transform: translateY(-105%); opacity: 0; visibility: hidden; transition: transform .22s ease, opacity .2s ease;
+}
+#preview .cex-compact-visible .cex-compact-inner { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
+#preview .cex-compact-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#preview .cex-compact-amount { font-size: clamp(17px, 2.5vw, 27px); font-weight: 800; overflow-wrap: anywhere; }
+#preview .cex-compact-progress { inline-size: 105px; text-align: center; font-size: 11px; }
+#preview:has(.cex-compact) [data-part] { scroll-margin-top: 85px; }
+#preview.mobile .cex-headline { padding-block: 30px 16px; }
+#preview.mobile .cex-headline h1 { font-size: clamp(32px, 10cqw, 42px); }
+#preview.mobile .cex-headline p { font-size: 15px; }
+#preview.mobile .cex-raised-summary { grid-template-columns: 1fr; gap: 12px; padding-top: 14px; }
+#preview.mobile .cex-raised { font-size: clamp(44px, 13cqw, 61px); }
+#preview.mobile .cex-opening > [data-part="hero"] > .hero { min-height: 245px !important; }
+#preview.mobile .cex-compact-inner { min-height: 64px; gap: 8px; padding-inline: 12px; }
+#preview.mobile .cex-compact-progress { display: none; }
+#preview.mobile .cex-compact .cex-donate { padding-inline: 10px; }
+@media (prefers-reduced-motion: reduce) { #preview .cex-compact-inner { transition: none; } }

@@ -7,6 +7,7 @@ import type { ArchiveDetail } from '../../../archive-api.service';
 import { FundraisingBoxComponent } from '../../../../shared/components/fundraising-box.component';
 import { resolveStatsDesign } from '../../../../shared/components/fundraising-design';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Input, ViewChild, ViewEncapsulation, inject } from '@angular/core';
+import { campaignHeroMetrics } from '../../preview/campaign-hero-preview';
 import { CardData, asText, money } from '../cards/card-format';
 import { StatsCard } from './page-layout';
 import { titleDescriptionStyle, titleStyle, titleSubtitleStyle } from './part-format';
@@ -192,7 +193,27 @@ export class TitlePartComponent extends PagePart {
     #preview.preview.desktop .ham-hero-stats-mount[data-shape="tall"] .ham-cdl-kpi > app-icon{width:19px;height:19px}
     #preview.preview.desktop .ham-hero-stats-mount.ham-cdl-icons-variant:not(.ham-sidebar-stats-mount) .ham-cdl-text-stats.ham-with-five-metrics{grid-template-columns:repeat(5,minmax(0,1fr))!important}`],
   host: { '[attr.class]': 'parts.partClass("stats", cls)', 'data-part': 'stats' },
-  template: `@let review = archiveReview; @if (!archive && meter) {
+  template: `@let review = archiveReview; @if (parts.layout.wideHeroPreview) {
+    @let metrics = cexMetrics;
+    @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
+      <div class="cex-raised-summary">
+        <div>
+          @if (metrics.raised) { <bdi class="cex-raised">{{ metrics.raised }}</bdi> }
+          @if (metrics.goal) { <p class="cex-goal">מתוך יעד של <bdi>{{ metrics.goal }}</bdi></p> }
+        </div>
+        <div>
+          <div class="cex-indicators">
+            @if (metrics.progress != null) { <span><strong>{{ metrics.progress }}%</strong> מהיעד</span> }
+            @if (metrics.donors != null) { <span><strong>{{ metrics.donors }}</strong> תומכים</span> }
+            @if (ambassadors != null) { <span><strong>{{ ambassadors }}</strong> שגרירים</span> }
+          </div>
+          @if (metrics.progress != null) {
+            <progress [value]="metrics.progress" max="100" aria-label="התקדמות הגיוס"></progress>
+          }
+        </div>
+      </div>
+    }
+  } @else if (!archive && meter) {
     <div class="stats public-meter-stats" [style.--fundraising-accent]="accent">
       @if (s['showRaised'] !== false) { <div class="stats-caption">סך התרומות שגויסו</div> }
       <app-fundraising-meter [raised]="s['raised']" [goal]="s['goal']" [animated]="animate"
@@ -346,6 +367,7 @@ export class StatsPartComponent extends PagePart {
   @Input() cls = '';
 
   s!: CardData;
+  get cexMetrics() { return campaignHeroMetrics(this.s); }
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   get meter(): boolean { return this.s[this.device + 'Appearance'] === 'meter'; }
   get animate(): boolean { return this.s[this.device + 'Animate'] !== false; }
