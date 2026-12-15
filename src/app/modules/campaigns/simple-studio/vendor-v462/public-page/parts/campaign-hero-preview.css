@@ -1,44 +1,37 @@
 #preview .cex-opening {
-  --cex-opening-gutter: 26px;
+  --cex-opening-gutter: clamp(16px, 3.2%, 40px);
   container-type: inline-size;
   min-width: 0;
-  max-width: 1120px;
+  max-width: 1190px;
   margin-inline: auto;
-  padding: 28px var(--cex-opening-gutter) 24px;
+  padding: 24px var(--cex-opening-gutter) 22px;
   background: #faf9f6;
   text-align: center;
 }
 #preview .cex-headline h1 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: #242132;
-  font-size: clamp(28px, 5.8cqw, 61px);
-  line-height: 1.13;
+  font-size: clamp(32px, 5.05cqw, 59px);
+  line-height: 1.16;
   font-weight: 800;
-  letter-spacing: -.045em;
+  letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
-#preview .cex-tag { color: var(--accent, #4c3a90); font-size: 13px; font-weight: 700; }
-#preview .cex-headline p { color: #66616d; margin: 0 auto 19px; max-width: 620px; font-size: 15px; }
+#preview .cex-tag { color: var(--accent, #21695f); font-size: 13px; font-weight: 700; }
+#preview .cex-headline p { color: #5c5c59; margin: 0 auto 19px; max-width: 620px; font-size: clamp(15px, 1.6cqw, 18px); line-height: 1.5; }
 #preview .cex-opening-stats {
   container-type: inline-size;
   width: 100% !important;
-  max-width: 660px;
+  max-width: 520px;
   margin: 0 auto 23px !important;
   padding: 0;
 }
-#preview .cex-raised-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 26px;
-  padding-top: 21px;
-  border-top: 1px solid #e4e2dd;
-  text-align: start;
-}
+#preview .cex-raised-summary { text-align: center; }
+#preview .cex-raised-label { color: #646964; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 #preview .cex-money {
   display: inline-flex;
   align-items: baseline;
-  gap: .15em;
+  gap: .12em;
   white-space: nowrap;
   overflow-wrap: normal;
   direction: ltr;
@@ -47,38 +40,49 @@
   font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
-#preview .cex-currency { font-size: .58em; font-weight: 700; }
+#preview .cex-currency { font-size: .53em; line-height: 1; font-weight: 700; }
 #preview .cex-raised {
-  color: #242132;
-  font-size: min(clamp(32px, 10.3cqw, 68px), calc(70cqw / var(--cex-money-length)));
+  color: var(--accent, #21695f);
+  font-size: min(clamp(38px, 12.5cqw, 65px), calc(86cqw / var(--cex-money-length)));
+  line-height: 1.12;
 }
-#preview .cex-goal { margin: 10px 0 0; color: #686572; font-size: 13px; }
-#preview .cex-goal-money { font-size: min(1em, calc(70cqw / var(--cex-money-length))); }
-#preview .cex-indicators { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #686572; }
-#preview .cex-indicators strong { color: #2a2737; }
+#preview .cex-goal { margin: 6px 0 13px; color: #656565; font-size: 15px; }
+#preview .cex-goal-money { color: #242132; font-size: min(1em, calc(86cqw / var(--cex-money-length))); }
+#preview .cex-indicators {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: 13px;
+  align-items: center;
+}
+#preview .cex-indicators > div { display: grid; gap: 4px; justify-items: center; min-width: 0; line-height: 1.2; }
+#preview .cex-indicators > div + div { border-inline-start: 1px solid #deded9; }
+#preview .cex-indicators strong { color: #242132; font-size: 20px; font-weight: 800; }
+#preview .cex-indicators span { color: #676763; font-size: 12px; }
 #preview .cex-opening progress, #preview .cex-compact progress {
   display: block;
   width: 100%;
-  height: 7px;
-  margin: 8px 0;
+  height: 8px;
+  margin: 0;
   border: 0;
   border-radius: 9px;
   overflow: hidden;
-  background: #e4e1ec;
-  accent-color: var(--accent, #4c3a90);
+  background: #e0e8e2;
+  accent-color: var(--accent, #21695f);
 }
-#preview :is(.cex-opening, .cex-compact) progress::-webkit-progress-bar { background: #e4e1ec; }
-#preview :is(.cex-opening, .cex-compact) progress::-webkit-progress-value { background: var(--accent, #4c3a90); border-radius: 9px; }
-#preview :is(.cex-opening, .cex-compact) progress::-moz-progress-bar { background: var(--accent, #4c3a90); border-radius: 9px; }
+#preview :is(.cex-opening, .cex-compact) progress::-webkit-progress-bar { background: #e0e8e2; }
+#preview :is(.cex-opening, .cex-compact) progress::-webkit-progress-value { background: var(--accent, #21695f); border-radius: 9px; }
+#preview :is(.cex-opening, .cex-compact) progress::-moz-progress-bar { background: var(--accent, #21695f); border-radius: 9px; }
 #preview .cex-opening > [data-part="hero"] > .hero {
   width: 100%;
   height: auto !important;
   min-height: 0 !important;
-  aspect-ratio: 2.25;
+  aspect-ratio: 2.35;
+  max-height: 460px;
   border-radius: 10px;
   overflow: hidden;
 }
-#preview .cex-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+#preview .cex-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin: 15px 0 0; }
 #preview .cex-donate {
   padding: 11px 18px;
   border: 0;
@@ -90,10 +94,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#preview .cex-share { padding: 9px 16px; border: 1px solid #d7e1dc; border-radius: 8px; background: white; color: #285e51; font-weight: 700; }
+#preview .cex-actions .cex-donate { min-width: 240px; font-size: 17px; padding: 14px 32px; }
+#preview .cex-share { padding: 13px 21px; border: 1px solid #d7dfd8; border-radius: 8px; background: white; color: #285e51; font-weight: 700; }
 #preview .cex-share:focus-visible, #preview .cex-donate:focus-visible { outline: 3px solid #70bba3; outline-offset: 3px; }
 #preview:has(> .cex-compact) {
-  --cex-bar-height: 70px;
+  --cex-bar-height: 74px;
   overflow: clip !important;
 }
 #preview .cex-compact {
@@ -111,21 +116,23 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(84px, 150px) auto;
   align-items: center;
-  gap: 22px;
+  gap: 20px;
   padding: 11px clamp(12px, 4cqw, 44px);
   color: #242132;
   background: #fff;
   border-bottom: 1px solid #e1e4dd;
   box-shadow: 0 6px 18px #272b2014;
-  transform: translateY(-12px);
+  transform: translateY(-12px) scaleY(.96);
+  transform-origin: top;
   opacity: 0;
   visibility: hidden;
   transition: opacity .18s, transform .22s, visibility .18s;
 }
-#preview .cex-compact-visible .cex-compact-inner { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
+#preview .cex-compact-visible .cex-compact-inner { transform: translateY(0) scaleY(1); opacity: 1; visibility: visible; pointer-events: auto; }
 #preview .cex-compact-title { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 18px; }
-#preview .cex-compact-amount { grid-column: 2; font-size: min(25px, calc(51cqw / var(--cex-money-length))); }
+#preview .cex-compact-amount { grid-column: 2; color: var(--accent, #21695f); font-size: min(26px, calc(51cqw / var(--cex-money-length))); }
 #preview .cex-compact-progress { grid-column: 3; min-width: 0; color: #625e6d; font-size: 12px; }
+#preview .cex-compact-progress progress { margin-top: 6px; }
 #preview .cex-compact-progress small { display: flex; justify-content: space-between; gap: 4px; }
 #preview .cex-compact-progress .cex-goal-money { font-size: min(1em, calc(105px / var(--cex-money-length))); }
 #preview .cex-compact .cex-donate { grid-column: 4; max-inline-size: min(28cqw, 280px); }
@@ -135,17 +142,25 @@
   top: calc(var(--cex-header-offset, 0px) + var(--cex-bar-height));
 }
 @container (max-width: 570px) {
-  #preview .cex-compact-inner { min-height: 58px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-inline: 12px; }
-  #preview .cex-compact-title { font-size: 13px; }
-  #preview .cex-compact-amount { font-size: min(19px, calc(51cqw / var(--cex-money-length))); }
+  #preview .cex-compact-inner { min-height: 61px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-inline: 12px; }
+  #preview .cex-compact-title { font-size: 12px; }
+  #preview .cex-compact-amount { font-size: min(clamp(16px, 5cqw, 20px), calc(51cqw / var(--cex-money-length))); }
   #preview .cex-compact-progress { display: none; }
   #preview .cex-compact .cex-donate { grid-column: 3; padding: 9px 12px; font-size: 13px; max-inline-size: 34cqw; }
   #preview .cex-headline h1 { font-size: 31px; }
-  #preview .cex-raised-summary { grid-template-columns: 1fr; text-align: center; gap: 12px; padding-top: 15px; }
-  #preview .cex-opening-stats { margin-bottom: 19px !important; }
-  #preview .cex-raised { font-size: min(clamp(34px, 11cqw, 48px), calc(86cqw / var(--cex-money-length))); }
-  #preview .cex-opening > [data-part="hero"] > .hero { aspect-ratio: 1.55; }
+  #preview .cex-headline p { font-size: 15px; margin: 4px 0 15px; }
+  #preview .cex-raised-label { font-size: 12px; }
+  #preview .cex-goal { font-size: 13px; margin: 5px 0 12px; }
+  #preview .cex-indicators { margin-top: 10px; }
+  #preview .cex-indicators strong { font-size: 18px; }
+  #preview .cex-indicators span { font-size: 11px; }
+  #preview .cex-actions { gap: 8px; margin-top: 12px; }
+  #preview .cex-actions .cex-donate { min-width: 0; flex: 1; font-size: 14px; padding: 12px 9px; }
+  #preview .cex-actions .cex-share { font-size: 13px; padding: 11px 10px; white-space: nowrap; }
+  #preview .cex-opening-stats { margin-bottom: 18px !important; }
+  #preview .cex-raised { font-size: min(clamp(37px, 11cqw, 49px), calc(86cqw / var(--cex-money-length))); }
+  #preview .cex-opening > [data-part="hero"] > .hero { aspect-ratio: 1.65; }
 }
-#preview.mobile .cex-opening { --cex-opening-gutter: 14px; padding-block: 22px 18px; }
-#preview.mobile:has(> .cex-compact) { --cex-bar-height: 58px; }
+#preview.mobile .cex-opening { --cex-opening-gutter: 14px; padding-block: 20px 16px; }
+#preview.mobile:has(> .cex-compact) { --cex-bar-height: 61px; }
 @media (prefers-reduced-motion: reduce) { #preview .cex-compact-inner { transition: none; } }

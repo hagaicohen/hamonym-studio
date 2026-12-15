@@ -243,7 +243,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   }
   @case ('cexCompact') {
     @let metrics = cexMetrics;
-    <div #cexBar class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
+    <div class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
          [attr.aria-hidden]="!cexCompactVisible()" [class.cex-compact-visible]="cexCompactVisible()">
       <div class="cex-compact-inner">
         @if (cexTitle) { <strong class="cex-compact-title" [title]="cexTitle">{{ cexTitle }}</strong> }
@@ -253,7 +253,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
             <progress [value]="metrics!.progress!" max="100" aria-label="??????? ?????"></progress>
           }
           <small>
-            @if (metrics?.progress != null) { {{ metrics!.progress }}% }
+            @if (metrics?.progress != null) { {{ metrics!.progress }}% מהיעד }
             @if (metrics?.goal; as goal) { <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="goal.length"><span class="cex-currency">{{ goal.symbol }}</span><span>{{ goal.number }}</span></bdi> }
           </small>
         </div>
@@ -300,6 +300,8 @@ export class PublicPageComponent implements OnDestroy {
   readonly cexCompactVisible = signal(false);
   readonly cexHeaderOffset = signal(0);
   private stopCexScroll?: () => void;
+  private cexBarElement: HTMLElement | null = null;
+  private refreshCexScroll?: () => void;
   cexMetrics: ReturnType<typeof campaignHeroMetrics> | null = null;
   private readonly parts = inject(PublicPartsService);
   private readonly blocks = inject(CollectionBlocksService);
@@ -373,28 +375,53 @@ export class PublicPageComponent implements OnDestroy {
 
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
 
-  @ViewChild('cexBar') set cexBar(bar: ElementRef<HTMLElement> | undefined) {
+  private attachCexScroll(): void {
+    const element = this.host.querySelector<HTMLElement>(':scope > .cex-compact');
+    if (element === this.cexBarElement) {
+      this.refreshCexScroll?.();
+      return;
+    }
     this.stopCexScroll?.();
     this.stopCexScroll = undefined;
+    this.refreshCexScroll = undefined;
+    this.cexBarElement = element;
     this.cexCompactVisible.set(false);
     this.cexHeaderOffset.set(0);
-    const element = bar?.nativeElement;
-    const doc = element?.ownerDocument;
-    const win = doc?.defaultView;
-    if (!element || !doc || !win) return;
+    const doc = this.host.ownerDocument;
+    const win = doc.defaultView;
+    if (!element || !win) return;
     let frame: number | null = null;
+    let scrollTarget: HTMLElement | Window | undefined;
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => schedule());
+    observer?.observe(this.host);
+    let observedHeader: HTMLElement | null = null;
     const measure = () => {
       frame = null;
       if (!element.isConnected) return;
       // Studio scrolls the canvas; the standalone campaign scrolls the document.
       let root = element.parentElement;
-      while (root && root !== doc.body && root !== doc.documentElement
+      while (root && root !== doc.scrollingElement && root !== doc.documentElement
         && (!/^(auto|scroll|overlay)$/.test(win.getComputedStyle(root).overflowY)
           || root.scrollHeight <= root.clientHeight)) root = root.parentElement;
-      const nested = root && root !== doc.body && root !== doc.documentElement ? root : null;
-      const scrollTop = nested?.scrollTop ?? doc.scrollingElement?.scrollTop ?? win.scrollY;
-      const header = this.host.querySelector<HTMLElement>(':scope > [data-part="header"]');
+      const nested = root && root !== doc.scrollingElement && root !== doc.documentElement ? root : null;
+      const nextScrollTarget = nested ?? win;
+      if (nextScrollTarget !== scrollTarget) {
+        scrollTarget?.removeEventListener('scroll', schedule);
+        if (scrollTarget && scrollTarget !== win && scrollTarget !== this.host) observer?.unobserve(scrollTarget as HTMLElement);
+        scrollTarget = nextScrollTarget;
+        scrollTarget.addEventListener('scroll', schedule, { passive: true });
+        if (nested && nested !== this.host) observer?.observe(nested);
+      }
       const viewportTop = nested ? nested.getBoundingClientRect().top + nested.clientTop : 0;
+      const scrollTop = nested === this.host && nested
+        ? nested.scrollTop
+        : Math.max(0, viewportTop - this.host.getBoundingClientRect().top);
+      const header = this.host.querySelector<HTMLElement>(':scope > [data-part="header"]');
+      if (header !== observedHeader) {
+        if (observedHeader) observer?.unobserve(observedHeader);
+        if (header) observer?.observe(header);
+        observedHeader = header;
+      }
       const headerOffset = header && /^(sticky|fixed)$/.test(win.getComputedStyle(header).position)
         ? Math.max(0, header.getBoundingClientRect().bottom - viewportTop) : 0;
       const wasVisible = this.cexCompactVisible();
@@ -418,15 +445,11 @@ export class PublicPageComponent implements OnDestroy {
     const schedule = () => {
       if (frame === null) frame = win.requestAnimationFrame(measure);
     };
-    win.addEventListener('scroll', schedule, { capture: true, passive: true });
     win.addEventListener('resize', schedule, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
-    observer?.observe(this.host);
-    const header = this.host.querySelector(':scope > [data-part="header"]');
-    if (header) observer?.observe(header);
+    this.refreshCexScroll = schedule;
     schedule();
     this.stopCexScroll = () => {
-      win.removeEventListener('scroll', schedule, true);
+      scrollTarget?.removeEventListener('scroll', schedule);
       win.removeEventListener('resize', schedule);
       observer?.disconnect();
       if (frame !== null) win.cancelAnimationFrame(frame);
@@ -619,7 +642,10 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   /** The page's nodes are in `#preview` (the core, after its subtitle fit and the cart): what measures the page. */
-  attached(): void { this.boxes?.forEach(box => box.attached()); }
+  attached(): void {
+    this.boxes?.forEach(box => box.attached());
+    this.attachCexScroll();
+  }
 
   /** The rewards block shows a tile: a reward that its toolbar's search keeps (old finalizer: `.hc-content-collection .reward-tile`). */
   private rewardTiles(): boolean {

@@ -197,20 +197,21 @@ export class TitlePartComponent extends PagePart {
     @let metrics = cexMetrics;
     @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
       <div class="cex-raised-summary">
-        <div>
-          @if (metrics.raised) { <bdi dir="ltr" class="cex-money cex-raised" [style.--cex-money-length]="metrics.raised.length"><span class="cex-currency">{{ metrics.raised.symbol }}</span><span>{{ metrics.raised.number }}</span></bdi> }
-          @if (metrics.goal) { <p class="cex-goal">מתוך יעד של <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="metrics.goal.length"><span class="cex-currency">{{ metrics.goal.symbol }}</span><span>{{ metrics.goal.number }}</span></bdi></p> }
-        </div>
-        <div>
+        @if (metrics.raised) {
+          <div class="cex-raised-label">עד כה גויסו</div>
+          <bdi dir="ltr" class="cex-money cex-raised" [style.--cex-money-length]="metrics.raised.length"><span class="cex-currency">{{ metrics.raised.symbol }}</span><span>{{ metrics.raised.number }}</span></bdi>
+        }
+        @if (metrics.goal) { <p class="cex-goal">מתוך יעד <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="metrics.goal.length"><span class="cex-currency">{{ metrics.goal.symbol }}</span><span>{{ metrics.goal.number }}</span></bdi></p> }
+        @if (metrics.progress != null) {
+          <progress [value]="metrics.progress" max="100" aria-label="התקדמות הגיוס"></progress>
+        }
+        @if (metrics.progress != null || metrics.donors != null || ambassadors != null) {
           <div class="cex-indicators">
-            @if (metrics.progress != null) { <span><strong>{{ metrics.progress }}%</strong> מהיעד</span> }
-            @if (metrics.donors != null) { <span><strong>{{ metrics.donors }}</strong> תומכים</span> }
-            @if (ambassadors != null) { <span><strong>{{ ambassadors }}</strong> שגרירים</span> }
+            @if (metrics.progress != null) { <div><strong>{{ metrics.progress }}%</strong><span>מהיעד</span></div> }
+            @if (metrics.donors != null) { <div><strong>{{ metrics.donors }}</strong><span>{{ metrics.donors === 1 ? 'תומך' : 'תומכים' }}</span></div> }
+            @if (ambassadors != null) { <div><strong>{{ ambassadors }}</strong><span>{{ ambassadors === 1 ? 'שגריר' : 'שגרירים' }}</span></div> }
           </div>
-          @if (metrics.progress != null) {
-            <progress [value]="metrics.progress" max="100" aria-label="התקדמות הגיוס"></progress>
-          }
-        </div>
+        }
       </div>
     }
   } @else if (!archive && meter) {
