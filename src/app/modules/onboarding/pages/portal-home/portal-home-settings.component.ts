@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { firstValueFrom, map, timeout } from 'rxjs';
+import { distinctUntilChanged, firstValueFrom, map, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
@@ -192,6 +192,12 @@ export class PortalHomeSettingsComponent {
     hero:'image',categories:'list',active:'flag',historical:'clock',funding:'target',
     news:'file',support:'info',organizations:'building',cta:'sparkles',
   };
+
+  showActiveCampaigns(): void {
+    if (this.campaignType !== 'active') this.campaignFilter = 'all';
+    this.campaignType = 'active';
+    this.bulk.clear();
+  }
 
   resetCampaignFilters(): void {
     this.query = this.categoryFilter = this.organizationFilter = '';
@@ -670,9 +676,14 @@ export class PortalHomeSettingsComponent {
       targets.forEach(target=>observer.observe(target.nativeElement));
       cleanup(()=>observer.disconnect());
     });
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+    this.route.queryParamMap.pipe(
+      distinctUntilChanged((previous,current) => previous.get('tab') === current.get('tab') &&
+        previous.get('selection') === current.get('selection')),
+      takeUntilDestroyed(),
+    ).subscribe(params => {
       const tab = params.get('tab');
-      this.campaignFilter = params.get('selection') ?? 'selected';
+      const selection = params.get('selection');
+      this.campaignFilter = selection === '' ? 'all' : selection ?? (this.campaignType === 'active' ? 'all' : 'selected');
       if (tab === 'organizations') void this.searchOrganizations();
       const next = tab === 'home' || tab === 'categories' || tab === 'campaigns' || tab === 'organizations' || tab === 'content' ? tab : 'overview';
       if (next !== this.tab) {

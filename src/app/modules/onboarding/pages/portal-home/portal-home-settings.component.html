@@ -298,7 +298,7 @@
 
         </header>
         <div class="campaign-stats">
-          <button type="button" [attr.aria-pressed]="campaignFilter===''" (click)="campaignFilter=''"><small>קמפיינים בארכיון</small><strong>{{archiveCount ?? '—'}}</strong></button>
+          <button type="button" [attr.aria-pressed]="campaignFilter==='all'" (click)="campaignFilter='all'"><small>קמפיינים בארכיון</small><strong>{{archiveCount ?? '—'}}</strong></button>
           <button type="button" [attr.aria-pressed]="campaignFilter==='selected'" (click)="campaignFilter='selected'"><small>נבחרו לטיוטה</small><strong>{{historicalCount}}</strong></button>
           <a class="stat-link" routerLink="/platform/portal" [queryParams]="{tab:'home'}"><small>כרטיסי עבר בדף הבית</small><strong>{{historicalHomeCount}}</strong></a>
         </div>
@@ -307,14 +307,14 @@
           <div class="section-heading">
             <div class="segments" role="group" aria-label="סוג קמפיין">
               <button type="button" [attr.aria-pressed]="campaignType==='all'" (click)="campaignType='all';bulk.clear()">כולם</button>
-              <button type="button" [attr.aria-pressed]="campaignType==='active'" (click)="campaignType='active';bulk.clear()">פעילים ({{activeCount ?? '—'}})</button>
+              <button type="button" [attr.aria-pressed]="campaignType==='active'" (click)="showActiveCampaigns()">פעילים ({{activeCount ?? '—'}})</button>
               <button type="button" [attr.aria-pressed]="campaignType==='historical'" (click)="campaignType='historical';bulk.clear()">הסתיימו</button>
             </div>
             <button type="button" (click)="recommendOrder();campaignOrder='order'"><app-icon name="arrow-up" [size]="16" /> סדר מומלץ</button>
           </div>
           <div class="campaign-filters">
             <input type="search" aria-label="חיפוש קמפיינים" placeholder="חיפוש לפי שם, ארגון או מזהה" [(ngModel)]="query">
-      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="!!(categoryFilter || organizationFilter || campaignFilter)" />
+      <hm-admin-mobile-filters class="admin-mobile-filter-toggle" [active]="!!(categoryFilter || organizationFilter || campaignFilter !== 'all')" />
             <app-category-selector inputId="portal-campaign-category" label="קטגוריה" emptyLabel="כל הקטגוריות"
               [compact]="true" [filterMode]="true" [multiple]="false" [categories]="taxonomy" [selected]="categoryFilter ? [categoryFilter] : []"
               (selectedChange)="categoryFilter = $event[0] || '';bulk.clear()" />
@@ -322,7 +322,7 @@
               @for (org of campaignOrganizations; track org) { <option [value]="org">{{org}}</option> }
             </select>
             <select aria-label="בחירה לפורטל" [(ngModel)]="campaignFilter" (ngModelChange)="bulk.clear()">
-              <option value="selected">נבחרו לפורטל</option><option value="">כל הקמפיינים</option><option value="not">לא נבחרו</option>
+              <option value="selected">נבחרו לפורטל</option><option value="all">כל הקמפיינים</option><option value="not">לא נבחרו</option>
               <option value="published">מוצגים בציבור</option><option value="missing">חסרה מדיה</option>
             </select>
             <select aria-label="מיון" [(ngModel)]="campaignOrder"><option value="order">סדר תצוגה</option><option value="name">לפי שם</option></select>
@@ -382,7 +382,12 @@
                 <div class="campaign-state" role="cell">
                   <input class="switch" type="checkbox" role="switch" [attr.aria-label]="'הצגת ' + campaignName(item.kind,row.id)" [checked]="row.selected"
                     (click)="$event.preventDefault();setPortalSelection(item.kind,row,!row.selected)">
-                  <small>{{isPublished(item.kind,row) ? 'מוצג בציבור' : row.selected ? 'נבחר לפורטל' : 'בקטלוג'}}</small>
+                  <small>@if (historical) {
+                    {{isPublished(item.kind,row) ? 'מוצג בציבור' : row.selected ? 'נבחר לפורטל' : 'בקטלוג'}}
+                  } @else {
+                    {{row.selected ? 'נבחר לפורטל' : 'לא נבחר לפורטל'}}
+                    @if (isPublished(item.kind,row)) { · מוצג בציבור }
+                  }</small>
                 </div>
                 <details class="portal-mobile-disclosure" (click)="$event.stopPropagation()"><summary>פרטים נוספים</summary></details>
                 <div class="actions row-actions" role="cell">
