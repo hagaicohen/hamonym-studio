@@ -37,6 +37,14 @@ class PublicationValidationError extends Error {
   constructor(message: string, readonly notified = false) { super(message); }
 }
 
+const STUDIO_DESIGN_SECTIONS: Record<string, 'hero' | 'donate'> = {
+  boxPlacement: 'donate',
+  openingLayout: 'hero',
+  compactOnScroll: 'hero',
+  heroActionMode: 'donate',
+  heroFeaturedAmounts: 'donate',
+};
+
 @Component({
   selector: 'app-simple-studio-page',
   standalone: true,
@@ -544,11 +552,12 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       }
       // Advance only the fields acknowledged by the targeted write. Other
       // stored fields may have changed while this editor was open.
-      const storedHero = (this.storedStudioDocument?.['content'] as { hero?: Record<string, unknown> } | undefined)?.hero;
+      const content = this.storedStudioDocument?.['content'] as Record<string, Record<string, unknown>> | undefined;
       for (const { field, next } of design.changes) {
-        if (!storedHero || field === 'boxPlacement') continue;
-        if (next.present) storedHero[field] = next.value;
-        else delete storedHero[field];
+        const parent = content?.[STUDIO_DESIGN_SECTIONS[field]];
+        if (!parent) continue;
+        if (next.present) parent[field] = next.value;
+        else delete parent[field];
       }
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(document);
@@ -671,14 +680,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     const original = JSON.parse(this.baselineDocument || '{}');
     const candidate = structuredClone(document);
     const changes: StudioDesignChange[] = [];
-    const fields = [
-      { field: 'boxPlacement', path: ['content', 'donate', 'boxPlacement'] },
-      { field: 'openingLayout', path: ['content', 'hero', 'openingLayout'] },
-      { field: 'compactOnScroll', path: ['content', 'hero', 'compactOnScroll'] },
-    ];
-    for (const { field, path } of fields) {
-      const key = path[path.length - 1];
-      const parent = (doc: Record<string, any>) => path.slice(0, -1).reduce((value, segment) => value?.[segment], doc);
+    for (const [field, section] of Object.entries(STUDIO_DESIGN_SECTIONS)) {
+      const key = field;
+      const parent = (doc: Record<string, any>) => doc['content']?.[section];
       const capture = (doc: Record<string, any>): StudioDesignValue => {
         const value = parent(doc);
         return value && Object.hasOwn(value, key) ? { present: true, value: value[key] } : { present: false };

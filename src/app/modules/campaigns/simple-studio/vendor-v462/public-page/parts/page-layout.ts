@@ -26,7 +26,7 @@ export type NodeType = 'part' | 'box' | 'panel' | 'mount' | 'mtabs' | 'mpanel' |
   /** v4.49: a race's participants list, its panorama panel and its section when the page has no tabs; the mobile action bar. */
   | 'participants' | 'ppanel' | 'psection' | 'actionbar'
   /** v4.51: the simple donation page's form, before the action bar, and after it once a step moved it there. */
-  | 'simple' | 'simpleEnd' | 'cexPanel';
+  | 'simple' | 'simpleEnd' | 'cexPanel' | 'cexRow';
 
 /** A node of the page: a part (its component), a plain element around parts, a panorama tab panel, the stats card's mount. */
 export class PageNode {
@@ -155,6 +155,7 @@ export class PageLayout {
   logoBelowText = false;
   splitHero = false;
   wideHeroPreview = false;
+  dynamicHero = false;
   splitIdentity = true;
   splitCta = false;
   /** Desktop panorama: the campaign manager, as the first fact of the details strip. */
@@ -275,25 +276,36 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
   }
 
   if (preview.compact) {
+    layout.dynamicHero = true;
     const panel = new PageNode('cexPanel', 'cex-panel');
     const header = page.child('header');
     if (header) header.after(panel);
     else page.prepend(panel);
     panel.append(summary);
+    const row = new PageNode('cexRow', 'cex-row');
     const media = campaign['content']?.hero;
     if (media?.mediaType !== 'video' && media?.image) {
       const wrapper = new PageNode('box', 'cex-panel-media', 'div', ['cex-panel-media']);
       wrapper.append(hero);
-      panel.append(wrapper);
+      row.append(wrapper);
     } else if (media?.mediaType === 'video' || (media?.showOrgLogo && media?.orgLogo)) {
       opening.append(hero);
-      if (media?.mediaType === 'video' && (media.videoPoster || media.image)) panel.append(new PageNode('part', 'cexPoster'));
+      if (media?.mediaType === 'video' && (media.videoPoster || media.image)) row.append(new PageNode('part', 'cexPoster'));
     } else {
       hero.detach();
     }
-    panel.append(compact);
+    panel.append(row);
     panel.after(new PageNode('part', 'cexReserve'));
     opening.addClass('cex-opening-actions');
+    const info = page.find('campaignInfo');
+    const share = page.find('share');
+    if (info || share) {
+      const context = new PageNode('box', 'cex-context', 'div', ['cex-context']);
+      opening.after(context);
+      if (info) context.append(info);
+      if (share) context.append(share);
+    }
+    page.box('campaign-body')?.addClass('cex-content');
   } else {
     opening.append(summary, hero);
   }

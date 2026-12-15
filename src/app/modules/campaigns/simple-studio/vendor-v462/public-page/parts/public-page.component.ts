@@ -3,7 +3,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -201,20 +201,26 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
-    <div class="cex-anchor" [style]="cexFrameStyle()">
+    <div class="cex-anchor" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
       <section class="cex-panel" [class.cex-panel-settled]="(cexFrame()?.r ?? 0) >= .90">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
-        @if (layout.wideHeroPreview) {
-          <div class="cex-split" [attr.inert]="cexMode() === 'split' ? null : ''"
-               [attr.aria-hidden]="cexMode() !== 'split'" [class.cex-split-active]="cexMode() === 'split'">
-            <ng-container *ngTemplateOutlet="cexIdentity; context: { split: true }" />
-            @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" cls="cex-split-stats"></section> }
-            @if (cexDonationAvailable) {
-              <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
-            }
-          </div>
-        }
       </section>
+    </div>
+  }
+  @case ('cexRow') {
+    <div class="cex-fluid-row">
+      <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
+      <div class="cex-fluid-data">
+        <div class="cex-split" [attr.inert]="cexMode() === 'split' ? null : ''"
+             [attr.aria-hidden]="cexMode() !== 'split'" [class.cex-split-active]="cexMode() === 'split'">
+          <ng-container *ngTemplateOutlet="cexIdentity; context: { split: true }" />
+          @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" cls="cex-split-stats"></section> }
+          @if (cexDonationAvailable) {
+            <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="cexCompactContents" />
+      </div>
     </div>
   }
   @case ('part') {<ng-container *ngTemplateOutlet="part; context: { $implicit: n }" />}
@@ -248,29 +254,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     </div>
   }
 </ng-template>
-<ng-template #part let-n>@switch (n.id) {
-  @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
-  @case ('hero') {<section ham-hero-part [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
-  @case ('cexIntro') { <ng-container *ngTemplateOutlet="cexIdentity; context: { split: false }" /> }
-  @case ('cexAction') {
-    @if (cexDonationAvailable || cexShareAvailable) {
-      <div class="cex-actions">
-        @if (cexDonationAvailable) {
-          <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
-        }
-        @if (cexShareAvailable) {
-          <button type="button" class="cex-share" (click)="focusCexShare()">שיתוף הקמפיין</button>
-        }
-      </div>
-    }
-  }
-  @case ('cexPoster') {
-    @if (cexPoster; as poster) {
-      <img class="cex-panel-poster" [src]="poster" alt="">
-    }
-  }
-  @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
-  @case ('cexCompact') {
+<ng-template #cexCompactContents>
     @let metrics = cexMetrics;
     <div class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
          [attr.aria-hidden]="!cexCompactVisible()" [class.cex-compact-visible]="cexCompactVisible()">
@@ -288,7 +272,50 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         }
       </div>
     </div>
+</ng-template><ng-template #part let-n>@switch (n.id) {
+  @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('hero') {<section ham-hero-part [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('cexIntro') { <ng-container *ngTemplateOutlet="cexIdentity; context: { split: false }" /> }
+  @case ('cexAction') {
+    @if (layout.dynamicHero && cexActionMode === 'cards' && cexDonationAvailable && cexDonationCards.length) {
+      <div class="cex-give-section">
+        <h2>בחרו סכום לתרומה</h2>
+        <div class="cex-give-cards">
+          @for (card of cexDonationCards; track card.index) {
+            <button type="button" [attr.aria-pressed]="cexSelectedAmount === card.index" (click)="chooseCexAmount(card.index)">
+              <bdi dir="ltr" class="cex-money" [style.--cex-money-length]="card.money.length"><span class="cex-currency">{{ card.money.symbol }}</span><span>{{ card.money.number }}</span></bdi>
+              <small>לתרומה</small>
+            </button>
+          }
+          @if (c['donate']?.boxAllowOther !== false) {
+            <button class="cex-give-other" type="button" [attr.aria-pressed]="cexSelectedAmount === 'other'" (click)="chooseCexAmount('other')">סכום אחר</button>
+          }
+        </div>
+      </div>
+    } @else if (layout.dynamicHero) {
+      @if (cexActionMode !== 'none' && cexDonationAvailable) {
+        <div class="cex-actions"><button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button></div>
+      }
+    } @else {
+    @if (cexDonationAvailable || cexShareAvailable) {
+      <div class="cex-actions">
+        @if (cexDonationAvailable) {
+          <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+        }
+        @if (cexShareAvailable) {
+          <button type="button" class="cex-share" (click)="focusCexShare()">שיתוף הקמפיין</button>
+        }
+      </div>
+    }
+    }
   }
+  @case ('cexPoster') {
+    @if (cexPoster; as poster) {
+      <img class="cex-panel-poster" [src]="poster" alt="">
+    }
+  }
+  @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
+  @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') {<section ham-stats-part [cls]="n.cls" [attr.style]="n.style"></section>}
@@ -332,20 +359,14 @@ export class PublicPageComponent implements OnDestroy {
     return {
       '--cex-height': frame.height + 'px',
       '--cex-media-top': frame.mediaTop + 'px',
-      '--cex-media-right': frame.mediaRight + 'px',
       '--cex-media-width': frame.mediaWidth + 'px',
       '--cex-media-height': frame.mediaHeight + 'px',
       '--cex-media-radius': frame.radius + 'px',
-      '--cex-thumb-gap': frame.thumbnailGap + 'px',
+      '--cex-row-margin': frame.margin + 'px',
+      '--cex-row-gap': frame.gap + 'px',
       '--cex-progress': frame.progress,
-      '--cex-full-alpha': frame.fullAlpha,
-      '--cex-split-alpha': frame.splitAlpha,
-      '--cex-split-right': frame.splitRight + 'px',
-      '--cex-split-top': frame.splitTop + 'px',
-      '--cex-split-width': frame.splitWidth + 'px',
-      '--cex-to-split': frame.q,
+      '--cex-summary-shift': frame.summaryShift + 'px',
       '--cex-to-compact': frame.r,
-      '--cex-compact-alpha': frame.compactAlpha,
     };
   });
   readonly cexHeaderOffset = signal(0);
@@ -421,6 +442,27 @@ export class PublicPageComponent implements OnDestroy {
     if (target === share) share.tabIndex = -1;
     share.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     target.focus({ preventScroll: true });
+  }
+
+  get cexActionMode() { return heroActionMode(this.c['donate']); }
+
+  get cexDonationCards() {
+    return featuredHeroAmounts(this.c['donate']).flatMap(({ index, amount }) => {
+      const money = campaignHeroMetrics({ raised: amount, currency: this.c['stats']?.currency }).raised;
+      return money ? [{ index, money }] : [];
+    });
+  }
+
+  get cexSelectedAmount(): string | null { return this.boxes?.first?.selected ?? null; }
+
+  chooseCexAmount(key: string): void {
+    if (!this.cexDonationAvailable) return;
+    const box = this.boxes?.first;
+    if (!box || (key === 'other' && !box.allowOther)) return;
+    box.choose(key);
+    box.showEntry(key === 'other');
+    this.focusSplitDonation();
+    if (key === 'other') this.host.querySelector<HTMLElement>('[data-part="donationBox"] [data-donation-custom-input]')?.focus({ preventScroll: true });
   }
 
   get cexPoster(): string { return this.parts.safe(this.c['hero']?.videoPoster || this.c['hero']?.image); }

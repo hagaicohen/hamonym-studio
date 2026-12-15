@@ -798,6 +798,24 @@ const studioDesignFields = new Map([
     accepts: value => typeof value === 'boolean',
     supports: supportsHeroDesign,
   }],
+  ['heroActionMode', {
+    path: ['simpleStudio', 'content', 'donate', 'heroActionMode'],
+    accepts: value => ['cards', 'button', 'none'].includes(value),
+    supports: supportsHeroDesign,
+  }],
+  ['heroFeaturedAmounts', {
+    path: ['simpleStudio', 'content', 'donate', 'heroFeaturedAmounts'],
+    accepts: value => Array.isArray(value)
+      && value.every(amount => typeof amount === 'number' && Number.isFinite(amount) && amount > 0)
+      && new Set(value).size === value.length,
+    supports: (layout, featured) => {
+      if (!supportsHeroDesign(layout)) return false;
+      const amounts = layout.simpleStudio.content?.donate?.boxAmounts;
+      const available = new Set((Array.isArray(amounts) ? amounts : [])
+        .filter(entry => entry?.kind !== 'recurring').map(entry => Number(entry?.amount)));
+      return featured.every(amount => available.has(amount));
+    },
+  }],
   ['boxPlacement', {
     path: ['simpleStudio', 'content', 'donate', 'boxPlacement'],
     accepts: value => value === 'content',
@@ -844,7 +862,7 @@ function checkDesignChanges(stored, incoming, changes) {
   const conflicts = [];
   for (const change of changes) {
     const { path, supports } = studioDesignFields.get(change.field);
-    if (!designParent(incoming, path) || (change.next.present && !supports(incoming))) {
+    if (!designParent(incoming, path) || (change.next.present && !supports(incoming, change.next.value))) {
       throw designError(409, 'Design is unavailable for this campaign');
     }
     const current = designValue(stored, path);

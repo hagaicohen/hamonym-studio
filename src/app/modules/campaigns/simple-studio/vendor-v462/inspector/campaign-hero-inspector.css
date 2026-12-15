@@ -1,4 +1,4 @@
-.cex-layout-controls { min-inline-size: 0; }
+.cex-layout-controls { min-inline-size: 0; width: auto; container-type: inline-size; }
 .cex-layout-controls legend { color: #243b35; font-weight: 700; }
 .cex-layout-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-block: 10px; }
 .cex-layout-option {
@@ -8,9 +8,17 @@
 .cex-layout-option:has(input:checked) { border-color: #247d65; background: #eaf5f0; }
 .cex-layout-option input { inline-size: 15px; block-size: 15px; margin: 0; accent-color: #247d65; }
 .cex-layout-option:focus-within { outline: 2px solid #247d65; outline-offset: 2px; }
+.cex-layout-option :is(strong, small, .cex-layout-selected) { min-inline-size: 0; overflow-wrap: anywhere; }
 .cex-layout-option small { color: #4e655b; }
 .cex-layout-selected { grid-row: 5; color: #195f4c; font-size: 12px; font-weight: 700; }
 .cex-layout-thumbnail { display: grid; gap: 4px; padding: 5px; border-radius: 4px; background: #dcebe4; }
 .cex-layout-thumbnail i { display: block; background: #92b9ac; border-radius: 3px; min-block-size: 18px; }
 .cex-layout-thumbnail b { display: block; background: #679087; height: 4px; inline-size: 58%; justify-self: center; }
 .cex-layout-wide b { grid-row: 1; }
+
+@container (max-width: 244px) { .cex-layout-options { grid-template-columns: minmax(0, 1fr); } }
+
+.cex-action-mode { display: grid; gap: 4px; margin-block: 10px; }
+.cex-action-mode select { width: 100%; min-width: 0; }
+.cex-featured-amounts { display: flex; flex-wrap: wrap; gap: 8px 12px; border: 0; padding: 0; min-width: 0; }
+.cex-featured-amounts label { display: inline-flex; align-items: center; gap: 4px; }

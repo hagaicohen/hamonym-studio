@@ -1,4 +1,4 @@
-import { STUDIO_HERO_EDITABLE, campaignHeroDesign, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -166,18 +166,57 @@ export class InspectorService implements OnDestroy {
       && this.h.selected() === 'hero' && supportsCampaignHeroPreview(this.doc);
   }
 
-  setCampaignHeroPreview(choice: 'wide' | 'compact', enabled: boolean): void {
+  setCampaignHeroPreview(dynamic: boolean): void {
     if (!this.showCampaignHeroPreview) return;
     this.change(() => {
       const hero = this.doc.content.hero;
-      if (choice === 'wide') {
-        if (enabled) hero.openingLayout = 'wide';
-        else delete hero.openingLayout;
+      if (dynamic) {
+        hero.openingLayout = 'wide';
+        hero.compactOnScroll = true;
       } else {
-        hero.compactOnScroll = enabled;
+        delete hero.openingLayout;
+        delete hero.compactOnScroll;
       }
     });
   }
+  get campaignHeroAction(): HeroActionMode { return heroActionMode(this.doc.content.donate); }
+  get campaignHeroAmounts() { return heroDonationAmounts(this.doc.content.donate); }
+  get campaignHeroFeatured() { return featuredHeroAmounts(this.doc.content.donate).map(({ amount }) => amount); }
+
+  setCampaignHeroAction(mode: string): void {
+    if (!this.showCampaignHeroPreview || !['cards', 'button', 'none'].includes(mode)) return;
+    this.change(() => { this.doc.content.donate.heroActionMode = mode; });
+  }
+
+  setCampaignHeroAmount(amount: number, selected: boolean): void {
+    if (!this.showCampaignHeroPreview || !this.campaignHeroAmounts.some(entry => entry.amount === amount)) return;
+    const featured = new Set(this.campaignHeroFeatured);
+    if (selected) featured.add(amount);
+    else featured.delete(amount);
+    this.change(() => {
+      this.doc.content.donate.heroFeaturedAmounts = this.campaignHeroAmounts
+        .map(entry => entry.amount).filter(value => featured.has(value));
+    });
+  }
+
+  get campaignHeroDetails() {
+    const info = this.doc.content.campaignInfo;
+    return [
+      { key: 'showManager', label: 'שם מנהל הקמפיין', shown: info.showManager !== false },
+      { key: 'showLocation', label: 'מיקום', shown: !!info.showLocation },
+      { key: 'showCategory', label: 'קטגוריה', shown: !!info.showCategory },
+      { key: 'share', label: 'פעולות שיתוף', shown: this.doc.visible.share !== false },
+    ];
+  }
+
+  setCampaignHeroDetail(key: string, shown: boolean): void {
+    if (!this.showCampaignHeroPreview || !this.campaignHeroDetails.some(detail => detail.key === key)) return;
+    this.change(() => {
+      if (key === 'share') this.doc.visible.share = shown;
+      else this.doc.content.campaignInfo[key] = shown;
+    });
+  }
+
   host: InspectorHost | null = null;
   /** Editor state of the Inspector (UI only, not saved). */
   dbEditScope = 'both';

@@ -21,6 +21,31 @@ export function supportsCampaignHeroPreview(campaign: CardData): boolean {
     && !campaign['management']?.heroStatsCard?.sidebarStyled;
 }
 
+export type HeroActionMode = 'cards' | 'button' | 'none';
+
+export function heroActionMode(donate: CardData | undefined): HeroActionMode {
+  const mode = donate?.['heroActionMode'];
+  return mode === 'button' || mode === 'none' ? mode : 'cards';
+}
+
+export function heroDonationAmounts(donate: CardData | undefined): { index: string; amount: number }[] {
+  const amounts = donate?.['boxAmounts'];
+  if (!Array.isArray(amounts)) return [];
+  const seen = new Set<number>();
+  return amounts.flatMap((entry, index) => {
+    const amount = Number(entry?.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || entry?.kind === 'recurring' || seen.has(amount)) return [];
+    seen.add(amount);
+    return [{ index: String(index), amount }];
+  });
+}
+
+export function featuredHeroAmounts(donate: CardData | undefined): { index: string; amount: number }[] {
+  const amounts = heroDonationAmounts(donate);
+  const featured = donate?.['heroFeaturedAmounts'];
+  return Array.isArray(featured) ? amounts.filter(({ amount }) => featured.includes(amount)) : amounts.slice(0, 4);
+}
+
 function metric(value: unknown): number | null {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
   const amount = Number(value);
@@ -37,15 +62,13 @@ export function collapsingHeroFrame(
   const margin = (width - contentWidth) / 2;
   const mediaWidth = hasImage ? contentWidth : 0;
   const mediaHeight = Math.min(465, mediaWidth / (mobile ? 1.6 : 2.28));
-  const splitGap = 16;
-  const splitMediaWidth = !hasImage ? 0 : mobile ? mediaWidth : Math.max(0, mediaWidth - splitGap) * .66;
-  const splitMediaHeight = !hasImage ? 0 : mobile ? 134 : Math.min(330, Math.max(270, splitMediaWidth / 1.95));
+  const gap = mobile ? 10 : 16;
+  const splitMediaWidth = hasImage ? (mobile ? mediaWidth : (mediaWidth - gap) * .66) : 0;
+  const splitMediaHeight = hasImage ? (mobile ? 134 : Math.min(330, Math.max(270, splitMediaWidth / 1.95))) : 0;
   const splitMediaTop = mobile ? 5 : 10;
-  const stacked = mobile || !hasImage;
-  const splitWidth = stacked ? contentWidth : contentWidth - splitMediaWidth - splitGap;
-  const splitRight = stacked ? margin : margin + splitMediaWidth + splitGap;
-  const splitTop = mobile && hasImage ? splitMediaHeight + 10 : 10;
-  const splitHeight = Math.max(collapsed + 1, splitTop + splitSummary + 8, splitMediaHeight + 20);
+  const splitHeight = Math.max(collapsed + 1, summary
+    ? mobile ? splitMediaHeight + Math.min(205, summary) + 18 : Math.max(splitMediaHeight, Math.min(330, summary)) + 20
+    : collapsed + 1);
   const expanded = summary ? Math.max(summary + mediaHeight + (hasImage ? 8 : 0), splitHeight + 40) : 0;
   const range = Math.max(1, summary ? expanded - collapsed : collapsed);
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
@@ -57,23 +80,32 @@ export function collapsingHeroFrame(
   const r = summary ? clamp((offset - toSplit) / Math.max(1, splitHeight - collapsed)) : progress;
   const thumbWidth = mobile ? 44 : 64;
   const thumbHeight = mobile ? 42 : 52;
-  const right = mix(margin, mobile ? 10 : Math.max(12, Math.min(36, width * .03)), r);
-  const top = mix(mix(summary, splitMediaTop, q), (collapsed - thumbHeight) / 2, r);
-  const imageHeight = mix(mix(mediaHeight, splitMediaHeight, q), thumbHeight, r);
+  const narrow = clamp(q / .48);
+  const raise = clamp((q - .48) / .52);
+  const compactStart = mobile ? .40 : .25;
+  const splitStart = mobile ? .88 : .48;
+  const widthProgress = mobile ? clamp(r / compactStart) : r;
+  const splitTop = mix(summary, splitMediaTop, raise);
+  const rowTop = mobile && r >= compactStart ? Math.max(0, (height - thumbHeight) / 2)
+    : mix(splitTop, (collapsed - thumbHeight) / 2, r);
+  const initialHeight = Math.min(mix(mediaHeight, splitMediaHeight, q), Math.max(1, height - splitTop - 8));
+  const imageHeight = Math.min(Math.max(1, mix(initialHeight, thumbHeight, widthProgress)), Math.max(1, height - rowTop - 4));
+  const dataHeight = mobile && hasImage ? height - rowTop - imageHeight - gap : height - 16;
+  const hasRoomForCompact = !hasImage || contentWidth - mix(splitMediaWidth, thumbWidth, widthProgress) - gap >= 150;
   const mode = summary
-    ? r >= .65 ? 'compact' : q >= .75 && r < .42 ? 'split' : q < .5 ? 'immersive' : 'transition'
+    ? r >= compactStart || (q >= splitStart && r > 0 && hasRoomForCompact && splitSummary > dataHeight)
+      ? 'compact' : q >= splitStart ? 'split' : 'immersive'
     : progress >= .5 ? 'compact' : 'immersive';
+  const imageWidth = hasImage ? mix(mix(mediaWidth, splitMediaWidth, narrow), thumbWidth, widthProgress)
+    : hasPoster && mode === 'compact' ? thumbWidth : 0;
   return {
-    progress, height, expanded, mode, splitHeight, splitWidth, splitRight, splitTop, q, r,
-    mediaTop: top, mediaRight: right,
-    mediaWidth: mix(mix(mediaWidth, splitMediaWidth, q), thumbWidth, r),
-    mediaHeight: Math.min(Math.max(1, imageHeight), Math.max(1, height - top - 4)),
+    progress, height, expanded, mode, splitHeight, q, r, gap, margin,
+    mediaTop: hasImage ? rowTop : Math.max(0, (height - thumbHeight) / 2),
+    mediaWidth: imageWidth, mediaHeight: imageHeight,
+    summaryShift: mobile && hasImage && mode === 'immersive' ? Math.min(0, rowTop - summary) : 0,
     radius: mix(11, 6, r),
-    thumbnailGap: hasImage || hasPoster ? (thumbWidth + 10) * r : 0,
-    fullAlpha: clamp(1 - q * 2),
-    splitAlpha: clamp((q - .40) / .45) * clamp(1 - r * 2.4),
-    compactAlpha: summary ? clamp((r - .42) / .42) : clamp((progress - .25) / .25),
   };
+
 }
 
 export function campaignHeroMetrics(stats: CardData | undefined) {
