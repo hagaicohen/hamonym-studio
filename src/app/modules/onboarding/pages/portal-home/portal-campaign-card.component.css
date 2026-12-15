@@ -61,3 +61,44 @@
   :host-context([data-campaign-view="list"]) .ended { inset-inline-start:4px; font-size:10px; padding:2px 3px; }
   :host-context([data-campaign-view="list"]) .raised { font-size:15px; }
 }
+
+:host-context([data-campaign-view="magazine"]) .card {
+  border:0;
+  border-radius:0;
+  overflow:visible;
+}
+:host-context([data-campaign-view="magazine"]) .cover {
+  border:0;
+  border-radius:10px;
+  object-fit:contain;
+}
+:host-context([data-campaign-view="magazine"]) .cover.placeholder {
+  aspect-ratio:3 / 1;
+}
+:host-context([data-campaign-view="magazine"]) .body {
+  min-inline-size:0;
+  padding:12px 0 4px;
+  overflow-wrap:anywhere;
+}
+:host-context([data-campaign-view="magazine"]) .summary h3,
+:host-context([data-campaign-view="magazine"]) .body .excerpt {
+  display:block;
+  overflow:visible;
+}
+:host-context([data-campaign-view="magazine"]) .organizer,
+:host-context([data-campaign-view="magazine"]) .amounts bdi {
+  white-space:normal;
+}
+:host(.magazine-lead) .summary h3 { font-size:clamp(24px, 3vw, 42px); }
+:host(.magazine-secondary) .summary h3 { font-size:clamp(18px, 1.6vw, 23px); }
+
+@media (min-width:1000px) {
+  :host(.magazine-secondary) .card {
+    display:grid;
+    grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);
+    align-items:start;
+    gap:14px;
+  }
+  :host(.magazine-secondary) .cover { aspect-ratio:4 / 3; }
+  :host(.magazine-secondary) .body { padding-block-start:0; }
+}

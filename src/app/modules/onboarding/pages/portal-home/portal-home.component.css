@@ -57,5 +57,23 @@ h2 { color:#182132; font-size:clamp(21px, 2vw, 26px); line-height:1.25; margin:0
 
 app-portal-news-strip + :is(.categories,.portal-categories-title,.portal-categories-description){margin-block-start:6px}
 
+[data-campaign-view="magazine"] {
+  grid-template-columns:repeat(12, minmax(0, 1fr));
+  grid-auto-rows:auto;
+  gap:clamp(16px, 2.5vw, 36px);
+}
+[data-campaign-view="magazine"] > app-portal-campaign-card { grid-column:span 4; }
+[data-campaign-view="magazine"] > .magazine-lead { grid-column:span 7; }
+[data-campaign-view="magazine"] > .magazine-lead:nth-last-child(n+3) { grid-row:span 2; }
+[data-campaign-view="magazine"] > .magazine-lead:only-child { grid-column:1 / -1; max-inline-size:52rem; }
+[data-campaign-view="magazine"] > .magazine-secondary { grid-column:span 5; }
+[data-campaign-view="magazine"] > app-portal-campaign-card:nth-child(4) { grid-column-start:1; }
+
+@media (max-width:700px) {
+  [data-campaign-view="magazine"] { grid-template-columns:minmax(0, 1fr); }
+  [data-campaign-view="magazine"] > app-portal-campaign-card { grid-column:1 / -1; }
+  [data-campaign-view="magazine"] > .magazine-lead:nth-last-child(n+3) { grid-row:auto; }
+}
+
 .portal-view-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
 .portal-view-actions > a { padding:4px; font-size:13px; }

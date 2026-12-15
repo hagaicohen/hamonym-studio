@@ -50,13 +50,19 @@
       <div><h2 id="active-title">{{ sectionText('active','title','קמפיינים פעילים') }}</h2>
         <p>{{ sectionText('active','description','מטרות חשובות הזקוקות לתמיכה שלכם') }}</p></div>
       <div class="portal-view-actions"><a [routerLink]="discoveryPath" [queryParams]="{status:'active',draft:isDraft ? 1 : null,live:liveId}" [attr.target]="live ? '_blank' : null" rel="noopener">לכל הקמפיינים הפעילים ←</a>
-          <app-portal-view-picker region="active" label="תצוגת קמפיינים פעילים" [defaultView]="settings().viewDefaults?.active" />
+          @if (!magazineDraft()) {
+            <app-portal-view-picker region="active" label="תצוגת קמפיינים פעילים" [defaultView]="settings().viewDefaults?.active" />
+          }
         </div>
     </div>
         <app-data-load-status [phase]="activePhase()" errorText="לא ניתן לטעון את הקמפיינים הפעילים כרגע." emptyText="אין כרגע קמפיינים פעילים להצגה." (retry)="loadActive()" />
-        <div class="grid" [attr.data-campaign-view]="activeView()">
-          @for (campaign of activeRows(); track campaign.id) {
-            <app-portal-campaign-card [campaign]="campaign" [color]="accent(settings(),categoryId(campaign.category),campaign.id)" />
+        @let view = activeView();
+        <div class="grid" [attr.data-campaign-view]="view">
+          @for (campaign of activeRows(); track campaign.id; let index = $index) {
+            <app-portal-campaign-card [campaign]="campaign" [color]="accent(settings(),categoryId(campaign.category),campaign.id)"
+              [class.magazine-lead]="view === 'magazine' && index === 0"
+              [class.magazine-secondary]="view === 'magazine' && (index === 1 || index === 2)"
+              [priority]="view === 'magazine' && index === 0" />
           }
         </div>
   </section>

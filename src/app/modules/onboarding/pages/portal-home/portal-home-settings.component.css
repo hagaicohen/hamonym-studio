@@ -199,3 +199,19 @@ input[type=checkbox]:not(.switch){box-sizing:border-box;inline-size:16px;block-s
     min-block-size: 44px;
   }
 }
+.magazine-option {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-block:4px 12px;
+}
+.magazine-sample {
+  display:grid;
+  grid-template-columns:3fr 2fr;
+  grid-template-rows:repeat(2, 1fr);
+  flex:0 0 48px;
+  block-size:30px;
+  gap:3px;
+}
+.magazine-sample i { background:#ddd5f3; border-radius:2px; }
+.magazine-sample i:first-child { grid-row:span 2; background:#644bb2; }

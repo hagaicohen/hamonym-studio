@@ -498,7 +498,7 @@ function createServer(verify = verifySuperAdmin, directory = path.join(__dirname
         }).end(bytes);
       }
       if (historyRoute) {
-        return json(res,{publicationEnabled,publishedRevision:home.read().revision,versions:home.history()});
+        return json(res,{publicationEnabled,publishedRevision:home.read().revision,versions:home.history(),activeMagazineSupported:true});
       }
       if (publishRoute || restoreRoute) {
         if (publishRoute && !publicationEnabled) return json(res,{error:'publication-disabled'},403);

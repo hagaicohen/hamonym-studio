@@ -201,6 +201,16 @@ test('publication requires confirmation and both revisions, and restore only cha
   const get = (url,auth = headers) => fetch(base+url,{headers:auth});
   const write = (url,body,method='POST',auth=headers) => fetch(base+url,{headers:auth,method,body:JSON.stringify(body)});
   const draft = await (await get('/settings/draft')).json();
+  assert.equal(draft.viewDefaults,undefined);
+  assert.equal((await (await get('/settings/history')).json()).activeMagazineSupported,true);
+  assert.equal((await get('/settings/history',{})).status,401);
+  for (const mode of ['grid','compact','list']) {
+    const stale = {...draft,revision:-1,viewDefaults:{active:mode,archive:mode,catalog:mode}};
+    assert.equal((await write('/settings/draft',stale,'PATCH')).status,409);
+  }
+  for (const region of ['archive','catalog','news']) {
+    assert.equal((await write('/settings/draft',{...draft,viewDefaults:{[region]:'magazine'}},'PATCH')).status,422);
+  }
   const choices = [
     {id:'2144',selected:false,includeInBundle:true,accent:'#123456'},
     {id:'608',selected:false,includeInBundle:true,accent:null},
@@ -210,8 +220,12 @@ test('publication requires confirmation and both revisions, and restore only cha
   const invalidStrip = await write('/settings/draft',{...draft,newsStrip:{...strip,seconds:2}},'PATCH');
   assert.equal(invalidStrip.status,422);
   assert.equal((await write('/settings/draft',{...draft,newsStrip:{...strip,mode:'unsupported'}},'PATCH')).status,422);
-  const saved = await write('/settings/draft',{...draft,historical:choices,newsStrip:strip},'PATCH');
+  const viewDefaults = {active:'magazine',archive:'list',catalog:'compact'};
+  const saved = await write('/settings/draft',{...draft,historical:choices,newsStrip:strip,viewDefaults},'PATCH');
   assert.equal(saved.status,200);
+  assert.deepEqual((await saved.json()).viewDefaults,viewDefaults);
+  assert.deepEqual((await (await get('/private-preview?draft=1')).json()).settings.viewDefaults,viewDefaults);
+  assert.equal((await (await get('/home',{})).json()).viewDefaults,undefined);
   const command = {confirmed:true,expectedDraftRevision:1,expectedPublishedRevision:0};
   assert.equal((await write('/settings/publish',command,'POST',{'Content-Type':'application/json'})).status,401);
   assert.equal((await write('/settings/publish',{...command,confirmed:false})).status,422);
@@ -221,6 +235,7 @@ test('publication requires confirmation and both revisions, and restore only cha
   const live = await (await get('/home',{})).json();
   assert.deepEqual(live.publicArchiveIds,['2144','608']);
   assert.deepEqual(live.newsStrip,strip);
+  assert.deepEqual(live.viewDefaults,viewDefaults);
   assert.deepEqual(live.publicArchiveAccents,{2144:'#123456',608:null});
   assert.deepEqual(live.historical,[]);
   const history = await (await get('/settings/history')).json();
@@ -229,7 +244,9 @@ test('publication requires confirmation and both revisions, and restore only cha
   assert.equal(restored.status,200);
   assert.equal((await restored.json()).revision,2);
   assert.deepEqual(await (await get('/home',{})).json(),live);
-  assert.equal((await (await get('/settings/draft')).json()).newsStrip,undefined);
+  const restoredDraft = await (await get('/settings/draft')).json();
+  assert.equal(restoredDraft.newsStrip,undefined);
+  assert.equal(restoredDraft.viewDefaults,undefined);
 });
 
 catalogTest('decisions, manual metadata and outcomes persist atomically and reject stale writes', async t => {

@@ -1,8 +1,9 @@
 import { Component, Injectable, computed, inject, input, signal } from '@angular/core';
-import { Grid3X3, LayoutGrid, List, LucideAngularModule, Rows3 } from 'lucide-angular';
+import { Grid3X3, LayoutGrid, List, LucideAngularModule, PanelsTopLeft, Rows3 } from 'lucide-angular';
 
 export type PortalViewRegion = 'news' | 'active' | 'archive' | 'catalog' | 'my-organizations';
 export type PortalView = 'grid' | 'compact' | 'list';
+export type ActivePortalView = PortalView | 'magazine';
 
 const regions = ['news', 'active', 'archive', 'catalog', 'my-organizations'] as const;
 const key = (region: PortalViewRegion) => 'hamonym.portal.views.v1.' + region;
@@ -25,6 +26,15 @@ export class PortalViewPreferences {
 
   current(region: PortalViewRegion, fallback: unknown): PortalView {
     return this.choices()[region] ?? (isView(fallback) ? fallback : 'grid');
+  }
+
+  currentActive(fallback: unknown): ActivePortalView {
+    return fallback === 'magazine' ? this.choices().active ?? fallback : this.current('active', fallback);
+  }
+
+  useActiveDefault(): void {
+    this.choices.update(({active, ...views}) => views);
+    try { localStorage.removeItem(key('active')); } catch { /* Keep the in-memory choice. */ }
   }
 
   choose(region: PortalViewRegion, view: PortalView): void {
@@ -64,14 +74,25 @@ export class PortalViewPickerComponent {
   readonly compactControl = input(false);
   readonly defaultView = input<unknown>('grid');
   private readonly preferences = inject(PortalViewPreferences);
-  readonly selected = computed(() => this.preferences.current(this.region(), this.defaultView()));
+  readonly selected = computed(() => this.region() === 'active'
+    ? this.preferences.currentActive(this.defaultView())
+    : this.preferences.current(this.region(), this.defaultView()));
   readonly options = computed(() => {
     const news = this.region() === 'news';
     const grid = {value:'grid' as const, label:news ? 'כרטיסים' : 'כרטיסים גדולים', icon:LayoutGrid};
     const compact = {value:'compact' as const, label:'קומפקטי', icon:news ? Rows3 : Grid3X3};
     const list = {value:'list' as const, label:'רשימה', icon:List};
+    if (this.region() === 'active' && this.defaultView() === 'magazine') {
+      return [grid, compact, list, {value:'magazine' as const, label:'מגזין', icon:PanelsTopLeft}];
+    }
     return news ? [grid, list, compact] : [grid, compact, list];
   });
 
-  choose(view: PortalView): void { this.preferences.choose(this.region(), view); }
+  choose(view: ActivePortalView): void {
+    if (view === 'magazine') {
+      if (this.region() === 'active' && this.defaultView() === view) this.preferences.useActiveDefault();
+      return;
+    }
+    this.preferences.choose(this.region(), view);
+  }
 }

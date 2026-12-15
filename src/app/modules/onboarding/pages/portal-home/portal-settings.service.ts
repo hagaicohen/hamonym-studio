@@ -1,4 +1,4 @@
-import type { PortalView } from './portal-view-picker.component';
+import type { ActivePortalView, PortalView } from './portal-view-picker.component';
 import { HistoricalCatalogCache } from '../../../platform/pages/platform-campaigns-page/historical-catalog-cache.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
@@ -38,7 +38,7 @@ export const DEFAULT_NEWS_STRIP: PortalNewsStripSettings = {
 export const newsStripMode = (settings:PortalNewsStripSettings): PortalNewsStripMode =>
   settings.mode ?? (settings.automatic ? 'slide' : 'static');
 export interface PortalSettings {
-  viewDefaults?: Partial<Record<'active' | 'archive' | 'catalog', PortalView>>;
+  viewDefaults?: { active?: ActivePortalView; archive?: PortalView; catalog?: PortalView };
   newsStrip?: PortalNewsStripSettings;
   layoutConfigured?: boolean;
   revision: number; defaultAccent: string; sections: ({id: HomeSection; visible: boolean} & PortalCopy)[];
@@ -50,7 +50,7 @@ export interface PortalSettings {
   publicArchiveAccents?: Record<string,string|null>;
 }
 export interface PortalVersion { state:'draft'|'published'; revision:number; updatedAt?:string; }
-export interface PortalHistory { publicationEnabled:boolean; publishedRevision:number; versions:PortalVersion[]; }
+export interface PortalHistory { publicationEnabled:boolean; publishedRevision:number; versions:PortalVersion[]; activeMagazineSupported?:boolean; }
 export interface PortalHistoricalMetric {value:string; unit:string; currency:string|null;}
 export type PortalAccentOrigin = 'studio'|'campaign'|'category'|'platform';
 export interface PortalHistoricalCard {

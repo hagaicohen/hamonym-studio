@@ -193,9 +193,19 @@
             }
             @if (row.id === 'active' || row.id === 'historical') {
               @let region = row.id === 'active' ? 'active' : 'archive';
-              <label>מבט ברירת מחדל <select [ngModel]="settings.viewDefaults?.[region] ?? 'grid'" (ngModelChange)="setViewDefault(settings, region, $event)">
+              <label>מבט ברירת מחדל <select [ngModel]="settings.viewDefaults?.[region] ?? 'grid'" (ngModelChange)="setViewDefault(settings, region, $event)"
+                  [attr.aria-describedby]="region === 'active' && release?.activeMagazineSupported ? 'active-magazine-description' : null">
                 <option value="grid">כרטיסים גדולים</option><option value="compact">קומפקטי</option><option value="list">רשימה</option>
+                @if (region === 'active' && (release?.activeMagazineSupported || settings.viewDefaults?.active === 'magazine')) {
+                  <option value="magazine" [disabled]="!release?.activeMagazineSupported">מגזין</option>
+                }
               </select></label>
+              @if (region === 'active' && release?.activeMagazineSupported) {
+                <div class="magazine-option">
+                  <span class="magazine-sample" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <small id="active-magazine-description">במגזין הקמפיין הראשון מקבל תמונה גדולה, ושני הקמפיינים הבאים מוצגים לצדו במסך רחב.</small>
+                </div>
+              }
             }
             @if (row.id === 'historical') { <label>מספר פריטים <input type="number" min="1" max="192" [(ngModel)]="settings.historicalHomeCount"></label> }
             @if (row.id === 'active' || row.id === 'categories' || row.id === 'organizations') {

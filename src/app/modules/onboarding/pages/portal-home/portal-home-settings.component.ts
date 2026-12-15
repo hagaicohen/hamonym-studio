@@ -1,6 +1,6 @@
 import { AdminMobileFiltersComponent } from '../../../../shared/components/admin-mobile/admin-mobile-filters.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/ui/dropdown/dropdown.component';
-import type { PortalView } from './portal-view-picker.component';
+import type { ActivePortalView } from './portal-view-picker.component';
 import { formatPortalAmount } from './portal-amount';
 import { HmIconComponent, HmIconName } from '../../../../shared/ui/design-system/icon.component';
 import { isCurrentPortalCampaign } from './portal-campaign-card.component';
@@ -105,8 +105,13 @@ export class PortalHomeSettingsComponent {
 
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
-  setViewDefault(settings: PortalSettings, region: 'active' | 'archive' | 'catalog', view: PortalView): void {
-    settings.viewDefaults = {...settings.viewDefaults, [region]:view};
+  setViewDefault(settings: PortalSettings, region: 'active' | 'archive' | 'catalog', view: ActivePortalView): void {
+    if (view === 'magazine') {
+      if (region !== 'active' || !this.release?.activeMagazineSupported) return;
+      settings.viewDefaults = {...settings.viewDefaults, active:view};
+    } else {
+      settings.viewDefaults = {...settings.viewDefaults, [region]:view};
+    }
     this.queuePreview();
   }
 
@@ -879,6 +884,8 @@ export class PortalHomeSettingsComponent {
     return [
       ...(changed(draft.hero,published.hero) ? ['HERO וחיפוש'] : []),
       ...(draft.defaultAccent !== published.defaultAccent ? ['צבע הפורטל'] : []),
+      ...((draft.viewDefaults?.active === 'magazine') !== (published.viewDefaults?.active === 'magazine')
+        ? ['פריסת הקמפיינים הפעילים'] : []),
       ...(changed(draft.sections.map(row=>row.id),published.sections.map(row=>row.id)) ||
           changed(draft.sections.filter(row=>row.id!=='news'),published.sections.filter(row=>row.id!=='news')) ? ['פריסה, סדר ונראות אזורים'] : []),
       ...(changed(draft.categories,published.categories) ? ['קטגוריות וצבעים'] : []),
@@ -905,7 +912,9 @@ export class PortalHomeSettingsComponent {
         this.status = 'לא ניתן לשמור את הפרסום הפתוח. בדקו את השדות ואת הודעת השגיאה בעורך.';
         return;
       }
-      if ((this.unsavedPortalChanges || !this.draft.revision) && !await this.save(true)) return;
+      if (this.unsavedPortalChanges || !this.draft.revision) {
+        if (!await this.save(true)) return;
+      } else if (!await this.checkMagazineSupport(token)) return;
       const published = await firstValueFrom(this.api.publish(this.draft.revision,expectedRelease.publishedRevision,token));
       this.release = {...expectedRelease,publishedRevision:published.revision};
       this.status = 'השינויים פורסמו בהצלחה באתר';
@@ -1089,12 +1098,21 @@ export class PortalHomeSettingsComponent {
 
   savingPortalChanges = false;
 
+  private async checkMagazineSupport(token: string): Promise<boolean> {
+    if (this.draft?.viewDefaults?.active !== 'magazine') return true;
+    await this.refreshHistory(token);
+    if (this.release?.activeMagazineSupported === true) return true;
+    this.status = 'תמיכת השרת בפריסת מגזין לא אומתה. טענו את ההגדרות מחדש או בחרו מבט אחר.';
+    return false;
+  }
+
   async save(forPublish = false): Promise<boolean> {
     const token = this.auth.getToken();
     if (!token || !this.draft || this.saving) return false;
     this.saving = true;
     this.savingPortalChanges = !forPublish;
     try {
+      if (!await this.checkMagazineSupport(token) || !this.draft) return false;
       const configured = this.manualActive || this.draft.active.some(row => row.selected || row.accent);
       const next = {...this.draft, active:configured ? this.draft.active : []};
       const saved = await firstValueFrom(this.api.save(next,token)).finally(() => { this.savingPortalChanges = false; });

@@ -25,7 +25,8 @@ const campaignViewRegions = ['active', 'archive', 'catalog'];
 const clean = value => {
   const viewDefaults = value?.viewDefaults;
   if (viewDefaults !== undefined && (!viewDefaults || typeof viewDefaults !== 'object' || Array.isArray(viewDefaults) ||
-      Object.entries(viewDefaults).some(([region, mode]) => !campaignViewRegions.includes(region) || !viewModes.includes(mode)))) return null;
+      Object.entries(viewDefaults).some(([region, mode]) => !campaignViewRegions.includes(region) ||
+        (!viewModes.includes(mode) && !(region === 'active' && mode === 'magazine'))))) return null;
   if (Array.isArray(value?.sections) && value.sections.length === sections.length - 1 &&
       !value.sections.some(item => item?.id === 'news')) {
     const position = value.sections.findIndex(item => item?.id === 'historical')+1;

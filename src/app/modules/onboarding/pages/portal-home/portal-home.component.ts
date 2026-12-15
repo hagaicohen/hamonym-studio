@@ -57,7 +57,8 @@ export class PortalHomeComponent {
   readonly privatePreview = computed(() => this.live ? this.liveSession?.snapshot() : this.previewLoad.state().value);
   private readonly publicSettings = computed(() => this.settingsLoad.state().value);
   readonly settings = computed(() => this.privatePreview()?.settings ?? this.publicSettings() ?? defaultPortalSettings());
-  readonly activeView = computed(() => this.views.current('active', this.settings().viewDefaults?.active));
+  readonly magazineDraft = computed(() => this.isDraft && this.settings().viewDefaults?.active === 'magazine');
+  readonly activeView = computed(() => this.magazineDraft() ? 'magazine' : this.views.currentActive(this.settings().viewDefaults?.active));
   readonly archiveView = computed(() => this.views.current('archive', this.settings().viewDefaults?.archive));
   readonly historicalHomeRows = computed(() => (this.privatePreview()?.rows ?? []).slice(0,this.settings().historicalHomeCount ?? 9));
   private readonly draftPhoto = signal<string|undefined>(undefined);
