@@ -252,7 +252,6 @@ export function pageLayout(input: LayoutInput): PageLayout {
 function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullable<LayoutInput['heroPreview']>): void {
   const hero = page.find('hero');
   if (!hero?.parent) return;
-  let anchor = hero;
   if (preview.wide) {
     layout.wideHeroPreview = true;
     const opening = new PageNode('box', 'cex-opening', 'section', ['cex-opening']);
@@ -265,11 +264,12 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
       opening.append(stats);
     }
     opening.append(hero, new PageNode('part', 'cexAction'));
-    anchor = opening;
   }
   if (preview.compact) {
-    page.prepend(new PageNode('part', 'cexCompact'));
-    anchor.append(new PageNode('part', 'cexMarker'));
+    const compact = new PageNode('part', 'cexCompact');
+    const header = page.child('header');
+    if (header) header.after(compact);
+    else page.prepend(compact);
   }
 }
 

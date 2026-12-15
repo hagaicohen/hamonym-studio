@@ -3,7 +3,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, compactHeroVisible, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -193,7 +193,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   `],
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
-  host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle' },
+  host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null' },
   imports: [PublicAmbassadorPanelComponent, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
@@ -243,24 +243,26 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   }
   @case ('cexCompact') {
     @let metrics = cexMetrics;
-    <div class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
+    <div #cexBar class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
          [attr.aria-hidden]="!cexCompactVisible()" [class.cex-compact-visible]="cexCompactVisible()">
       <div class="cex-compact-inner">
         @if (cexTitle) { <strong class="cex-compact-title" [title]="cexTitle">{{ cexTitle }}</strong> }
-        @if (metrics?.raised; as raised) { <bdi class="cex-compact-amount">{{ raised }}</bdi> }
-        @if (metrics?.progress != null) {
-          <div class="cex-compact-progress">
-            <progress [value]="metrics!.progress!" max="100" aria-label="התקדמות הגיוס"></progress>
-            <small>{{ metrics!.progress }}%@if (metrics?.goal) { ? <bdi>{{ metrics!.goal }}</bdi> }</small>
-          </div>
-        }
-        @if (cexDonationAvailable && !cexDonationInView()) {
+        @if (metrics?.raised; as raised) { <bdi dir="ltr" class="cex-money cex-compact-amount" [style.--cex-money-length]="raised.length"><span class="cex-currency">{{ raised.symbol }}</span><span>{{ raised.number }}</span></bdi> }
+        <div class="cex-compact-progress">
+          @if (metrics?.progress != null) {
+            <progress [value]="metrics!.progress!" max="100" aria-label="??????? ?????"></progress>
+          }
+          <small>
+            @if (metrics?.progress != null) { {{ metrics!.progress }}% }
+            @if (metrics?.goal; as goal) { <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="goal.length"><span class="cex-currency">{{ goal.symbol }}</span><span>{{ goal.number }}</span></bdi> }
+          </small>
+        </div>
+        @if (cexDonationAvailable) {
           <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
         }
       </div>
     </div>
   }
-  @case ('cexMarker') { <span #cexMarker class="cex-marker" aria-hidden="true"></span> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') {<section ham-stats-part [cls]="n.cls" [attr.style]="n.style"></section>}
@@ -296,10 +298,8 @@ export class PublicPageComponent implements OnDestroy {
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   readonly cexCompactVisible = signal(false);
-  readonly cexDonationInView = signal(false);
+  readonly cexHeaderOffset = signal(0);
   private stopCexScroll?: () => void;
-  private cexScrollRoot: HTMLElement | null = null;
-  private cexCompactEnabled = false;
   cexMetrics: ReturnType<typeof campaignHeroMetrics> | null = null;
   private readonly parts = inject(PublicPartsService);
   private readonly blocks = inject(CollectionBlocksService);
@@ -373,37 +373,57 @@ export class PublicPageComponent implements OnDestroy {
 
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
 
-  @ViewChild('cexMarker') set cexMarker(marker: ElementRef<HTMLElement> | undefined) {
+  @ViewChild('cexBar') set cexBar(bar: ElementRef<HTMLElement> | undefined) {
     this.stopCexScroll?.();
-    this.cexScrollRoot = null;
+    this.stopCexScroll = undefined;
     this.cexCompactVisible.set(false);
-    const element = marker?.nativeElement;
-    const win = element?.ownerDocument.defaultView;
-    if (!element || !win) return;
+    this.cexHeaderOffset.set(0);
+    const element = bar?.nativeElement;
+    const doc = element?.ownerDocument;
+    const win = doc?.defaultView;
+    if (!element || !doc || !win) return;
     let frame: number | null = null;
     const measure = () => {
       frame = null;
       if (!element.isConnected) return;
+      // Studio scrolls the canvas; the standalone campaign scrolls the document.
       let root = element.parentElement;
-      while (root && (!/^(auto|scroll|overlay)$/.test(win.getComputedStyle(root).overflowY)
-        || root.scrollHeight <= root.clientHeight)) root = root.parentElement;
-      this.cexScrollRoot = root;
-      const top = root ? root.getBoundingClientRect().top + root.clientTop : 0;
-      const visible = element.getBoundingClientRect().bottom <= top;
-      if (visible === this.cexCompactVisible()) return;
+      while (root && root !== doc.body && root !== doc.documentElement
+        && (!/^(auto|scroll|overlay)$/.test(win.getComputedStyle(root).overflowY)
+          || root.scrollHeight <= root.clientHeight)) root = root.parentElement;
+      const nested = root && root !== doc.body && root !== doc.documentElement ? root : null;
+      const scrollTop = nested?.scrollTop ?? doc.scrollingElement?.scrollTop ?? win.scrollY;
+      const header = this.host.querySelector<HTMLElement>(':scope > [data-part="header"]');
+      const viewportTop = nested ? nested.getBoundingClientRect().top + nested.clientTop : 0;
+      const headerOffset = header && /^(sticky|fixed)$/.test(win.getComputedStyle(header).position)
+        ? Math.max(0, header.getBoundingClientRect().bottom - viewportTop) : 0;
+      const wasVisible = this.cexCompactVisible();
+      const visible = compactHeroVisible(scrollTop, wasVisible);
+      if (wasVisible && !visible && element.contains(doc.activeElement)) {
+        const heading = this.host.querySelector<HTMLElement>('.cex-headline h1, [data-part="hero"]');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
+      if (visible === wasVisible && headerOffset === this.cexHeaderOffset()) return;
+      const focusCompactDonation = !wasVisible && visible && this.cexDonationAvailable
+        && doc.activeElement === header?.querySelector('.ham-header-donate');
+      this.cexHeaderOffset.set(headerOffset);
       this.cexCompactVisible.set(visible);
       this.syncCtas();
       this.cdr.detectChanges();
+      if (focusCompactDonation) element.querySelector<HTMLElement>('.cex-donate')?.focus({ preventScroll: true });
     };
     const schedule = () => {
       if (frame === null) frame = win.requestAnimationFrame(measure);
     };
-    // Capture scroll from the canvas, the document or an enclosing preview scroller.
     win.addEventListener('scroll', schedule, { capture: true, passive: true });
     win.addEventListener('resize', schedule, { passive: true });
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
-    if (element.parentElement) observer?.observe(element.parentElement);
     observer?.observe(this.host);
+    const header = this.host.querySelector(':scope > [data-part="header"]');
+    if (header) observer?.observe(header);
     schedule();
     this.stopCexScroll = () => {
       win.removeEventListener('scroll', schedule, true);
@@ -515,8 +535,7 @@ export class PublicPageComponent implements OnDestroy {
     this.hostStyle = style;
     const heroPreview = !this.archiveParts && supportsCampaignHeroPreview(campaign)
       && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
-    this.cexCompactEnabled = !!heroPreview?.compact;
-    this.cexMetrics = this.cexCompactEnabled && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
+    this.cexMetrics = heroPreview?.compact && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
       heroPreview, campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
         !['donate','sticky','races'].includes(id)), order: parts.order(),
@@ -587,23 +606,15 @@ export class PublicPageComponent implements OnDestroy {
     }
     const sticky = this.sticky_;
     const hasSticky = !!sticky?.element.isConnected && p.contains(sticky.element);
-    if (hasSticky || this.cexCompactEnabled) {
-      const viewport = this.cexCompactEnabled
-        ? this.cexScrollRoot?.getBoundingClientRect() ?? { top: 0, bottom: this.host.ownerDocument.defaultView?.innerHeight ?? 0 }
-        : p.getBoundingClientRect();
+    if (hasSticky) {
+      const viewport = p.getBoundingClientRect();
       const regularButton = regular && !regular.classList.contains('donate-duplicate') ? regular.querySelector('.donate-button') : null;
-      const candidates = [box?.querySelector('.donation-continue'), regularButton];
-      if (this.cexCompactEnabled) candidates.push(p.querySelector('.cex-actions .cex-donate'));
-      const visible = candidates.some(btn => {
+      const visible = [box?.querySelector('.donation-continue'), regularButton].some(btn => {
         if (!btn || !btn.getClientRects().length) return false;
         const rect = btn.getBoundingClientRect();
         return rect.bottom > viewport.top + 8 && rect.top < viewport.bottom - 8;
       });
-      if (hasSticky) sticky.setHidden(visible || (this.cexCompactVisible() && this.cexDonationAvailable));
-      if (this.cexCompactEnabled && visible !== this.cexDonationInView()) {
-        this.cexDonationInView.set(visible);
-        this.cdr.detectChanges();
-      }
+      sticky.setHidden(visible || (this.cexCompactVisible() && this.cexDonationAvailable));
     }
   }
 

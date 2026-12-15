@@ -198,8 +198,8 @@ export class TitlePartComponent extends PagePart {
     @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
       <div class="cex-raised-summary">
         <div>
-          @if (metrics.raised) { <bdi class="cex-raised">{{ metrics.raised }}</bdi> }
-          @if (metrics.goal) { <p class="cex-goal">מתוך יעד של <bdi>{{ metrics.goal }}</bdi></p> }
+          @if (metrics.raised) { <bdi dir="ltr" class="cex-money cex-raised" [style.--cex-money-length]="metrics.raised.length"><span class="cex-currency">{{ metrics.raised.symbol }}</span><span>{{ metrics.raised.number }}</span></bdi> }
+          @if (metrics.goal) { <p class="cex-goal">מתוך יעד של <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="metrics.goal.length"><span class="cex-currency">{{ metrics.goal.symbol }}</span><span>{{ metrics.goal.number }}</span></bdi></p> }
         </div>
         <div>
           <div class="cex-indicators">

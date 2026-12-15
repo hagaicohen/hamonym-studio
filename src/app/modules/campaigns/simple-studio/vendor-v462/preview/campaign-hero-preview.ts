@@ -27,6 +27,10 @@ function metric(value: unknown): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
+export function compactHeroVisible(scrollTop: number, wasVisible: boolean): boolean {
+  return wasVisible ? scrollTop > 60 : scrollTop >= 120;
+}
+
 export function campaignHeroMetrics(stats: CardData | undefined) {
   const raised = stats?.['showRaised'] !== false ? metric(stats?.['raised']) : null;
   const goal = stats?.['showGoal'] !== false ? metric(stats?.['goal']) : null;
@@ -37,7 +41,14 @@ export function campaignHeroMetrics(stats: CardData | undefined) {
   const currency = stats?.['currency'];
   const format = new Intl.NumberFormat('he-IL', {
     style: 'currency', currency: typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'ILS',
-    maximumFractionDigits: 2,
+    currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0,
   });
-  return { raised: raised === null ? null : format.format(raised), goal: goal === null ? null : format.format(goal), progress, donors };
+  const money = (amount: number | null) => {
+    if (amount === null) return null;
+    const parts = format.formatToParts(amount);
+    const symbol = parts.find(part => part.type === 'currency')?.value ?? '';
+    const number = parts.filter(part => part.type === 'integer' || part.type === 'group').map(part => part.value).join('');
+    return { symbol, number, length: symbol.length + number.length };
+  };
+  return { raised: money(raised), goal: money(goal), progress, donors };
 }
