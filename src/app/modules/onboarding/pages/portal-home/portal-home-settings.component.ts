@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { firstValueFrom, map, timeout } from 'rxjs';
+import { distinctUntilChanged, firstValueFrom, map, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CAMPAIGN_CATEGORY_CATALOG } from '../../../../shared/config/campaign-categories';
@@ -171,7 +171,6 @@ export class PortalHomeSettingsComponent {
   categoryQuery = '';
   editingHero = false;
   orgPreview = false;
-  campaignDataReady = false;
   campaignFailed = false;
   editingCategory?: PortalSettings['categories'][number];
   dialogMode: 'preview'|'versions'|null = null;
@@ -188,6 +187,12 @@ export class PortalHomeSettingsComponent {
     hero:'image',categories:'list',active:'flag',historical:'clock',funding:'target',
     news:'file',support:'info',organizations:'building',cta:'sparkles',
   };
+
+  showActiveCampaigns(): void {
+    if (this.campaignType !== 'active') this.campaignFilter = 'all';
+    this.campaignType = 'active';
+    this.bulk.clear();
+  }
 
   resetCampaignFilters(): void {
     this.query = this.categoryFilter = this.organizationFilter = '';
@@ -480,11 +485,22 @@ export class PortalHomeSettingsComponent {
     } finally { this.saving = false; }
   }
 
+  private campaignSourceReady(kind: 'active' | 'historical'): boolean {
+    return (kind === 'active' ? this.activeCount : this.archiveCount) !== null;
+  }
+
+  get selectedCampaignSourceReady(): boolean {
+    return this.campaignType === 'all'
+      ? this.campaignSourceReady('active') || this.campaignSourceReady('historical')
+      : this.campaignSourceReady(this.campaignType);
+  }
+
   get unifiedRows() {
-    if (!this.draft || !this.campaignDataReady) return [];
+    if (!this.draft) return [];
     const kinds = ['active','historical'] as const;
     const search = this.query.trim().toLocaleLowerCase('he');
-    const rows = kinds.filter(kind => this.campaignType === 'all' || kind === this.campaignType).flatMap(kind =>
+    const rows = kinds.filter(kind => this.campaignSourceReady(kind) &&
+      (this.campaignType === 'all' || kind === this.campaignType)).flatMap(kind =>
       this.draft![kind].filter(row => {
         const card = this.historicalCards.get(row.id);
         const known = kind === 'historical' ? this.archiveInfo.has(row.id) : this.activeCards.has(row.id);
@@ -655,9 +671,14 @@ export class PortalHomeSettingsComponent {
       targets.forEach(target=>observer.observe(target.nativeElement));
       cleanup(()=>observer.disconnect());
     });
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+    this.route.queryParamMap.pipe(
+      distinctUntilChanged((previous,current) => previous.get('tab') === current.get('tab') &&
+        previous.get('selection') === current.get('selection')),
+      takeUntilDestroyed(),
+    ).subscribe(params => {
       const tab = params.get('tab');
-      this.campaignFilter = params.get('selection') ?? 'selected';
+      const selection = params.get('selection');
+      this.campaignFilter = selection === '' ? 'all' : selection ?? (this.campaignType === 'active' ? 'all' : 'selected');
       if (tab === 'organizations') void this.searchOrganizations();
       const next = tab === 'home' || tab === 'categories' || tab === 'campaigns' || tab === 'organizations' || tab === 'content' ? tab : 'overview';
       if (next !== this.tab) {
@@ -693,7 +714,8 @@ export class PortalHomeSettingsComponent {
       return;
     }
     this.loading = true;
-    this.campaignDataReady = false;
+    this.activeCount = null;
+    this.archiveCount = null;
     this.campaignFailed = false;
     void this.content.load().catch(() => {});
     this.status = '';
@@ -727,8 +749,6 @@ export class PortalHomeSettingsComponent {
       this.loadWarning = lists.flatMap((result,index) => result.status === 'rejected'
         ? [this.describeLoadFailure(sourceLabels[index],result.reason)] : []).join(' · ');
       this.release = lists[2].status === 'fulfilled' ? lists[2].value : undefined;
-      this.archiveCount = null;
-      this.activeCount = null;
       this.publishedArchiveCount = null;
       this.campaignFailed = active.status === 'rejected' || historical.status === 'rejected';
       this.activeCards.clear();
@@ -750,7 +770,6 @@ export class PortalHomeSettingsComponent {
         this.publishedArchiveCount = this.publishedIds.size;
       }
       if (historical.status === 'fulfilled') {
-        this.archiveCount = historical.value.rows.length;
         this.historicalAvailable.clear();
         for (const row of historical.value.rows) {
           const field = (key: 'category'|'location'|'manager') => row.metadata[key]?.manualValue ?? row.metadata[key]?.sourceValue ?? '';
@@ -791,9 +810,9 @@ export class PortalHomeSettingsComponent {
             comparable:!!row.verified && !row.conflict,
           });
         }
+        this.archiveCount = historical.value.rows.length;
       }
       this.savedDraftSignature = this.draftSignature();
-      this.campaignDataReady = !this.campaignFailed;
       this.api.privatePreview(true).pipe(timeout(15000),takeUntilDestroyed(this.destroy)).subscribe({
         next: ({rows}) => {
           for (const row of rows) {
@@ -814,7 +833,6 @@ export class PortalHomeSettingsComponent {
       });
 
     } catch (error) {
-      this.campaignDataReady = false;
       this.campaignFailed = true;
       this.loadWarning = this.describeLoadFailure('הכנת נתוני הפורטל נכשלה',error);
     } finally {
