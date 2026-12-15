@@ -11,7 +11,9 @@ import { CampaignJoinDialogComponent } from '../shared/components/campaign-join-
 import { CartStoreService } from './vendor-v462/cart/cart-store.service';
 import { PublicPartsService } from './vendor-v462/public-page/parts/public-parts.service';
 import { RaceRegistrationService } from './vendor-v462/races/race-registration.service';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom, timeout } from 'rxjs';
+import { PlatformService } from '../../platform/services/platform.service';
+import { CEX_SCROLL_DIAGNOSTICS, CexRendererSample, CexScrollDiagnosticsComponent } from './cex-scroll-diagnostics.component';
 import { DonationService } from '../services/donation.service';
 import { Ambassador, AmbassadorMembership, AmbassadorService } from '../services/ambassador.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
@@ -33,9 +35,12 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   selector: 'app-simple-studio-public-page',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CampaignPendingComponent, CampaignJoinDialogComponent],
+  imports: [CampaignPendingComponent, CampaignJoinDialogComponent, CexScrollDiagnosticsComponent],
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+    @if (rendered() && canShowCexDiagnostics) {
+      <app-cex-scroll-diagnostics [preview]="page" [stored]="cexStoredCompact" [renderer]="cexDiagnosticSample" />
+    }
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
@@ -116,8 +121,38 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private joinRequested = ['1', 'ambassador'].includes(new URLSearchParams(location.search).get('join') || '');
   private readonly mobile = window.matchMedia('(max-width: 767px)');
 
+  private diagnosticSession: string | null = null;
+  private cexSample: Partial<CexRendererSample> = {};
+  readonly cexDiagnosticSample = () => this.cexSample;
+  private get cexDiagnosticRequested(): boolean {
+    return !this.archiveReadOnly && !this.frozenComparison && !this.ambassadorRouteBlocked
+      && this.draft.slug?.toUpperCase() === 'JERUSALEM'
+      && this.router.parseUrl(this.router.url).queryParams['cex-diagnostics'] === '1';
+  }
+  get canShowCexDiagnostics(): boolean {
+    return this.cexDiagnosticRequested && !!this.diagnosticSession
+      && !!this.auth.currentUser() && this.auth.getToken() === this.diagnosticSession;
+  }
+  get cexStoredCompact(): string {
+    const content = this.draft.layout.simpleStudio?.['content'] as { hero?: { compactOnScroll?: unknown } } | undefined;
+    const value = content?.hero?.compactOnScroll;
+    return typeof value === 'boolean' ? String(value) : value === undefined ? 'missing' : 'invalid';
+  }
+
+  private async authorizeCexDiagnostics(): Promise<void> {
+    const token = this.auth.getToken();
+    if (!this.cexDiagnosticRequested || !token || !this.auth.currentUser()) return;
+    try {
+      await firstValueFrom(this.parent.get(PlatformService).getRoles().pipe(timeout(5000)));
+      if (!this.destroyed && this.auth.getToken() === token) this.diagnosticSession = token;
+    } catch {
+      // A missing server authorization or failed request keeps diagnostics hidden.
+    }
+  }
+
   async ngAfterViewInit(): Promise<void> {
     try {
+      const diagnosticAuthorization = this.authorizeCexDiagnostics();
       this.session = StudioSession.begin(this.element.nativeElement);
       document.body.classList.add('hamonym-simple-public');
       await new Promise<void>((resolve, reject) => {
@@ -136,11 +171,17 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         this.sheet.onerror = () => finish(true);
         document.head.append(this.sheet);
       });
+      await diagnosticAuthorization;
       if (this.destroyed) return;
       if (!this.archiveReadOnly) {
         this.checkoutContext={draft:this.draft,amount:0};
       }
-      this.environment = createEnvironmentInjector([...STUDIO_SERVICES, { provide: STUDIO_DONATION_FOCUS, useValue: () => this.draft.studioDesignEnabled === true && !this.archiveReadOnly }, {
+      this.environment = createEnvironmentInjector([...STUDIO_SERVICES, ...(this.canShowCexDiagnostics ? [{
+        provide: CEX_SCROLL_DIAGNOSTICS,
+        useValue: (sample: Partial<CexRendererSample>) => {
+          if (this.canShowCexDiagnostics) this.cexSample = { ...this.cexSample, ...sample };
+        },
+      }] : []), { provide: STUDIO_DONATION_FOCUS, useValue: () => this.draft.studioDesignEnabled === true && !this.archiveReadOnly }, {
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{

@@ -1,3 +1,4 @@
+import { CEX_SCROLL_DIAGNOSTICS, cexScrollLabel } from '../../../cex-scroll-diagnostics.component';
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
@@ -310,6 +311,8 @@ export class PublicPageComponent implements OnDestroy {
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   readonly cexCompactVisible = signal(false);
+  private readonly cexDiagnostics = inject(CEX_SCROLL_DIAGNOSTICS, { optional: true });
+  private cexDiagnosticFrames = 0;
   readonly cexFrame = signal<ReturnType<typeof collapsingHeroFrame> | null>(null);
   readonly cexFrameStyle = computed(() => {
     const frame = this.cexFrame();
@@ -470,6 +473,12 @@ export class PublicPageComponent implements OnDestroy {
         if (compact) observer?.observe(compact);
         observedCompact = compact;
       }
+      if (this.cexDiagnostics) this.cexDiagnostics({
+        root: cexScrollLabel(nextScrollTarget),
+        scrollTop: nested?.scrollTop ?? doc.scrollingElement?.scrollTop ?? win.scrollY,
+        relativeOffset: scrollTop,
+        frames: ++this.cexDiagnosticFrames,
+      });
       if (!element.clientWidth || !compact?.offsetHeight) return;
       const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth, summary?.offsetHeight ?? 0, compact.offsetHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'));
@@ -486,6 +495,7 @@ export class PublicPageComponent implements OnDestroy {
         && (doc.activeElement === header?.querySelector('.ham-header-donate') || !!summary?.contains(doc.activeElement));
       this.cexHeaderOffset.set(headerOffset);
       this.cexFrame.set(nextFrame);
+      this.cexDiagnostics?.({ progress: nextFrame.progress });
       this.cexCompactVisible.set(visible);
       if (visible !== wasVisible) this.syncCtas();
       this.cdr.detectChanges();
@@ -607,6 +617,14 @@ export class PublicPageComponent implements OnDestroy {
     this.hostStyle = style;
     const heroPreview = !this.archiveParts && supportsCampaignHeroPreview(campaign)
       && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
+    if (this.cexDiagnostics) {
+      const value = campaign['content']?.hero?.compactOnScroll;
+      this.cexDiagnostics({
+        received: typeof value === 'boolean' ? String(value) : value === undefined ? 'missing' : 'invalid',
+        eligible: !!heroPreview,
+        ...(!heroPreview?.compact ? { root: '—', progress: null } : {}),
+      });
+    }
     this.cexMetrics = heroPreview?.compact && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
       heroPreview, campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
