@@ -465,6 +465,15 @@
   text-align: center;
 }
 
+.google-sign-in-status {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.google-sign-in-status p {
+  margin: 0 0 8px;
+}
+
 .google-button-wrapper {
   display: flex;
   justify-content: center;

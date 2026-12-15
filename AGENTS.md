@@ -13,6 +13,7 @@ The user authorized Campaign Management Full V4 as one task. Use the approved HT
 
 ## Product acceptance and deployment
 
+- Authentication, authorization and payments are core infrastructure. Design work must preserve them. Before any deploy, verify sign-in, protected access and payment routing with focused checks. UI acceptance remains manual. Payment verification must not create a charge.
 - Netlify SANDBOX (https://hamonym.netlify.app) is the product manager's manual acceptance environment for all development tasks, including Campaign Design Library and AI Campaign Builder. Development and technical checks may run locally. Share localhost links only when the user explicitly requests them.
 - Report the changes and technical test results, then obtain explicit approval before Commit, Push, or deployment. Include only the approved task's changes. Keep unrelated changes and frozen workstreams out of the release.
 - Verify that Netlify serves the intended commit and that it matches the approved local code. Provide a direct Netlify link to the relevant screen for manual acceptance. Keep the task open until the user accepts it. Start the next task after the current acceptance closes.

@@ -105,6 +105,19 @@
     <!-- GOOGLE -->
 
     <div #googleButton id="google-button" class="google-button-wrapper"></div>
+    @if (googleConfigured) {
+      @switch (googleButtonState()) {
+        @case ('loading') {
+          <p class="google-sign-in-status" role="status">טוען את אפשרות הכניסה באמצעות Google…</p>
+        }
+        @case ('unavailable') {
+          <div class="google-sign-in-status" role="status">
+            <p>אפשרות הכניסה באמצעות Google לא נטענה.</p>
+            <button type="button" (click)="retryGoogle()">ניסיון חוזר</button>
+          </div>
+        }
+      }
+    }
 
     <!-- REGISTER -->
 
