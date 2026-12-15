@@ -3,7 +3,7 @@ import { registeredOrganizations, registrationDrafts } from '../../../../core/ut
 import { OrganizationEntryService } from '../../../../core/services/organization-entry.service';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
 
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 
 import { environment } from '../../../../../environments/environment';
 
@@ -35,7 +35,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 
-declare const google: any;
+interface GoogleIdentity {
+  initialize(options: { client_id: string; callback: (response: { credential?: string }) => void }): void;
+  renderButton(host: HTMLElement, options: Record<string, string>): void;
+}
+
+const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+const GOOGLE_LOAD_TIMEOUT = 8000;
 
 @Component({
   selector: 'app-login',
@@ -54,9 +60,13 @@ declare const google: any;
 
   styleUrl: './login.component.css',
 })
-export class LoginComponent implements OnInit, OnDestroy {
+export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('googleButton', { static: true }) private googleButton!: ElementRef<HTMLDivElement>;
-  private readonly googleScriptListener = new AbortController();
+  readonly googleConfigured = !!environment.googleClientId;
+  readonly googleButtonState = signal<'loading' | 'ready' | 'unavailable'>('loading');
+  private googleScriptListener?: AbortController;
+  private googleScriptTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
   private googleResizeObserver?: ResizeObserver;
   private googleStarted = false;
   private googleWidth = 0;
@@ -109,58 +119,134 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    if (environment.googleClientId) this._initGoogle();
-
     const qp = this.route.snapshot.queryParamMap;
     this.returnUrl = qp.get('returnUrl');
     const email = qp.get('email');
     if (email) this.loginForm.patchValue({ email });
   }
 
-  private _initGoogle(): void {
-    if (typeof (window as any)['google'] !== 'undefined' && (window as any)['google']?.accounts?.id) {
-      this._renderGoogleButton();
-    } else {
-      const script = document.querySelector('script[src*="accounts.google.com"]');
-      if (script) {
-        script.addEventListener('load', () => this._renderGoogleButton(), {
-          once: true, signal: this.googleScriptListener.signal,
-        });
-      }
+  ngAfterViewInit(): void {
+    if (environment.googleClientId) queueMicrotask(() => {
+      if (!this.destroyed) this.initGoogle();
+    });
+  }
+
+  retryGoogle(): void {
+    if (!this.destroyed && environment.googleClientId && this.googleButtonState() === 'unavailable') {
+      this.initGoogle(true);
     }
   }
 
-  private _renderGoogleButton(): void {
-    if (this.googleStarted) return;
-    this.googleStarted = true;
-    google.accounts.id.initialize({
-      client_id: environment.googleClientId,
-      callback: (response: any) => {
-        // Google invokes this callback outside Angular's event handling.
-        this.zone.run(() => this.handleGoogleLogin(response?.credential));
-      },
-    });
+  private initGoogle(retry = false): void {
+    this.googleButtonState.set('loading');
+    this.clearGoogleScriptWait();
+    if (this.googleIdentity()) {
+      this._renderGoogleButton();
+      return;
+    }
 
+    let script = document.querySelector<HTMLScriptElement>('script[src="' + GOOGLE_SCRIPT_URL + '"]');
+    if (retry) {
+      script?.remove();
+      script = null;
+    }
+    const appendScript = !script;
+    if (!script) {
+      script = document.createElement('script');
+      script.src = GOOGLE_SCRIPT_URL;
+      script.async = true;
+    }
+
+    const listener = this.googleScriptListener = new AbortController();
+    const options = { once: true, signal: listener.signal };
+    script.addEventListener('load', () => this._renderGoogleButton(), options);
+    script.addEventListener('error', () => this.googleUnavailable(), options);
+    // The index script may already have failed before navigation mounted this component.
+    this.googleScriptTimer = setTimeout(() => {
+      if (this.googleIdentity()) this._renderGoogleButton();
+      else this.googleUnavailable();
+    }, GOOGLE_LOAD_TIMEOUT);
+    if (appendScript) document.head.append(script);
+  }
+
+  private googleIdentity(): GoogleIdentity | undefined {
+    const identity = (window as Window & { google?: { accounts?: { id?: GoogleIdentity } } }).google?.accounts?.id;
+    return typeof identity?.initialize === 'function' && typeof identity?.renderButton === 'function' ? identity : undefined;
+  }
+
+  private _renderGoogleButton(): void {
+    if (this.destroyed || this.googleStarted) return;
+    this.clearGoogleScriptWait();
+    const identity = this.googleIdentity();
     const host = this.googleButton?.nativeElement;
-    if (!host) return;
+    if (!identity || !host) {
+      this.googleUnavailable();
+      return;
+    }
+
+    try {
+      identity.initialize({
+        client_id: environment.googleClientId,
+        callback: response => {
+          if (!this.destroyed) this.zone.run(() => this.handleGoogleLogin(response?.credential ?? ''));
+        },
+      });
+      this.googleStarted = true;
+    } catch {
+      this.googleUnavailable();
+      return;
+    }
+
     const render = () => {
+      if (this.destroyed || !this.googleStarted) return;
       const width = Math.min(400, Math.floor(host.clientWidth));
       if (width <= 0 || width === this.googleWidth) return;
-      this.googleWidth = width;
-      host.replaceChildren();
-      google.accounts.id.renderButton(host, {
-        theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: String(width),
-      });
+      try {
+        host.replaceChildren();
+        identity.renderButton(host, {
+          theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: String(width),
+        });
+        this.googleWidth = width;
+        this.googleButtonState.set('ready');
+        this.clearGoogleScriptWait();
+      } catch {
+        this.googleUnavailable();
+      }
     };
     render();
+    if (!this.googleStarted) return;
     if (typeof ResizeObserver !== 'undefined') {
       this.googleResizeObserver = new ResizeObserver(render);
       this.googleResizeObserver.observe(host);
     }
+    if (!this.googleWidth) {
+      this.googleScriptTimer = setTimeout(() => {
+        render();
+        if (!this.googleWidth) this.googleUnavailable();
+      }, GOOGLE_LOAD_TIMEOUT);
+    }
+  }
+
+  private clearGoogleScriptWait(): void {
+    this.googleScriptListener?.abort();
+    this.googleScriptListener = undefined;
+    clearTimeout(this.googleScriptTimer);
+    this.googleScriptTimer = undefined;
+  }
+
+  private googleUnavailable(): void {
+    this.clearGoogleScriptWait();
+    this.googleResizeObserver?.disconnect();
+    this.googleResizeObserver = undefined;
+    this.googleStarted = false;
+    this.googleWidth = 0;
+    this.googleButton?.nativeElement.replaceChildren();
+    this.googleButtonState.set('unavailable');
   }
 
   ngOnDestroy(): void {
-    this.googleScriptListener.abort();
+    this.destroyed = true;
+    this.clearGoogleScriptWait();
     this.googleResizeObserver?.disconnect();
   }
 
