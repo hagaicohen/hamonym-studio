@@ -68,10 +68,10 @@
       @case ('overview') {
         <header class="page-heading"><h2>סקירת הפורטל</h2><p>תמונת מצב של הטיוטה והגרסה הציבורית</p></header>
         <section class="metrics" aria-label="מצב הפורטל">
-          <div class="metric"><app-icon name="flag" /><small>קמפיינים בארכיון</small><strong>{{ campaignDataReady ? archiveCount : '—' }}</strong><small>כל הרשומות נשמרות</small></div>
+          <div class="metric"><app-icon name="flag" /><small>קמפיינים בארכיון</small><strong>{{ archiveCount ?? '—' }}</strong><small>כל הרשומות נשמרות</small></div>
           <div class="metric"><app-icon name="check" /><small>נבחרו לפורטל</small><strong>{{ historicalCount }}</strong><small>בחירת הטיוטה</small></div>
           <div class="metric"><app-icon name="eye" /><small>היסטוריים שפורסמו</small><strong>{{ publishedArchiveCount ?? '—' }}</strong><small>גרסה ציבורית {{release?.publishedRevision ?? '—'}}</small></div>
-          <div class="metric"><app-icon name="image" /><small>קמפיינים עם פערי מדיה</small><strong>{{campaignDataReady ? mediaGapCount : '—'}}</strong><small>נדרש טיפול במקור</small></div>
+          <div class="metric"><app-icon name="image" /><small>קמפיינים עם פערי מדיה</small><strong>{{archiveCount !== null ? mediaGapCount : '—'}}</strong><small>נדרש טיפול במקור</small></div>
         </section>
         <div class="paired">
           <section class="panel quick-actions"><h3>פעולות מהירות</h3>
@@ -83,7 +83,7 @@
             <div class="statusline"><span>גרסת טיוטה</span><b>{{settings.revision}}</b></div>
             <div class="statusline"><span>גרסה ציבורית</span><b>{{release?.publishedRevision ?? '—'}}</b></div>
             <div class="statusline"><span>כרטיסי עבר בדף הבית</span><b>{{historicalHomeCount}}</b></div>
-            <div class="statusline"><span>כיסויים זמינים בקטלוג הנבחר</span><b>{{campaignDataReady ? coverCount : '—'}} / {{historicalCount}}</b></div>
+            <div class="statusline"><span>כיסויים זמינים בקטלוג הנבחר</span><b>{{archiveCount !== null ? coverCount : '—'}} / {{historicalCount}}</b></div>
             <p class="subtle">שמירת טיוטה מקומית משאירה את הגרסה הציבורית פעילה.</p>
           </section>
         </div>
@@ -298,7 +298,7 @@
 
         </header>
         <div class="campaign-stats">
-          <button type="button" [attr.aria-pressed]="campaignFilter===''" (click)="campaignFilter=''"><small>קמפיינים בארכיון</small><strong>{{campaignDataReady ? archiveCount : '—'}}</strong></button>
+          <button type="button" [attr.aria-pressed]="campaignFilter===''" (click)="campaignFilter=''"><small>קמפיינים בארכיון</small><strong>{{archiveCount ?? '—'}}</strong></button>
           <button type="button" [attr.aria-pressed]="campaignFilter==='selected'" (click)="campaignFilter='selected'"><small>נבחרו לטיוטה</small><strong>{{historicalCount}}</strong></button>
           <a class="stat-link" routerLink="/platform/portal" [queryParams]="{tab:'home'}"><small>כרטיסי עבר בדף הבית</small><strong>{{historicalHomeCount}}</strong></a>
         </div>
@@ -307,7 +307,7 @@
           <div class="section-heading">
             <div class="segments" role="group" aria-label="סוג קמפיין">
               <button type="button" [attr.aria-pressed]="campaignType==='all'" (click)="campaignType='all';bulk.clear()">כולם</button>
-              <button type="button" [attr.aria-pressed]="campaignType==='active'" (click)="campaignType='active';bulk.clear()">פעילים</button>
+              <button type="button" [attr.aria-pressed]="campaignType==='active'" (click)="campaignType='active';bulk.clear()">פעילים ({{activeCount ?? '—'}})</button>
               <button type="button" [attr.aria-pressed]="campaignType==='historical'" (click)="campaignType='historical';bulk.clear()">הסתיימו</button>
             </div>
             <button type="button" (click)="recommendOrder();campaignOrder='order'"><app-icon name="arrow-up" [size]="16" /> סדר מומלץ</button>
@@ -329,7 +329,7 @@
             <button type="button" (click)="resetCampaignFilters()">איפוס</button>
           </div>
           @if (loading) { <p role="status">טוען את מקורות הקמפיינים…</p> }
-          @else if (!campaignDataReady) { <p class="callout" role="status">רשימת הקמפיינים תוצג לאחר טעינת המקורות.</p> }
+          @else if (!selectedCampaignSourceReady) { <p class="callout" role="status">מקור הקמפיינים שנבחר אינו זמין כרגע.</p> }
           @else {
           <div class="actions batch-bar">
             <label class="check-label"><input type="checkbox" [checked]="results.length > 0 && results.every(allChecked)" (change)="markVisible($any($event.target).checked)">סימון התוצאות</label>
