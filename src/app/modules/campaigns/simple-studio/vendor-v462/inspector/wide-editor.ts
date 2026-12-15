@@ -106,7 +106,7 @@ export class WideEditorService implements OnDestroy {
     const categoryOf = (node: Element) => {
       if (node.closest('.ham-unified-content')) return 'content';
       if (node.closest(advancedGroups)) return 'advanced';
-      if (node.closest('.ham-reward-placement')) return 'layout';
+      if (node.closest('.ham-reward-placement,.cex-layout-controls')) return 'layout';
       if (node.matches('.field')) return fieldCategory(node);
       const label = (node.querySelector('h3,strong,summary,label')?.textContent || node.textContent || '').slice(0, 130);
       return wideClassify(label, (node as HTMLElement).className || '');
@@ -167,6 +167,8 @@ export class WideEditorService implements OnDestroy {
     if (content) { hide(content, !all && !contentOnly); if (all || contentOnly) open(content); }
     const placement = root.querySelector('.ham-reward-placement');
     if (placement) hide(placement, !all && cat !== 'layout');
+    const cexLayout = root.querySelector('.cex-layout-controls');
+    if (cexLayout) hide(cexLayout, !all && cat !== 'layout');
     const intro = root.querySelector('.ham-unified-intro');
     if (intro) hide(intro, !all);
     const hidden = new Set<Element>();

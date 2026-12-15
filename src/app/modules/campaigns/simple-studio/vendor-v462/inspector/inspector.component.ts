@@ -38,19 +38,29 @@ const EMOJIS = ['♡', '♥', '✦', '✧', '☆', '★', '✓', '＋', '○', '
   // The Inspector's edits (InspectorService): Angular event bindings on #fields, for every control inside it.
   host: { '(input)': 'ui.onInput($event)', '(change)': 'ui.onChange($event)', '(click)': 'ui.onClick($event)' },
   encapsulation: ViewEncapsulation.None,
+  styleUrl: './campaign-hero-inspector.css',
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [NgTemplateOutlet, ...FIELD_CONTROLS, ...INSPECTOR_PANELS],
   template: `@if (ui.view; as v) {@if (ui.showCampaignHeroPreview) {
-  <fieldset class="hu-inspector-extra">
-    <legend>פתיחת הקמפיין · תצוגה מקדימה</legend>
-    <div role="group" aria-label="פריסת פתיחה">
-      <button type="button" class="ham-unified-preset" [attr.aria-pressed]="!ui.heroPreview?.wide" (click)="ui.setCampaignHeroPreview('wide', false)">עיצוב קיים</button>
-      <button type="button" class="ham-unified-preset" [attr.aria-pressed]="!!ui.heroPreview?.wide" (click)="ui.setCampaignHeroPreview('wide', true)">פתיחה מרשימה</button>
+  <fieldset class="hu-inspector-extra cex-layout-controls" dir="rtl">
+    <legend>פריסה ומיקום · HERO</legend>
+    <div class="cex-layout-options">
+      <label class="cex-layout-option">
+        <input type="radio" name="cex-hero-layout" [checked]="!ui.heroDesign.wide" (change)="ui.setCampaignHeroPreview('wide', false)">
+        <span class="cex-layout-thumbnail cex-layout-existing" aria-hidden="true"><i></i><b></b></span>
+        <strong>עיצוב קיים</strong><small>שמירה על הפריסה הנוכחית</small>
+        @if (!ui.heroDesign.wide) { <span class="cex-layout-selected" aria-hidden="true">✓ נבחר</span> }
+      </label>
+      <label class="cex-layout-option">
+        <input type="radio" name="cex-hero-layout" [checked]="!!ui.heroDesign.wide" (change)="ui.setCampaignHeroPreview('wide', true)">
+        <span class="cex-layout-thumbnail cex-layout-wide" aria-hidden="true"><i></i><b></b></span>
+        <strong>פתיחה מרשימה</strong><small>כותרת ונתוני גיוס מעל המדיה</small>
+        @if (ui.heroDesign.wide) { <span class="cex-layout-selected" aria-hidden="true">✓ נבחר</span> }
+      </label>
     </div>
     <label class="hu-switch"><span>סרגל קומפקטי בגלילה</span>
-      <input type="checkbox" role="switch" [checked]="!!ui.heroPreview?.compact" (change)="ui.setCampaignHeroPreview('compact', $any($event.target).checked)">
+      <input type="checkbox" role="switch" [checked]="!!ui.heroDesign.compact" (change)="ui.setCampaignHeroPreview('compact', $any($event.target).checked)">
     </label>
-    <small>הבחירות זמניות ואינן נשמרות בקמפיין.</small>
   </fieldset>
 }@for (x of v.extras; track $index) {@if (x.k === 'heroName') {<section class="hu-inspector-extra hu-hero-name-inspector"><h3>שם הקמפיין על ה־Hero</h3><p>הסתרת השם אינה מסתירה את המשפט הקצר שמתחתיו.</p><label class="hu-switch"><span><strong>הצג את שם הקמפיין על התמונה</strong><small>הגדרה משותפת לניהול ולעיצוב</small></span><input role="switch" data-hu-path="content.showHeroName" type="checkbox" [hamChecked]="x.checked"></label></section>} @else {<section class="hu-inspector-extra"><h3>קישור לאתר העמותה</h3><p>קישור קטן בפוטר בלבד, אם יש לעמותה אתר.</p>@if (x.linked) {<div class="hu-sourced-value" dir="ltr">{{ x.site }}<span class="hu-source-tag">התקבל מנתוני העמותה</span></div>} @else {<div class="hu-footer-site-field"><label for="huNonprofitSite">כתובת אתר העמותה</label><input id="huNonprofitSite" type="text" dir="ltr" data-hu-path="meta.orgSite" placeholder="https://example.org" [hamValue]="x.site"></div>}<label>הצג קישור לאתר העמותה בפוטר <input type="checkbox" role="switch" data-hu-path="meta.nonprofitFooterVisible" [hamChecked]="x.visible"></label></section>}}
 @if (v.unified; as u) {<div class="ham-unified-intro"><strong>עריכת {{ u.title }}</strong><span>כל מה שצריך במקום אחד: פריסה, מראה, תוכן והתאמה אישית.</span><div class="ham-unified-device" role="group" aria-label="תצוגה לעריכה"><span>תצוגה:</span><button type="button" data-ham-unified-device="desktop" [attr.aria-pressed]="(u.device === 'desktop') + ''" [class.is-active]="u.device === 'desktop'">▣ מחשב</button><button type="button" data-ham-unified-device="mobile" [attr.aria-pressed]="(u.device === 'mobile') + ''" [class.is-active]="u.device === 'mobile'">▯ מובייל</button></div>@if (u.rewards) {<p class="ham-unified-feature-note">בחרו היכן להציג תשורות במחשב. ״תוכן ראשי״ מוסיף גם קישור ״תשורות״ לתפריט הקמפיין. במובייל התשורות נגישות בתפריט כרגיל.</p>}</div>@if (u.story) {<ng-container *ngTemplateOutlet="content; context: { $implicit: u }"></ng-container><ng-container *ngTemplateOutlet="appearance; context: { $implicit: u }"></ng-container>} @else {<ng-container *ngTemplateOutlet="appearance; context: { $implicit: u }"></ng-container><ng-container *ngTemplateOutlet="content; context: { $implicit: u }"></ng-container>}} @else {<ng-container *ngTemplateOutlet="blocks; context: { $implicit: v.blocks }"></ng-container>}}

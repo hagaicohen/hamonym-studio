@@ -1,11 +1,12 @@
-import { Injectable } from '@angular/core';
+import { InjectionToken } from '@angular/core';
 import type { CardData } from '../public-page/cards/card-format';
 
-/** Studio-session state. Neither the campaign document nor a host save adapter reads it. */
-@Injectable()
-export class CampaignHeroPreview {
-  wide = false;
-  compact = false;
+/** Only a mounted, saved Simple Studio campaign can edit the persisted HERO design. */
+export const STUDIO_HERO_EDITABLE = new InjectionToken<() => boolean>('STUDIO_HERO_EDITABLE');
+
+export function campaignHeroDesign(campaign: CardData): { wide: boolean; compact: boolean } {
+  const hero = campaign['content']?.hero;
+  return { wide: hero?.openingLayout === 'wide', compact: hero?.compactOnScroll === true };
 }
 
 export function supportsCampaignHeroPreview(campaign: CardData): boolean {

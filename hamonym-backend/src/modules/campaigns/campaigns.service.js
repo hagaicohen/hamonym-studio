@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const { sanitizeStoryLayout } = require('./studio-rich-text');
 const { AMBASSADOR_COUNT, HAS_AMBASSADOR_MODULE, SHOW_PUBLIC_AMBASSADOR_COUNT } = require('../ambassadors/public-ambassador-sql');
@@ -777,7 +778,26 @@ function studioDesignEnabled(campaign) {
     studioDesignFields.get('boxPlacement').supports(campaign.layout);
 }
 
+function supportsHeroDesign(layout) {
+  const doc = layout?.simpleStudio;
+  return layout?.pageFormat !== 'minimal' && doc?.template === 'panorama'
+    && (doc.management?.campaignKind ?? 'donation') === 'donation'
+    && doc.visible?.hero !== false && !doc.content?.hero?.splitEnabled
+    && !doc.content?.stats?.archiveMetrics && !doc.content?.donate?.archiveHistorical
+    && !doc.management?.heroStatsCard?.enabled && !doc.management?.heroStatsCard?.sidebarStyled;
+}
+
 const studioDesignFields = new Map([
+  ['openingLayout', {
+    path: ['simpleStudio', 'content', 'hero', 'openingLayout'],
+    accepts: value => value === 'wide',
+    supports: supportsHeroDesign,
+  }],
+  ['compactOnScroll', {
+    path: ['simpleStudio', 'content', 'hero', 'compactOnScroll'],
+    accepts: value => typeof value === 'boolean',
+    supports: supportsHeroDesign,
+  }],
   ['boxPlacement', {
     path: ['simpleStudio', 'content', 'donate', 'boxPlacement'],
     accepts: value => value === 'content',
@@ -820,15 +840,39 @@ function restoreManagedDesign(incoming, stored) {
   return incoming;
 }
 
+function checkDesignChanges(stored, incoming, changes) {
+  const conflicts = [];
+  for (const change of changes) {
+    const { path, supports } = studioDesignFields.get(change.field);
+    if (!designParent(incoming, path) || (change.next.present && !supports(incoming))) {
+      throw designError(409, 'Design is unavailable for this campaign');
+    }
+    const current = designValue(stored, path);
+    if (!isDeepStrictEqual(current, change.base)) conflicts.push({ field: change.field, current });
+  }
+  if (conflicts.length) throw designError(409, 'Campaign design has changed', conflicts);
+}
+
+function studioDocumentFingerprint(document) {
+  const canonical = JSON.stringify(document ?? null, (_key, value) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
+const studioSaveColumns = new Set([
+  'layout', 'slug', 'title', 'target_amount', 'cover_image_url', 'video_url', 'hero_type',
+  'start_date', 'end_date', 'campaign_lifecycle', 'rewards', 'registration_options',
+]);
+
 exports.updateStudioDesign = async ({ userId, campaignId, data }) => {
-  if (campaignId !== guidedCampaignId()) throw designError(404, 'Campaign design is unavailable');
   const isValue = (state, accepts) => state && typeof state === 'object' && (
     (state.present === false && Object.keys(state).length === 1) ||
     (state.present === true && Object.keys(state).length === 2 && Object.hasOwn(state, 'value') && accepts(state.value))
   );
   const changes = data?.changes;
+  const combined = Object.hasOwn(data ?? {}, 'campaignUpdate');
   if (!Array.isArray(changes) || !changes.length || changes.length > studioDesignFields.size
-      || Object.keys(data).length !== 1 || new Set(changes.map(change => change?.field)).size !== changes.length) {
+      || Object.keys(data).length !== (combined ? 3 : 1) || new Set(changes.map(change => change?.field)).size !== changes.length) {
     throw designError(400, 'Invalid design changes');
   }
   for (const change of changes) {
@@ -837,6 +881,19 @@ exports.updateStudioDesign = async ({ userId, campaignId, data }) => {
         !isValue(change.base, () => true) ||
         !isValue(change.next, field.accepts)) throw designError(400, 'Invalid design field or value');
   }
+  if (changes.some(({ field }) => field === 'boxPlacement') && campaignId !== guidedCampaignId()) {
+    throw designError(404, 'Campaign design is unavailable');
+  }
+  if (combined) {
+    const update = data.campaignUpdate;
+    if ((typeof data.baseFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(data.baseFingerprint)) || changes.some(({ field }) => field === 'boxPlacement')
+        || !update?.layout?.simpleStudio
+        || Object.keys(update).some(key => !studioSaveColumns.has(key))) {
+      throw designError(400, 'Invalid combined Studio save');
+    }
+    return exports.updateCampaign({ userId, campaignId, data: update, studioHeroChanges: changes, studioBaseFingerprint: data.baseFingerprint });
+  }
+
   const client = await db.connect();
   try {
     await client.query('BEGIN');
@@ -848,18 +905,10 @@ exports.updateStudioDesign = async ({ userId, campaignId, data }) => {
     if (!campaign.can_update) throw designError(403, 'Unauthorized');
     if (campaign.is_locked) throw designError(409, 'Campaign is locked');
 
-    const conflicts = [];
-    for (const change of changes) {
-      const { path, supports } = studioDesignFields.get(change.field);
-      if (!supports(campaign.layout) || !designParent(campaign.layout, path)) {
-        throw designError(409, 'Design is unavailable for this campaign');
-      }
-      const current = designValue(campaign.layout, path);
-      if (current.present !== change.base.present || (current.present && !isDeepStrictEqual(current.value, change.base.value))) {
-        conflicts.push({ field: change.field, current });
-      }
+    if (changes.some(({ field }) => field === 'boxPlacement') && !studioDesignEnabled({ ...campaign, id: campaignId })) {
+      throw designError(409, 'Design is unavailable for this campaign');
     }
-    if (conflicts.length) throw designError(409, 'Campaign design has changed', conflicts);
+    checkDesignChanges(campaign.layout, campaign.layout, changes);
 
     const values = [campaignId];
     let expression = 'layout';
@@ -884,7 +933,9 @@ exports.updateCampaign =
   async ({
     userId,
     campaignId,
-    data
+    data,
+    studioHeroChanges,
+    studioBaseFingerprint
   }) => {
 
     const campaignResult =
@@ -1050,10 +1101,9 @@ exports.updateCampaign =
       throw new Error('No fields supplied');
     }
     const replacesLayout = data.layout !== undefined;
-    const storedLayout = campaignResult.rows[0].layout;
-    const protectLayout = replacesLayout && (campaignId === guidedCampaignId()
-      || [...studioDesignFields.values()].some(({ path }) => designValue(storedLayout, path).present));
-    if (replacesLayout && !protectLayout) restoreManagedDesign(data.layout, null);
+    // Lock even when the initial read has no managed fields: the first opt-in
+    // may commit between that read and this full-layout replacement.
+    const protectLayout = replacesLayout;
     const { updates, values } = hasColumns ? buildUpdateQuery(data) : { updates: '', values: [] };
     const assignments = updates ? [updates] : [];
     if (location === null) {
@@ -1093,7 +1143,22 @@ exports.updateCampaign =
         if (!latest) throw new Error('Campaign not found');
         if (latest.is_locked) throw new Error('Campaign is locked');
         if (latest.entity_id !== campaignResult.rows[0].entity_id) throw new Error('Unauthorized');
-        const layout = restoreManagedDesign(data.layout, latest.layout);
+        let incomingLayout = data.layout;
+        if (studioHeroChanges) {
+          if (studioDocumentFingerprint(latest.layout?.simpleStudio) !== studioBaseFingerprint) {
+            throw designError(409, 'The Studio document has changed');
+          }
+          incomingLayout = { ...latest.layout, simpleStudio: data.layout.simpleStudio };
+          checkDesignChanges(latest.layout, incomingLayout, studioHeroChanges);
+        }
+        const layout = restoreManagedDesign(incomingLayout, latest.layout);
+        for (const { field, next } of studioHeroChanges ?? []) {
+          const { path } = studioDesignFields.get(field);
+          const parent = designParent(layout, path);
+          const key = path.at(-1);
+          if (next.present) parent[key] = next.value;
+          else delete parent[key];
+        }
         values[Object.keys(data).filter(key => data[key] !== undefined).indexOf('layout')] =
           layout !== null && typeof layout === 'object' ? JSON.stringify(layout) : layout;
       }

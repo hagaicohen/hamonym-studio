@@ -3,7 +3,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { CampaignHeroPreview, campaignHeroMetrics, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -251,7 +251,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         @if (metrics?.progress != null) {
           <div class="cex-compact-progress">
             <progress [value]="metrics!.progress!" max="100" aria-label="התקדמות הגיוס"></progress>
-            <small>{{ metrics!.progress }}%</small>
+            <small>{{ metrics!.progress }}%@if (metrics?.goal) { ? <bdi>{{ metrics!.goal }}</bdi> }</small>
           </div>
         }
         @if (cexDonationAvailable && !cexDonationInView()) {
@@ -295,10 +295,10 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
-  private readonly heroPreview = inject(CampaignHeroPreview, { optional: true });
   readonly cexCompactVisible = signal(false);
   readonly cexDonationInView = signal(false);
-  private cexObserver?: IntersectionObserver;
+  private stopCexScroll?: () => void;
+  private cexScrollRoot: HTMLElement | null = null;
   private cexCompactEnabled = false;
   cexMetrics: ReturnType<typeof campaignHeroMetrics> | null = null;
   private readonly parts = inject(PublicPartsService);
@@ -374,21 +374,43 @@ export class PublicPageComponent implements OnDestroy {
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
 
   @ViewChild('cexMarker') set cexMarker(marker: ElementRef<HTMLElement> | undefined) {
-    this.cexObserver?.disconnect();
+    this.stopCexScroll?.();
+    this.cexScrollRoot = null;
     this.cexCompactVisible.set(false);
-    if (!marker || typeof IntersectionObserver === 'undefined') return;
-    let root: HTMLElement | null = marker.nativeElement.parentElement;
-    while (root && !/^(auto|scroll)$/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
-    this.cexObserver = new IntersectionObserver(([entry]) => {
-      if (!marker.nativeElement.isConnected) return;
-      const top = entry.rootBounds?.top ?? 0;
-      const visible = !entry.isIntersecting && entry.boundingClientRect.bottom <= top;
+    const element = marker?.nativeElement;
+    const win = element?.ownerDocument.defaultView;
+    if (!element || !win) return;
+    let frame: number | null = null;
+    const measure = () => {
+      frame = null;
+      if (!element.isConnected) return;
+      let root = element.parentElement;
+      while (root && (!/^(auto|scroll|overlay)$/.test(win.getComputedStyle(root).overflowY)
+        || root.scrollHeight <= root.clientHeight)) root = root.parentElement;
+      this.cexScrollRoot = root;
+      const top = root ? root.getBoundingClientRect().top + root.clientTop : 0;
+      const visible = element.getBoundingClientRect().bottom <= top;
       if (visible === this.cexCompactVisible()) return;
       this.cexCompactVisible.set(visible);
       this.syncCtas();
       this.cdr.detectChanges();
-    }, { root });
-    this.cexObserver.observe(marker.nativeElement);
+    };
+    const schedule = () => {
+      if (frame === null) frame = win.requestAnimationFrame(measure);
+    };
+    // Capture scroll from the canvas, the document or an enclosing preview scroller.
+    win.addEventListener('scroll', schedule, { capture: true, passive: true });
+    win.addEventListener('resize', schedule, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+    if (element.parentElement) observer?.observe(element.parentElement);
+    observer?.observe(this.host);
+    schedule();
+    this.stopCexScroll = () => {
+      win.removeEventListener('scroll', schedule, true);
+      win.removeEventListener('resize', schedule);
+      observer?.disconnect();
+      if (frame !== null) win.cancelAnimationFrame(frame);
+    };
   }
 
   get splitDonationAvailable(): boolean {
@@ -426,7 +448,7 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.cexObserver?.disconnect();
+    this.stopCexScroll?.();
     if (this.parts.page === this) this.parts.page = null;
   }
 
@@ -491,8 +513,8 @@ export class PublicPageComponent implements OnDestroy {
     const style = { ...this.hostStyle };
     for (const [k, v] of host.vars.slice(0, 5)) style[k] = v;
     this.hostStyle = style;
-    const heroPreview = this.heroPreview && !this.archiveParts && supportsCampaignHeroPreview(campaign)
-      && parts.deviceAllowed('hero') ? this.heroPreview : undefined;
+    const heroPreview = !this.archiveParts && supportsCampaignHeroPreview(campaign)
+      && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
     this.cexCompactEnabled = !!heroPreview?.compact;
     this.cexMetrics = this.cexCompactEnabled && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
@@ -566,9 +588,12 @@ export class PublicPageComponent implements OnDestroy {
     const sticky = this.sticky_;
     const hasSticky = !!sticky?.element.isConnected && p.contains(sticky.element);
     if (hasSticky || this.cexCompactEnabled) {
-      const viewport = p.getBoundingClientRect();
+      const viewport = this.cexCompactEnabled
+        ? this.cexScrollRoot?.getBoundingClientRect() ?? { top: 0, bottom: this.host.ownerDocument.defaultView?.innerHeight ?? 0 }
+        : p.getBoundingClientRect();
       const regularButton = regular && !regular.classList.contains('donate-duplicate') ? regular.querySelector('.donate-button') : null;
       const candidates = [box?.querySelector('.donation-continue'), regularButton];
+      if (this.cexCompactEnabled) candidates.push(p.querySelector('.cex-actions .cex-donate'));
       const visible = candidates.some(btn => {
         if (!btn || !btn.getClientRects().length) return false;
         const rect = btn.getBoundingClientRect();

@@ -301,26 +301,33 @@ export class CampaignApiService {
     document: NonNullable<CampaignLayout['simpleStudio']>,
     slug?: string,
     business?: Partial<Pick<CampaignDraft, 'title' | 'targetAmount' | 'coverImageUrl' | 'videoUrl' | 'heroType' | 'startDate' | 'endDate' | 'campaignLifecycle'>>,
+    design?: { changes: StudioDesignChange[]; baseFingerprint: string },
   ): Observable<CampaignDraft> {
     return this.http.get<any>(`${this.apiUrl}/${campaignId}`, {
       headers: this.headers(),
     }).pipe(
       switchMap(stored => {
         const commerce = studioCommerce(document, this.fromSnake(stored));
-        return this.http.patch<any>(`${this.apiUrl}/${campaignId}`, {
-        layout: { ...(stored.layout ?? layout), simpleStudio: document },
-        ...(slug !== undefined ? { slug } : {}),
-        ...(business?.title !== undefined ? { title: business.title } : {}),
-        ...(business?.targetAmount !== undefined ? { target_amount: business.targetAmount } : {}),
-        ...(business?.coverImageUrl !== undefined ? { cover_image_url: business.coverImageUrl } : {}),
-        ...(business?.videoUrl !== undefined ? { video_url: business.videoUrl } : {}),
-        ...(business?.heroType !== undefined ? { hero_type: business.heroType } : {}),
-        ...(business?.startDate !== undefined ? { start_date: business.startDate } : {}),
-        ...(business?.endDate !== undefined ? { end_date: business.endDate || null } : {}),
-        ...(business?.campaignLifecycle !== undefined ? { campaign_lifecycle: business.campaignLifecycle } : {}),
-        ...(commerce.offerings !== undefined ? { rewards: commerce.offerings } : {}),
-        ...(commerce.registrationOptions !== undefined ? { registration_options: commerce.registrationOptions } : {}),
-      }, { headers: this.headers() });
+        const update = {
+          layout: { ...(stored.layout ?? layout), simpleStudio: document },
+          ...(slug !== undefined ? { slug } : {}),
+          ...(business?.title !== undefined ? { title: business.title } : {}),
+          ...(business?.targetAmount !== undefined ? { target_amount: business.targetAmount } : {}),
+          ...(business?.coverImageUrl !== undefined ? { cover_image_url: business.coverImageUrl } : {}),
+          ...(business?.videoUrl !== undefined ? { video_url: business.videoUrl } : {}),
+          ...(business?.heroType !== undefined ? { hero_type: business.heroType } : {}),
+          ...(business?.startDate !== undefined ? { start_date: business.startDate } : {}),
+          ...(business?.endDate !== undefined ? { end_date: business.endDate || null } : {}),
+          ...(business?.campaignLifecycle !== undefined ? { campaign_lifecycle: business.campaignLifecycle } : {}),
+          ...(commerce.offerings !== undefined ? { rewards: commerce.offerings } : {}),
+          ...(commerce.registrationOptions !== undefined ? { registration_options: commerce.registrationOptions } : {}),
+        };
+        const url = `${this.apiUrl}/${campaignId}`;
+        return this.http.patch<any>(
+          design ? `${url}/studio-design` : url,
+          design ? { ...design, campaignUpdate: update } : update,
+          { headers: this.headers() },
+        );
       }),
       map(r => this.fromSnake(r)),
     );

@@ -1,4 +1,4 @@
-import { CampaignHeroPreview, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, campaignHeroDesign, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -157,18 +157,26 @@ export class InspectorService implements OnDestroy {
 
   // ---- editing (formerly the core engine's `#fields` / document listeners) ------------------------------------
   private readonly state = inject(CampaignStateService);
-  readonly heroPreview = inject(CampaignHeroPreview, { optional: true });
+  private readonly heroEditable = inject(STUDIO_HERO_EDITABLE, { optional: true });
+  get heroDesign() { return campaignHeroDesign(this.doc); }
   private readonly publication = inject(STUDIO_PUBLICATION, { optional: true });
 
   get showCampaignHeroPreview(): boolean {
-    return !!this.heroPreview && !!this.publication && !!this.host
+    return this.heroEditable?.() === true && !!this.publication && !!this.host
       && this.h.selected() === 'hero' && supportsCampaignHeroPreview(this.doc);
   }
 
   setCampaignHeroPreview(choice: 'wide' | 'compact', enabled: boolean): void {
-    if (!this.showCampaignHeroPreview || !this.heroPreview) return;
-    this.heroPreview[choice] = enabled;
-    this.h.renderPreview();
+    if (!this.showCampaignHeroPreview) return;
+    this.change(() => {
+      const hero = this.doc.content.hero;
+      if (choice === 'wide') {
+        if (enabled) hero.openingLayout = 'wide';
+        else delete hero.openingLayout;
+      } else {
+        hero.compactOnScroll = enabled;
+      }
+    });
   }
   host: InspectorHost | null = null;
   /** Editor state of the Inspector (UI only, not saved). */

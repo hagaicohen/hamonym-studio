@@ -11,6 +11,7 @@ import { isoDate, parseIsoDate } from './vendor-v462/management/management-model
 import { UploadService } from '../../../core/services/upload.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaStoreService, isMediaRef } from './vendor-v462/media/media-store.service';
+import { STUDIO_HERO_EDITABLE } from './vendor-v462/preview/campaign-hero-preview';
 import { CampaignApiService, type StudioDesignChange, type StudioDesignValue } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { CurrentContextService } from '../../../core/services/current-context.service';
@@ -256,6 +257,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   private baselineDocument = '';
+  private storedStudioDocument: CampaignDraft['layout']['simpleStudio'];
   private cleanFingerprint = '';
   private initialized = false;
   private remoteRequested = false;
@@ -332,6 +334,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         campaignInfo.photo = this.auth.currentUser()?.picture || '';
         studioDocument['management'].managerSource = 'account';
       }
+      this.storedStudioDocument = structuredClone(this.campaign.layout.simpleStudio);
       this.localDocument = JSON.stringify(studioDocument);
 
       await this.loadStyles();
@@ -344,6 +347,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
         { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
+        { provide: STUDIO_HERO_EDITABLE, useValue: () => !!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal' },
         { provide: STUDIO_CHECKOUT, useValue: {
           preview: true,
           enabled: () => !this.archiveId && this.campaign.status === 'published',
@@ -519,7 +523,10 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       return;
     }
     const design = this.designChanges(document);
-    if (design.changes.length) {
+    const combinedHeroSave = design.changes.length > 0
+      && design.changes.every(({ field }) => field !== 'boxPlacement')
+      && (design.hasOtherChanges || !this.storedStudioDocument);
+    if (design.changes.length && !combinedHeroSave) {
       const savedDocument = this.campaign.id && this.campaign.layout.simpleStudio;
       if (!savedDocument || design.hasOtherChanges) {
         this.reportDesignSaveError(!savedDocument
@@ -534,6 +541,14 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         this.reportDesignSaveError((error as { status?: number })?.status === 409
           ? 'לא ניתן לשמור את העיצוב מול הגרסה הנוכחית של הקמפיין. הטיוטה נשמרה. ניתן לבדוק את הגרסה העדכנית בחלון נפרד.'
           : 'שינוי העיצוב לא נשמר בשרת. הטיוטה נשמרה.');
+      }
+      // Advance only the fields acknowledged by the targeted write. Other
+      // stored fields may have changed while this editor was open.
+      const storedHero = (this.storedStudioDocument?.['content'] as { hero?: Record<string, unknown> } | undefined)?.hero;
+      for (const { field, next } of design.changes) {
+        if (!storedHero || field === 'boxPlacement') continue;
+        if (next.present) storedHero[field] = next.value;
+        else delete storedHero[field];
       }
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(document);
@@ -601,9 +616,12 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         // Keep the mounted editor, selection and history; only replace its URL.
         history.replaceState(history.state, '', `/campaigns/${this.campaign.id}/simple-studio`);
       } else {
-        const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business));
+        const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business, combinedHeroSave
+          ? { changes: design.changes, baseFingerprint: await this.storedStudioFingerprint() }
+          : undefined));
         this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
+      this.storedStudioDocument = structuredClone(this.campaign.layout.simpleStudio);
       this.toolbar?.donationFocusAvailable.set(this.campaign.studioDesignEnabled === true);
       this.baselineDocument = value;
       this.cleanFingerprint = this.fingerprint(JSON.parse(value));
@@ -616,7 +634,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       this.saveFeedbackTimer = setTimeout(() => this.saveSucceeded.set(false), 1200);
     } catch (error) {
       const response = error as { error?: { error?: string; message?: string }; message?: string };
-      this.saveError = response.error?.error ?? response.error?.message ?? response.message ?? 'שמירה לשרת נכשלה';
+      this.saveError = combinedHeroSave && (error as { status?: number })?.status === 409
+        ? 'הקמפיין השתנה בזמן העריכה. השינויים נשארו בעורך. פתחו את הגרסה העדכנית בחלון נוסף לפני שמירה חוזרת.'
+        : response.error?.error ?? response.error?.message ?? response.message ?? 'שמירה לשרת נכשלה';
       if (this.saveErrorToast) this.toasts.dismiss(this.saveErrorToast);
       this.saveErrorToast = this.toasts.show(error instanceof PublicationValidationError ? 'warning' : 'error', 'הקמפיין לא נשמר לשרת', `${this.saveError} השינויים נשמרו בעורך.`);
       throw new Error(this.saveError);
@@ -641,14 +661,21 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
 
   private bindCommerceForFullSave(): void {
     const current = this.studioState!.current;
-    if (!this.designChanges(current).changes.length) bindStudioCommerce(current, this.campaign);
+    const design = this.designChanges(current);
+    if (!design.changes.length || ((design.hasOtherChanges || !this.storedStudioDocument) && design.changes.every(({ field }) => field !== 'boxPlacement'))) {
+      bindStudioCommerce(current, this.campaign);
+    }
   }
 
   private designChanges(document: Record<string, any>): { changes: StudioDesignChange[]; hasOtherChanges: boolean } {
     const original = JSON.parse(this.baselineDocument || '{}');
     const candidate = structuredClone(document);
     const changes: StudioDesignChange[] = [];
-    const fields = [{ field: 'boxPlacement', path: ['content', 'donate', 'boxPlacement'] }];
+    const fields = [
+      { field: 'boxPlacement', path: ['content', 'donate', 'boxPlacement'] },
+      { field: 'openingLayout', path: ['content', 'hero', 'openingLayout'] },
+      { field: 'compactOnScroll', path: ['content', 'hero', 'compactOnScroll'] },
+    ];
     for (const { field, path } of fields) {
       const key = path[path.length - 1];
       const parent = (doc: Record<string, any>) => path.slice(0, -1).reduce((value, segment) => value?.[segment], doc);
@@ -679,7 +706,18 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     const content = structuredClone(document);
     // Wizard position is navigation state, not campaign content or design.
     if (content.management) delete content.management.entryWizard;
-    return JSON.stringify(content, (_key, value) => value && typeof value === 'object' && !Array.isArray(value)
+    return this.canonicalStudioJson(content);
+  }
+
+  private async storedStudioFingerprint(): Promise<string> {
+    // Match studioDocumentFingerprint on the server without resending the saved document.
+    const bytes = new TextEncoder().encode(this.canonicalStudioJson(this.storedStudioDocument ?? null));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  private canonicalStudioJson(document: unknown): string {
+    return JSON.stringify(document, (_key, value) => value && typeof value === 'object' && !Array.isArray(value)
       ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
   }
 
