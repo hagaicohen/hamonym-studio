@@ -21,20 +21,23 @@ export default async (request, context) => {
   catch { return new Response(null, {status: 400, headers: {'X-Robots-Tag': 'noindex'}}); }
   const isApi = /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
   const mode = Netlify.env.get('HAMONYM_ENV') === 'production' ? 'production' : 'sandbox';
-  const headers = mode === 'sandbox'
+  const configuredExposure = Netlify.env.get('HAMONYM_EXPOSURE');
+  const exposure = configuredExposure === undefined
+    ? mode === 'sandbox' ? 'legacy' : 'public'
+    : configuredExposure === 'public' && mode === 'production' ? 'public' : 'restricted';
+  const headers = exposure !== 'public'
     ? { 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'private, no-store' }
     : publicPage(pathname) ? {} : { 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
 
   const legacyPath = pathname.normalize('NFC').replace(/\/+$/, '');
-  if (['GET', 'HEAD'].includes(request.method) && Object.hasOwn(archiveAliases, legacyPath)) {
-    return new Response(null, {status:301, headers:{...headers, Location:archiveAliases[legacyPath]}});
-  }
-
   if (pathname === '/robots.txt') {
     return new Response('User-agent: *\nAllow: /\n', {headers: {...headers, 'Content-Type': 'text/plain; charset=utf-8'}});
   }
 
-  if (mode === 'sandbox' && !isApi && !publicPage(pathname)) {
+  const archiveAlias = ['GET', 'HEAD'].includes(request.method) && Object.hasOwn(archiveAliases, legacyPath);
+  const openPage = exposure === 'legacy' ? publicPage(pathname) || archiveAlias :
+    /^\/login\/?$/.test(pathname) || /^\/[a-z0-9-]+\.(?:js|css|woff2?|png|svg|ico|webp)$/i.test(pathname);
+  if (exposure !== 'public' && !isApi && !openPage) {
     const cookie = request.headers.get('cookie');
     let allowed = false;
     if (cookie?.includes('hamonym_sandbox=')) {
@@ -47,10 +50,16 @@ export default async (request, context) => {
     }
     if (!allowed) return new Response(null, {status: 302, headers: {...headers, Location: '/login'}});
   }
+  if (archiveAlias) {
+    return new Response(null, {status:301, headers:{...headers, Location:archiveAliases[legacyPath]}});
+  }
+
   if (isApi) {
     try {
       const readiness = await fetch(api + '/sandbox-ready', {redirect: 'manual', signal: AbortSignal.timeout(8000)});
-      if (readiness.status !== 204 || readiness.headers.get('x-hamonym-environment') !== mode) {
+      const backendExposure = readiness.headers.get('x-hamonym-exposure');
+      const exposureMatches = backendExposure === exposure || (backendExposure === null && configuredExposure === undefined);
+      if (readiness.status !== 204 || readiness.headers.get('x-hamonym-environment') !== mode || !exposureMatches) {
         return new Response('HAMONYM API unavailable', {status: 503, headers});
       }
     } catch { return new Response('HAMONYM API unavailable', {status: 503, headers}); }

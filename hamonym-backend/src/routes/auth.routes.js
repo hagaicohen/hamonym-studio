@@ -1,4 +1,4 @@
-const { enabled: sandboxEnabled, permitted: permittedSandboxEmail, issueSandboxCookie } = require('../middleware/sandbox-access');
+const { restrictedAccess, permitted: permittedSandboxEmail, issueSandboxCookie } = require('../middleware/sandbox-access');
 const { safeErrorMeta } = require('../middleware/safe-log');
 
 const {
@@ -201,7 +201,7 @@ router.post(
       const user =
         result.rows[0];
 
-      if (sandboxEnabled() && !permittedSandboxEmail(user.email)) {
+      if (restrictedAccess() && !permittedSandboxEmail(user.email)) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
 
@@ -492,7 +492,7 @@ router.post(
       const email =
         payload.email;
 
-      if (sandboxEnabled() && !permittedSandboxEmail(email)) {
+      if (restrictedAccess() && !permittedSandboxEmail(email)) {
         return res.status(403).json({ error: 'Account is not allowed in sandbox' });
       }
 
@@ -524,7 +524,7 @@ router.post(
       let user =
         userResult.rows[0];
 
-      if (sandboxEnabled()) {
+      if (restrictedAccess()) {
         const domain = email.toLowerCase().split('@').pop();
         const googleManagesEmail = domain === 'gmail.com' || payload.hd?.toLowerCase() === domain;
         if (!user || (user.google_id ? user.google_id !== googleId : !googleManagesEmail)) {

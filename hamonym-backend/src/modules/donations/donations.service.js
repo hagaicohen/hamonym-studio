@@ -1,6 +1,6 @@
 ﻿const db    = require('../../db/db');
 const { getDonationProvider } = require('../payment/donation-provider');
-const { sandboxTestCredentials } = require('../../middleware/sandbox-access');
+const { exposurePolicy, sandboxTestCredentials } = require('../../middleware/sandbox-access');
 const emailService = require('../email/email.service');
 const currencyConfig = require('../currency/currency.config');
 const exchangeRates = require('../currency/exchange-rate.service');
@@ -541,7 +541,10 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
   // 4. Cardcom payload
   const frontBase  = process.env.FRONTEND_URL || 'http://localhost:4200';
   // TEST returns through the frontend origin so the tester session accompanies it.
-  const returnBase = testCredentials ? frontBase : process.env.BACKEND_URL || 'http://localhost:3000';
+  const backendBase = process.env.BACKEND_URL || 'http://localhost:3000';
+  // Restricted checkout returns through Netlify, where the tester session cookie is available.
+  const returnBase = testCredentials || exposurePolicy() === 'restricted' ? frontBase : backendBase;
+  const webhookBase = testCredentials ? frontBase : backendBase;
 
   const payload = {
     // donationFallbackCredentials is guaranteed non-null here when
@@ -567,7 +570,7 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
     // the same whether this charge runs on Hamonym's platform terminal or an
     // entity's own verified Cardcom account, unlike a webhook configured once
     // in a specific terminal's admin panel. See docs/CARDCOM_INTEGRATION.md.
-    WebHookUrl: `${returnBase}/api/payment/webhook?secret=${process.env.CARDCOM_WEBHOOK_SECRET}`,
+    WebHookUrl: `${webhookBase}/api/payment/webhook?secret=${process.env.CARDCOM_WEBHOOK_SECRET}`,
     ReturnValue: String(donationId),
     Document: {
       To:       donor.name,

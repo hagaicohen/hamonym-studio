@@ -3,6 +3,13 @@ const requireAuth = require('./require-auth');
 
 const cookieName = 'hamonym_sandbox';
 const enabled = () => process.env.HAMONYM_ENV !== 'production';
+function exposurePolicy() {
+  const configured = process.env.HAMONYM_EXPOSURE;
+  if (configured === undefined) return enabled() ? 'legacy' : 'public';
+  return configured === 'public' && !enabled() ? 'public' : 'restricted';
+}
+
+const restrictedAccess = () => exposurePolicy() !== 'public';
 const permitted = email => typeof email === 'string' &&
   (process.env.HAMONYM_SANDBOX_EMAILS || '').split(',').map(value => value.trim().toLowerCase())
     .filter(Boolean).includes(email.trim().toLowerCase());
@@ -61,7 +68,7 @@ function cookieOptions() {
 }
 
 function issueSandboxCookie(res, token) {
-  if (enabled()) res.cookie(cookieName, token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+  if (restrictedAccess()) res.cookie(cookieName, token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
 }
 
 function publicRead(req) {
@@ -75,17 +82,19 @@ function publicRead(req) {
 
 function sandboxAccess(req, res, next) {
   const sandbox = enabled();
-  if (sandbox) res.set({ 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'no-store' });
+  const exposure = exposurePolicy();
+  if (exposure !== 'public') res.set({ 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'no-store' });
   const path = req.path.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/sandbox-ready' && req.method === 'GET') {
     res.set('X-Hamonym-Environment', sandbox ? 'sandbox' : 'production');
+    res.set('X-Hamonym-Exposure', exposure);
     return res.sendStatus(204);
   }
   if (path === '/auth/sandbox-logout' && req.method === 'GET') {
     res.clearCookie(cookieName, cookieOptions());
     return res.redirect('/login');
   }
-  if (!sandbox) return next();
+  if (exposure === 'public') return next();
   const loginRequest = req.method === 'POST' && ['/auth/login', '/auth/google'].includes(path);
   const origin = req.headers.origin;
   const localLogin = loginRequest && origin === 'http://localhost:4200';
@@ -102,8 +111,8 @@ function sandboxAccess(req, res, next) {
       origin !== process.env.FRONTEND_URL && !localLogin && !guidedWrite) return res.sendStatus(403);
   if (loginRequest) return next();
   if (['/auth/register', '/auth/forgot-password', '/auth/reset-password'].includes(path)) return res.sendStatus(403);
-  if (path === '/' || publicRead(req)) return next();
-  if (paymentMode() === 'test' && req.method === 'POST' && /^\/api\/payment\/(?:webhook|recurring-webhook)$/.test(path)) {
+  if (path === '/' || (exposure === 'legacy' && publicRead(req))) return next();
+  if (paymentMode() !== 'disabled' && req.method === 'POST' && /^\/api\/payment\/(?:webhook|recurring-webhook)$/.test(path)) {
     return next(); // The existing webhook handlers validate the provider secret.
   }
   if (!/^\/(?:api|auth)(?:\/|$)/.test(path)) return res.sendStatus(404);
@@ -120,4 +129,4 @@ function sandboxAccess(req, res, next) {
   });
 }
 
-module.exports = { enabled, permitted, publicRead, paymentMode, sandboxTestCredentials, sandboxAccess, issueSandboxCookie, restrictCardcom };
+module.exports = { enabled, exposurePolicy, restrictedAccess, permitted, publicRead, paymentMode, sandboxTestCredentials, sandboxAccess, issueSandboxCookie, restrictCardcom };
