@@ -26,7 +26,7 @@ export type NodeType = 'part' | 'box' | 'panel' | 'mount' | 'mtabs' | 'mpanel' |
   /** v4.49: a race's participants list, its panorama panel and its section when the page has no tabs; the mobile action bar. */
   | 'participants' | 'ppanel' | 'psection' | 'actionbar'
   /** v4.51: the simple donation page's form, before the action bar, and after it once a step moved it there. */
-  | 'simple' | 'simpleEnd';
+  | 'simple' | 'simpleEnd' | 'cexPanel';
 
 /** A node of the page: a part (its component), a plain element around parts, a panorama tab panel, the stats card's mount. */
 export class PageNode {
@@ -83,7 +83,7 @@ export class PageNode {
   before(node: PageNode): void { this.parent?.insertBefore(node, this); }
   after(node: PageNode): void { const p = this.parent; if (p) p.insertBefore(node, p.children[p.children.indexOf(this) + 1] || null); }
   get nextSibling(): PageNode | null { const p = this.parent; return p ? p.children[p.children.indexOf(this) + 1] || null : null; }
-  private detach(): void {
+  detach(): void {
     const p = this.parent;
     if (!p) return;
     p.children.splice(p.children.indexOf(this), 1);
@@ -244,33 +244,60 @@ export function pageLayout(input: LayoutInput): PageLayout {
       }
     }
   }
-  if (input.heroPreview?.wide || input.heroPreview?.compact) applyHeroPreview(page, layout, input.heroPreview);
+  if (input.heroPreview?.wide || input.heroPreview?.compact) applyHeroPreview(page, layout, input.heroPreview, input.campaign);
   layout.top.push(...page.children);
   return layout;
 }
 
-function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullable<LayoutInput['heroPreview']>): void {
+function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullable<LayoutInput['heroPreview']>, campaign: CardData): void {
   const hero = page.find('hero');
   if (!hero?.parent) return;
-  if (preview.wide) {
-    layout.wideHeroPreview = true;
-    const opening = new PageNode('box', 'cex-opening', 'section', ['cex-opening']);
-    hero.before(opening);
-    opening.append(new PageNode('part', 'cexIntro'));
-    const stats = page.find('stats');
-    if (stats) {
-      stats.styles.delete('order');
-      stats.addClass('cex-opening-stats');
-      opening.append(stats);
-    }
-    opening.append(hero, new PageNode('part', 'cexAction'));
-  }
-  if (preview.compact) {
-    const compact = new PageNode('part', 'cexCompact');
+  const compact = new PageNode('part', 'cexCompact');
+  if (!preview.wide) {
+    const panel = new PageNode('cexPanel', 'cex-panel');
+    panel.append(compact);
     const header = page.child('header');
-    if (header) header.after(compact);
-    else page.prepend(compact);
+    if (header) header.after(panel);
+    else page.prepend(panel);
+    return;
   }
+
+  layout.wideHeroPreview = true;
+  const opening = new PageNode('box', 'cex-opening', 'section', ['cex-opening']);
+  hero.before(opening);
+  const summary = new PageNode('box', 'cex-summary', 'div', ['cex-summary']);
+  summary.append(new PageNode('part', 'cexIntro'));
+  const stats = page.find('stats');
+  if (stats) {
+    stats.styles.delete('order');
+    stats.addClass('cex-opening-stats');
+    summary.append(stats);
+  }
+
+  if (preview.compact) {
+    const panel = new PageNode('cexPanel', 'cex-panel');
+    const header = page.child('header');
+    if (header) header.after(panel);
+    else page.prepend(panel);
+    panel.append(summary);
+    const media = campaign['content']?.hero;
+    if (media?.mediaType !== 'video' && media?.image) {
+      const wrapper = new PageNode('box', 'cex-panel-media', 'div', ['cex-panel-media']);
+      wrapper.append(hero);
+      panel.append(wrapper);
+    } else if (media?.mediaType === 'video' || (media?.showOrgLogo && media?.orgLogo)) {
+      opening.append(hero);
+      if (media?.mediaType === 'video' && (media.videoPoster || media.image)) panel.append(new PageNode('part', 'cexPoster'));
+    } else {
+      hero.detach();
+    }
+    panel.append(compact);
+    panel.after(new PageNode('part', 'cexReserve'));
+    opening.addClass('cex-opening-actions');
+  } else {
+    opening.append(summary, hero);
+  }
+  opening.append(new PageNode('part', 'cexAction'));
 }
 
 function focusDonation(body: PageNode): void {

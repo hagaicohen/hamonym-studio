@@ -27,8 +27,34 @@ function metric(value: unknown): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
-export function compactHeroVisible(scrollTop: number, wasVisible: boolean): boolean {
-  return wasVisible ? scrollTop > 60 : scrollTop >= 120;
+export function collapsingHeroFrame(offset: number, width: number, summary: number, collapsed: number, hasImage: boolean, hasPoster = false) {
+  const mobile = width <= 570;
+  const gutter = mobile ? 14 : 28;
+  const mediaWidth = hasImage ? Math.max(1, Math.min(1130, width - 2 * gutter)) : 0;
+  const mediaHeight = Math.min(465, mediaWidth / (mobile ? 1.6 : 2.28));
+  const expanded = summary ? Math.max(collapsed, summary + mediaHeight + (hasImage ? 8 : 0)) : 0;
+  const range = Math.max(1, summary ? expanded - collapsed : collapsed);
+  const clamp = (value: number) => Math.max(0, Math.min(value, 1));
+  const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
+  const progress = clamp(offset / range);
+  const height = summary ? mix(expanded, collapsed, progress) : collapsed * progress;
+  const thumbnail = clamp((progress - .7) / .3);
+  const thumbWidth = mobile ? 44 : 64;
+  const thumbHeight = mobile ? 42 : 52;
+  const right = mix((width - mix(mediaWidth, thumbWidth, progress * .75)) / 2,
+    mobile ? 10 : Math.max(12, Math.min(36, width * .03)), thumbnail);
+  const top = mix(mix(summary, collapsed, progress), (collapsed - thumbHeight) / 2, thumbnail);
+  const imageHeight = mix(mediaHeight * (1 - progress), thumbHeight, thumbnail);
+  return {
+    progress, height, expanded,
+    mediaTop: top, mediaRight: right,
+    mediaWidth: mix(mediaWidth, thumbWidth, progress * .75 + .25 * thumbnail),
+    mediaHeight: Math.min(Math.max(1, imageHeight), Math.max(1, height - top - 5)),
+    radius: mix(11, 6, progress),
+    thumbnailGap: hasImage || hasPoster ? (thumbWidth + 10) * thumbnail : 0,
+    fullAlpha: clamp(1 - progress * 3.1),
+    compactAlpha: clamp((progress - .25) / .25),
+  };
 }
 
 export function campaignHeroMetrics(stats: CardData | undefined) {

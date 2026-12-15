@@ -1,9 +1,9 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, compactHeroVisible, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -193,13 +193,20 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   `],
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
-  host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null' },
+  host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
   imports: [PublicAmbassadorPanelComponent, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
+  @case ('cexPanel') {
+    <div class="cex-anchor" [style]="cexFrameStyle()">
+      <section class="cex-panel" [class.cex-panel-settled]="(cexFrame()?.progress ?? 0) >= .82">
+        <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
+      </section>
+    </div>
+  }
   @case ('part') {<ng-container *ngTemplateOutlet="part; context: { $implicit: n }" />}
   @case ('panel') {<div class="ham-panorama-tab-panel" [attr.data-ham-panorama-panel]="n.id" data-ham-view-mode="grid" [hidden]="panelHidden(n)">@if (n.view) {<div class="ham-view-switcher" [attr.data-ham-view-controls]="n.id"><strong>{{ tabName(n.id) }}</strong><div class="ham-view-buttons" role="group" aria-label="בחירת תצוגה"><button type="button" class="ham-view-active" data-ham-view="grid" aria-label="גריד" title="גריד" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button><button type="button" data-ham-view="list" aria-label="רשימה" title="רשימה" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6h2M3 12h2M3 18h2"/></svg></button><button type="button" data-ham-view="carousel" aria-label="קרוסלה" title="קרוסלה" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2 7v10M22 7v10"/></svg></button></div></div>}@if (n.empty) {<p class="ham-panorama-empty">{{ n.empty }}</p>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
   @case ('mount') {<div [attr.class]="n.cls" [attr.style]="mountStyle(n)" [attr.data-shape]="n.data.shape" [attr.data-preset]="n.data.preset" [attr.data-text-tiles]="n.data.textTiles" [attr.data-text-icons]="n.data.textIcons" [attr.data-bold]="n.data.bold" [attr.data-glass]="n.data.glass" [attr.data-meter]="n.data.meter"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
@@ -215,7 +222,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @default {@switch (n.tag) {
     @case ('aside') {<aside [attr.class]="n.cls"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></aside>}
     @case ('section') {<section [attr.class]="n.cls" [attr.style]="n.style" [attr.aria-label]="n.label"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
-    @default {<div [attr.class]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
+    @default {<div [attr.class]="n.cls" [attr.style]="n.style"
+      [attr.inert]="n.id === 'cex-summary' && cexCompactVisible() ? '' : null"
+      [attr.aria-hidden]="n.id === 'cex-summary' && cexCompactVisible() ? 'true' : null"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
   }}
 }}</ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
@@ -241,6 +250,12 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       </div>
     }
   }
+  @case ('cexPoster') {
+    @if (cexPoster; as poster) {
+      <img class="cex-panel-poster" [src]="poster" alt="">
+    }
+  }
+  @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
   @case ('cexCompact') {
     @let metrics = cexMetrics;
     <div class="cex-compact" [attr.inert]="cexCompactVisible() ? null : ''"
@@ -250,15 +265,12 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         @if (metrics?.raised; as raised) { <bdi dir="ltr" class="cex-money cex-compact-amount" [style.--cex-money-length]="raised.length"><span class="cex-currency">{{ raised.symbol }}</span><span>{{ raised.number }}</span></bdi> }
         <div class="cex-compact-progress">
           @if (metrics?.progress != null) {
-            <progress [value]="metrics!.progress!" max="100" aria-label="??????? ?????"></progress>
+            <small>{{ metrics!.progress }}% מהיעד</small>
+            <progress [value]="metrics!.progress!" max="100" aria-label="התקדמות הגיוס"></progress>
           }
-          <small>
-            @if (metrics?.progress != null) { {{ metrics!.progress }}% מהיעד }
-            @if (metrics?.goal; as goal) { <bdi dir="ltr" class="cex-money cex-goal-money" [style.--cex-money-length]="goal.length"><span class="cex-currency">{{ goal.symbol }}</span><span>{{ goal.number }}</span></bdi> }
-          </small>
         </div>
         @if (cexDonationAvailable) {
-          <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+          <button type="button" class="cex-donate" (click)="focusSplitDonation()">לתרומה</button>
         }
       </div>
     </div>
@@ -298,6 +310,23 @@ export class PublicPageComponent implements OnDestroy {
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   readonly cexCompactVisible = signal(false);
+  readonly cexFrame = signal<ReturnType<typeof collapsingHeroFrame> | null>(null);
+  readonly cexFrameStyle = computed(() => {
+    const frame = this.cexFrame();
+    if (!frame) return null;
+    return {
+      '--cex-height': frame.height + 'px',
+      '--cex-media-top': frame.mediaTop + 'px',
+      '--cex-media-right': frame.mediaRight + 'px',
+      '--cex-media-width': frame.mediaWidth + 'px',
+      '--cex-media-height': frame.mediaHeight + 'px',
+      '--cex-media-radius': frame.radius + 'px',
+      '--cex-thumb-gap': frame.thumbnailGap + 'px',
+      '--cex-progress': frame.progress,
+      '--cex-full-alpha': frame.fullAlpha,
+      '--cex-compact-alpha': frame.compactAlpha,
+    };
+  });
   readonly cexHeaderOffset = signal(0);
   private stopCexScroll?: () => void;
   private cexBarElement: HTMLElement | null = null;
@@ -373,10 +402,12 @@ export class PublicPageComponent implements OnDestroy {
     target.focus({ preventScroll: true });
   }
 
+  get cexPoster(): string { return this.parts.safe(this.c['hero']?.videoPoster || this.c['hero']?.image); }
+
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
 
   private attachCexScroll(): void {
-    const element = this.host.querySelector<HTMLElement>(':scope > .cex-compact');
+    const element = this.host.querySelector<HTMLElement>(':scope > .cex-anchor');
     if (element === this.cexBarElement) {
       this.refreshCexScroll?.();
       return;
@@ -386,6 +417,7 @@ export class PublicPageComponent implements OnDestroy {
     this.refreshCexScroll = undefined;
     this.cexBarElement = element;
     this.cexCompactVisible.set(false);
+    this.cexFrame.set(null);
     this.cexHeaderOffset.set(0);
     const doc = this.host.ownerDocument;
     const win = doc.defaultView;
@@ -395,6 +427,8 @@ export class PublicPageComponent implements OnDestroy {
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => schedule());
     observer?.observe(this.host);
     let observedHeader: HTMLElement | null = null;
+    let observedSummary: HTMLElement | null = null;
+    let observedCompact: HTMLElement | null = null;
     const measure = () => {
       frame = null;
       if (!element.isConnected) return;
@@ -424,30 +458,45 @@ export class PublicPageComponent implements OnDestroy {
       }
       const headerOffset = header && /^(sticky|fixed)$/.test(win.getComputedStyle(header).position)
         ? Math.max(0, header.getBoundingClientRect().bottom - viewportTop) : 0;
+      const summary = element.querySelector<HTMLElement>('.cex-summary');
+      const compact = element.querySelector<HTMLElement>('.cex-compact-inner');
+      if (summary !== observedSummary) {
+        if (observedSummary) observer?.unobserve(observedSummary);
+        if (summary) observer?.observe(summary);
+        observedSummary = summary;
+      }
+      if (compact !== observedCompact) {
+        if (observedCompact) observer?.unobserve(observedCompact);
+        if (compact) observer?.observe(compact);
+        observedCompact = compact;
+      }
+      if (!element.clientWidth || !compact?.offsetHeight) return;
+      const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth, summary?.offsetHeight ?? 0, compact.offsetHeight,
+        !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'));
       const wasVisible = this.cexCompactVisible();
-      const visible = compactHeroVisible(scrollTop, wasVisible);
-      if (wasVisible && !visible && element.contains(doc.activeElement)) {
+      const visible = nextFrame.progress >= .5;
+      if (wasVisible && !visible && compact.contains(doc.activeElement)) {
         const heading = this.host.querySelector<HTMLElement>('.cex-headline h1, [data-part="hero"]');
         if (heading) {
           heading.tabIndex = -1;
           heading.focus({ preventScroll: true });
         }
       }
-      if (visible === wasVisible && headerOffset === this.cexHeaderOffset()) return;
       const focusCompactDonation = !wasVisible && visible && this.cexDonationAvailable
-        && doc.activeElement === header?.querySelector('.ham-header-donate');
+        && (doc.activeElement === header?.querySelector('.ham-header-donate') || !!summary?.contains(doc.activeElement));
       this.cexHeaderOffset.set(headerOffset);
+      this.cexFrame.set(nextFrame);
       this.cexCompactVisible.set(visible);
-      this.syncCtas();
+      if (visible !== wasVisible) this.syncCtas();
       this.cdr.detectChanges();
-      if (focusCompactDonation) element.querySelector<HTMLElement>('.cex-donate')?.focus({ preventScroll: true });
+      if (focusCompactDonation) compact.querySelector<HTMLElement>('.cex-donate')?.focus({ preventScroll: true });
     };
     const schedule = () => {
       if (frame === null) frame = win.requestAnimationFrame(measure);
     };
     win.addEventListener('resize', schedule, { passive: true });
     this.refreshCexScroll = schedule;
-    schedule();
+    measure();
     this.stopCexScroll = () => {
       scrollTarget?.removeEventListener('scroll', schedule);
       win.removeEventListener('resize', schedule);
