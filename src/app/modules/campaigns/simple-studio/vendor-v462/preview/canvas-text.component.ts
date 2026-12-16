@@ -39,7 +39,7 @@ import { PreviewSelectionService } from './preview-selection.service';
                 @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weightLabels[weight] }}</option> }
               </select> }
               @case ('size') { <input type="number" [min]="control.min ?? 10" [max]="control.max ?? 100" aria-label="גודל בפיקסלים" title="px" [value]="value" (change)="setStyle(control, $any($event.target).value)" /> }
-              @case ('color') { <ham-studio-color [value]="selection.storedCanvasColor(target, control) ?? value" [effectiveValue]="value" [resettable]="true" [checkContrast]="contrastRequired" (colorPreview)="previewColor($event)" (colorCommit)="commitColor(control, $event)" /> }
+              @case ('color') { <ham-studio-color [value]="selection.storedCanvasColor(target, control)" [effectiveValue]="value" [resettable]="true" [checkContrast]="contrastRequired" (colorPreview)="previewColor($event)" (colorCommit)="commitColor(control, $event)" /> }
               @case ('align') {
                 @let alignment = selection.canvasAlignmentChoice(target, control, value);
                 <div class="canvas-align" role="group" aria-label="יישור">

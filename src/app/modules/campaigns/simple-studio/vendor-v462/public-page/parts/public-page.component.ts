@@ -9,7 +9,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -542,7 +542,7 @@ export class PublicPageComponent implements OnDestroy {
     const subtitle = this.c['hero'];
     const size = Number(subtitle.subtitleFontSize);
     const weight = Number(subtitle.subtitleWeight);
-    const color = subtitle.subtitleColor;
+    const color = panoramaHeadingColor(subtitle, 'subtitle');
     const align = this.cexHeadingAlignment('subtitle');
     return [
       'text-align:' + align,
@@ -565,9 +565,7 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   get cexTitleColor(): string | null {
-    const color = this.c['hero']?.titleColor;
-    return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)
-      ? color : null;
+    return panoramaHeadingColor(this.c['hero'], 'title');
   }
 
   get cexTitleWeight(): number | null {

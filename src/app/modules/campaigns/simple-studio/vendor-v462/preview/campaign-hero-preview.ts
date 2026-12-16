@@ -55,6 +55,13 @@ export function panoramaHeadingAlignment(hero: CardData | undefined, line: HeroH
   return kind === 'dynamic' ? 'center' : 'right';
 }
 
+export function panoramaHeadingColor(hero: CardData | undefined, line: HeroHeading): string | null {
+  const choice = hero?.[line === 'title' ? 'titleColor' : 'subtitleColor'];
+  if (typeof choice === 'string' && /^#[0-9a-f]{6}$/i.test(choice)) return choice;
+  if (panoramaHeadingKind(hero) === 'solid') return null;
+  return line === 'title' ? '#332D43' : '#70726C';
+}
+
 export function canResetPanoramaHeadingAlignment(hero: CardData, line: HeroHeading): boolean {
   const choice = hero['headingAlignments']?.[panoramaHeadingKind(hero)]?.[line];
   const legacy = hero[line === 'title' ? 'titleAlign' : 'subtitleAlign'];
