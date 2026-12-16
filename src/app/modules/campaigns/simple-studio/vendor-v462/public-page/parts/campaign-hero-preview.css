@@ -399,7 +399,7 @@
 }
 #preview .cex-ambassador-anchor[data-cex-mode="compact"] .cex-fluid-row { grid-template-columns: minmax(0, 1fr); }
 #preview .cex-ambassador-anchor[data-cex-mode="compact"] :is(.cex-panel-media, .cex-panel-poster) { display: none; }
-#preview .cex-ambassador-anchor[data-cex-mode="compact"] .cex-fluid-data { grid-column: 1; }
+#preview .cex-ambassador-anchor[data-cex-mode="compact"] .cex-fluid-data { grid-column: 1; align-self: start; }
 /* Measure wrapped names at the same width before and after the sticky bar becomes visible. */
 #preview .cex-ambassador-anchor .cex-compact[inert] { inset-inline-end: auto; width: var(--cex-ambassador-bar-width, 100%); }
 #preview .cex-ambassador-anchor .cex-compact-inner.cex-ambassador-compact {
@@ -439,3 +439,201 @@
   #preview .cex-ambassador-raised progress { display: none; }
   #preview .cex-ambassador-compact .cex-donate { font-size: 12px; padding: 8px; }
 }
+
+/* CEX-AMB-01 R2: the ambassador summary shares the dynamic campaign HERO. */
+#preview .cex-ambassador-anchor .cex-summary {
+  padding: 22px var(--cex-row-margin, 28px) 0;
+}
+#preview .cex-ambassador-anchor .cex-headline h1 {
+  font-size: clamp(27px, 4cqw, 48px);
+}
+#preview .cex-ambassador-anchor .cex-headline :is(h1,h2) {
+  color: #25242c;
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+#preview .cex-ambassador-anchor .cex-headline p { margin: 5px 0 18px; }
+
+#preview .cex-ambassador-anchor app-public-ambassador-panel {
+  max-width: 850px;
+  margin: 0 auto;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel section {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: start;
+  gap: 10px 22px;
+  padding: 21px 24px;
+  border-color: #e0e9e2;
+  border-radius: 14px;
+}
+#preview .cex-ambassador-anchor .cex-summary app-public-ambassador-panel section:has(.personal-stats) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .identity { gap: 15px; }
+#preview .cex-ambassador-anchor app-public-ambassador-panel :is(img,.initials) {
+  width: 82px;
+  height: 82px;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #c9ded2;
+  font-size: 24px;
+  font-weight: 850;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel h2 {
+  color: #25242c;
+  font-size: 30px;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  font-weight: 850;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .bio {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .bio > small:first-of-type {
+  order: -1;
+  color: var(--fundraising-accent, #21695f);
+  font-weight: 700;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .bio p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #54665c;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .personal-stats { padding-inline-start: 22px; }
+#preview .cex-ambassador-anchor app-public-ambassador-panel .personal-money {
+  font-size: min(clamp(36px, 5.4cqw, 60px), calc(var(--cex-personal-width, 43cqw) / var(--cex-personal-length, 1)));
+  line-height: 1.05;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .personal-progress {
+  display: block;
+  height: 17px;
+  margin: 10px 0 7px;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .actions {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#preview .cex-ambassador-anchor app-public-ambassador-panel .campaign-link {
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+#preview .cex-ambassador-campaign-total {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
+  align-items: center;
+  gap: 12px;
+  max-width: 850px;
+  margin: 12px auto 0;
+  padding: 10px 4px;
+  border-bottom: 1px solid #dfe6df;
+  color: #68756d;
+  font-size: 12px;
+  text-align: center;
+}
+#preview .cex-ambassador-campaign-total bdi {
+  display: block;
+  white-space: nowrap;
+  color: #25242c;
+  font-size: 17px;
+  font-weight: 700;
+}
+#preview .cex-ambassador-campaign-total progress { height: 6px; margin-top: 5px; }
+
+#preview .cex-ambassador-anchor .cex-split { gap: 0; padding: 0; }
+#preview .cex-ambassador-anchor .cex-split .cex-headline h2 { font-size: 25px; }
+#preview .cex-ambassador-anchor .cex-split .cex-headline p { font-size: 12px; margin-bottom: 11px; }
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel section {
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+}
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .identity { gap: 10px; }
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel :is(img,.initials) {
+  width: 55px;
+  height: 55px;
+  font-size: 18px;
+}
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel h2 { font-size: 24px; }
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .bio p { font-size: 12px; }
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .personal-stats { border: 0; padding: 0; }
+#preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .personal-money { font-size: min(39px, calc(83cqw / var(--cex-personal-length, 1))); }
+#preview .cex-ambassador-anchor .cex-split .cex-ambassador-campaign-total { gap: 6px; margin-top: 7px; padding: 6px 0; }
+#preview .cex-ambassador-anchor .cex-split .cex-ambassador-campaign-total bdi { font-size: 13px; }
+#preview .cex-ambassador-anchor .cex-split .cex-ambassador-campaign-progress { display: none; }
+#preview .cex-ambassador-anchor .cex-ambassador-identity :is(img,.cex-ambassador-avatar) {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--accent, #21695f);
+  background: #e1eee8;
+  font-weight: 850;
+}
+#preview .cex-ambassador-anchor .cex-ambassador-name strong { font-size: 19px; }
+#preview .cex-ambassador-anchor .cex-ambassador-raised .cex-money { font-size: min(28px, calc(47cqw / var(--cex-money-length))); }
+#preview .cex-ambassador-anchor .cex-ambassador-raised { color: var(--accent, #21695f); }
+#preview .cex-ambassador-anchor .cex-compact-inner.cex-ambassador-compact { min-height: 0; }
+#preview:has(> .cex-ambassador-anchor) .cex-give-section { max-width: 850px; padding-block: 20px; }
+#preview:has(> .cex-ambassador-anchor) > .campaign-body.cex-content { padding-block-start: 14px !important; }
+
+@container cex-frame (max-width: 680px) {
+  #preview .cex-ambassador-anchor .cex-summary { --cex-personal-width: 83cqw; padding: 15px 14px 0; }
+  #preview .cex-ambassador-anchor .cex-headline h1 { font-size: 30px; }
+  #preview .cex-ambassador-anchor .cex-headline p { font-size: 13px; margin-bottom: 13px; }
+  #preview .cex-ambassador-anchor .cex-summary app-public-ambassador-panel section:has(.personal-stats) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 15px;
+  }
+  #preview .cex-ambassador-anchor app-public-ambassador-panel :is(img,.initials) {
+    width: 64px;
+    height: 64px;
+    font-size: 20px;
+  }
+  #preview .cex-ambassador-anchor app-public-ambassador-panel h2 { font-size: 25px; }
+  #preview .cex-ambassador-anchor app-public-ambassador-panel .personal-stats {
+    border-inline: 0;
+    border-block-start: 1px solid #dfe6df;
+    padding: 12px 0 0;
+  }
+  #preview .cex-ambassador-anchor app-public-ambassador-panel .personal-progress { height: 14px; }
+  #preview .cex-ambassador-anchor .cex-ambassador-campaign-progress { display: none; }
+  #preview .cex-ambassador-anchor .cex-ambassador-campaign-total { font-size: 11px; gap: 6px; }
+  #preview .cex-ambassador-anchor .cex-ambassador-campaign-total bdi { font-size: 13px; }
+  #preview .cex-ambassador-anchor[data-cex-mode="split"] .cex-fluid-row {
+    display: block;
+  }
+  #preview .cex-ambassador-anchor[data-cex-mode="split"] .cex-fluid-data {
+    position: absolute;
+    inset: var(--cex-split-padding, 10px) 0 auto;
+  }
+  #preview .cex-ambassador-anchor[data-cex-mode="split"] .cex-panel-media {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  #preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .bio p { display: none; }
+  #preview .cex-ambassador-anchor .cex-split app-public-ambassador-panel .personal-stats {
+    border-block-start: 1px solid #dfe6df;
+    padding-block-start: 8px;
+  }
+  #preview .cex-ambassador-anchor .cex-ambassador-identity :is(img,.cex-ambassador-avatar) {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+  #preview .cex-ambassador-anchor .cex-ambassador-name strong { font-size: 15px; }
+  #preview .cex-ambassador-anchor .cex-ambassador-raised .cex-money { font-size: min(22px, calc(47cqw / var(--cex-money-length))); }
+  #preview .cex-ambassador-anchor .cex-ambassador-raised progress { display: none; }
+}
+
+#preview .cex-ambassador-anchor .cex-split .cex-headline { margin-block: 0; }
+#preview .cex-ambassador-anchor .cex-ambassador-compact .cex-donate { overflow: visible; }

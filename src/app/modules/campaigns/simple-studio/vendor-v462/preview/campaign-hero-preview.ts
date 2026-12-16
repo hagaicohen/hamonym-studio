@@ -54,22 +54,22 @@ function metric(value: unknown): number | null {
 
 export function collapsingHeroFrame(
   offset: number, width: number, summary: number, collapsed: number,
-  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0,
+  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false,
 ) {
-  const mobile = width <= 570;
+  const mobile = width <= (ambassador ? 680 : 570);
   const gutter = mobile ? 14 : 28;
   const contentWidth = Math.max(1, Math.min(1130, width - 2 * gutter));
   const margin = (width - contentWidth) / 2;
   const gap = 16;
-  const splitGap = mobile ? 8 : gap;
+  const splitGap = mobile && !ambassador ? 8 : gap;
   const padding = mobile ? 10 : 12;
   const thumbWidth = mobile ? 48 : 64;
   const thumbHeight = mobile ? 42 : 52;
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
   const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
-  const fullMediaHeight = hasImage ? Math.min(465, contentWidth / (mobile ? 1.6 : 2.28)) : 0;
+  const fullMediaHeight = hasImage ? Math.min(ambassador ? 430 : 465, contentWidth / (ambassador ? (mobile ? 1.8 : 2.45) : (mobile ? 1.6 : 2.28))) : 0;
   const fullMediaTop = summary + (hasImage ? gap : 0);
-  const splitMediaWidth = Math.max(0, (contentWidth - gap) * .66);
+  const splitMediaWidth = Math.max(0, (contentWidth - gap) * (ambassador ? .62 : .66));
   const splitDataWidth = mobile || !hasImage ? contentWidth : contentWidth - gap - splitMediaWidth;
   const expanded = summary ? fullMediaTop + fullMediaHeight : 0;
   const range = Math.max(1, summary ? expanded - collapsed : collapsed);
@@ -78,7 +78,7 @@ export function collapsingHeroFrame(
   const compactAt = mobile ? 220 : 144;
   const stackedRoom = mobile && hasImage ? 64 + splitGap : 0;
   const shortAt = Math.max(mobile ? 285 : 205, splitContent + stackedRoom + 2 * padding);
-  const compactHeight = Math.max(collapsed, compactAt, shortContent + stackedRoom + 2 * padding);
+  const compactHeight = Math.max(collapsed, ambassador ? shortContent + (mobile && hasImage ? splitGap : 0) + 2 * padding : Math.max(compactAt, shortContent + stackedRoom + 2 * padding));
   const splitHeight = Math.max(
     shortAt, compactHeight, fullMediaTop + Math.min(64, fullMediaHeight),
     mobile ? 395 : Math.max(390, Math.min(535, expanded - 90)),
@@ -91,17 +91,17 @@ export function collapsingHeroFrame(
   const compactEntryWidth = Math.min(splitMediaWidth, mobile ? 104 : 124);
   const mediaWidth = mode === 'immersive' ? contentWidth
     : mode === 'compact' ? mix(thumbWidth, summary ? compactEntryWidth : thumbWidth, compactProgress)
-    : mobile ? contentWidth : mix(splitMediaWidth, compactEntryWidth, splitProgress);
+    : mobile ? contentWidth : ambassador ? splitMediaWidth : mix(splitMediaWidth, compactEntryWidth, splitProgress);
   const splitDataHeight = splitTight ? shortContent : splitContent;
   const mediaHeight = mode === 'immersive' ? Math.max(0, height - fullMediaTop)
     : mode === 'compact' ? mix(thumbHeight, summary ? (mobile ? 102 : 126) : thumbHeight, compactProgress)
     : Math.max(0, height - 2 * padding - (mobile ? splitGap + splitDataHeight : 0));
   const mediaTop = mode === 'immersive' ? fullMediaTop
-    : mode === 'compact' ? Math.max(0, (height - mediaHeight) / 2) : padding;
+    : mode === 'compact' ? Math.max(0, (height - mediaHeight) / 2) : padding + (ambassador && mobile ? splitDataHeight + splitGap : 0);
 
   return {
     progress, height, expanded, mode, splitHeight, splitTight, splitDataWidth, contentWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
-    mediaTop, mediaWidth: hasImage || (hasPoster && mode === 'compact') ? mediaWidth : 0, mediaHeight,
+    mediaTop, splitPadding: padding, mediaWidth: hasImage || (hasPoster && mode === 'compact') ? mediaWidth : 0, mediaHeight,
     logoScale: mode === 'immersive' ? 1 : mix(.72, .44, splitProgress),
     logoOpacity: mode === 'compact' ? 0 : mode === 'immersive' ? 1 : clamp((height - compactHeight) / 85),
     radius: mix(11, 6, progress),

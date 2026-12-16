@@ -202,7 +202,6 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
-    @if (dynamicAmbassador) { <ng-container *ngTemplateOutlet="ambassadorPanel" /> }
     <div class="cex-anchor" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
       <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="cexCompactVisible()" [class.cex-compact-intermediate]="cexFrame()?.compactIntermediate">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
@@ -218,9 +217,13 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
           <div class="cex-split" [attr.inert]="visible ? null : ''" [attr.aria-hidden]="!visible"
                [class.cex-split-active]="visible" [class.cex-split-tight]="tight">
             <ng-container *ngTemplateOutlet="cexIdentity; context: { split: true }" />
-            @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" [cexCampaignTotal]="!!dynamicAmbassador" cls="cex-split-stats"></section> }
-            @if (cexDonationAvailable) {
-              <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+            @if (dynamicAmbassador) {
+              <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
+            } @else {
+              @if (cexMetrics) { <section ham-stats-part [cexSecondary]="true" cls="cex-split-stats"></section> }
+              @if (cexDonationAvailable) {
+                <button type="button" class="cex-donate" (click)="focusSplitDonation()">{{ cexDonateLabel }}</button>
+              }
             }
           </div>
         }
@@ -245,7 +248,11 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     @case ('section') {<section [attr.class]="n.cls" [attr.style]="n.style" [attr.aria-label]="n.label"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
     @default {<div [attr.class]="n.cls" [attr.style]="n.style"
       [attr.inert]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? '' : null"
-      [attr.aria-hidden]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? 'true' : null"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
+      [attr.aria-hidden]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? 'true' : null"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
+      @if (n.id === 'cex-summary' && dynamicAmbassador) {
+        <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
+      }
+    </div>}
   }}
 }}</ng-template><ng-template #cexIdentity let-split="split">
   @if (cexHeadingVisible) {
@@ -259,6 +266,27 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     </div>
   }
 </ng-template>
+<ng-template #cexAmbassadorSummary>
+  <ng-container *ngTemplateOutlet="ambassadorPanel" />
+  @if (cexMetrics; as metrics) {
+    @if (metrics.raised || metrics.goal || metrics.progress != null) {
+      <div class="cex-ambassador-campaign-total" aria-label="????? ??????? ???????">
+        @if (metrics.raised; as raised) {
+          <div>?? ???? ??????? <bdi dir="ltr">{{ raised.symbol }}{{ raised.number }}</bdi></div>
+        }
+        @if (metrics.goal; as goal) {
+          <div>??? ??????? <bdi dir="ltr">{{ goal.symbol }}{{ goal.number }}</bdi></div>
+        }
+        @if (metrics.progress != null) {
+          <div class="cex-ambassador-campaign-progress">
+            {{ metrics.progress }}% ???? ???????
+            <progress [value]="metrics.progress" max="100" aria-label="??????? ???? ???????"></progress>
+          </div>
+        }
+      </div>
+    }
+  }
+</ng-template>
 <ng-template #cexCompactContents>
     @let metrics = cexMetrics;
     @let panel = dynamicAmbassador;
@@ -268,6 +296,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         @if (panel) {
           <div class="cex-ambassador-identity">
             @if (panel.ambassador.photoUrl || panel.ambassador.accountPhotoUrl; as photo) { <img [src]="photo" alt="" /> }
+            @else { <span class="cex-ambassador-avatar" aria-hidden="true">{{ ambassadorInitials(panel.ambassador.fullName) }}</span> }
             <div class="cex-ambassador-name">
               <strong>{{ panel.ambassador.fullName }} · שגריר הקמפיין</strong>
               <small>{{ panel.campaignTitle }}</small>
@@ -343,7 +372,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
-  @case ('stats') {<section ham-stats-part [cexCampaignTotal]="!!dynamicAmbassador" [cls]="n.cls" [attr.style]="n.style"></section>}
+  @case ('stats') { @if (!dynamicAmbassador || !n.cls.includes('cex-opening-stats')) {<section ham-stats-part [cexCampaignTotal]="!!dynamicAmbassador" [cls]="n.cls" [attr.style]="n.style"></section>} }
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
   @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
@@ -359,7 +388,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @default {<section ham-block-part [part]="n.id" [cls]="cls(n.id) + ' ' + n.cls" [attr.style]="n.style"><section ham-content-collection [kind]="n.id" [device]="device"></section></section>}
 }</ng-template>
 <ng-template #ambassadorPanel>@if (actions?.ambassadorPanel?.(); as panel) {
-    <app-public-ambassador-panel [ambassador]="panel.ambassador" [campaignUrl]="panel.campaignUrl" [showAmounts]="panel.showAmounts" [editAction]="panel.edit" [dynamicHero]="!!dynamicAmbassador" [style.--fundraising-accent]="panel.accent" />
+    <app-public-ambassador-panel [ambassador]="panel.ambassador" [campaignUrl]="panel.campaignUrl" [showAmounts]="panel.showAmounts" [editAction]="panel.edit" [dynamicHero]="!!dynamicAmbassador" [style.--cex-personal-length]="compactPersonalFunding?.raised?.length" [style.--fundraising-accent]="panel.accent" />
   }</ng-template>
 @if (ambassadorPanelAnchor === 'top') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}
 <ng-container *ngTemplateOutlet="nodes; context: { $implicit: layout.top }" />`
@@ -377,6 +406,10 @@ export class PublicPageComponent implements OnDestroy {
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   get dynamicAmbassador() {
     return this.layout.dynamicHero ? this.actions?.ambassadorPanel?.() ?? null : null;
+  }
+
+  ambassadorInitials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] ?? '').join('');
   }
 
   get compactPersonalFunding() {
@@ -404,6 +437,7 @@ export class PublicPageComponent implements OnDestroy {
       '--cex-ambassador-bar-width': frame.contentWidth + 'px',
       '--cex-row-gap': frame.gap + 'px',
       '--cex-progress': frame.progress,
+      '--cex-split-padding': frame.splitPadding + 'px',
       '--cex-split-data-width': frame.splitDataWidth + 'px',
       '--cex-logo-scale': frame.logoScale,
       '--cex-logo-opacity': frame.logoOpacity,
@@ -594,7 +628,7 @@ export class PublicPageComponent implements OnDestroy {
       const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth,
         summary?.offsetHeight ?? 0, collapsedHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
-        normal?.offsetHeight, tight?.offsetHeight);
+        normal?.offsetHeight, tight?.offsetHeight, ambassador);
       const previousMode = this.cexMode();
       const densityChanged = previousMode === 'split' && nextFrame.mode === 'split'
         && this.cexFrame()?.splitTight !== nextFrame.splitTight;
@@ -821,7 +855,7 @@ export class PublicPageComponent implements OnDestroy {
         const rect = btn.getBoundingClientRect();
         return rect.bottom > viewport.top + 8 && rect.top < viewport.bottom - 8;
       });
-      sticky.setHidden(visible || ((this.cexMode() === 'split' || this.cexCompactVisible()) && this.cexDonationAvailable));
+      sticky.setHidden(visible || (((this.cexMode() === 'split' && !this.dynamicAmbassador) || this.cexCompactVisible()) && this.cexDonationAvailable));
     }
   }
 
