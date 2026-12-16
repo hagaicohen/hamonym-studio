@@ -744,7 +744,7 @@
 
 #preview .cex-v3 .cex-thermometer-label { justify-content: flex-end; }
 #preview .cex-v3 .cex-timebox {
-  max-width: 560px;
+  max-width: 640px;
   margin: 0 auto 21px;
   padding: 13px 18px 15px;
   border: 1px solid #d8e3db;
@@ -759,6 +759,10 @@
   font-size: 13px;
   font-weight: 700;
 }
+#preview .cex-v3 .cex-time-info { min-width: 0; }
+#preview .cex-v3 .cex-end-date { margin-top: 5px; color: #52665b; font-size: 12px; font-weight: 400; line-height: 1.5; }
+#preview .cex-v3 .cex-end-date time { color: #294b3e; font-weight: 700; white-space: nowrap; unicode-bidi: isolate; }
+#preview .cex-v3 .cex-time-expired .cex-end-date { color: #626962; }
 #preview .cex-v3 .cex-timebox > strong { color: #285e4d; font-size: 21px; }
 #preview .cex-v3 .cex-time-expired { background: #f0f0ed; color: #60665f; }
 #preview .cex-v3 .cex-time-units {
@@ -780,6 +784,7 @@
 #preview .cex-v3 .cex-time-units small { font-size: 10px; color: #63746a; }
 @container cex-frame (max-width: 570px) {
   #preview .cex-v3 .cex-timebox { flex-direction: column; gap: 8px; padding: 11px; margin-bottom: 16px; text-align: center; }
+  #preview .cex-v3 .cex-end-date { margin-top: 3px; }
   #preview .cex-v3 .cex-time-units { gap: 7px; }
   #preview .cex-v3 .cex-time-units b { font-size: 24px; }
   #preview .cex-v3 .cex-time-units div { min-width: 30px; }

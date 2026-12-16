@@ -3,6 +3,37 @@ import { DOCUMENT } from '@angular/common';
 
 const URGENT_SECONDS = 72 * 3600;
 
+const JERUSALEM_TIME = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+export function heroDeadlineDisplay(value: string | null) {
+  const source = value?.trim();
+  if (!source) return null;
+  const instant = Date.parse(source);
+  if (!Number.isFinite(instant)) return null;
+
+  const calendar = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(source);
+  if (!calendar) return null;
+  const [, year, month, day] = calendar;
+  const date = `${year}-${month}-${day}`;
+  const dateInstant = Date.parse(date);
+  if (!Number.isFinite(dateInstant) || new Date(dateInstant).toISOString().slice(0, 10) !== date) return null;
+
+  // Preserve the wall-clock notation for older unzoned inputs, and never invent a time for a date-only value.
+  const localTime = /^[T ](\d{2}:\d{2})/.exec(source.slice(date.length));
+  if (!localTime || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(source)) {
+    const label = `${day}.${month}.${year}` + (localTime ? ' · ' + localTime[1] : '');
+    return { instant, label, dateTime: localTime ? new Date(instant).toISOString() : date };
+  }
+
+  const parts = JERUSALEM_TIME.formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value;
+  const label = `${get('day')}.${get('month')}.${get('year')} · ${get('hour')}:${get('minute')}`;
+  return { instant, label, dateTime: new Date(instant).toISOString() };
+}
+
 export function heroDeadlineState(deadline: number, now: number) {
   if (!Number.isFinite(deadline)) return null;
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -21,9 +52,14 @@ export function heroDeadlineState(deadline: number, now: number) {
   template: `
     @if (state(); as time) {
       <div class="cex-timebox" [class.cex-time-expired]="time.expired">
-        <span>{{ time.expired ? 'מועד הסיום' : 'נותרו לסיום הקמפיין' }}</span>
+        <div class="cex-time-info">
+          <span>{{ time.expired ? 'מועד הסיום' : 'נותרו לסיום הקמפיין' }}</span>
+          @if (display; as end) {
+            <div class="cex-end-date">מועד סיום: <time dir="ltr" [attr.datetime]="end.dateTime">{{ end.label }}</time></div>
+          }
+        </div>
         @if (time.urgent) {
-          <div class="cex-time-units">
+          <div class="cex-time-units" role="timer" aria-live="off">
             @for (label of labels; track label; let i = $index) {
               @if (i > 0) { <i aria-hidden="true">:</i> }
               <div><b>{{ twoDigits(time.units[i]) }}</b><small>{{ label }}</small></div>
@@ -43,12 +79,12 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
   private readonly doc = inject(DOCUMENT);
   private readonly cdr = inject(ChangeDetectorRef);
   private timer?: number;
-  private deadline = NaN;
+  display: ReturnType<typeof heroDeadlineDisplay> = null;
 
   ngOnChanges(): void {
     this.stop();
-    this.deadline = this.endAt ? Date.parse(this.endAt) : NaN;
-    this.state.set(heroDeadlineState(this.deadline, Date.now()));
+    this.display = heroDeadlineDisplay(this.endAt);
+    this.state.set(heroDeadlineState(this.display?.instant ?? NaN, Date.now()));
     if (!this.state() || this.state()?.expired) return;
     this.doc.addEventListener('visibilitychange', this.tick);
     this.timer = this.doc.defaultView?.setInterval(this.tick, 1000);
@@ -58,7 +94,7 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
   twoDigits(value: number): string { return String(value).padStart(2, '0'); }
 
   private readonly tick = () => {
-    const state = heroDeadlineState(this.deadline, Date.now());
+    const state = heroDeadlineState(this.display?.instant ?? NaN, Date.now());
     this.state.set(state);
     this.cdr.detectChanges();
     if (state?.expired) this.stop();
