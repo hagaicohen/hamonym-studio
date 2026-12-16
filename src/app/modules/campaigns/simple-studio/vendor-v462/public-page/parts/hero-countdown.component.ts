@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, NgZone, OnChanges, OnDestroy, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
-const URGENT_SECONDS = 72 * 3600;
+const SECONDS_PER_DAY = 24 * 3600;
 
 const JERUSALEM_TIME = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -39,9 +39,9 @@ export function heroDeadlineState(deadline: number, now: number, hasExactTime = 
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   return {
     expired: seconds === 0,
-    urgent: hasExactTime && seconds > 0 && seconds <= URGENT_SECONDS,
-    days: Math.ceil(seconds / 86400),
-    units: [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60],
+    showClock: hasExactTime && seconds > 0,
+    days: hasExactTime ? Math.floor(seconds / SECONDS_PER_DAY) : Math.ceil(seconds / SECONDS_PER_DAY),
+    units: [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60],
   };
 }
 
@@ -62,7 +62,11 @@ export function heroDeadlineState(deadline: number, now: number, hasExactTime = 
               <span>הקמפיין הסתיים</span>
             } @else {
               <span>נותרו</span>
-              @if (time.urgent) {
+              @if (time.showClock) {
+                @if (time.days > 0) {
+                  <bdi>{{ time.days }} ימים</bdi>
+                  <span class="cex-deadline-separator" aria-hidden="true">·</span>
+                }
                 <bdi class="cex-deadline-clock" dir="ltr" role="timer" aria-live="off">{{ twoDigits(time.units[0]) }}:{{ twoDigits(time.units[1]) }}:{{ twoDigits(time.units[2]) }}</bdi>
               } @else {
                 <bdi>{{ time.days }} ימים</bdi>
@@ -111,6 +115,7 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
   readonly state = signal<ReturnType<typeof heroDeadlineState>>(null);
   private readonly doc = inject(DOCUMENT);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly zone = inject(NgZone);
   private timer?: number;
   display: ReturnType<typeof heroDeadlineDisplay> = null;
 
@@ -119,8 +124,10 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
     this.display = heroDeadlineDisplay(this.endAt);
     this.state.set(heroDeadlineState(this.display?.instant ?? NaN, Date.now(), (this.display?.dateTime.length ?? 0) > 10));
     if (this.staticDisplay || !this.state() || this.state()?.expired) return;
-    this.doc.addEventListener('visibilitychange', this.tick);
-    this.timer = this.doc.defaultView?.setInterval(this.tick, 1000);
+    this.zone.runOutsideAngular(() => {
+      this.doc.addEventListener('visibilitychange', this.tick);
+      this.timer = this.doc.defaultView?.setInterval(this.tick, 1000);
+    });
   }
 
   ngOnDestroy(): void { this.stop(); }
