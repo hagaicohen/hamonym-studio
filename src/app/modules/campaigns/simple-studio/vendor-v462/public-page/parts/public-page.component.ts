@@ -272,13 +272,14 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         }
         @else { <h1 [style.color]="cexOpeningV3 ? cexTitleColor : null"
           [style.font-weight]="cexOpeningV3 ? cexTitleWeight : null"
+          [style.text-align]="cexTextAlign(c['hero']?.titleAlign)"
           [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : null"
           [style.--cex-title-stroke]="cexOpeningV3 && cexTitleWeight != null && cexTitleWeight < 700 ? '0px' : null"
           [style.--cex-title-size]="cexOpeningV3 ? cexTitleSize : null">{{ cexTitle }}</h1> }
       }
       @if (!split && canvasSelection?.canEditCanvasText(canvasTargets.heroSubtitle)) {
-        <ham-canvas-text tag="p" [target]="canvasTargets.heroSubtitle" [value]="c['hero'].subtitle" />
-      } @else if (c['hero']?.subtitle) { <p>{{ c['hero'].subtitle }}</p> }
+        <ham-canvas-text tag="p" [target]="canvasTargets.heroSubtitle" [headingStyle]="canvasHeroSubtitleStyle" [value]="c['hero'].subtitle" />
+      } @else if (c['hero']?.subtitle) { <p [attr.style]="split ? null : canvasHeroSubtitleStyle">{{ c['hero'].subtitle }}</p> }
     </div>
   }
 </ng-template>
@@ -511,10 +512,12 @@ export class PublicPageComponent implements OnDestroy {
   readonly canvasTargets = CANVAS_TEXT_TARGETS;
   private readonly canvasPolicy = inject(STUDIO_DIRECT_EDIT, { optional: true });
   readonly canvasSelection = this.canvasPolicy ? inject(PreviewSelectionService) : null;
-  get staticCanvas(): boolean { return this.canvasSelection?.canvasEnabled === true; }
+  get staticCanvas(): boolean { return this.canvasSelection?.staticCanvas === true; }
 
   get canvasHeroHeadingStyle(): string {
+    const align = this.cexTextAlign(this.c['hero']?.titleAlign);
     const style = [
+      align && 'text-align:' + align,
       this.cexTitleColor && 'color:' + this.cexTitleColor,
       this.cexTitleWeight && 'font-weight:' + this.cexTitleWeight,
       this.cexTitleFamily && '--cex-title-family:' + this.cexTitleFamily,
@@ -522,6 +525,24 @@ export class PublicPageComponent implements OnDestroy {
       this.cexTitleWeight != null && this.cexTitleWeight < 700 && '--cex-title-stroke:0px',
     ];
     return style.filter(Boolean).join(';');
+  }
+
+  cexTextAlign(value: unknown): string | null {
+    return value === 'left' || value === 'right' || value === 'center' ? value : null;
+  }
+
+  get canvasHeroSubtitleStyle(): string {
+    const subtitle = this.c['hero'];
+    const size = Number(subtitle.subtitleFontSize);
+    const weight = Number(subtitle.subtitleWeight);
+    const color = subtitle.subtitleColor;
+    const align = this.cexTextAlign(subtitle.subtitleAlign);
+    return [
+      align && 'text-align:' + align,
+      size >= 10 && size <= 60 && size !== 14 && 'font-size:' + size + 'px',
+      weight >= 400 && weight <= 900 && weight !== 500 && 'font-weight:' + weight,
+      typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== '#ffffff' && 'color:' + color,
+    ].filter(Boolean).join(';');
   }
 
   readonly cexOpeningAnimation = new HeroOpeningAnimation(() => this.cdr.detectChanges());
@@ -626,7 +647,10 @@ export class PublicPageComponent implements OnDestroy {
     this.cexPanelDock.set(0);
     const doc = this.host.ownerDocument;
     const win = doc.defaultView;
-    if (!element || !win) return;
+    if (!element || !win) {
+      this.cexOpeningAnimation.destroy();
+      return;
+    }
     let frame: number | null = null;
     let scrollTarget: HTMLElement | Window | undefined;
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => schedule());

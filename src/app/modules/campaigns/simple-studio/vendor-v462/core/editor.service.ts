@@ -1,3 +1,4 @@
+import { ManagementEditService } from '../management/management-edit.service';
 import { ManagementViewService } from '../management/management-view.service';
 import { Injectable, Injector, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from './campaign-state.service';
@@ -109,6 +110,12 @@ export class EditorService implements OnDestroy {
     this.previewSel.attachHost({
       device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
       canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() === 'design',
+      canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).mode() !== 'publish',
+      renameCanvasCampaign: value => {
+        const edit = this.injector.get(ManagementEditService);
+        edit.snapshot();
+        edit.commit('meta.name', value);
+      },
       openCanvasField: target => {
         this.select(target.part);
         requestAnimationFrame(() => this.inspector.revealField(target.part, target.field));
@@ -251,7 +258,7 @@ export class EditorService implements OnDestroy {
   syncDonationCtas(): void { this.cards.syncDonationCtas(); }
 
   refreshCanvasMode(): void {
-    if (this.canvasEdit?.()) {
+    if (this.canvasEdit) {
       this.previewSel.canvasPanel.set(null);
       this.cards.refreshPublicActions();
       this.cards.attachPage();

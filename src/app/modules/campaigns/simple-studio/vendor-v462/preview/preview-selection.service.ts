@@ -20,6 +20,8 @@ export interface PreviewHost {
   /** A block a simple donation page cannot design. */
   locked(id: string): boolean;
   canvasEditEnabled(): boolean;
+  renameCanvasCampaign(value: string): void;
+  canvasStatic(): boolean;
   openCanvasField(target: CanvasTextTarget): void;
   /** A mobile block shown only from the navigation menu (or null). */
   setActiveNav(id: string | null): void;
@@ -48,11 +50,13 @@ export class PreviewSelectionService implements OnDestroy {
   private get h(): PreviewHost { if (!this.host) throw new Error('The preview has no editor host'); return this.host; }
   ngOnDestroy(): void { this.pencil.set(null); }
 
-  private finishCanvasText?: () => void;
+  private finishCanvasText?: () => boolean;
 
   readonly canvasPanel = signal<'tree' | 'inspector' | null>(null);
 
   get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true; }
+
+  get staticCanvas(): boolean { return this.host?.canvasStatic() === true; }
 
   toggleCanvasPanel(panel: 'tree' | 'inspector'): void {
     this.canvasPanel.update(current => current === panel ? null : panel);
@@ -64,37 +68,37 @@ export class PreviewSelectionService implements OnDestroy {
     return campaign.management?.campaignKind !== 'simple' && typeof campaign.content?.[target.part]?.[target.field] === 'string';
   }
 
-  beginCanvasText(target: CanvasTextTarget, finish: () => void): boolean {
+  beginCanvasText(target: CanvasTextTarget, finish: () => boolean): boolean {
     if (this.wide.isOpen || !this.canEditCanvasText(target)) return false;
-    this.finishCanvasText?.();
+    if (this.finishCanvasText?.() === false) return false;
     this.hide();
     this.h.select(target.part);
     this.finishCanvasText = finish;
     return true;
   }
 
-  endCanvasText(finish: () => void): void {
+  endCanvasText(finish: () => boolean): void {
     if (this.finishCanvasText === finish) this.finishCanvasText = undefined;
   }
 
   commitCanvasText(target: CanvasTextTarget, baseline: string, value: string): void {
-    if (target.businessName || !this.canEditCanvasText(target)) return;
+    if (!this.canEditCanvasText(target)) return;
     const part = this.state.current.content[target.part];
     if (part[target.field] !== baseline || value === baseline) return;
+    if (target.businessName) {
+      if (value.trim()) this.h.renameCanvasCampaign(value.trim());
+      return;
+    }
     this.state.change(() => { part[target.field] = value; });
-  }
-
-  canvasStyleValue(target: CanvasTextTarget, control: CanvasTextStyle): string {
-    if (!this.canEditCanvasText(target)) return '';
-    return String(this.state.current.content[target.part][control.field] ?? '');
   }
 
   setCanvasStyle(target: CanvasTextTarget, control: CanvasTextStyle, raw: string): void {
     if (!this.canEditCanvasText(target) || !target.styles?.includes(control)) return;
     const part = this.state.current.content[target.part];
-    const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' ? raw : Number(raw);
+    const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' || control.kind === 'align' ? raw : Number(raw);
     if (control.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(raw)) return;
-    if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < 10 || Number(value) > (control.max ?? 100))) return;
+    if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < (control.min ?? 10) || Number(value) > (control.max ?? 100))) return;
+    if (control.kind === 'align' && !['right', 'center', 'left'].includes(raw)) return;
     if (control.kind === 'weight' && ![400, 500, 600, 700, 800, 900].includes(Number(value))) return;
     if ((part[control.field] ?? '') === value) return;
     this.state.change(() => {

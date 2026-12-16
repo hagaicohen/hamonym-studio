@@ -93,7 +93,7 @@ export class ManagementControllerService implements OnDestroy {
   /** The work mode. The workspace's `hu-management-mode` class and the tab highlight are template bindings (v4.62). */
   setMode(next: ManagementMode): void {
     const view = this.view;
-    const wasDesign = view.mode() === 'design';
+    const previousMode = view.mode();
     view.mode.set(next);
     if (next === 'design') { this.editor.renderSections(); this.editor.renderInspector(); }
     view.activeTab.set(next === 'management' && view.page() === 'publish' ? 'publish' : next);
@@ -102,7 +102,7 @@ export class ManagementControllerService implements OnDestroy {
       view.mode.set('management'); view.page.set('publish'); this.drawManager();
       view.activeTab.set('publish');
     }
-    if (wasDesign !== (view.mode() === 'design')) this.editor.refreshCanvasMode();
+    if (previousMode !== view.mode()) this.editor.refreshCanvasMode();
     this.editor.crumbLabel.set(next === 'design' ? 'עורך חזותי ' : 'תצוגה חיה ');
     this.updateMeters();
   }

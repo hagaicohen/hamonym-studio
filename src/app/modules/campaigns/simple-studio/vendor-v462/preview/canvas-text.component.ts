@@ -1,8 +1,7 @@
-import { ManagementViewService } from '../management/management-view.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
 import { HERO_TITLE_FONTS } from './campaign-hero-preview';
-import { CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
+import { CanvasTextStyle, CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
 import { PreviewSelectionService } from './preview-selection.service';
 
 @Component({
@@ -17,70 +16,66 @@ import { PreviewSelectionService } from './preview-selection.service';
       @default { <h2 [attr.style]="headingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h2> }
     }
     <ng-template #textEditor>
-      @if (editing && !target.businessName) {
-        <span #entry class="canvas-text-entry" contenteditable="plaintext-only" role="textbox" aria-multiline="false" enterkeyhint="done"
-          [attr.aria-label]="target.label" [textContent]="baseline" (keydown)="editKey($event)" (click)="$event.stopPropagation()"></span>
-      } @else {
-        <button #trigger class="canvas-text-trigger" type="button" [attr.aria-label]="'עריכת ' + target.label"
-          (click)="begin($event)">{{ value || 'עריכת ' + target.label }}</button>
-      }
+      <span #entry class="canvas-text-entry" tabindex="0"
+        [attr.contenteditable]="editing ? 'plaintext-only' : null"
+        [attr.role]="editing ? 'textbox' : 'button'" [attr.aria-invalid]="invalid || null"
+        [attr.aria-label]="target.label" enterkeyhint="done" dir="auto"
+        [textContent]="editing ? baseline : value" (click)="begin($event)" (keydown)="editKey($event)"></span>
     </ng-template>
     @if (editing) {
-      <div class="canvas-text-actions" role="group" [attr.aria-label]="target.label" (click)="$event.stopPropagation()">
-        <strong>{{ target.label }}</strong>
-        @if (target.businessName) { <button #renameControl type="button" (click)="renameCampaign()">שינוי שם הקמפיין</button> }
-        <div class="canvas-text-style">
+      <div class="canvas-text-actions" [class.below]="toolbarBelow" role="toolbar" [attr.aria-label]="target.label" (click)="$event.stopPropagation()">
           @for (control of quickStyles; track control.field) {
-            @let value = selection.canvasStyleValue(target, control);
+            @let value = effective[control.kind];
             @switch (control.kind) {
-              @case ('font') { <select aria-label="גופן" [value]="value" (change)="selection.setCanvasStyle(target, control, $any($event.target).value)">
+              @case ('font') { <select aria-label="גופן" [value]="value" (change)="setStyle(control, $any($event.target).value)">
+                @if (effectiveFont) { <option [selected]="value === effectiveFont" [value]="effectiveFont" disabled>{{ effectiveFont }}</option> }
                 <option value="">ברירת מחדל</option>
-                @for (font of fonts; track font) { <option [value]="font">{{ font }}</option> }
+                @for (font of fonts; track font) { <option [selected]="value === font" [value]="font">{{ font }}</option> }
               </select> }
-              @case ('weight') { <select aria-label="משקל" [value]="value" (change)="selection.setCanvasStyle(target, control, $any($event.target).value)">
-                <option value="" disabled>משקל</option>
-                @for (weight of weights; track weight) { <option [value]="weight">{{ weight }}</option> }
+              @case ('weight') { <select aria-label="משקל" [value]="value" (change)="setStyle(control, $any($event.target).value)">
+                <option [selected]="!weights.includes(+value)" [value]="value" disabled>{{ value }}</option>
+                @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weight }}</option> }
               </select> }
-              @case ('size') { <input type="number" min="10" [max]="control.max ?? 100" aria-label="גודל" [value]="value" (change)="selection.setCanvasStyle(target, control, $any($event.target).value)" /> }
-              @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="selection.setCanvasStyle(target, control, $any($event.target).value)" /> }
+              @case ('size') { <input type="number" [min]="control.min ?? 10" [max]="control.max ?? 100" aria-label="גודל בפיקסלים" title="px" [value]="value" (change)="setStyle(control, $any($event.target).value)" /> }
+              @case ('align') { <select aria-label="יישור" (change)="setStyle(control, $any($event.target).value)">
+                <option value="right" [selected]="value === 'right' || value === 'start'">ימין</option>
+                <option value="center" [selected]="value === 'center'">מרכז</option>
+                <option value="left" [selected]="value === 'left' || value === 'end'">שמאל</option>
+              </select> }
+              @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="setStyle(control, $any($event.target).value)" /> }
             }
           }
-        </div>
-        <div>
-          @if (!target.businessName) { <button type="button" (click)="finish(true)">סיום</button>
-          <button type="button" (click)="finish(false)">ביטול</button> }
-          <button type="button" (click)="settings()">כל הגדרות האלמנט</button>
-        </div>
+        <button type="button" title="כל הגדרות האלמנט" aria-label="כל הגדרות האלמנט" (click)="settings()">&#9881;</button>
+        <button type="button" title="סיום עריכה" aria-label="סיום עריכה" (click)="finish(true)">&#10003;</button>
       </div>
+      @if (invalid) { <span class="canvas-title-error" role="alert">יש להזין שם לקמפיין</span> }
     }
   `,
   styles: [`
     :host { display: block; position: relative; min-inline-size: 0; }
-    .canvas-text-trigger, .canvas-text-entry {
-      font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit;
-      min-inline-size: 1em; padding: 0; border: 0; border-radius: 5px;
-      background: transparent; overflow-wrap: anywhere; display: inline; max-inline-size: 100%;
-      outline-offset: 3px;
+    .canvas-text-entry {
+      display: inline-block; min-inline-size: 1ch; min-block-size: 1lh; max-inline-size: 100%;
+      color: inherit; font: inherit; cursor: text; overflow-wrap: anywhere;
+      border-radius: 3px; outline-offset: 3px;
     }
-    .canvas-text-trigger { cursor: pointer; }
-    .canvas-text-trigger:is(:hover,:focus-visible) { outline: 1px solid #906cbd; }
-    .canvas-text-entry { display: inline-block; min-block-size: 1lh; cursor: text; outline: 2px solid #906cbd; background: #fcfaff; }
+    .canvas-text-entry:is(:hover,:focus-visible,[contenteditable]) { outline: 1px solid #9876bf; }
     .canvas-text-actions {
-      position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: 5; margin-block-start: 5px; text-align: start; direction: rtl;
-      display: grid; gap: 5px; inline-size: fit-content; max-inline-size: 100%;
-      box-sizing: border-box; padding: 6px 8px; border: 1px solid #e6dcef; border-radius: 8px;
-      background: #fff; color: #6b5485; font: 600 12px/1.4 Heebo, Arial, sans-serif;
+      position: absolute; z-index: 12; inset-block-end: calc(100% + 5px); left: 50%; translate: -50% 0;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
+      inline-size: max-content; max-inline-size: calc(100% - 8px); min-block-size: 40px;
+      box-sizing: border-box; padding: 4px 6px; border: 1px solid #ded5e8; border-radius: 8px;
+      background: #fff; color: #313746; box-shadow: 0 4px 15px #4d3e6420;
+      direction: rtl; font: 600 12px/1.4 Heebo, Arial, sans-serif;
     }
-    .canvas-text-actions strong { padding-block-end: 5px; border-block-end: 1px solid #ede7f3; }
-    .canvas-text-actions div { display: flex; flex-wrap: wrap; gap: 5px; }
-    .canvas-text-actions button {
-      min-block-size: 36px; padding: 4px 8px; border: 1px solid #e6dcef; border-radius: 6px;
-      background: #fff; color: inherit; font: inherit; cursor: pointer;
+    .canvas-text-actions.below { inset-block-end: auto; inset-block-start: calc(100% + 5px); }
+    .canvas-text-actions :is(input,select,button) {
+      min-inline-size: 0; max-inline-size: 105px; block-size: 30px; box-sizing: border-box;
+      padding: 2px 5px; border: 1px solid #e2e3e6; border-radius: 5px; background: #fff; color: inherit; font: inherit;
     }
-    .canvas-text-style :is(input,select) { max-inline-size: 100%; min-block-size: 32px; font: inherit; color: inherit; }
-    .canvas-text-style input[type="number"] { inline-size: 54px; }
-    .canvas-text-style input[type="color"] { inline-size: 36px; }
-    .canvas-text-actions button:focus-visible { outline: 2px solid #906cbd; outline-offset: 2px; }
+    .canvas-text-actions button { inline-size: 30px; cursor: pointer; }
+    .canvas-text-actions input[type="number"] { inline-size: 54px; }
+    .canvas-text-actions input[type="color"] { inline-size: 34px; }
+    .canvas-title-error { position: absolute; z-index: 13; inset-block-start: 100%; inset-inline-start: 0; background: #fff; color: #991b1b; font: 600 12px/1.5 Heebo, Arial, sans-serif; }
   `],
 })
 export class CanvasTextComponent implements OnDestroy {
@@ -89,33 +84,76 @@ export class CanvasTextComponent implements OnDestroy {
   @Input() showFont = true;
   @Input() tag: 'h1' | 'h2' | 'p' = 'h2';
   @Input() headingStyle = '';
-  @ViewChild('renameControl') private renameButton?: ElementRef<HTMLButtonElement>;
   @ViewChild('entry') private entry?: ElementRef<HTMLSpanElement>;
-  @ViewChild('trigger') private trigger?: ElementRef<HTMLButtonElement>;
   get quickStyles() { return (this.target.styles ?? []).filter(control => this.showFont || control.kind !== 'font'); }
   readonly fonts = HERO_TITLE_FONTS;
   readonly weights = [400, 500, 600, 700, 800, 900];
   readonly selection = inject(PreviewSelectionService);
-  private readonly management = inject(ManagementViewService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly element = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly switchTarget = () => this.finish(true, false);
   editing = false;
   baseline = '';
+  invalid = false;
+  toolbarBelow = false;
+  effective = { font: '', size: '', weight: '', color: '', align: 'center' };
+  effectiveFont = '';
 
-  begin(event: MouseEvent): void {
+
+  begin(event: MouseEvent | KeyboardEvent): void {
     event.stopPropagation();
-    if (!this.selection.beginCanvasText(this.target, this.switchTarget)) return;
+    const entry = this.entry?.nativeElement;
+    if (!entry || this.editing || !this.selection.beginCanvasText(this.target, this.switchTarget)) return;
     this.baseline = this.value;
     this.editing = true;
+    const win = entry.ownerDocument.defaultView;
+    const bounds = entry.getBoundingClientRect();
+    const canvasTop = entry.closest('#preview')?.getBoundingClientRect().top ?? 0;
+    this.toolbarBelow = bounds.top - Math.max(0, canvasTop) < 50;
+    this.readEffectiveStyle(entry);
     this.cdr.detectChanges();
-    if (this.target.businessName) this.renameButton?.nativeElement.focus();
-    else this.entry?.nativeElement.focus();
+    entry.focus({ preventScroll: true });
+    const caretDocument = entry.ownerDocument as Document & {
+      caretPositionFromPoint?(x: number, y: number): { offsetNode: Node; offset: number } | null;
+    };
+    const selection = win?.getSelection();
+    if (!selection) return;
+    const caret = 'clientX' in event ? caretDocument.caretPositionFromPoint?.(event.clientX, event.clientY) : null;
+    const fallback = 'clientX' in event && !caret ? caretDocument.caretRangeFromPoint?.(event.clientX, event.clientY) : null;
+    const node = caret?.offsetNode ?? fallback?.startContainer;
+    if (node && entry.contains(node)) selection.collapse(node, caret?.offset ?? fallback?.startOffset ?? 0);
+    else selection.collapse(entry, entry.childNodes.length);
+  }
+
+  private readEffectiveStyle(entry: HTMLElement): void {
+    const style = entry.ownerDocument.defaultView?.getComputedStyle(entry);
+    if (!style) return;
+    const firstFont = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const components = style.color.match(/\d+(?:\.\d+)?/g);
+    const color = components && components.length >= 3
+      ? '#' + components.slice(0, 3).map(value => Number(value).toString(16).padStart(2, '0')).join('')
+      : '#332d43';
+    const font = this.fonts.find(name => name.toLowerCase() === firstFont.toLowerCase());
+    this.effective = { font: font ?? firstFont, size: String(Math.round(parseFloat(style.fontSize))), weight: style.fontWeight, color, align: style.textAlign };
+    this.effectiveFont = font ? '' : firstFont;
+  }
+
+  setStyle(control: CanvasTextStyle, value: string): void {
+    this.selection.setCanvasStyle(this.target, control, value);
+    requestAnimationFrame(() => {
+      const entry = this.entry?.nativeElement;
+      if (this.editing && entry?.isConnected) {
+        this.readEffectiveStyle(entry);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   editKey(event: KeyboardEvent): void {
+    if (!this.editing && event.key === " ") { event.preventDefault(); this.begin(event); return; }
     if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
     event.preventDefault();
+    if (!this.editing && event.key === 'Enter') { this.begin(event); return; }
     event.stopPropagation();
     this.finish(event.key === 'Enter');
   }
@@ -138,27 +176,30 @@ export class CanvasTextComponent implements OnDestroy {
     this.finish(false);
   }
 
-  renameCampaign(): void {
-    if (!this.target.businessName || !this.selection.canEditCanvasText(this.target)) return;
-    this.finish(false, false);
-    this.management.goPage('identity');
-    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('#huPage input[data-hu-path="meta.name"]')?.focus());
-  }
-
   settings(): void {
-    this.finish(true, false);
-    this.selection.openCanvasSettings(this.target);
+    if (this.finish(true, false)) this.selection.openCanvasSettings(this.target);
   }
 
-  finish(commit: boolean, focus = true): void {
-    if (!this.editing) return;
-    const value = normalizeCanvasText(this.entry?.nativeElement.innerText ?? this.baseline);
+  finish(commit: boolean, focus = true): boolean {
+    if (!this.editing) return true;
+    const entry = this.entry?.nativeElement;
+    const value = normalizeCanvasText(entry?.innerText ?? this.baseline);
+    if (commit && this.target.businessName && !value.trim()) {
+      this.invalid = true;
+      entry?.focus({ preventScroll: true });
+      this.cdr.markForCheck();
+      return false;
+    }
     this.editing = false;
+    this.invalid = false;
     this.selection.endCanvasText(this.switchTarget);
+    if (entry) entry.textContent = commit ? value : this.baseline;
     if (commit && value !== this.baseline) this.selection.commitCanvasText(this.target, this.baseline, value);
-    if (!this.element.isConnected) return;
-    this.cdr.detectChanges();
-    if (focus) this.trigger?.nativeElement.focus({ preventScroll: true });
+    if (this.element.isConnected) {
+      this.cdr.detectChanges();
+      if (focus) entry?.focus({ preventScroll: true });
+    }
+    return true;
   }
 
   ngOnDestroy(): void { this.selection.endCanvasText(this.switchTarget); }

@@ -729,16 +729,16 @@
 @container cex-frame (max-width: 570px) {
   #preview .cex-v3 .cex-panel > .cex-summary { padding: 17px 14px 0; }
   #preview .cex-v3 .cex-summary .cex-headline h1 {
-    font-size: var(--cex-title-size, clamp(29px, 9.7cqw, 38px));
+    font-size: var(--cex-title-size, clamp(26px, 7.7cqw, 30px));
     -webkit-text-stroke: var(--cex-title-stroke, .5px) currentColor;
   }
   #preview .cex-v3 .cex-summary .cex-headline p { font-size: 14px; margin-block-end: 18px; }
   #preview .cex-v3 .cex-raised-summary-v3 .cex-raised {
-    font-size: min(clamp(41px, 16cqw, 64px), calc(min(132cqw, 1030px) / var(--cex-money-length)));
+    font-size: min(clamp(40px, 12cqw, 48px), calc(min(132cqw, 1030px) / var(--cex-money-length)));
     -webkit-text-stroke: .35px currentColor;
   }
   #preview .cex-v3 .cex-thermometer-label strong { font-size: 22px; }
-  #preview .cex-v3 .cex-raised-summary-v3 progress { height: 19px; }
+  #preview .cex-v3 .cex-raised-summary-v3 progress { height: 15px; }
   #preview .cex-v3 .cex-raised-summary-v3 .cex-indicators { margin-block-end: 16px; }
 }
 
@@ -852,4 +852,30 @@
     max-width: 100% !important;
     margin: 16px auto 0 !important;
   }
+}
+
+#preview.preview.mobile[data-studio-canvas] .ham-mobile-actionbar {
+  position: static;
+  padding-block-end: 12px;
+}
+#preview.preview.mobile .ham-hero-stats-mount:is([data-preset="classic"],[data-preset="dashboard"]) {
+  position: static;
+  inset: auto;
+  transform: none;
+  width: calc(100% - 28px);
+  max-width: 320px;
+  margin: 12px auto;
+}
+#preview.preview.mobile .ham-hero-stats-mount:is([data-preset="classic"],[data-preset="dashboard"]) > .ham-cdl-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+}
+
+#preview.preview.mobile:has(> .cex-anchor .cex-compact-visible .cex-donate) .ham-mobile-actionbar:has([data-ambassador]) {
+  grid-template-columns: 1fr;
+}
+#preview.preview.mobile:has(> .cex-anchor .cex-compact-visible .cex-donate) .ham-mobile-actionbar [data-donate] {
+  display: none;
 }

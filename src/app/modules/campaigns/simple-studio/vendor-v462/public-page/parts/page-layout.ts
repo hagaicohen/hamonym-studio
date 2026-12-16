@@ -477,17 +477,19 @@ function campaignLayout(input: LayoutInput, layout: PageLayout, page: PageNode, 
 function heroStatsCard(input: LayoutInput, layout: PageLayout, page: PageNode): void {
   const c = input.campaign, settings = c['management']?.heroStatsCard;
   const allowed = input.device === 'desktop' && c['template'] === 'panorama';
+  const mobileCard = input.device === 'mobile' && c['template'] === 'panorama'
+    && settings?.enabled && ['classic', 'dashboard'].includes(settings.preset);
   const sidebar = allowed && !settings?.enabled && settings?.sidebarStyled === true;
   const enabled = allowed && (!!settings?.enabled || sidebar);
-  if (!enabled) return;
+  if (!enabled && !mobileCard) return;
   const wrap = page.child('hero');
   const side = findBox(page, 'ham-desktop-donation-column');
-  const original = side?.child('stats');
-  if (!side || !original || (!sidebar && !wrap)) return;
+  const original = mobileCard ? page.find('stats') : side?.child('stats');
+  if (!original || (!mobileCard && !side) || (!sidebar && !wrap)) return;
   const race = c['management']?.campaignKind === 'race';
   // In a race, the race registration card is first in the sidebar.
-  const registration = side.find('races');
-  if (registration && race) side.prepend(registration);
+  const registration = side?.find('races');
+  if (registration && race) side?.prepend(registration);
   const preset = ['classic', 'dashboard', 'text', 'icons'].includes(settings.preset) ? (settings.preset === 'icons' ? 'text' : settings.preset) : 'classic';
   const mount = new PageNode('mount', 'statsCard', 'div', ['ham-hero-stats-mount', ...(sidebar ? ['ham-sidebar-stats-mount'] : [])]);
   if (settings.preset === 'icons') mount.addClass('ham-cdl-icons-variant');
@@ -519,7 +521,9 @@ function heroStatsCard(input: LayoutInput, layout: PageLayout, page: PageNode): 
   if (card.meter) mount.setStyle('--ham-meter-percent', card.barWidth);
   original.addClass('ham-cdl-card');
   layout.statsCard = card;
-  if (sidebar) {
+  if (mobileCard) {
+    wrap?.after(mount);
+  } else if (sidebar && side) {
     // Right before the donation box.
     const donationBox = side.child('donationBox');
     if (donationBox) side.insertBefore(mount, donationBox); else side.prepend(mount);
@@ -529,7 +533,7 @@ function heroStatsCard(input: LayoutInput, layout: PageLayout, page: PageNode): 
     mount.setStyle('transform', 'none', true);
     mount.setStyle('margin', '0', true);
   } else wrap!.append(mount);
-  if (race) {
+  if (race && side) {
     const card = side.find('races');
     if (card) side.prepend(card);
   }
