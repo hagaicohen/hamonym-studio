@@ -76,6 +76,7 @@ export class PublicPartsService implements OnDestroy {
    */
   revision = 0;
   private rendered: CardData | null = null;
+  colorPreview: ((campaign: CardData) => void) | null = null;
   get campaign(): CardData { return this.rendered ?? this.campaignState.current as CardData; }
 
   /** The page's parts that other code reaches (the core's handlers, AppComponent, the minute timer). */
@@ -98,7 +99,9 @@ export class PublicPartsService implements OnDestroy {
   beginRender(): void {
     this.revision++;
     this.rendered = null;
-    this.rendered = snapshot(this.campaignState.current as CardData);
+    const campaign = this.campaignState.current as CardData;
+    this.rendered = snapshot(campaign);
+    if (this.rendered !== campaign) this.colorPreview?.(this.rendered);
     this.panoramaSelected.set(null);
     this.mobileSelected.set(null);
     this.hover = null;

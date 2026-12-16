@@ -31,6 +31,7 @@ export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimens
 @Directive({ selector: '[hamCanvasToolbar]', standalone: true, host: { popover: 'manual' } })
 export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
   @Input({ required: true }) hamCanvasToolbar!: HTMLElement;
+  @Input() toolbarRespectHeadings = true;
   private readonly toolbar = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private cleanup?: () => void;
 
@@ -39,11 +40,11 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const doc = origin.ownerDocument;
     const win = doc.defaultView;
     const canvas = origin.closest<HTMLElement>('#preview');
-    if (!win || !canvas) return;
+    if (!win) return;
     const viewport = win.visualViewport;
-    const headingGroup = origin.closest('.cex-headline');
-    const campaignHeader = canvas.querySelector<HTMLElement>('.campaign-header');
-    const studioHeader = canvas.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
+    const headingGroup = this.toolbarRespectHeadings ? origin.closest('.cex-headline') : null;
+    const campaignHeader = canvas?.querySelector<HTMLElement>('.campaign-header');
+    const studioHeader = canvas?.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
     const clipping = (value: string) => /^(auto|scroll|hidden|clip|overlay)$/.test(value);
     let frame = 0;
     const repaint = () => {
@@ -54,7 +55,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
         right: (viewport?.offsetLeft ?? 0) + (viewport?.width ?? doc.documentElement.clientWidth),
         bottom: (viewport?.offsetTop ?? 0) + (viewport?.height ?? doc.documentElement.clientHeight),
       };
-      for (let element: HTMLElement | null = canvas; element && element !== doc.documentElement; element = element.parentElement) {
+      for (let element: HTMLElement | null = canvas ?? null; element && element !== doc.documentElement; element = element.parentElement) {
         const rect = element.getBoundingClientRect();
         const style = win.getComputedStyle(element);
         if (element === canvas || clipping(style.overflowX)) {

@@ -1,3 +1,4 @@
+import { StudioColorComponent } from '../preview/studio-color.component';
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, Input, OnChanges, OnDestroy, ViewEncapsulation, inject , HostListener } from '@angular/core';
 import { InspectorService } from './inspector.service';
 import type { FieldVM } from './inspector-model';
@@ -57,8 +58,8 @@ abstract class FieldControl {
 }
 
 /** text, url, number (money), datetime-local, color, textarea. */
-@Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: DIRECTIVES, selector: 'div[ham-text-field]',
-  template: `<label>{{ f.label }}</label>@if (f.control === 'textarea') {<textarea #i [attr.data-field]="f.key" [attr.maxlength]="f.maxlength ? '120' : null" [attr.data-scope]="f.scope" [attr.placeholder]="f.placeholder ?? null" ham-flags [hamValue]="f.text">{{ f.text }}</textarea>} @else {<input #i [attr.data-field]="f.key" [attr.maxlength]="f.maxlength ? '120' : null" [attr.data-scope]="f.scope" [attr.placeholder]="f.placeholder ?? null" [attr.type]="f.inputType" [attr.data-money]="f.money ? '1' : null" [attr.inputmode]="f.money ? 'decimal' : null" [attr.min]="f.numberMin ? '0' : null" ham-flags [hamValue]="f.text">}` })
+@Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: [...DIRECTIVES, StudioColorComponent], selector: 'div[ham-text-field]',
+  template: `<label>{{ f.label }}</label>@if (f.inputType === 'color') {<ham-studio-color [label]="f.label" [value]="f.text" [checkContrast]="ui.headingColorContrast(f.scope, f.key)" (colorPreview)="ui.setFieldColor(f.scope, f.key, $event, true)" (colorCommit)="ui.setFieldColor(f.scope, f.key, $event)" />} @else if (f.control === 'textarea') {<textarea #i [attr.data-field]="f.key" [attr.maxlength]="f.maxlength ? '120' : null" [attr.data-scope]="f.scope" [attr.placeholder]="f.placeholder ?? null" ham-flags [hamValue]="f.text">{{ f.text }}</textarea>} @else {<input #i [attr.data-field]="f.key" [attr.maxlength]="f.maxlength ? '120' : null" [attr.data-scope]="f.scope" [attr.placeholder]="f.placeholder ?? null" [attr.type]="f.inputType" [attr.data-money]="f.money ? '1' : null" [attr.inputmode]="f.money ? 'decimal' : null" [attr.min]="f.numberMin ? '0' : null" ham-flags [hamValue]="f.text">}` })
 export class TextFieldComponent extends FieldControl {}
 
 @Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: DIRECTIVES, selector: 'div[ham-slider-field]',

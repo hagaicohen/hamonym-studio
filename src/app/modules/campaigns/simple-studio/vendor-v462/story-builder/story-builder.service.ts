@@ -320,6 +320,25 @@ export class StoryBuilderService implements OnDestroy {
   /** The rich text of a text node, as the browser edits it. */
   canvasInput(e: Event): void { const el = (e.target as Element).closest<HTMLElement>('[data-sb-edit]'); if (!el) return; const f = this.find(el.dataset['sbEdit']!); if (!f) return; f.n.value = sanitizeStudioRichHtml(el.innerHTML); this.persist(); this.h.renderPreview(); }
 
+  previewStyleColor(key: string, color: string | null): void {
+    const selection = this.find(this.selectedId);
+    if (!selection) return;
+    const preview = structuredClone(selection.n);
+    if (color !== null) ((preview.style ??= {})[this.editDevice] ??= {})[key] = color;
+    this.restyle(selection.n.id, this.h.inline(preview, this.editDevice));
+  }
+
+  setStyleColor(key: string, value: string | null): void {
+    const selection = this.find(this.selectedId);
+    if (!selection) return;
+    this.update(() => {
+      selection.n.style ??= {};
+      const style = selection.n.style[this.editDevice] ??= {};
+      if (value === null) delete style[key];
+      else style[key] = value;
+    });
+  }
+
   propsInput(e: Event): void {
     if (e.target instanceof HTMLInputElement && e.target.hasAttribute('data-sb-story-link')) {
       e.target.setCustomValidity('');

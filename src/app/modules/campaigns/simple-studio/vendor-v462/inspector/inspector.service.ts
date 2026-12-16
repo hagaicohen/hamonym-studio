@@ -1,3 +1,4 @@
+import { PublicPartsService } from '../public-page/parts/public-parts.service';
 import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
@@ -311,6 +312,51 @@ export class InspectorService implements OnDestroy {
   }
   /** The legacy content / design tabs: a render (the unified editor always shows design). */
   onTab(): void { this.h.renderInspector(); }
+
+  headingColorContrast(scope: string, key: string): boolean {
+    return scope === 'hero' && this.heroDesign.wide && (key === 'titleColor' || key === 'subtitleColor');
+  }
+
+  private readonly colorParts = inject(PublicPartsService);
+
+  private applyColor(change: (doc: any, value: string) => void, value: string | null, preview: boolean): void {
+    if (preview) {
+      this.colorParts.colorPreview = value === null ? null : doc => change(doc, value);
+      this.h.renderPreview();
+    } else if (value !== null) {
+      this.change(() => change(this.doc, value));
+    }
+  }
+
+  setFieldColor(scope: string, key: string, value: string | null, preview = false): void {
+    const obj = this.scopeObject(scope);
+    if (!obj || (!preview && obj[key] === value)) return;
+    this.applyColor((doc, color) => {
+      const target = scope === 'theme' ? doc.theme : doc.content[scope];
+      if (!target) return;
+      target[key] = color;
+      if (['hero', 'title', 'donors', 'ambassadors', 'rewards', 'updates'].includes(scope)) target.typographyPreset = '';
+    }, value, preview);
+  }
+
+  setDonationColor(key: string, value: string | null, index?: number, preview = false): void {
+    this.applyColor((doc, color) => {
+      const d = doc.content.donate;
+      if (index !== undefined) {
+        const amount = d.boxAmounts?.[index];
+        if (amount) amount[key] = color;
+      } else if (DB_STYLE_KEYS.includes(key)) dbUpdateStyle(d, key, color, this.dbEditScope);
+      else d[key] = color;
+    }, value, preview);
+  }
+
+  setStatsCardColor(key: string, value: string | null, preview = false): void {
+    this.applyColor((doc, color) => { ((doc.management ??= {}).heroStatsCard ??= {})[key] = color; }, value, preview);
+  }
+
+  setSimpleDesignColor(key: string, value: string | null, preview = false): void {
+    if (this.simple) this.applyColor((doc, color) => { (doc.management.simpleDonation ??= {})[key] = color; }, value, preview);
+  }
 
   /** The generic `data-field` / `data-scope` binding, story block text and visibility (the core's `editInput`). */
   private fieldInput(e: Event): void {

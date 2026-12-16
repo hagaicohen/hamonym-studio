@@ -95,6 +95,12 @@ export class PreviewSelectionService implements OnDestroy {
     this.state.change(() => { part[target.field] = value; });
   }
 
+  storedCanvasColor(target: CanvasTextTarget, control: CanvasTextStyle): string | undefined {
+    if (!this.canEditCanvasText(target) || control.kind !== 'color') return undefined;
+    const value = this.state.current.content[target.part][control.field];
+    return typeof value === 'string' ? value : undefined;
+  }
+
   canResetCanvasAlignment(target: CanvasTextTarget): boolean {
     return this.canEditCanvasText(target) && target.part === 'hero'
       && this.state.current.content.hero?.openingLayout === 'wide';

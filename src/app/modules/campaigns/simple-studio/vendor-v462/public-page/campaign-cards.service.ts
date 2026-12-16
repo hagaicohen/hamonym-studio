@@ -110,7 +110,7 @@ export class CampaignCardsService implements OnDestroy {
       // What replacing the page's nodes did besides: the focus inside it was lost, and no scroll anchoring moved
       // the preview (its anchor node was gone): the scroll position is the same number, clamped to the new height.
       const focused = document.activeElement;
-      if (focused instanceof HTMLElement && focused !== preview && preview.contains(focused)) focused.blur();
+      if (focused instanceof HTMLElement && focused !== preview && preview.contains(focused) && !focused.closest('ham-canvas-text')) focused.blur();
       const top = preview.scrollTop, left = preview.scrollLeft;
       (page.instance as PublicPageComponent).render();
       page.changeDetectorRef.detectChanges();

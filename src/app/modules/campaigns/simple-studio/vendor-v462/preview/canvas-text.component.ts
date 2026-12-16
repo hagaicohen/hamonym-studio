@@ -1,20 +1,21 @@
+import { StudioColorComponent } from './studio-color.component';
 import { CanvasToolbarDirective } from './canvas-toolbar.directive';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
-import { HERO_TITLE_FONTS } from './campaign-hero-preview';
+import { HERO_TITLE_FONTS, readableHeroTitleColor } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
 import { PreviewSelectionService } from './preview-selection.service';
 
 @Component({
   selector: 'ham-canvas-text',
   standalone: true,
-  imports: [NgTemplateOutlet, CanvasToolbarDirective],
+  imports: [NgTemplateOutlet, CanvasToolbarDirective, StudioColorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (tag) {
-      @case ('h1') { <h1 [attr.style]="headingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h1> }
-      @case ('p') { <p [attr.style]="headingStyle"><ng-container *ngTemplateOutlet="textEditor" /></p> }
-      @default { <h2 [attr.style]="headingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h2> }
+      @case ('h1') { <h1 [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h1> }
+      @case ('p') { <p [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></p> }
+      @default { <h2 [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h2> }
     }
     <ng-template #textEditor>
       <span #entry class="canvas-text-entry" tabindex="0"
@@ -38,7 +39,7 @@ import { PreviewSelectionService } from './preview-selection.service';
                 @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weightLabels[weight] }}</option> }
               </select> }
               @case ('size') { <input type="number" [min]="control.min ?? 10" [max]="control.max ?? 100" aria-label="גודל בפיקסלים" title="px" [value]="value" (change)="setStyle(control, $any($event.target).value)" /> }
-              @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="setStyle(control, $any($event.target).value)" /> }
+              @case ('color') { <ham-studio-color [value]="selection.storedCanvasColor(target, control) ?? value" [effectiveValue]="value" [resettable]="true" [checkContrast]="contrastRequired" (colorPreview)="previewColor($event)" (colorCommit)="commitColor(control, $event)" /> }
               @case ('align') {
                 @let alignment = selection.canvasAlignmentChoice(target, control, value);
                 <div class="canvas-align" role="group" aria-label="יישור">
@@ -96,7 +97,6 @@ import { PreviewSelectionService } from './preview-selection.service';
     .canvas-text-actions[data-compact-toolbar] .canvas-font { inline-size: 118px; }
     .canvas-text-actions[data-compact-toolbar] .canvas-weight { inline-size: 71px; }
     .canvas-text-actions input[type="number"] { inline-size: 54px; }
-    .canvas-text-actions input[type="color"] { inline-size: 34px; }
     .canvas-title-error { position: absolute; z-index: 13; inset-block-start: 100%; inset-inline-start: 0; background: #fff; color: #991b1b; font: 600 12px/1.5 Heebo, Arial, sans-serif; }
   `],
 })
@@ -105,6 +105,21 @@ export class CanvasTextComponent implements OnDestroy {
   @Input() value = '';
   @Input() tag: 'h1' | 'h2' | 'p' = 'h2';
   @Input() headingStyle = '';
+  @ViewChild(StudioColorComponent) private colorPicker?: StudioColorComponent;
+  private draftColor: string | null = null;
+  get contrastRequired(): boolean { return this.selection.canResetCanvasAlignment(this.target); }
+  get activeHeadingStyle(): string {
+    if (!this.draftColor) return this.headingStyle;
+    const color = this.contrastRequired ? readableHeroTitleColor(this.draftColor) : this.draftColor;
+    return this.headingStyle + ';color:' + color;
+  }
+  previewColor(value: string | null): void { this.draftColor = value; }
+  commitColor(control: CanvasTextStyle, value: string | null): void {
+    if (value === null) {
+      this.selection.resetCanvasStyles(this.target, [control]);
+      this.refreshEffectiveStyle();
+    } else this.setStyle(control, value);
+  }
   @ViewChild('entry') private entry?: ElementRef<HTMLSpanElement>;
   get quickStyles() {
     if (!this.selection.canEditCanvasText(this.target)) return [];
@@ -233,6 +248,7 @@ export class CanvasTextComponent implements OnDestroy {
       this.cdr.markForCheck();
       return false;
     }
+    this.colorPicker?.close(commit);
     this.editing = false;
     this.invalid = false;
     this.selection.endCanvasText(this.switchTarget);
