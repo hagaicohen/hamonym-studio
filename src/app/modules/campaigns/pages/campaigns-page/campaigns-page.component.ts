@@ -4,7 +4,7 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/u
 import { Component, ElementRef, ViewChild, inject, OnInit, OnDestroy, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { CampaignApiService } from '../../services/campaign-api.service';
 import { CampaignsWelcomeService } from '../../../../core/services/campaigns-welcome.service';
@@ -24,7 +24,7 @@ import { MediaStoreService } from '../../simple-studio/vendor-v462/media/media-s
 @Component({
   selector: 'app-campaigns-page',
   standalone: true,
-  imports: [DataLoadStatusComponent, FormsModule, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, LucideAngularModule],
+  imports: [RouterLink, DataLoadStatusComponent, FormsModule, DropdownComponent, DropdownOptionComponent, HmIconComponent, CommonModule, LucideAngularModule],
   templateUrl: './campaigns-page.component.html',
   styleUrls: ['./campaigns-page.component.css'],
 })
@@ -335,10 +335,6 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
     } else {
       this.router.navigate(campaignEditPath(id));
     }
-  }
-
-  viewCampaign(slug: string): void {
-    this.router.navigate(['/campaigns', slug, 'view']);
   }
 
   async copyCampaignLink(campaign: CampaignDraft): Promise<void> {

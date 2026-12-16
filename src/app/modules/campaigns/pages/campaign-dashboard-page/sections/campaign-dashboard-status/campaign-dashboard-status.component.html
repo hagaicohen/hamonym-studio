@@ -34,7 +34,7 @@
   </div>
   <div class="cds-actions">
     <a class="cds-link cds-link--primary" [routerLink]="editLink"><app-icon name="pencil" /> עריכת דף הקמפיין</a>
-    <a class="cds-link" *ngIf="canView" [routerLink]="['/campaigns', draft.slug, 'view']" target="_blank">
+    <a class="cds-link" *ngIf="canView" [routerLink]="['/campaigns', draft.slug, 'view']" target="_blank" rel="noopener">
       <app-icon name="eye" /> צפייה בקמפיין<span *ngIf="isDraft" class="cds-view-hint"> · תצוגה פרטית</span>
     </a>
     <a class="cds-link cds-link--back" [routerLink]="['/campaigns']">חזרה לקמפיינים</a>

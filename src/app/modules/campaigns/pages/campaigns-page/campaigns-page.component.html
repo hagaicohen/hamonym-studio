@@ -168,7 +168,7 @@
               <div class="org-campaign-actions">
                 <button type="button" class="cm-button cm-primary" (click)="isDraft ? editCampaign(c.id) : manageCampaign(c.id)">{{ isDraft ? 'המשך עריכה' : 'ניהול קמפיין' }}</button>
                 @if (!isDraft && c.slug) {
-                  <button type="button" class="cm-button" (click)="viewCampaign(c.slug)">צפייה</button>
+                  <a class="cm-button" [routerLink]="['/campaigns', c.slug, 'view']" target="_blank" rel="noopener">צפייה</a>
                 }
                 <div class="org-campaign-menu-anchor">
                   <button type="button" class="cm-button menu-trigger" [attr.aria-expanded]="openMenuId === c.id" aria-label="עוד פעולות" (click)="toggleMenu($event, c.id)">⋯</button>
