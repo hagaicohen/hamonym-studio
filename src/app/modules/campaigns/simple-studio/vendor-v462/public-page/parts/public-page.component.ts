@@ -270,17 +270,17 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   <ng-container *ngTemplateOutlet="ambassadorPanel" />
   @if (cexMetrics; as metrics) {
     @if (metrics.raised || metrics.goal || metrics.progress != null) {
-      <div class="cex-ambassador-campaign-total" aria-label="????? ??????? ???????">
+      <div class="cex-ambassador-campaign-total" aria-label="נתוני הקמפיין הכלליים">
         @if (metrics.raised; as raised) {
-          <div>?? ???? ??????? <bdi dir="ltr">{{ raised.symbol }}{{ raised.number }}</bdi></div>
+          <div>סך גיוס הקמפיין <bdi dir="ltr">{{ raised.symbol }}{{ raised.number }}</bdi></div>
         }
         @if (metrics.goal; as goal) {
-          <div>??? ??????? <bdi dir="ltr">{{ goal.symbol }}{{ goal.number }}</bdi></div>
+          <div>יעד הקמפיין <bdi dir="ltr">{{ goal.symbol }}{{ goal.number }}</bdi></div>
         }
         @if (metrics.progress != null) {
           <div class="cex-ambassador-campaign-progress">
-            {{ metrics.progress }}% ???? ???????
-            <progress [value]="metrics.progress" max="100" aria-label="??????? ???? ???????"></progress>
+            {{ metrics.progress }}% מיעד הקמפיין
+            <progress [value]="metrics.progress" max="100" aria-label="התקדמות גיוס הקמפיין"></progress>
           </div>
         }
       </div>
