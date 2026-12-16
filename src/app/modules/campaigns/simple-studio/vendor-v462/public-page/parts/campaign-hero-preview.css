@@ -240,7 +240,8 @@
 #preview .cex-compact-progress progress { margin-top: 6px; }
 #preview .cex-compact .cex-donate { grid-column: 4; max-inline-size: min(28cqw, 280px); }
 #preview:has(> .cex-anchor) [data-part] { scroll-margin-top: calc(var(--cex-header-offset, 0px) + var(--cex-bar-height) + 12px); }
-#preview:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active) .cex-donate) > [data-part="header"] .ham-header-donate { visibility: hidden; }
+#preview:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active) .cex-donate) > [data-part="header"] .campaign-header .header-controls .ham-header-donate { display: none !important; }
+#preview.preview.desktop:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active) .cex-donate) > [data-part="header"] .header-controls { gap: 7px !important; }
 #preview:has(> .cex-anchor :is(.cex-compact-visible, .cex-split-active)) .nav-component.nav-sticky {
   top: calc(var(--cex-header-offset, 0px) + var(--cex-current-height, var(--cex-bar-height)));
 }
