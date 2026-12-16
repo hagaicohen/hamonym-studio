@@ -28,28 +28,29 @@ import { PreviewSelectionService } from './preview-selection.service';
           @for (control of quickStyles; track control.field) {
             @let value = effective[control.kind];
             @switch (control.kind) {
-              @case ('font') { <select aria-label="גופן" [value]="value" (change)="setStyle(control, $any($event.target).value)">
+              @case ('font') { <select class="canvas-font" aria-label="גופן" [attr.title]="value" [value]="value" (change)="setStyle(control, $any($event.target).value)">
                 @if (effectiveFont) { <option [selected]="value === effectiveFont" [value]="effectiveFont" disabled>{{ effectiveFont }}</option> }
                 <option value="">ברירת מחדל</option>
                 @for (font of fonts; track font) { <option [selected]="value === font" [value]="font">{{ font }}</option> }
               </select> }
-              @case ('weight') { <select aria-label="משקל" [value]="value" (change)="setStyle(control, $any($event.target).value)">
+              @case ('weight') { <select class="canvas-weight" aria-label="משקל" [value]="value" (change)="setStyle(control, $any($event.target).value)">
                 <option [selected]="!weights.includes(+value)" [value]="value" disabled>{{ value }}</option>
-                @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weight }}</option> }
+                @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weightLabels[weight] }}</option> }
               </select> }
               @case ('size') { <input type="number" [min]="control.min ?? 10" [max]="control.max ?? 100" aria-label="גודל בפיקסלים" title="px" [value]="value" (change)="setStyle(control, $any($event.target).value)" /> }
+              @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="setStyle(control, $any($event.target).value)" /> }
               @case ('align') {
                 @let alignment = selection.canvasAlignmentChoice(target, control, value);
-                <select aria-label="יישור" (change)="setStyle(control, $any($event.target).value)">
-                  @if (selection.canResetCanvasAlignment(target)) {
-                    <option value="" [selected]="alignment === ''">ברירת מחדל (מרכז)</option>
+                <div class="canvas-align" role="group" aria-label="יישור">
+                  @for (choice of alignments; track choice.value) {
+                    <button type="button" [attr.aria-pressed]="activeAlignment(alignment) === choice.value"
+                      (click)="setStyle(control, choice.value)">
+                      <svg aria-hidden="true" viewBox="0 0 16 14" width="13" height="12"><path [attr.d]="choice.icon" /></svg>
+                      {{ choice.label }}
+                    </button>
                   }
-                  <option value="right" [selected]="alignment === 'right' || alignment === 'start'">ימין</option>
-                  <option value="center" [selected]="alignment === 'center'">מרכז</option>
-                  <option value="left" [selected]="alignment === 'left' || alignment === 'end'">שמאל</option>
-                </select>
+                </div>
               }
-              @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="setStyle(control, $any($event.target).value)" /> }
             }
           }
         <button type="button" title="איפוס עיצוב האלמנט" aria-label="איפוס עיצוב האלמנט" (click)="resetStyles()">&#8634;</button>
@@ -70,17 +71,30 @@ import { PreviewSelectionService } from './preview-selection.service';
     .canvas-text-actions {
       position: fixed; inset: auto; margin: 0; visibility: hidden; overflow: auto;
       align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
-      inline-size: max-content; min-block-size: 40px;
-      box-sizing: border-box; padding: 4px 6px; border: 1px solid #ded5e8; border-radius: 8px;
+      width: max-content; min-block-size: 40px;
+      box-sizing: border-box; padding: 6px 8px; border: 1px solid #ded5e8; border-radius: 8px;
       background: #fff; color: #313746; box-shadow: 0 4px 15px #4d3e6420;
       direction: rtl; font: 600 12px/1.4 Heebo, Arial, sans-serif;
     }
     .canvas-text-actions:popover-open { display: flex; }
     .canvas-text-actions :is(input,select,button) {
-      min-inline-size: 0; max-inline-size: 105px; block-size: 30px; box-sizing: border-box;
+      min-inline-size: 0; flex: none; block-size: 30px; box-sizing: border-box;
       padding: 2px 5px; border: 1px solid #e2e3e6; border-radius: 5px; background: #fff; color: inherit; font: inherit;
     }
-    .canvas-text-actions button { inline-size: 30px; cursor: pointer; }
+    .canvas-text-actions > button { inline-size: 30px; cursor: pointer; }
+    .canvas-font { inline-size: 142px; white-space: nowrap; }
+    .canvas-weight { inline-size: 94px; }
+    .canvas-align {
+      display: flex; flex: none; gap: 2px; padding: 1px;
+      border: 1px solid #e0e5e2; border-radius: 6px; background: #f5f7f6;
+    }
+    .canvas-align button { display: flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
+    .canvas-align svg { fill: none; stroke: currentColor; stroke-width: 1.4; }
+    .canvas-align button[aria-pressed="true"] { background: #e2eeeb; border-color: #95bbae; color: #21695f; }
+    .canvas-text-actions[data-compact-toolbar] { gap: 4px; padding: 4px; }
+    .canvas-text-actions[data-compact-toolbar] .canvas-align svg { display: none; }
+    .canvas-text-actions[data-compact-toolbar] .canvas-font { inline-size: 118px; }
+    .canvas-text-actions[data-compact-toolbar] .canvas-weight { inline-size: 71px; }
     .canvas-text-actions input[type="number"] { inline-size: 54px; }
     .canvas-text-actions input[type="color"] { inline-size: 34px; }
     .canvas-title-error { position: absolute; z-index: 13; inset-block-start: 100%; inset-inline-start: 0; background: #fff; color: #991b1b; font: 600 12px/1.5 Heebo, Arial, sans-serif; }
@@ -98,6 +112,18 @@ export class CanvasTextComponent implements OnDestroy {
   }
   readonly fonts = HERO_TITLE_FONTS;
   readonly weights = [400, 500, 600, 700, 800, 900];
+  readonly weightLabels: Record<number, string> = { 400: 'רגיל', 500: 'בינוני', 600: 'חצי מודגש', 700: 'מודגש', 800: 'כבד', 900: 'שמן מאוד' };
+  readonly alignments = [
+    { value: 'right', label: 'ימין', icon: 'M1 2h14M6 5h9M1 8h14M6 11h9' },
+    { value: 'center', label: 'מרכז', icon: 'M1 2h14M4 5h8M1 8h14M4 11h8' },
+    { value: 'left', label: 'שמאל', icon: 'M1 2h14M1 5h9M1 8h14M1 11h9' },
+  ];
+
+  activeAlignment(value: string): string {
+    if (value === 'start') return 'right';
+    if (value === 'end') return 'left';
+    return value || 'center';
+  }
   readonly selection = inject(PreviewSelectionService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly element = inject(ElementRef<HTMLElement>).nativeElement;

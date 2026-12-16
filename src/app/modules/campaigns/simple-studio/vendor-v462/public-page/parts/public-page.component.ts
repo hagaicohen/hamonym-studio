@@ -518,7 +518,7 @@ export class PublicPageComponent implements OnDestroy {
   get canvasHeroHeadingStyle(): string {
     const align = this.cexTextAlign(this.c['hero']?.titleAlign);
     const style = [
-      align && 'text-align:' + align,
+      'text-align:' + align,
       this.cexExplicitTitleFamily && 'font-family:' + this.cexExplicitTitleFamily,
       this.cexTitleColor && 'color:' + this.cexTitleColor,
       this.cexTitleWeight && 'font-weight:' + this.cexTitleWeight,
@@ -529,8 +529,8 @@ export class PublicPageComponent implements OnDestroy {
     return style.filter(Boolean).join(';');
   }
 
-  cexTextAlign(value: unknown): string | null {
-    return value === 'left' || value === 'right' || value === 'center' ? value : null;
+  cexTextAlign(value: unknown): 'left' | 'center' | 'right' {
+    return value === 'left' || value === 'right' ? value : 'center';
   }
 
   get cexSubtitleFontStyle(): string {
@@ -545,7 +545,7 @@ export class PublicPageComponent implements OnDestroy {
     const color = subtitle.subtitleColor;
     const align = this.cexTextAlign(subtitle.subtitleAlign);
     return [
-      align && 'text-align:' + align,
+      'text-align:' + align,
       this.cexSubtitleFontStyle,
       size >= 10 && size <= 60 && 'font-size:' + size + 'px',
       weight >= 400 && weight <= 900 && 'font-weight:' + weight,

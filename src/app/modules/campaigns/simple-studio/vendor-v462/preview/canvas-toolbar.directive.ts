@@ -3,7 +3,7 @@ import { AfterViewInit, Directive, ElementRef, Input, OnDestroy, inject } from '
 interface Bounds { left: number; top: number; right: number; bottom: number }
 interface Dimensions { width: number; height: number }
 
-export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimensions): { left: number; top: number; maxHeight?: number } | null {
+export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimensions, protectedText: Bounds = anchor): { left: number; top: number; maxHeight?: number } | null {
   const gap = 8;
   if (area.right <= area.left || area.bottom <= area.top ||
       anchor.right <= area.left || anchor.left >= area.right ||
@@ -11,20 +11,20 @@ export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimens
 
   const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
   const left = clamp((anchor.left + anchor.right - size.width) / 2, area.left, area.right - size.width);
-  const above = anchor.top - gap - area.top;
-  const below = area.bottom - anchor.bottom - gap;
-  if (above >= size.height) return { left, top: anchor.top - gap - size.height };
-  if (below >= size.height) return { left, top: anchor.bottom + gap };
+  const above = protectedText.top - gap - area.top;
+  const below = area.bottom - protectedText.bottom - gap;
+  if (above >= size.height) return { left, top: protectedText.top - gap - size.height };
+  if (below >= size.height) return { left, top: protectedText.bottom + gap };
 
   const top = clamp((anchor.top + anchor.bottom - size.height) / 2, area.top, area.bottom - size.height);
   if (size.height <= area.bottom - area.top) {
-    if (anchor.right + gap + size.width <= area.right) return { left: anchor.right + gap, top };
-    if (anchor.left - gap - size.width >= area.left) return { left: anchor.left - gap - size.width, top };
+    if (protectedText.right + gap + size.width <= area.right) return { left: protectedText.right + gap, top };
+    if (protectedText.left - gap - size.width >= area.left) return { left: protectedText.left - gap - size.width, top };
   }
 
   const maxHeight = Math.max(above, below);
   if (maxHeight < 40) return null;
-  return { left, top: above >= below ? area.top : anchor.bottom + gap, maxHeight };
+  return { left, top: above >= below ? area.top : protectedText.bottom + gap, maxHeight };
 }
 
 /** Keeps a Studio toolbar in the top layer while its Angular view stays with the editable element. */
@@ -41,6 +41,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const canvas = origin.closest<HTMLElement>('#preview');
     if (!win || !canvas) return;
     const viewport = win.visualViewport;
+    const headingGroup = origin.closest('.cex-headline');
     const campaignHeader = canvas.querySelector<HTMLElement>('.campaign-header');
     const studioHeader = canvas.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
     const clipping = (value: string) => /^(auto|scroll|hidden|clip|overlay)$/.test(value);
@@ -73,10 +74,25 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       }
       area.left += 4;
       area.right -= 4;
-      this.toolbar.style.maxWidth = Math.max(0, area.right - area.left) + 'px';
+      const width = Math.max(0, area.right - area.left);
+      this.toolbar.toggleAttribute('data-compact-toolbar', width < 560);
+      this.toolbar.style.maxWidth = width + 'px';
       this.toolbar.style.maxHeight = '';
       const size = this.toolbar.getBoundingClientRect();
-      const position = canvasToolbarPosition(origin.getBoundingClientRect(), area, size);
+      const anchor = origin.getBoundingClientRect();
+      const protectedText: Bounds = { left: anchor.left, top: anchor.top, right: anchor.right, bottom: anchor.bottom };
+      for (const heading of Array.from(headingGroup?.querySelectorAll('h1,p') ?? [])) {
+        if (heading.contains(origin) || !heading.textContent?.trim()) continue;
+        const range = doc.createRange();
+        range.selectNodeContents(heading);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        protectedText.left = Math.min(protectedText.left, rect.left);
+        protectedText.top = Math.min(protectedText.top, rect.top);
+        protectedText.right = Math.max(protectedText.right, rect.right);
+        protectedText.bottom = Math.max(protectedText.bottom, rect.bottom);
+      }
+      const position = canvasToolbarPosition(anchor, area, size, protectedText);
       this.toolbar.style.visibility = position ? 'visible' : 'hidden';
       if (!position) return;
       this.toolbar.style.left = position.left + 'px';
@@ -87,7 +103,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     this.toolbar.showPopover();
     repaint();
     const observer = new ResizeObserver(schedule);
-    for (const element of [origin, canvas, this.toolbar, studioHeader, campaignHeader]) if (element) observer.observe(element);
+    for (const element of [origin, canvas, this.toolbar, headingGroup, studioHeader, campaignHeader]) if (element) observer.observe(element);
     win.addEventListener('scroll', schedule, true);
     win.addEventListener('resize', schedule);
     viewport?.addEventListener('resize', schedule);
