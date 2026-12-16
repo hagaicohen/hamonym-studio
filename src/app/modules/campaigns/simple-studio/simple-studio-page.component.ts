@@ -11,6 +11,7 @@ import { isoDate, parseIsoDate } from './vendor-v462/management/management-model
 import { UploadService } from '../../../core/services/upload.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaStoreService, isMediaRef } from './vendor-v462/media/media-store.service';
+import { STUDIO_DIRECT_EDIT } from './vendor-v462/preview/canvas-edit-targets';
 import { STUDIO_HERO_EDITABLE } from './vendor-v462/preview/campaign-hero-preview';
 import { CampaignApiService, type StudioDesignChange, type StudioDesignValue } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
@@ -355,6 +356,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
         { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
+        { provide: STUDIO_DIRECT_EDIT, useValue: () => !!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal' },
         { provide: STUDIO_HERO_EDITABLE, useValue: () => !!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal' },
         { provide: STUDIO_CHECKOUT, useValue: {
           preview: true,

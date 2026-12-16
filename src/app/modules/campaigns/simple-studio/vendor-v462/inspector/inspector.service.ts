@@ -92,6 +92,17 @@ export class InspectorService implements OnDestroy {
     for (const [el, top] of scrollers) if (el.scrollTop !== top) el.scrollTop = top;
   }
 
+  revealField(scope: string, key: string): void {
+    const fields = this.fields();
+    const control = [...this.values.keys()].find(el =>
+      fields?.contains(el) && el.dataset['scope'] === scope && el.dataset['field'] === key);
+    if (!control || !fields) return;
+    for (let section = control.closest('details'); section && fields.contains(section); section = section.parentElement?.closest('details') ?? null) {
+      if (!section.open) this.renderer.setProperty(section, 'open', true);
+    }
+    control.focus();
+  }
+
   /** After a handler's change of a flag or an output: the same view, checked again. */
   refresh(): void { this.check(); }
 

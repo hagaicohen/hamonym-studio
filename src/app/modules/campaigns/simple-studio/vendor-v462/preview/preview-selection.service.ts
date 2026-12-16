@@ -1,3 +1,4 @@
+import { CanvasTextTarget } from './canvas-edit-targets';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
@@ -17,6 +18,8 @@ export interface PreviewHost {
   openEditor(id: string): void;
   /** A block a simple donation page cannot design. */
   locked(id: string): boolean;
+  canvasEditEnabled(): boolean;
+  openCanvasField(target: CanvasTextTarget): void;
   /** A mobile block shown only from the navigation menu (or null). */
   setActiveNav(id: string | null): void;
   panoramaSelectTab(id: string, preview: HTMLElement | null, scroll: boolean): void;
@@ -43,6 +46,38 @@ export class PreviewSelectionService implements OnDestroy {
   watch(fn: (e: MouseEvent) => void): void { this.watchers.push(fn); }
   private get h(): PreviewHost { if (!this.host) throw new Error('The preview has no editor host'); return this.host; }
   ngOnDestroy(): void { this.pencil.set(null); }
+
+  private finishCanvasText?: () => void;
+
+  canEditCanvasText(target: CanvasTextTarget): boolean {
+    if (!this.host?.canvasEditEnabled() || this.h.locked(target.part)) return false;
+    const campaign = this.state.current;
+    return campaign.management?.campaignKind !== 'simple' && typeof campaign.content?.[target.part]?.[target.field] === 'string';
+  }
+
+  beginCanvasText(target: CanvasTextTarget, finish: () => void): boolean {
+    if (this.wide.isOpen || !this.canEditCanvasText(target)) return false;
+    this.finishCanvasText?.();
+    this.hide();
+    this.h.select(target.part);
+    this.finishCanvasText = finish;
+    return true;
+  }
+
+  endCanvasText(finish: () => void): void {
+    if (this.finishCanvasText === finish) this.finishCanvasText = undefined;
+  }
+
+  commitCanvasText(target: CanvasTextTarget, baseline: string, value: string): void {
+    if (!this.canEditCanvasText(target)) return;
+    const part = this.state.current.content[target.part];
+    if (part[target.field] !== baseline || value === baseline) return;
+    this.state.change(() => { part[target.field] = value; });
+  }
+
+  openCanvasSettings(target: CanvasTextTarget): void {
+    if (this.canEditCanvasText(target)) this.h.openCanvasField(target);
+  }
 
   private shareData(): { url: string; title: string; text: string } {
     const c = (this.state.current as any).content, sh = c.share || {}; const url = String(sh.url || '').trim() || location.href;
@@ -97,7 +132,7 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
   private lastPointer: { x: number; y: number; type: string } | null = null;
   private ignoredClickUntil = 0;
   private resolvePart(target: EventTarget | null): HTMLElement | null {
-    if (!(target instanceof Element)) return null;
+    if (!(target instanceof Element) || target.closest('ham-canvas-text')) return null;
     const part = target.closest<HTMLElement>('#preview [data-part].editable');
     return part && document.getElementById('preview')?.contains(part) ? part : null;
   }
@@ -120,6 +155,7 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
   }
   /** `#preview` pointerover / pointermove: the hovered block gets the pencil. */
   hover(e: PointerEvent): void {
+    if (e.target instanceof Element && e.target.closest('ham-canvas-text')) { this.lastPointer = null; this.hide(); return; }
     if (e.type === 'pointermove') this.lastPointer = { x: e.clientX, y: e.clientY, type: e.pointerType };
     if (e.pointerType === 'touch' || this.wide.isOpen) return;
     const part = this.resolvePart(e.target); if (part) this.show(part);
@@ -128,11 +164,15 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
   leave(): void { this.lastPointer = null; }
   /** A touch on a block (not on its own controls) shows the pencil. */
   pointerDown(e: PointerEvent): void {
+    if (e.target instanceof Element && e.target.closest('ham-canvas-text')) { this.hide(); return; }
     if (e.pointerType !== 'touch') return;
     const part = this.resolvePart(e.target);
     if (part && !(e.target instanceof Element && e.target.closest('button,a,input,textarea,select,[role="button"]'))) this.show(part);
   }
-  focusIn(e: FocusEvent): void { const part = this.resolvePart(e.target); if (part) this.show(part); }
+  focusIn(e: FocusEvent): void {
+    if (e.target instanceof Element && e.target.closest('ham-canvas-text')) { this.hide(); return; }
+    const part = this.resolvePart(e.target); if (part) this.show(part);
+  }
   /** After a render the page is new: the block under a pointer that did not move is hovered again. */
   afterRender(): void {
     const at = this.lastPointer;

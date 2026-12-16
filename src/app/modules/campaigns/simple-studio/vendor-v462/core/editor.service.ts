@@ -20,6 +20,7 @@ import { StoryBuilderService } from '../story-builder/story-builder.service';
 import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { sbFind, sbId, sbInline, sbNew, sbRenderNode, setStoryMediaResolver, storyRenderPublic } from '../story-builder/story-render';
 import { SectionTreeService, TREE_MOVABLE } from '../tree/section-tree.service';
+import { STUDIO_DIRECT_EDIT } from '../preview/canvas-edit-targets';
 import { PreviewSelectionService } from '../preview/preview-selection.service';
 import { MediaStoreService } from '../media/media-store.service';
 import { studioInterval } from './studio-session';
@@ -52,6 +53,7 @@ export class EditorService implements OnDestroy {
   private readonly builder = inject(StoryBuilderService);
   private readonly tree = inject(SectionTreeService);
   private readonly previewSel = inject(PreviewSelectionService);
+  private readonly canvasEdit = inject(STUDIO_DIRECT_EDIT, { optional: true });
   private readonly media = inject(MediaStoreService);
   private readonly injector = inject(Injector);
 
@@ -106,6 +108,15 @@ export class EditorService implements OnDestroy {
     });
     this.previewSel.attachHost({
       device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
+      canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() === 'design',
+      openCanvasField: target => {
+        this.openLargeEditor(target.part);
+        if (this.wide.isOpen) {
+          this.wide.category.set('all');
+          this.wide.refresh();
+          this.inspector.revealField(target.part, target.field);
+        }
+      },
       setActiveNav: id => { this.activeNavSection = id; }, panoramaSelectTab: (id, preview, scroll) => this.panoramaSelectTab(id, preview, scroll),
       renderPreview: () => this.renderPreview(), toast: t => this.toast(t)
     });
@@ -242,6 +253,10 @@ export class EditorService implements OnDestroy {
     this.cards.syncDonationCtas();
   }
   syncDonationCtas(): void { this.cards.syncDonationCtas(); }
+
+  refreshCanvasMode(): void {
+    if (this.canvasEdit?.()) this.cards.refreshPublicActions();
+  }
   renderInspector(): void {
     this.inspector.remember();
     const doc = this.doc, device = this.device(), inspector = this.inspector;

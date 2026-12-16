@@ -1,3 +1,6 @@
+import { CanvasTextComponent } from '../../preview/canvas-text.component';
+import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { PreviewSelectionService } from '../../preview/preview-selection.service';
 import { isClippedText } from '../cards/text-overflow';
 import { FundraisingMeterComponent } from '../../../../shared/components/fundraising-meter.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
@@ -28,6 +31,7 @@ let nextSummaryId = 0;
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CanvasTextComponent],
   host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title' },
   template: `@if (parts.layout.splitHero) {
     @if (parts.layout.splitIdentity) {
@@ -45,9 +49,21 @@ let nextSummaryId = 0;
         <button [hidden]="!summaryTruncated && !expanded" type="button" class="ham-summary-expand" [attr.aria-controls]="summaryId" [attr.aria-expanded]="expanded"
           (click)="toggleSummary($event)">{{ expanded ? 'קראו פחות' : 'קראו עוד' }}</button>
     }
-  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner"><h2 [attr.style]="headingStyle + ';text-align:' + text(t['titleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['title']) }}</h2>@if (showSubtitle) {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}</div></div></div>}`
+  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}</div></div></div>}`
 })
 export class TitlePartComponent extends PagePart {
+  readonly bodyTitleTarget = CANVAS_TEXT_TARGETS.bodyTitle;
+  private readonly canvasEdit = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  private readonly selection = this.canvasEdit ? inject(PreviewSelectionService) : null;
+
+  get directTitleEnabled(): boolean {
+    return this.selection?.canEditCanvasText(this.bodyTitleTarget) === true;
+  }
+
+  get canvasHeadingStyle(): string {
+    return this.headingStyle + ';text-align:' + this.text(this.t['titleAlign'] || this.t['textAlign'] || 'right') + '!important';
+  }
+
   @Input() cls = '';
 
   t!: CardData;
