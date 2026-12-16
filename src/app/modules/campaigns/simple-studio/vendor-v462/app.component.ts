@@ -15,7 +15,7 @@ import { PublicPartsService } from './public-page/parts/public-parts.service';
 import { StudioToolbarService } from './layout/studio-toolbar.service';
 import { FileInputScrollService } from './media/file-input-scroll.service';
 import { WorkspaceResizeService } from './layout/workspace-resize.service';
-import { AfterViewInit, Component, ElementRef, EnvironmentInjector, HostListener, OnDestroy, ViewChild, inject, isDevMode, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EnvironmentInjector, HostListener, OnDestroy, ViewChild, effect, inject, isDevMode, signal, untracked } from '@angular/core';
 import { CollectionBlocksService } from './public-page/collections/collection-blocks.service';
 import { MobileWorkspaceTabsComponent } from './mobile/mobile-workspace-tabs.component';
 import { MobileToolsComponent } from './mobile/mobile-tools.component';
@@ -43,7 +43,8 @@ import { STUDIO_PROVIDERS, StudioScope } from './core/studio-services';
   imports: [HamonymBrandComponent, SingleToolbarControlsComponent, UnifiedToolbarComponent, MobileWorkspaceTabsComponent, MobileToolsComponent, MobileInspectorCloseComponent, InspectorHeadComponent, InspectorTabsComponent, InspectorComponent, StoryBuilderComponent, SectionTreeComponent, EditPencilComponent],
   templateUrl: './app.component.html',
   providers: STUDIO_PROVIDERS,
-  styles: [':host{display:contents}']
+  styles: [':host{display:contents}'],
+  styleUrl: './canvas-workspace.css'
 })
 export class AppComponent implements AfterViewInit, OnDestroy {
   /**
@@ -58,6 +59,21 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   private readonly fileInputScroll = this.studio.get(FileInputScrollService);
   readonly toolbar = this.studio.get(StudioToolbarService);
   readonly previewSel = this.studio.get(PreviewSelectionService);
+  private readonly canvasMobileInspector = effect(() => {
+    const panel = this.previewSel.canvasPanel();
+    if (panel === 'inspector' && window.matchMedia('(max-width:700px)').matches) {
+      untracked(() => this.mobileTabs?.choose('inspector'));
+    }
+  });
+
+  canvasPane(pane: 'tree' | 'preview' | 'inspector'): void {
+    if (this.previewSel.canvasEnabled) this.previewSel.canvasPanel.set(pane === 'preview' ? null : pane);
+  }
+
+  openCanvasPane(pane: 'tree' | 'inspector'): void {
+    this.previewSel.toggleCanvasPanel(pane);
+    this.mobileTabs.choose(this.previewSel.canvasPanel() ?? 'preview');
+  }
   @ViewChild('importFile', { static: true }) set importFile(ref: ElementRef<HTMLInputElement>) { this.toolbar.importInput = ref.nativeElement; }
   /** The hidden demo button loads the demo kind last requested (`window.hamDemoKind`). */
   requestedDemo(): 'donation' | 'race' { return (window as any).hamDemoKind === 'race' ? 'race' : 'donation'; }

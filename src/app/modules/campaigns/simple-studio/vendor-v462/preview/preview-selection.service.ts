@@ -1,4 +1,5 @@
-import { CanvasTextTarget } from './canvas-edit-targets';
+import { heroTitleFont } from './campaign-hero-preview';
+import { CanvasTextStyle, CanvasTextTarget } from './canvas-edit-targets';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
@@ -49,6 +50,14 @@ export class PreviewSelectionService implements OnDestroy {
 
   private finishCanvasText?: () => void;
 
+  readonly canvasPanel = signal<'tree' | 'inspector' | null>(null);
+
+  get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true; }
+
+  toggleCanvasPanel(panel: 'tree' | 'inspector'): void {
+    this.canvasPanel.update(current => current === panel ? null : panel);
+  }
+
   canEditCanvasText(target: CanvasTextTarget): boolean {
     if (!this.host?.canvasEditEnabled() || this.h.locked(target.part)) return false;
     const campaign = this.state.current;
@@ -69,14 +78,35 @@ export class PreviewSelectionService implements OnDestroy {
   }
 
   commitCanvasText(target: CanvasTextTarget, baseline: string, value: string): void {
-    if (!this.canEditCanvasText(target)) return;
+    if (target.businessName || !this.canEditCanvasText(target)) return;
     const part = this.state.current.content[target.part];
     if (part[target.field] !== baseline || value === baseline) return;
     this.state.change(() => { part[target.field] = value; });
   }
 
+  canvasStyleValue(target: CanvasTextTarget, control: CanvasTextStyle): string {
+    if (!this.canEditCanvasText(target)) return '';
+    return String(this.state.current.content[target.part][control.field] ?? '');
+  }
+
+  setCanvasStyle(target: CanvasTextTarget, control: CanvasTextStyle, raw: string): void {
+    if (!this.canEditCanvasText(target) || !target.styles?.includes(control)) return;
+    const part = this.state.current.content[target.part];
+    const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' ? raw : Number(raw);
+    if (control.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(raw)) return;
+    if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < 10 || Number(value) > (control.max ?? 100))) return;
+    if (control.kind === 'weight' && ![400, 500, 600, 700, 800, 900].includes(Number(value))) return;
+    if ((part[control.field] ?? '') === value) return;
+    this.state.change(() => {
+      if (control.kind === 'font' && !value) delete part[control.field];
+      else part[control.field] = value;
+    });
+  }
+
   openCanvasSettings(target: CanvasTextTarget): void {
-    if (this.canEditCanvasText(target)) this.h.openCanvasField(target);
+    if (!this.canEditCanvasText(target)) return;
+    this.canvasPanel.set('inspector');
+    this.h.openCanvasField(target);
   }
 
   private shareData(): { url: string; title: string; text: string } {

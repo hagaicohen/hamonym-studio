@@ -1,3 +1,6 @@
+import { CanvasTextComponent } from '../../preview/canvas-text.component';
+import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { PreviewSelectionService } from '../../preview/preview-selection.service';
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { HeroCountdownComponent } from './hero-countdown.component';
 import { HeroOpeningAnimation, publicHeroSessionKey } from './hero-opening-animation';
@@ -196,8 +199,8 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   `],
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
-  host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
-  imports: [HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
+  host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
+  imports: [CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
   encapsulation: ViewEncapsulation.None,
@@ -264,13 +267,18 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       @if (!split && c['hero']?.tag) { <span class="cex-tag">{{ c['hero'].tag }}</span> }
       @if (cexTitle) {
         @if (split) { <h2>{{ cexTitle }}</h2> }
+        @else if (canvasSelection?.canEditCanvasText(canvasTargets.heroTitle)) {
+          <ham-canvas-text tag="h1" [target]="canvasTargets.heroTitle" [headingStyle]="canvasHeroHeadingStyle" [value]="cexTitle" />
+        }
         @else { <h1 [style.color]="cexOpeningV3 ? cexTitleColor : null"
           [style.font-weight]="cexOpeningV3 ? cexTitleWeight : null"
           [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : null"
           [style.--cex-title-stroke]="cexOpeningV3 && cexTitleWeight != null && cexTitleWeight < 700 ? '0px' : null"
           [style.--cex-title-size]="cexOpeningV3 ? cexTitleSize : null">{{ cexTitle }}</h1> }
       }
-      @if (c['hero']?.subtitle) { <p>{{ c['hero'].subtitle }}</p> }
+      @if (!split && canvasSelection?.canEditCanvasText(canvasTargets.heroSubtitle)) {
+        <ham-canvas-text tag="p" [target]="canvasTargets.heroSubtitle" [value]="c['hero'].subtitle" />
+      } @else if (c['hero']?.subtitle) { <p>{{ c['hero'].subtitle }}</p> }
     </div>
   }
 </ng-template>
@@ -500,6 +508,22 @@ export class PublicPageComponent implements OnDestroy {
   hostStyle: Record<string, string> = {};
   private host_: PreviewHost | null = null;
 
+  readonly canvasTargets = CANVAS_TEXT_TARGETS;
+  private readonly canvasPolicy = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  readonly canvasSelection = this.canvasPolicy ? inject(PreviewSelectionService) : null;
+  get staticCanvas(): boolean { return this.canvasSelection?.canvasEnabled === true; }
+
+  get canvasHeroHeadingStyle(): string {
+    const style = [
+      this.cexTitleColor && 'color:' + this.cexTitleColor,
+      this.cexTitleWeight && 'font-weight:' + this.cexTitleWeight,
+      this.cexTitleFamily && '--cex-title-family:' + this.cexTitleFamily,
+      this.cexTitleSize && '--cex-title-size:' + this.cexTitleSize,
+      this.cexTitleWeight != null && this.cexTitleWeight < 700 && '--cex-title-stroke:0px',
+    ];
+    return style.filter(Boolean).join(';');
+  }
+
   readonly cexOpeningAnimation = new HeroOpeningAnimation(() => this.cdr.detectChanges());
 
   get cexOpeningV3(): boolean {
@@ -588,7 +612,7 @@ export class PublicPageComponent implements OnDestroy {
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }
 
   private attachCexScroll(): void {
-    const element = this.host.querySelector<HTMLElement>(':scope > .cex-anchor');
+    const element = this.staticCanvas ? null : this.host.querySelector<HTMLElement>(':scope > .cex-anchor');
     if (element === this.cexBarElement) {
       this.refreshCexScroll?.();
       return;

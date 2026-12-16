@@ -110,12 +110,8 @@ export class EditorService implements OnDestroy {
       device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
       canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() === 'design',
       openCanvasField: target => {
-        this.openLargeEditor(target.part);
-        if (this.wide.isOpen) {
-          this.wide.category.set('all');
-          this.wide.refresh();
-          this.inspector.revealField(target.part, target.field);
-        }
+        this.select(target.part);
+        requestAnimationFrame(() => this.inspector.revealField(target.part, target.field));
       },
       setActiveNav: id => { this.activeNavSection = id; }, panoramaSelectTab: (id, preview, scroll) => this.panoramaSelectTab(id, preview, scroll),
       renderPreview: () => this.renderPreview(), toast: t => this.toast(t)
@@ -255,7 +251,11 @@ export class EditorService implements OnDestroy {
   syncDonationCtas(): void { this.cards.syncDonationCtas(); }
 
   refreshCanvasMode(): void {
-    if (this.canvasEdit?.()) this.cards.refreshPublicActions();
+    if (this.canvasEdit?.()) {
+      this.previewSel.canvasPanel.set(null);
+      this.cards.refreshPublicActions();
+      this.cards.attachPage();
+    }
   }
   renderInspector(): void {
     this.inspector.remember();

@@ -1,0 +1,17 @@
+
+.workspace.studio-canvas-first {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "stage";
+}
+.workspace.studio-canvas-first:not(.studio-show-tree) > .sidebar,
+.workspace.studio-canvas-first:not(.studio-show-inspector) > .inspector { display: none !important; }
+.workspace.studio-canvas-first > .stage {
+  grid-area: stage;
+  min-width: 0;
+}
+@media (min-width: 701px) {
+  .workspace.studio-canvas-first.studio-show-tree { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) !important; grid-template-areas: "tree stage"; }
+  .workspace.studio-canvas-first.studio-show-inspector { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) !important; grid-template-areas: "stage inspector"; }
+  .workspace.studio-canvas-first > .sidebar { grid-area: tree; }
+  .workspace.studio-canvas-first > .inspector { grid-area: inspector; }
+}

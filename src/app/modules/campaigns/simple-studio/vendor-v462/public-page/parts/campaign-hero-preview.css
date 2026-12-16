@@ -789,3 +789,67 @@
   #preview .cex-v3 .cex-time-units b { font-size: 24px; }
   #preview .cex-v3 .cex-time-units div { min-width: 30px; }
 }
+
+/* Editor canvas presentation; the public and preview renderers still use the saved Dynamic HERO. */
+#preview[data-studio-canvas] > .cex-anchor {
+  position: relative;
+  inset: auto;
+  height: auto;
+}
+#preview[data-studio-canvas] .cex-panel { height: auto; translate: none; }
+#preview[data-studio-canvas] > .cex-reserve,
+#preview[data-studio-canvas] .cex-fluid-data { display: none; }
+#preview[data-studio-canvas] .cex-fluid-row {
+  position: static;
+  display: block;
+  margin-inline: 28px;
+}
+#preview[data-studio-canvas] .cex-panel-media {
+  margin-block-start: 16px;
+  height: auto;
+  aspect-ratio: 2.45;
+  max-height: 430px;
+}
+#preview[data-studio-canvas] .cex-panel-media > [data-part="hero"] > .hero { aspect-ratio: auto; }
+@container cex-frame (max-width: 570px) {
+  #preview[data-studio-canvas] > .cex-anchor .cex-fluid-row { display: block; margin-inline: 14px; }
+  #preview[data-studio-canvas] .cex-panel-media { aspect-ratio: 1.8; }
+}
+
+#preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) {
+  box-sizing: border-box;
+  width: min(292px, 36cqw) !important;
+  max-width: 36% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+}
+#preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) > .ham-cdl-card {
+  padding: 16px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  gap: 8px !important;
+}
+#preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) .ham-cdl-raised {
+  font-size: clamp(28px, 3cqw, 34px) !important;
+}
+#preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) .ham-cdl-ring {
+  width: 64px !important;
+  height: 64px !important;
+  flex-basis: 64px !important;
+}
+#preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) .ham-cdl-kpis { gap: 6px !important; }
+@container (max-width: 760px) {
+  #preview.preview.desktop.ham-hero-stats-enabled .ham-hero-stats-mount:not(.ham-sidebar-stats-mount):is([data-preset="classic"],[data-preset="dashboard"]) {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: min(292px, 100%) !important;
+    max-width: 100% !important;
+    margin: 16px auto 0 !important;
+  }
+}

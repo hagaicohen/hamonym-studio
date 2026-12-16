@@ -41,8 +41,11 @@
   </div>
 </header>
 <div class="hu-toolbar" id="huToolbar"><div class="hu-status-actions"><button type="button" class="hu-publish" data-hu-drawer>בדיקת פרסום <span aria-hidden="true">✓</span></button></div></div>
-<nav class="ham-mobile-workspace-tabs" aria-label="מעבר בין מסכי העריכה" ham-mobile-workspace-tabs #mobileTabs (paneChange)="mobileTools.close()"></nav>
-<div class="workspace" [class.hu-management-mode]="managementView.mode() !== 'design'">
+<nav class="ham-mobile-workspace-tabs" aria-label="מעבר בין מסכי העריכה" ham-mobile-workspace-tabs #mobileTabs (paneChange)="mobileTools.close(); canvasPane($event)"></nav>
+<div class="workspace" [class.hu-management-mode]="managementView.mode() !== 'design'"
+  [class.studio-canvas-first]="previewSel.canvasEnabled"
+  [class.studio-show-tree]="previewSel.canvasPanel() === 'tree'"
+  [class.studio-show-inspector]="previewSel.canvasPanel() === 'inspector'">
   <aside class="sidebar">
     <div class="side-title"><div><small>הקמפיין שלך</small><h2>מבנה הדף</h2></div><button class="text-btn" id="templatesBtn" [style.display]="toolbar.simple() ? 'none' : null" (click)="toolbar.openTemplates(!toolbar.isDonation())">החלפת תבנית</button></div>
     
@@ -54,6 +57,10 @@
       <div class="crumb">{{ editor.crumbLabel() }}<span> / </span> <b id="crumbName">{{ editor.crumbName() }}</b></div>
       <div class="device-switch"><button [class.active]="toolbar.device() === 'mobile'" data-device="mobile" (click)="toolbar.setDevice('mobile')">▯ מובייל</button><button [class.active]="toolbar.device() === 'desktop'" data-device="desktop" (click)="toolbar.setDevice('desktop')">▣ דסקטופ</button></div>
       <div class="stage-tools">
+        @if (previewSel.canvasEnabled) {
+          <button type="button" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" (click)="$event.stopPropagation(); openCanvasPane('tree')">מבנה הדף</button>
+          <button type="button" [attr.aria-expanded]="previewSel.canvasPanel() === 'inspector'" (click)="$event.stopPropagation(); openCanvasPane('inspector')">מאפיינים</button>
+        }
         <button class="ham-open-public-btn" data-ham-open-public title="פתח את דף הקמפיין בלשונית נפרדת" type="button" (click)="toolbar.openPublic(false)">↗ פתח קמפיין בדפדפן</button>
         <button class="ham-open-public-btn" data-ham-download-public title="הורד את דף הקמפיין כ-HTML לבדיקה ישירה בדפדפן" type="button" (click)="toolbar.openPublic(true)">הורד דף לבדיקה ↓</button>
         <label style="display:none">סימון רכיבים <input id="highlightToggle" role="switch" type="checkbox" (change)="toolbar.setHighlight($any($event.target).checked)"/></label>
@@ -68,6 +75,9 @@
     <div class="stage-foot">לחץ על רכיב בקמפיין כדי לערוך אותו · השינויים מתעדכנים מיד ונשמרים בדפדפן</div>
   </main>
   <aside class="inspector">
+    @if (previewSel.canvasEnabled) {
+      <button type="button" class="soft studio-canvas-panel-close" (click)="mobileTabs.choose('preview')">חזרה לקנבס</button>
+    }
     <div class="inspector-top" ham-inspector-head></div>
     <div class="tabs" ham-inspector-tabs></div>
     <div class="fields" id="fields" ham-inspector-fields></div>
