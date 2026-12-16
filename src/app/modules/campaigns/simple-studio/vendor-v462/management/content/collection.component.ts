@@ -44,6 +44,17 @@ interface Card {
   imports: [NgTemplateOutlet, StaticHtmlDirective, ListControlsComponent, UpdateCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'hu-collection', '[attr.data-hu-collection]': 'type', '(click)': 'click($event)', '(keydown)': 'key($event)' },
+  styles: [`
+    .hu-collection-modal[popover] {
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      background: transparent;
+    }
+  `],
   template: `<header class="hu-collection-header"><div><strong>{{ label }} · {{ items.length }} פריטים</strong><small>לחצו על כרטיס לעריכה בחלון נפרד</small></div><div class="hu-collection-views">@for (k of views; track k) {<button type="button" [attr.data-hu-collection-view]="k" [class.active]="state.collectionView() === k" [attr.aria-label]="viewLabel[k]" [attr.title]="viewLabel[k]" [attr.aria-pressed]="state.collectionView() === k ? 'true' : 'false'" [hamStaticHtml]="viewIcon[k]"></button>}</div></header>
 <div ham-list-controls [choices]="sorts" [query]="state.collectionQuery()" [sort]="state.collectionSort()" (queryChange)="search($event)" (sortChange)="resort($event)"></div>
 <div #track class="hu-collection-items" id="huCollectionItems" [class.is-list]="state.collectionView() === 'list'" [class.is-carousel]="state.collectionView() === 'carousel'">@for (c of visible(); track c.index) {
@@ -56,7 +67,7 @@ interface Card {
   }
 } @empty {<p class="hu-collection-empty">לא נמצאו פריטים מתאימים.</p>}</div><nav #nav class="hu-common-carousel-nav" aria-label="ניווט בקרוסלה"><button type="button" data-hu-car-prev aria-label="הקודם">‹</button><span class="hu-common-car-count">1 / 1</span><button type="button" data-hu-car-next aria-label="הבא">›</button></nav>
 <div class="hu-collection-shelf" hidden>@for (item of items; track $index; let i = $index) {@if (open() !== i) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: item, index: i }" />}}</div>
-<div class="hu-collection-modal" [hidden]="open() === null"><div class="hu-collection-backdrop" data-hu-collection-close></div><div #dialog class="hu-collection-dialog" role="dialog" aria-modal="true" aria-label="עריכת פריט"><header class="hu-collection-dialog-head"><strong id="huCollectionDialogTitle">{{ dialogTitle() }}</strong><button type="button" data-hu-collection-close aria-label="סגור">✕</button></header><div class="hu-collection-editor-slot">@if (open() !== null) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: items[open()!], index: open()! }" />}</div><footer class="hu-collection-dialog-foot"><button type="button" class="hu-action primary" data-hu-collection-save>שמור וסגור</button></footer></div></div>`
+<div #modal class="hu-collection-modal" popover="manual" [hidden]="open() === null" (keydown.escape)="close()"><div class="hu-collection-backdrop" data-hu-collection-close></div><div #dialog class="hu-collection-dialog" role="dialog" aria-modal="true" aria-label="עריכת פריט"><header class="hu-collection-dialog-head"><strong id="huCollectionDialogTitle">{{ dialogTitle() }}</strong><button type="button" data-hu-collection-close aria-label="סגור">✕</button></header><div class="hu-collection-editor-slot">@if (open() !== null) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: items[open()!], index: open()! }" />}</div><footer class="hu-collection-dialog-foot"><button type="button" class="hu-action primary" data-hu-collection-save>שמור וסגור</button></footer></div></div>`
 })
 export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) type: CollectionType = 'rewards';
@@ -71,6 +82,7 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   @ViewChild('track', { static: true }) private track!: ElementRef<HTMLElement>;
   @ViewChild('nav', { static: true }) private nav!: ElementRef<HTMLElement>;
+  @ViewChild('modal', { static: true }) private modal!: ElementRef<HTMLElement>;
   @ViewChild('dialog', { static: true }) private dialog!: ElementRef<HTMLElement>;
 
   readonly views: CollectionView[] = ['grid', 'list', 'carousel'];
@@ -103,20 +115,39 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
       const pattern = this.type === 'sponsors' ? /^(data:image\/|blob:|https?:|hamonymmedia:)/i : /^(data:image\/|blob:|https?:)/i;
       return { index: i, name: NAMES[this.type](r), detail: String(DETAILS[this.type](r)), update, img: typeof raw === 'string' && pattern.test(raw) ? this.image(raw) : null };
     });
+    const canvasItemId = this.view.takeCanvasItem(this.type);
+    if (canvasItemId) {
+      const indexes = this.items.flatMap((item, index) =>
+        [item['businessId'], item['id']].some(id => id != null && String(id) === canvasItemId) ? [index] : []);
+      if (indexes.length === 1) {
+        const index = indexes[0];
+        this.selectItem(index);
+        return;
+      }
+    }
     const again = this.state.reopen;
     if (again && again.type === this.type && this.items[again.index]) {
-      this.dialogTitle.set('עריכת ' + NAMES[this.type](this.items[again.index]));
-      this.open.set(again.index);
+      this.selectItem(again.index);
     }
   }
 
   ngAfterViewInit(): void {
+    if (this.open() !== null) this.openPopover();
     this.unbind = bindCarouselNav(this.track.nativeElement, this.nav.nativeElement);
     // Measured after the redraw that built the collection, like the old `huCompactModule`.
     if (!this.view.drawing()) this.refreshNav();
     else { const off = this.view.onDraw(() => { off(); this.refreshNav(); }); }
   }
-  ngOnDestroy(): void { this.unbind?.(); }
+  ngOnDestroy(): void {
+    this.unbind?.();
+    if (this.open() !== null) document.body.classList.remove('hu-collection-editing');
+  }
+
+  private selectItem(index: number): void {
+    this.dialogTitle.set('עריכת ' + NAMES[this.type](this.items[index]));
+    this.open.set(index);
+    document.body.classList.add('hu-collection-editing');
+  }
 
   search(term: string): void { this.state.collectionQuery.set(term); this.refreshNav(); }
   resort(sort: string): void { this.state.collectionSort.set(sort); this.refreshNav(); }
@@ -129,11 +160,10 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
     if (edit) {
       const i = Number(edit.dataset['huCollectionEdit']);
       if (!this.items[i]) return;
-      this.dialogTitle.set('עריכת ' + NAMES[this.type](this.items[i]));
-      this.open.set(i);
-      document.body.classList.add('hu-collection-editing');
+      this.selectItem(i);
       this.detect();
       this.dialog.nativeElement.scrollTop = 0;
+      this.openPopover();
       return;
     }
     if (target.closest('[data-hu-collection-close],[data-hu-collection-save]')) { e.preventDefault(); this.close(); }
@@ -145,10 +175,16 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Back to the collection; the page is redrawn with the edited data (as before). */
-  private close(): void {
+  close(): void {
+    this.modal.nativeElement.hidePopover();
     this.open.set(null);
     document.body.classList.remove('hu-collection-editing');
     this.view.redraw();
+  }
+
+  private openPopover(): void {
+    this.modal.nativeElement.showPopover();
+    this.dialog.nativeElement.querySelector<HTMLButtonElement>('[data-hu-collection-close]')?.focus({ preventScroll: true });
   }
 
   private refreshNav(): void { this.detect(); updateCarouselNav(this.track.nativeElement, this.nav.nativeElement); }

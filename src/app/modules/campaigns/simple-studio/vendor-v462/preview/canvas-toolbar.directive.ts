@@ -193,7 +193,9 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       this.toolbar.style.top = position.top + 'px';
       if (position.maxHeight !== undefined) this.toolbar.style.maxHeight = position.maxHeight + 'px';
 
-      paletteArea = surface;
+      // The palette is in the top layer. On narrow screens the work surface may end
+      // above the bottom of the viewport, leaving too little space for a scrollable palette.
+      paletteArea = width < 350 ? { ...viewportArea, left: surface.left, right: surface.right } : surface;
       paletteText = protectedText;
       positionPalette();
     };

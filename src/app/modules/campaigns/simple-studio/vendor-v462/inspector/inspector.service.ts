@@ -95,13 +95,24 @@ export class InspectorService implements OnDestroy {
 
   revealField(scope: string, key: string): void {
     const fields = this.fields();
-    const control = [...this.values.keys()].find(el =>
-      fields?.contains(el) && el.dataset['scope'] === scope && el.dataset['field'] === key);
-    if (!control || !fields) return;
+    if (!fields) return;
+    const control = Array.from(fields.querySelectorAll<HTMLElement>('[data-inspector-scope][data-inspector-field],[data-scope][data-field],[data-db-setting],[data-choice-field]'))
+      .find(el => (el.dataset['inspectorScope'] === scope && el.dataset['inspectorField'] === key)
+        || (el.dataset['scope'] === scope && el.dataset['field'] === key)
+        || (scope === 'donationBox' && el.dataset['dbSetting'] === key)
+        || (el.dataset['choiceScope'] === scope && el.dataset['choiceField'] === key));
+    if (!control) {
+      fields.scrollTop = 0;
+      fields.querySelector<HTMLElement>('summary,button,input,select,textarea')?.focus({ preventScroll: true });
+      return;
+    }
     for (let section = control.closest('details'); section && fields.contains(section); section = section.parentElement?.closest('details') ?? null) {
       if (!section.open) this.renderer.setProperty(section, 'open', true);
     }
-    control.focus();
+    const focus = control.matches('input,textarea,select,button,[tabindex]') ? control
+      : control.querySelector<HTMLElement>('input,textarea,select,button,[tabindex]');
+    if (focus) focus.focus();
+    else control.scrollIntoView({ block: 'nearest' });
   }
 
   /** After a handler's change of a flag or an output: the same view, checked again. */

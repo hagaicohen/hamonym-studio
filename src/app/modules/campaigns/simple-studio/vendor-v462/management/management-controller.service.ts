@@ -94,6 +94,7 @@ export class ManagementControllerService implements OnDestroy {
   setMode(next: ManagementMode): void {
     const view = this.view;
     const previousMode = view.mode();
+    const previousTab = view.activeTab();
     view.mode.set(next);
     if (next === 'design') { this.editor.renderSections(); this.editor.renderInspector(); }
     view.activeTab.set(next === 'management' && view.page() === 'publish' ? 'publish' : next);
@@ -102,7 +103,7 @@ export class ManagementControllerService implements OnDestroy {
       view.mode.set('management'); view.page.set('publish'); this.drawManager();
       view.activeTab.set('publish');
     }
-    if (previousMode !== view.mode()) this.editor.refreshCanvasMode();
+    if (previousMode !== view.mode() || previousTab !== view.activeTab()) this.editor.refreshCanvasMode();
     this.editor.crumbLabel.set(next === 'design' ? 'עורך חזותי ' : 'תצוגה חיה ');
     this.updateMeters();
   }

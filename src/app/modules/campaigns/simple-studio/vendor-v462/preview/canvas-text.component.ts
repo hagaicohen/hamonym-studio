@@ -4,7 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { HERO_TITLE_FONTS } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
-import { PreviewSelectionService } from './preview-selection.service';
+import { STUDIO_CANVAS_SELECTION } from './canvas-edit-targets';
 
 @Component({
   selector: 'ham-canvas-text',
@@ -13,9 +13,11 @@ import { PreviewSelectionService } from './preview-selection.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (tag) {
-      @case ('h1') { <h1 [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h1> }
-      @case ('p') { <p [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></p> }
-      @default { <h2 [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h2> }
+      @case ('h1') { <h1 [class]="textClass" [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h1> }
+      @case ('span') { <span [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></span> }
+      @case ('h3') { <h3 [class]="textClass" [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h3> }
+      @case ('p') { <p [class]="textClass" [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></p> }
+      @default { <h2 [class]="textClass" [attr.style]="activeHeadingStyle"><ng-container *ngTemplateOutlet="textEditor" /></h2> }
     }
     <ng-template #textEditor>
       <span #entry class="canvas-text-entry" tabindex="0"
@@ -61,8 +63,10 @@ import { PreviewSelectionService } from './preview-selection.service';
       @if (invalid) { <span class="canvas-title-error" role="alert">יש להזין שם לקמפיין</span> }
     }
   `,
+  host: { '[class.canvas-inline-text]': 'tag === "span"' },
   styles: [`
     :host { display: block; position: relative; min-inline-size: 0; }
+    :host(.canvas-inline-text) { display: inline; }
     .canvas-text-entry {
       display: inline-block; min-inline-size: 1ch; min-block-size: 1lh; max-inline-size: 100%;
       color: inherit; font: inherit; cursor: text; overflow-wrap: anywhere;
@@ -103,7 +107,8 @@ import { PreviewSelectionService } from './preview-selection.service';
 export class CanvasTextComponent implements OnDestroy {
   @Input({ required: true }) target!: CanvasTextTarget;
   @Input() value = '';
-  @Input() tag: 'h1' | 'h2' | 'p' = 'h2';
+  @Input() tag: 'h1' | 'h2' | 'h3' | 'p' | 'span' = 'h2';
+  @Input() textClass = '';
   @Input() headingStyle = '';
   @ViewChild(StudioColorComponent) private colorPicker?: StudioColorComponent;
   private draftColor: string | null = null;
@@ -142,12 +147,13 @@ export class CanvasTextComponent implements OnDestroy {
     if (value === 'end') return 'left';
     return value || 'center';
   }
-  readonly selection = inject(PreviewSelectionService);
+  readonly selection = inject(STUDIO_CANVAS_SELECTION);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly element = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly switchTarget = () => this.finish(true, false);
   editing = false;
   baseline = '';
+  private sourceBaseline = '';
   invalid = false;
   get toolbarOrigin(): HTMLElement | undefined { return this.entry?.nativeElement; }
   effective = { font: '', size: '', weight: '', color: '', align: 'center' };
@@ -159,6 +165,7 @@ export class CanvasTextComponent implements OnDestroy {
     const entry = this.entry?.nativeElement;
     if (!entry || this.editing || !this.selection.beginCanvasText(this.target, this.switchTarget)) return;
     this.baseline = this.value;
+    this.sourceBaseline = this.selection.canvasSourceText(this.target);
     this.editing = true;
     const listener = this.outsidePointer = new AbortController();
     this.zone.runOutsideAngular(() => {
@@ -261,7 +268,7 @@ export class CanvasTextComponent implements OnDestroy {
     this.invalid = false;
     this.selection.endCanvasText(this.switchTarget);
     if (entry) entry.textContent = commit ? value : this.baseline;
-    if (commit && value !== this.baseline) this.selection.commitCanvasText(this.target, this.baseline, value);
+    if (commit && value !== this.baseline) this.selection.commitCanvasText(this.target, this.sourceBaseline, value);
     if (this.element.isConnected) {
       this.cdr.detectChanges();
       if (focus) entry?.focus({ preventScroll: true });

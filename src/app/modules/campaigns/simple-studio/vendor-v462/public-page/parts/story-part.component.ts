@@ -1,3 +1,6 @@
+import { CanvasTextComponent } from '../../preview/canvas-text.component';
+import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { STUDIO_CANVAS_SELECTION } from '../../preview/canvas-edit-targets';
 import { sanitizeStudioRichHtml } from '../../../../../../shared/utils/sanitize-rich-html';
 import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
@@ -213,11 +216,11 @@ export class StorySectionsViewComponent implements OnChanges {
 @Component({
   selector: 'section[ham-story-part]',
   standalone: true,
-  imports: [StoryVideoComponent, NgTemplateOutlet, StoryGalleryComponent, StoryHtmlDirective, StorySectionsViewComponent],
+  imports: [StoryVideoComponent, NgTemplateOutlet, StoryGalleryComponent, StoryHtmlDirective, StorySectionsViewComponent, CanvasTextComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.class]': 'parts.partClass("story", cls)', 'data-part': 'story' },
-  template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.class]="'story-block ' + (n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
+  host: { '[attr.class]': 'parts.partClass("story", cls)', 'data-part': 'story', '[attr.tabindex]': 'canvasTabIndex' },
+  template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.data-studio-item]="directText?.canvasEnabled ? n.id : null" [attr.class]="'story-block ' + (n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
   @case ('text') {@if (link(n.linkUrl); as href) {<a class="sb-block-link" [href]="href">{{ linkLabel(n) }}</a>} @else if (n.presentation === 'badge') {<span class="sb-text-badge" [style.background-color]="parts.campaign.theme?.primary">{{ linkLabel(n) }}</span>} @else if (rich(n)) {<div class="sb-rich" [hamStoryHtml]="parts.safe(n.value)"></div>} @else {<div class="sb-rich">{{ n.value || '' }}</div>}}
   @case ('image') {@if (url(n.value); as src) {<div class="sb-image-frame" [attr.style]="'--image-fit:' + fit(n) + imageSizing(n, true)"><img class="sb-image" [attr.loading]="deferImages ? 'lazy' : null" [attr.style]="'object-fit:' + fit(n) + ';object-position:center ' + vpos(n) + '%' + imageSizing(n, false)" [attr.src]="src" alt="תמונת סיפור"></div>} @else {<div class="sb-empty">בחרו תמונה במאפיינים</div>}}
   @case ('sections') {<ham-story-sections-view [sections]="sectionList(n)" [config]="n" [content]="nodes" [device]="device" />}
@@ -226,9 +229,11 @@ export class StorySectionsViewComponent implements OnChanges {
   @case ('divider') {<hr class="sb-divider" [attr.style]="divider(n)">}
   @case ('spacer') {<div class="sb-spacer" [attr.style]="'height:' + spacer(n) + 'px'"></div>}
   @case ('container') {<div [attr.class]="'sb-grid cols-' + (n.layout || '2') + ' ' + (equal(n) ? 'sb-equal-height' : '')" [attr.style]="columns(n)">@if (n.children?.length) {<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />} @else {<div class="sb-empty">בחרו את הקונטיינר והוסיפו אליו רכיב</div>}</div>}
-}</div>}</ng-template>@if (article) {<div class="ham-story-current-tab"><span class="ham-story-tab-label" aria-current="page">הסיפור</span></div>}<div class="story">@if (!sections && s['heading']) {<h2 class="block-heading">{{ text(s['heading']) }}</h2>}@if (sections) {<ham-story-sections-view [sections]="sections" [config]="s" [content]="nodes" [device]="device" />} @else {<ng-container *ngTemplateOutlet="nodes; context: { $implicit: blocks }" />}</div>`
+}</div>}</ng-template>@if (article) {<div class="ham-story-current-tab"><span class="ham-story-tab-label" aria-current="page">הסיפור</span></div>}<div class="story">@if (!sections && s['heading']) {@if (directText?.canEditCanvasText(textTargets.storyHeading)) {<ham-canvas-text tag="h2" textClass="block-heading" [target]="textTargets.storyHeading" [value]="text(s['heading'])" />} @else {<h2 class="block-heading">{{ text(s['heading']) }}</h2>}}@if (sections) {<ham-story-sections-view [sections]="sections" [config]="s" [content]="nodes" [device]="device" />} @else {<ng-container *ngTemplateOutlet="nodes; context: { $implicit: blocks }" />}</div>`
 })
 export class StoryPartComponent extends PagePart {
+  readonly textTargets = CANVAS_TEXT_TARGETS;
+  readonly directText = inject(STUDIO_DIRECT_EDIT, { optional: true }) ? inject(STUDIO_CANVAS_SELECTION) : null;
   readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
   readonly deferImages = !!this.archive || !!inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   @Input() cls = '';

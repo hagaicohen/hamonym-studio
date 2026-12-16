@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, Input, ViewEncapsulation, inject } from '@angular/core';
+import { CanvasTextComponent } from '../../preview/canvas-text.component';
+import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { STUDIO_CANVAS_SELECTION } from '../../preview/canvas-edit-targets';
+import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
 import { DonateIcon, donateIcon, donateStyle } from './part-format';
 import { PagePart } from './page-part';
@@ -34,10 +38,29 @@ abstract class DonateLabel extends PagePart {
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.class]': 'parts.partClass("donate", cls) + (duplicate ? " donate-duplicate" : "")', 'data-part': 'donate' },
-  template: `<div class="donate"><button class="donate-button" [attr.style]="style" data-donate="true">${LABEL}</button></div>`
+  host: { '[attr.class]': 'parts.partClass("donate", cls) + (duplicate ? " donate-duplicate" : "")', 'data-part': 'donate', '[attr.tabindex]': 'canvasTabIndex' },
+  imports: [CanvasTextComponent, NgTemplateOutlet],
+  template: `<div class="donate">
+    @if (directText?.canEditCanvasText(labelTarget)) {
+      <div class="donate-button" [attr.style]="style">
+        @if (icon && !after) { <ng-container *ngTemplateOutlet="editIcon" /> }
+        <ham-canvas-text tag="span" [target]="labelTarget" [value]="label" />
+        @if (icon && after) { <ng-container *ngTemplateOutlet="editIcon" /> }
+      </div>
+      <ng-template #editIcon>
+        <span class="donate-emoji" [attr.style]="icon?.style">
+          @if (icon?.image) { <img [attr.src]="icon?.image" alt="" style="display:block;width:1em;height:1em;object-fit:contain"> }
+          @else { {{ icon?.emoji }} }
+        </span>
+      </ng-template>
+    } @else {
+      <button class="donate-button" [attr.style]="style" data-donate="true">${LABEL}</button>
+    }
+  </div>`
 })
 export class DonatePartComponent extends DonateLabel {
+  readonly labelTarget = CANVAS_TEXT_TARGETS.donateLabel;
+  readonly directText = inject(STUDIO_DIRECT_EDIT, { optional: true }) ? inject(STUDIO_CANVAS_SELECTION) : null;
   @Input() cls = '';
   readonly element = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   /** v4.52 (old `syncDonationCtas`): right after the donation box, the button is a duplicate (`.donate-duplicate`). */

@@ -39,6 +39,7 @@ export class ManagementViewService {
   readonly activeModule = signal<ActiveModule>('rewards');
   readonly navSearch = signal('');
   readonly drawerOpen = signal(false);
+  readonly workPanelOpen = signal(false);
   /** Page currently rendered (null: not in management mode yet). */
   readonly angularView = signal<ManagementView | null>(null);
   /** Redraw counter (old `drawManager`). */
@@ -122,6 +123,7 @@ export class ManagementViewService {
     if (!(MANAGEMENT_PAGES as readonly string[]).includes(target)) return;
     this.closeDrawer();
     this.page.set(target as ManagementPage);
+    this.workPanelOpen.set(true);
     this.visit.update(n => n + 1);
     this.host?.setMode('management');
     const scroller = document.getElementById('huPage');
@@ -131,13 +133,26 @@ export class ManagementViewService {
   /** Toolbar tab / `[data-hu-mode]` button (old click branch). */
   chooseMode(mode: ManagementMode): void {
     if (mode === 'publish') { this.goPage('publish'); return; }
-    if (mode === 'management' && this.page() === 'publish') this.page.set('overview');
+    if (mode === 'management') {
+      if (this.page() === 'publish') this.page.set('overview');
+      this.workPanelOpen.set(true);
+    }
     this.visit.update(n => n + 1);
     this.host?.setMode(mode);
   }
 
   /** Module shortcut in the menu (old `data-hu-nav-module`). */
-  goModule(module: ActiveModule): void {
+  private canvasItem?: { module: ActiveModule; id: string };
+
+  takeCanvasItem(module: ActiveModule): string | undefined {
+    if (this.canvasItem?.module !== module) return undefined;
+    const id = this.canvasItem.id;
+    this.canvasItem = undefined;
+    return id;
+  }
+
+  goModule(module: ActiveModule, itemId?: string): void {
+    this.canvasItem = itemId ? { module, id: itemId } : undefined;
     this.activeModule.set(module);
     this.goPage(module === 'races' ? 'race' : module === 'donors' || module === 'ambassadors' ? 'fundraising' : 'modules');
   }

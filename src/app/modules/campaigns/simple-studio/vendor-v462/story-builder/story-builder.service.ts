@@ -225,7 +225,7 @@ export class StoryBuilderService implements OnDestroy {
   }
   /** `sbUpdate`: one undo step, the change, save and both renders. */
   private update(fn: () => void): void { this.state.snapshot(); fn(); this.persist(); this.redraw(); this.h.renderPreview(); }
-  openEditor(): void {
+  openEditor(blockId?: string): void {
     if (hasLegacyStorySections(this.story)) {
       this.h.toast('סיפור זה נשמר במבנה V2. תוכנו נשמר ומוצג בתצוגה המקדימה; עריכת הסיפור ממתינה לטיפול ממוקד.');
       return;
@@ -235,7 +235,7 @@ export class StoryBuilderService implements OnDestroy {
     this.context = null;
     this.sectionSelections.clear();
     this.open(true);
-    this.selectedId = this.nodes()[0]?.id ?? null;
+    this.selectedId = blockId && this.find(blockId) ? blockId : this.nodes()[0]?.id ?? null;
     this.redraw();
   }
   close(): void { this.open(false); this.h.render(); }

@@ -1,4 +1,6 @@
 import { ChangeDetectorRef, Directive, DoCheck, ElementRef, Input, OnChanges, Renderer2, inject } from '@angular/core';
+import { STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { ManagementViewService } from '../../management/management-view.service';
 import { PublicPartsService } from './public-parts.service';
 
 /**
@@ -17,6 +19,12 @@ import { PublicPartsService } from './public-parts.service';
 @Directive()
 export abstract class PagePart implements DoCheck {
   readonly parts = inject(PublicPartsService);
+  private readonly editCanvas = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  private readonly canvasMode = this.editCanvas ? inject(ManagementViewService) : null;
+
+  get canvasTabIndex(): number | null {
+    return this.editCanvas?.() && this.canvasMode?.activeTab() !== 'publish' ? 0 : null;
+  }
   protected readonly cdr = inject(ChangeDetectorRef);
   private renderedAt = this.parts.revision;
 

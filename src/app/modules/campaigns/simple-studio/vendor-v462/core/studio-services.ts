@@ -1,3 +1,4 @@
+import { STUDIO_CANVAS_SELECTION } from '../preview/canvas-edit-targets';
 import { EnvironmentInjector, Injectable, Provider, createEnvironmentInjector, inject } from '@angular/core';
 // Generated (v4.56): every Studio service, provided again in each Studio session's injector (studio-session.ts).
 // A service listed here gets a new instance per mount, destroyed with AppComponent (Router-safe remount).
@@ -55,6 +56,6 @@ export const STUDIO_SERVICES = [CampaignCartService, CartStoreService, CampaignS
  */
 @Injectable()
 export class StudioScope {
-  readonly injector = createEnvironmentInjector(STUDIO_SERVICES, inject(EnvironmentInjector), 'HAMONYM Studio session');
+  readonly injector = createEnvironmentInjector([...STUDIO_SERVICES, { provide: STUDIO_CANVAS_SELECTION, useExisting: PreviewSelectionService }], inject(EnvironmentInjector), 'HAMONYM Studio session');
 }
-export const STUDIO_PROVIDERS: Provider[] = [StudioScope, ...STUDIO_SERVICES.map(service => ({ provide: service, useFactory: () => inject(StudioScope).injector.get(service) }))];
+export const STUDIO_PROVIDERS: Provider[] = [StudioScope, { provide: STUDIO_CANVAS_SELECTION, useExisting: PreviewSelectionService }, ...STUDIO_SERVICES.map(service => ({ provide: service, useFactory: () => inject(StudioScope).injector.get(service) }))];

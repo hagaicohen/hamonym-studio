@@ -1,4 +1,5 @@
 import { canResetPanoramaHeadingAlignment, heroTitleFont, isHeroHeadingAlignment, panoramaHeadingAlignment, setPanoramaHeadingColor, storedPanoramaHeadingColor, setPanoramaHeadingAlignment } from './campaign-hero-preview';
+import { CANVAS_SECTIONS, CanvasSectionTarget } from './canvas-section-targets';
 import { CanvasTextStyle, CanvasTextTarget } from './canvas-edit-targets';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
@@ -25,7 +26,9 @@ export interface PreviewHost {
   renameCanvasCampaign(value: string): void;
   canvasStatic(): boolean;
   canvasDesignControls(): boolean;
-  openCanvasField(target: CanvasTextTarget): boolean;
+  openCanvasField(target: Pick<CanvasTextTarget, 'part' | 'field'>): boolean;
+  openCanvasStory(blockId?: string): void;
+  setCanvasColor(target: CanvasSectionTarget, field: string, value: string | null, preview: boolean): void;
   /** A mobile block shown only from the navigation menu (or null). */
   setActiveNav(id: string | null): void;
   panoramaSelectTab(id: string, preview: HTMLElement | null, scroll: boolean): void;
@@ -55,7 +58,71 @@ export class PreviewSelectionService implements OnDestroy {
 
   private finishCanvasText?: () => boolean;
 
+  readonly canvasSection = signal<{ target: CanvasSectionTarget; anchor: HTMLElement; field: string; itemId?: string } | null>(null);
+
+  closeCanvasSection(restoreFocus = false): void {
+    const current = this.canvasSection();
+    this.canvasSection.set(null);
+    if (restoreFocus && current?.anchor.isConnected) current.anchor.focus({ preventScroll: true });
+  }
+
+  openSectionSettings(target: CanvasSectionTarget, field = target.field): void {
+    this.closeCanvasSection();
+    if (this.h.openCanvasField({ part: target.part, field })) this.canvasPanel.set('inspector');
+  }
+
+  canvasSectionColor(target: CanvasSectionTarget, field: string): unknown {
+    const doc = this.state.current;
+    if (target.part === 'theme') return doc.theme[field];
+    return doc.content[target.part === 'donationBox' ? 'donate' : target.part]?.[field];
+  }
+
+  setCanvasSectionColor(target: CanvasSectionTarget, field: string, value: string | null, preview: boolean): void {
+    if (!this.canvasEnabled || this.h.locked(target.part) || !target.colors?.some(color => color.field === field)) return;
+    this.h.setCanvasColor(target, field, value, preview);
+  }
+
+  openCanvasStory(blockId?: string): void {
+    this.closeCanvasSection();
+    this.h.openCanvasStory(blockId);
+  }
+
+  selectCanvasSection(origin: EventTarget | null): boolean {
+    if (!this.canvasEnabled || this.wide.isOpen || !(origin instanceof Element)
+      || origin.closest('ham-canvas-text,[contenteditable],input,textarea,select')) return false;
+    const section = origin.closest<HTMLElement>('[data-part]');
+    const id = section?.dataset['part'];
+    const target = id && CANVAS_SECTIONS[id];
+    if (!section || !target || this.h.locked(target.part)) return false;
+    if (this.finishCanvasText?.() === false) return true;
+    const item = origin.closest<HTMLElement>('[data-studio-item]');
+    const concrete = origin.closest<HTMLElement>('[data-studio-field]');
+    const field = concrete && section.contains(concrete) ? concrete.dataset['studioField'] || target.field : target.field;
+    const anchor = concrete ?? origin.closest<HTMLElement>('button,a,img,video,h1,h2,h3') ?? item ?? section;
+    this.hide();
+    this.h.selectCanvasText(target.part);
+    if (!anchor.hasAttribute('tabindex') && !anchor.matches('button,a[href]')) anchor.tabIndex = -1;
+    this.canvasSection.set({ target, anchor, field, itemId: item?.dataset['studioItem'] });
+    return true;
+  }
+
+  canvasKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.canvasSection()) {
+      this.closeCanvasSection(true);
+      event.stopPropagation();
+    } else if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLElement
+      && event.target.matches('[data-part][tabindex]') && this.selectCanvasSection(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   readonly canvasPanel = signal<'tree' | 'inspector' | null>(null);
+
+  get activeSections() {
+    const section = this.canvasSection();
+    return section ? [section] : [];
+  }
 
   get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true; }
 
@@ -78,6 +145,7 @@ export class PreviewSelectionService implements OnDestroy {
   beginCanvasText(target: CanvasTextTarget, finish: () => boolean): boolean {
     if (this.wide.isOpen || !this.canEditCanvasText(target)) return false;
     if (this.finishCanvasText?.() === false) return false;
+    this.closeCanvasSection();
     this.hide();
     this.h.selectCanvasText(target.part);
     this.finishCanvasText = finish;
@@ -86,6 +154,10 @@ export class PreviewSelectionService implements OnDestroy {
 
   endCanvasText(finish: () => boolean): void {
     if (this.finishCanvasText === finish) this.finishCanvasText = undefined;
+  }
+
+  canvasSourceText(target: CanvasTextTarget): string {
+    return this.state.current.content[target.part]?.[target.field] ?? '';
   }
 
   commitCanvasText(target: CanvasTextTarget, baseline: string, value: string): void {
@@ -179,7 +251,7 @@ export class PreviewSelectionService implements OnDestroy {
 
   openCanvasSettings(target: CanvasTextTarget): void {
     if (!this.canEditCanvasText(target)) return;
-    if (this.h.openCanvasField(target)) this.canvasPanel.set('inspector');
+    if (this.h.openCanvasField({ part: target.settingsPart ?? target.part, field: target.field })) this.canvasPanel.set('inspector');
   }
 
   private shareData(): { url: string; title: string; text: string } {
@@ -189,6 +261,16 @@ export class PreviewSelectionService implements OnDestroy {
 
   /** A click in the preview. */
   onClick(e: any): void {
+    if (this.canvasEnabled && e.target instanceof Element && e.target.closest('ham-canvas-text')) return;
+    const nativeControl = e.target instanceof Element && e.target.closest(
+      'input,textarea,select,[data-donation-choice],[data-donation-other],[data-hc-view],[data-nav-target],[data-nav-dropdown],[data-nav-more],[data-menu-toggle],[data-ham-panorama-tab],[data-ham-view],[data-sb-slide],[data-ham-slide-nav],[data-ham-slide-dot],[data-hcc-search],.hc-carousel-nav,.donors-sort-wrap'
+    );
+    if (!nativeControl && this.selectCanvasSection(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    this.closeCanvasSection();
     // A panorama panel's view buttons (grid / list) change the panel only.
     const modeButton = e.target.closest('.ham-panorama-tab-panel [data-ham-view]');
     if (modeButton) {
@@ -247,10 +329,11 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
   private show(part: HTMLElement): void {
     const id = part.dataset['part'];
     if (!id || this.wide.isOpen || this.h.locked(id)) { this.hide(); return; }
-    if (this.hoverPart === part && this.hoverRevision === this.parts.revision && this.pencil()) return;
+    if (this.hoverPart === part && this.hoverRevision === this.parts.revision) return;
     this.hide();
     this.hoverPart = part; this.hoverRevision = this.parts.revision;
     this.parts.setHover(id);
+    if (this.canvasEnabled) return;
     // The pencil lives outside the rendered campaign: a render may replace `part` before the click ends.
     const name = CAMPAIGN_SECTIONS.find((item: string[]) => item[0] === id)?.[1] || 'הרכיב';
     const rect = part.getBoundingClientRect();
@@ -264,7 +347,7 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
     const part = this.resolvePart(e.target); if (part) this.show(part);
   }
   /** The pointer left the preview: a render no longer re-hovers under it. */
-  leave(): void { this.lastPointer = null; }
+  leave(): void { this.lastPointer = null; this.hide(); }
   /** A touch on a block (not on its own controls) shows the pencil. */
   pointerDown(e: PointerEvent): void {
     if (e.target instanceof Element && e.target.closest('ham-canvas-text')) { this.hide(); return; }
@@ -278,6 +361,7 @@ if(e.target.closest('[data-donation-continue]')){h.toast('המשך התרומה 
   }
   /** After a render the page is new: the block under a pointer that did not move is hovered again. */
   afterRender(): void {
+    if (this.canvasSection() && !this.canvasSection()?.anchor.isConnected) this.closeCanvasSection();
     const at = this.lastPointer;
     if (!at || at.type === 'touch') return;
     requestAnimationFrame(() => {

@@ -1,4 +1,4 @@
-import { ManagementViewService } from './management/management-view.service';
+import { ActiveModule, ManagementViewService } from './management/management-view.service';
 import { EditorService } from './core/editor.service';
 import { ManagementControllerService } from './management/management-controller.service';
 import { MoneyFieldService } from './core/money-field.service';
@@ -26,6 +26,9 @@ import { UnifiedToolbarComponent } from './layout/unified-toolbar.component';
 import { InspectorComponent, InspectorHeadComponent, InspectorTabsComponent } from './inspector/inspector.component';
 import { StoryBuilderComponent } from './story-builder/story-builder.component';
 import { SectionTreeComponent } from './tree/section-tree.component';
+import { StudioColorComponent } from './preview/studio-color.component';
+import { CanvasToolbarDirective } from './preview/canvas-toolbar.directive';
+import { CANVAS_SECTIONS } from './preview/canvas-section-targets';
 import { EditPencilComponent } from './preview/edit-pencil.component';
 import { PreviewSelectionService } from './preview/preview-selection.service';
 
@@ -40,7 +43,7 @@ import { STUDIO_PROVIDERS, StudioScope } from './core/studio-services';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [HamonymBrandComponent, SingleToolbarControlsComponent, UnifiedToolbarComponent, MobileWorkspaceTabsComponent, MobileToolsComponent, MobileInspectorCloseComponent, InspectorHeadComponent, InspectorTabsComponent, InspectorComponent, StoryBuilderComponent, SectionTreeComponent, EditPencilComponent],
+  imports: [HamonymBrandComponent, SingleToolbarControlsComponent, UnifiedToolbarComponent, MobileWorkspaceTabsComponent, MobileToolsComponent, MobileInspectorCloseComponent, InspectorHeadComponent, InspectorTabsComponent, InspectorComponent, StoryBuilderComponent, SectionTreeComponent, EditPencilComponent, CanvasToolbarDirective, StudioColorComponent],
   templateUrl: './app.component.html',
   providers: STUDIO_PROVIDERS,
   styles: [':host{display:contents}'],
@@ -66,14 +69,38 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     }
   });
 
+  readonly canvasTargets = CANVAS_SECTIONS;
+
   canvasPane(pane: 'tree' | 'preview' | 'inspector'): void {
-    if (this.previewSel.designCanvasEnabled) this.previewSel.canvasPanel.set(pane === 'preview' ? null : pane);
+    if (this.previewSel.designCanvasEnabled) {
+      if (pane === 'inspector' && this.previewSel.canvasPanel() !== 'inspector') this.editor.renderInspector();
+      this.previewSel.canvasPanel.set(pane === 'preview' ? null : pane);
+    }
+    else if (this.previewSel.canvasEnabled) this.managementView.workPanelOpen.set(pane !== 'preview');
   }
 
   openCanvasPane(pane: 'tree' | 'inspector'): void {
+    if (!this.previewSel.designCanvasEnabled) this.managementView.chooseMode('design');
     this.previewSel.toggleCanvasPanel(pane);
+    if (this.previewSel.canvasPanel() === 'inspector') this.editor.renderInspector();
     this.mobileTabs.choose(this.previewSel.canvasPanel() ?? 'preview');
   }
+  openManagementPane(page: 'modules' | 'identity'): void {
+    this.managementView.goPage(page);
+    if (this.narrow.matches) this.mobileTabs.choose('inspector');
+  }
+
+  openCanvasModule(module: ActiveModule, itemId?: string): void {
+    this.previewSel.closeCanvasSection();
+    this.managementView.goModule(module, itemId);
+    if (this.narrow.matches) this.mobileTabs.choose('inspector');
+  }
+
+  closeManagementPane(): void {
+    this.managementView.workPanelOpen.set(false);
+    if (this.narrow.matches) this.mobileTabs.choose('preview');
+  }
+
   @ViewChild('importFile', { static: true }) set importFile(ref: ElementRef<HTMLInputElement>) { this.toolbar.importInput = ref.nativeElement; }
   /** The hidden demo button loads the demo kind last requested (`window.hamDemoKind`). */
   requestedDemo(): 'donation' | 'race' { return (window as any).hamDemoKind === 'race' ? 'race' : 'donation'; }
@@ -109,6 +136,13 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   private sized = false;
 
   /** The toolbar's "⋯" menu closes on a click outside it. */
+  @HostListener('document:pointerdown', ['$event'])
+  dismissCanvasSection(event: PointerEvent): void {
+    if (event.target instanceof Element && !event.target.closest('#preview,.studio-element-actions')) {
+      this.previewSel.closeCanvasSection();
+    }
+  }
+
   @HostListener('document:click', ['$event']) closeMoreMenu(event: MouseEvent): void {
     const target = event.target;
     if (!(target instanceof Element) || target.closest('.top .ham-top-more')) return;

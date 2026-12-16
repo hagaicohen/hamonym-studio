@@ -43,9 +43,20 @@
 <div class="hu-toolbar" id="huToolbar"><div class="hu-status-actions"><button type="button" class="hu-publish" data-hu-drawer>בדיקת פרסום <span aria-hidden="true">✓</span></button></div></div>
 <nav class="ham-mobile-workspace-tabs" aria-label="מעבר בין מסכי העריכה" ham-mobile-workspace-tabs #mobileTabs (paneChange)="mobileTools.close(); canvasPane($event)"></nav>
 <div class="workspace" [class.hu-management-mode]="managementView.mode() !== 'design'"
-  [class.studio-canvas-first]="previewSel.designCanvasEnabled"
+  [class.studio-canvas-first]="previewSel.designCanvasEnabled || (previewSel.canvasEnabled && !managementView.workPanelOpen() && managementView.mode() === 'management')"
   [class.studio-show-tree]="previewSel.canvasPanel() === 'tree'"
   [class.studio-show-inspector]="previewSel.canvasPanel() === 'inspector'">
+  @if (previewSel.canvasEnabled) {
+    <nav class="studio-workspace-actions" aria-label="כלי סביבת העבודה">
+      <button type="button" (click)="openCanvasPane('tree')" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" aria-label="מבנה הדף"><span aria-hidden="true">☷</span>מבנה</button>
+      <button type="button" (click)="previewSel.openSectionSettings(canvasTargets.theme)"><span aria-hidden="true">◐</span>עיצוב כללי</button>
+      <button type="button" (click)="openManagementPane('modules')"><span aria-hidden="true">▤</span>ניהול תוכן</button>
+      <button type="button" (click)="openManagementPane('identity')" aria-label="הגדרות הקמפיין"><span aria-hidden="true">⚙</span>הגדרות</button>
+      @if (managementView.mode() === 'management' && managementView.workPanelOpen()) {
+        <button type="button" (click)="closeManagementPane()">חזרה לקנבס</button>
+      }
+    </nav>
+  }
   <aside class="sidebar">
     <div class="side-title"><div><small>הקמפיין שלך</small><h2>מבנה הדף</h2></div><button class="text-btn" id="templatesBtn" [style.display]="toolbar.simple() ? 'none' : null" (click)="toolbar.openTemplates(!toolbar.isDonation())">החלפת תבנית</button></div>
     
@@ -58,7 +69,7 @@
       <div class="device-switch"><button [class.active]="toolbar.device() === 'mobile'" data-device="mobile" (click)="toolbar.setDevice('mobile')">▯ מובייל</button><button [class.active]="toolbar.device() === 'desktop'" data-device="desktop" (click)="toolbar.setDevice('desktop')">▣ דסקטופ</button></div>
       <div class="stage-tools">
         @if (previewSel.designCanvasEnabled) {
-          <button type="button" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" (click)="$event.stopPropagation(); openCanvasPane('tree')">מבנה הדף</button>
+          <button type="button" class="studio-stage-structure" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" (click)="$event.stopPropagation(); openCanvasPane('tree')">מבנה הדף</button>
           <button type="button" [attr.aria-expanded]="previewSel.canvasPanel() === 'inspector'" (click)="$event.stopPropagation(); openCanvasPane('inspector')">מאפיינים</button>
         }
         <button class="ham-open-public-btn" data-ham-open-public title="פתח את דף הקמפיין בלשונית נפרדת" type="button" (click)="toolbar.openPublic(false)">↗ פתח קמפיין בדפדפן</button>
@@ -71,7 +82,33 @@
       </div>
       <button type="button" class="ham-mobile-tools-button" aria-label="הצג או הסתר כלי תצוגה" ham-mobile-tools #mobileTools="hamMobileTools"></button>
     </div>
-    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)"></div></div>
+    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)" (keydown)="previewSel.canvasKeydown($event)"></div></div>
+    @if (previewSel.canvasEnabled) {
+      @for (section of previewSel.activeSections; track section.anchor) {
+        <div class="ham-canvas-format studio-element-actions" [hamCanvasToolbar]="section.anchor" role="toolbar"
+          [attr.aria-label]="section.target.label" (keydown.escape)="previewSel.closeCanvasSection(true)">
+          <strong>{{ section.target.label }}</strong>
+          @for (color of section.target.colors; track color.field) {
+            <ham-studio-color [label]="color.label" [value]="previewSel.canvasSectionColor(section.target, color.field)"
+              (colorPreview)="previewSel.setCanvasSectionColor(section.target, color.field, $event, true)"
+              (colorCommit)="previewSel.setCanvasSectionColor(section.target, color.field, $event, false)" />
+          }
+          @if (section.target.module; as module) {
+            <button type="button" (click)="openCanvasModule(module, section.itemId)">{{ section.itemId ? 'עריכת הפריט' : 'ניהול תוכן' }}</button>
+          }
+          @if (section.target.part === 'story') {
+            <button type="button" (click)="previewSel.openCanvasStory(section.itemId)">עריכת הסיפור</button>
+          } @else if (section.target.part === 'hero') {
+            <button type="button" (click)="previewSel.openSectionSettings(section.target, section.field)">עריכת מדיה</button>
+          }
+          @if (section.target.secondary; as field) {
+            <button type="button" (click)="previewSel.openSectionSettings(section.target, field)">עיצוב הרכיב</button>
+          }
+          <button type="button" (click)="previewSel.openSectionSettings(section.target, section.field)">כל הגדרות האלמנט</button>
+          <button type="button" aria-label="סגירת הסרגל" (click)="previewSel.closeCanvasSection(true)">×</button>
+        </div>
+      }
+    }
     <div class="stage-foot">לחץ על רכיב בקמפיין כדי לערוך אותו · השינויים מתעדכנים מיד ונשמרים בדפדפן</div>
   </main>
   <aside class="inspector">

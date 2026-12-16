@@ -1,3 +1,4 @@
+import { canvasRecordId } from '../../preview/canvas-section-targets';
 import { PagePart } from '../parts/page-part';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
 import { CampaignStateService } from '../../core/campaign-state.service';
@@ -27,17 +28,17 @@ export function sponsorsShown(campaign: Campaign): boolean {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ham-sponsors-marquee', dir: 'rtl', 'aria-label': 'חסויות' },
-  template: `<h2>חסויות</h2><div class="ham-sponsors-window"><div class="ham-sponsors-track" [class.is-moving]="moving" [class.is-static]="!moving"><div class="ham-sponsors-group">@for (s of logos; track $index) {<div class="ham-sponsor-logo"><img [attr.data-ham-sponsor-media]="s.src" [attr.src]="s.src" [attr.alt]="s.name || 'לוגו נותן חסות'" loading="lazy"></div>}</div>@if (moving) {<div class="ham-sponsors-group" aria-hidden="true">@for (s of logos; track $index) {<div class="ham-sponsor-logo" aria-hidden="true"><img [attr.data-ham-sponsor-media]="s.src" [attr.src]="s.src" alt="" loading="lazy"></div>}</div>}</div></div>`
+  template: `<h2>חסויות</h2><div class="ham-sponsors-window"><div class="ham-sponsors-track" [class.is-moving]="moving" [class.is-static]="!moving"><div class="ham-sponsors-group">@for (s of logos; track $index) {<div class="ham-sponsor-logo" [attr.data-studio-item]="canvasTabIndex === 0 ? s.id : null"><img [attr.data-ham-sponsor-media]="s.src" [attr.src]="s.src" [attr.alt]="s.name || 'לוגו נותן חסות'" loading="lazy"></div>}</div>@if (moving) {<div class="ham-sponsors-group" aria-hidden="true">@for (s of logos; track $index) {<div class="ham-sponsor-logo" aria-hidden="true"><img [attr.data-ham-sponsor-media]="s.src" [attr.src]="s.src" alt="" loading="lazy"></div>}</div>}</div></div>`
 })
 export class SponsorsComponent extends PagePart {
   private readonly campaignState = inject(CampaignStateService);
   private readonly media = inject(CardMediaService);
-  logos: { src: string; name: unknown }[] = [];
+  logos: { src: string; name: unknown; id: string | null }[] = [];
   moving = false;
   constructor() { super(); this.render(); }
   /** The campaign's sponsors (v4.53: again on each page render). */
   protected render(): void {
-    this.logos = sponsorLogos(this.campaignState.current).map(item => ({ src: this.media.safe(item['logo']), name: item['name'] }));
+    this.logos = sponsorLogos(this.campaignState.current).map(item => ({ src: this.media.safe(item['logo']), name: item['name'], id: canvasRecordId(item) }));
     this.moving = this.logos.length > 1;
   }
 }

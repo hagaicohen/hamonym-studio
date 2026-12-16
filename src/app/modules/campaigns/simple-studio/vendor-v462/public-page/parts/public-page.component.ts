@@ -1,6 +1,7 @@
+import { canvasRecordId } from '../../preview/canvas-section-targets';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
 import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
-import { PreviewSelectionService } from '../../preview/preview-selection.service';
+import { STUDIO_CANVAS_SELECTION } from '../../preview/canvas-edit-targets';
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
 import { HeroCountdownComponent } from './hero-countdown.component';
 import { HeroOpeningAnimation, publicHeroSessionKey } from './hero-opening-animation';
@@ -45,11 +46,14 @@ import { SimpleDonationComponent } from './simple-donation.component';
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.class]': 'parts.partClass(part, cls)', '[attr.data-part]': 'part' },
+  host: { '[attr.class]': 'parts.partClass(part, cls)', '[attr.data-part]': 'part', '[attr.tabindex]': 'canvasTabIndex' },
   template: `<ng-content />`
 })
 export class BlockPartComponent {
   readonly parts = inject(PublicPartsService);
+  private readonly canvasEdit = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  private readonly selection = this.canvasEdit ? inject(STUDIO_CANVAS_SELECTION) : null;
+  get canvasTabIndex(): number | null { return this.selection?.canvasEnabled ? 0 : null; }
   @Input({ required: true }) part!: string;
   @Input() cls = '';
 }
@@ -264,7 +268,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 }}</ng-template><ng-template #cexIdentity let-split="split">
   @if (cexHeadingVisible) {
     <div class="cex-headline">
-      @if (!split && c['hero']?.tag) { <span class="cex-tag">{{ c['hero'].tag }}</span> }
+      @if (!split && c['hero']?.tag) { <span class="cex-tag">@if (canvasSelection?.canEditCanvasText(canvasTargets.heroTag)) {<ham-canvas-text tag="span" [target]="canvasTargets.heroTag" [value]="c['hero'].tag" />} @else {{{ c['hero'].tag }}}</span> }
       @if (cexTitle) {
         @if (split) { <h2 [style.font-family]="cexExplicitTitleFamily">{{ cexTitle }}</h2> }
         @else if (canvasSelection?.canEditCanvasText(canvasTargets.heroTitle)) {
@@ -400,7 +404,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('story') {<section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
   @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style">@if (archiveParts && (c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) && !donors.length) {<p class="ham-panorama-empty">רשימת תורמים מאושרת אינה זמינה.</p>} @else {<div ham-donors-collection [items]="donors"></div>}</section>}
-  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
+  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [attr.data-studio-item]="canvasRewardId(r)" [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
   @case ('sponsors') {<section ham-block-part [part]="'sponsors'" [cls]="cls('sponsors')">@if (sponsors) {<section ham-sponsors></section>}</section>}
   @case ('footer') {<section ham-footer-part></section>}
   @case ('sticky') {<div ham-sticky-cta></div>}
@@ -512,7 +516,11 @@ export class PublicPageComponent implements OnDestroy {
 
   readonly canvasTargets = CANVAS_TEXT_TARGETS;
   private readonly canvasPolicy = inject(STUDIO_DIRECT_EDIT, { optional: true });
-  readonly canvasSelection = this.canvasPolicy ? inject(PreviewSelectionService) : null;
+  readonly canvasSelection = this.canvasPolicy ? inject(STUDIO_CANVAS_SELECTION) : null;
+  canvasRewardId(record: CardData): string | null {
+    return this.canvasSelection?.canvasEnabled ? canvasRecordId(record) : null;
+  }
+
   get staticCanvas(): boolean { return this.canvasSelection?.staticCanvas === true; }
 
   get canvasHeroHeadingStyle(): string {

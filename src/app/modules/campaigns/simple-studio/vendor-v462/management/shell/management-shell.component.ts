@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject } from '@angular/core';
+import { STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
 import { ManagementViewService } from '../management-view.service';
 import { navActive, navEntries, navSettings } from './management-nav';
 import { OverviewPageComponent } from '../pages/overview-page.component';
@@ -28,12 +29,16 @@ const REBUILT_PAGES = new Set(['content', 'race']);
   standalone: true,
   imports: [OverviewPageComponent, PublishPageComponent, IdentityPageComponent, FundraisingPageComponent, SimpleDonationPageComponent, ContentPageComponent, RacePageComponent],
   templateUrl: './management-shell.component.html',
-  styles: [':host ::ng-deep ham-mgmt-overview, :host ::ng-deep ham-mgmt-publish, :host ::ng-deep ham-mgmt-identity, :host ::ng-deep ham-mgmt-fundraising, :host ::ng-deep ham-mgmt-simple-donation, :host ::ng-deep ham-mgmt-content, :host ::ng-deep ham-mgmt-race { display: contents; }'],
+  styles: [':host(#huManager.studio-manager-hidden) { display: none !important; }', ':host ::ng-deep ham-mgmt-overview, :host ::ng-deep ham-mgmt-publish, :host ::ng-deep ham-mgmt-identity, :host ::ng-deep ham-mgmt-fundraising, :host ::ng-deep ham-mgmt-simple-donation, :host ::ng-deep ham-mgmt-content, :host ::ng-deep ham-mgmt-race { display: contents; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'hu-manager', id: 'huManager', 'aria-label': 'ניהול קמפיין' }
+  host: { class: 'hu-manager', id: 'huManager', '[class.studio-manager-hidden]': 'canvasOnly', 'aria-label': 'ניהול קמפיין' }
 })
 export class ManagementShellComponent {
   readonly view = inject(ManagementViewService);
+  private readonly editCanvas = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  get canvasOnly(): boolean {
+    return this.editCanvas?.() === true && this.view.activeTab() !== 'publish' && !this.view.workPanelOpen();
+  }
   private readonly cdr = inject(ChangeDetectorRef);
 
   /** Kind and page are re-read on every redraw, exactly when the engine used to redraw the menu. */

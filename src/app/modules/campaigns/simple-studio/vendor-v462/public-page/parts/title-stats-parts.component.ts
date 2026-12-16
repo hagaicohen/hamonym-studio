@@ -1,6 +1,6 @@
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
-import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
-import { PreviewSelectionService } from '../../preview/preview-selection.service';
+import { CanvasTextTarget, CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
+import { STUDIO_CANVAS_SELECTION } from '../../preview/canvas-edit-targets';
 import { isClippedText } from '../cards/text-overflow';
 import { FundraisingMeterComponent } from '../../../../shared/components/fundraising-meter.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
@@ -32,29 +32,42 @@ let nextSummaryId = 0;
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CanvasTextComponent],
-  host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title' },
+  host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title', '[attr.tabindex]': 'canvasTabIndex' },
   template: `@if (parts.layout.splitHero) {
     @if (parts.layout.splitIdentity) {
       <div class="ham-split-identity" [class.ham-archive-summary-logo]="archiveDefaultSummaryLogo">
         @if (splitLogo) {<img class="ham-split-logo" [src]="splitLogo" alt="לוגו הקמפיין">}
         <div>
-          @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {<h1 class="ham-split-heading" [style.font-family]="splitHeadingFont">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}
-          @if (parts.campaign['content'].hero.subtitle) {<p [style.font-family]="splitSubtitleFont">{{ parts.campaign['content'].hero.subtitle }}</p>}
+          @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {@if (canEditBodyText(splitTitleTarget)) {<ham-canvas-text tag="h1" textClass="ham-split-heading" [target]="splitTitleTarget" [headingStyle]="splitHeadingFont ? 'font-family:' + splitHeadingFont : ''" [value]="text(parts.campaign['content'].hero.title || t['title'])" />} @else {<h1 class="ham-split-heading" [style.font-family]="splitHeadingFont">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}}
+          @if (parts.campaign['content'].hero.subtitle) {@if (canEditBodyText(textTargets.heroSubtitle)) {<ham-canvas-text tag="p" [target]="textTargets.heroSubtitle" [headingStyle]="splitSubtitleFont ? 'font-family:' + splitSubtitleFont : ''" [value]="text(parts.campaign['content'].hero.subtitle)" />} @else {<p [style.font-family]="splitSubtitleFont">{{ parts.campaign['content'].hero.subtitle }}</p>}}
         </div>
       </div>
     }
     @if (summaryVisible) {
+      @if (canEditBodyText('description')) {
+        <ham-canvas-text tag="p" textClass="ham-split-summary" [target]="textTargets.description" [headingStyle]="descriptionStyle" [value]="text(t['description'])" />
+      } @else {
       <p #summary [id]="summaryId" class="ham-split-summary"
         [class.ham-text-clamped]="!expanded && summaryLines > 0" [style.--ham-summary-lines]="summaryLines" data-reward-clamp>{{ text(t['description']) }}</p>
         <button [hidden]="!summaryTruncated && !expanded" type="button" class="ham-summary-expand" [attr.aria-controls]="summaryId" [attr.aria-expanded]="expanded"
           (click)="toggleSummary($event)">{{ expanded ? 'קראו פחות' : 'קראו עוד' }}</button>
+      }
     }
-  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}</div></div></div>}`
+  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {@if (canEditBodyText('subtitle')) {<ham-canvas-text tag="p" textClass="campaign-short-subtitle" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'" [value]="text(t['subtitle'])" />} @else {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {@if (canEditBodyText('description')) {<ham-canvas-text tag="p" textClass="campaign-short-description" [target]="textTargets.description" [headingStyle]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'" [value]="text(t['description'])" />} @else {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}}</div></div></div>}`
 })
 export class TitlePartComponent extends PagePart {
+  readonly textTargets = CANVAS_TEXT_TARGETS;
+  canEditBodyText(field: CanvasTextTarget | 'subtitle' | 'description'): boolean {
+    return this.selection?.canEditCanvasText(typeof field === 'string' ? this.textTargets[field] : field) === true;
+  }
+
+  get splitTitleTarget(): CanvasTextTarget {
+    return this.parts.campaign['content'].hero.title ? this.textTargets.heroTitle : this.textTargets.bodyTitle;
+  }
+
   readonly bodyTitleTarget = CANVAS_TEXT_TARGETS.bodyTitle;
   private readonly canvasEdit = inject(STUDIO_DIRECT_EDIT, { optional: true });
-  private readonly selection = this.canvasEdit ? inject(PreviewSelectionService) : null;
+  private readonly selection = this.canvasEdit ? inject(STUDIO_CANVAS_SELECTION) : null;
 
   get splitHeadingFont(): string | null {
     const hero = this.parts.campaign['content'].hero;
@@ -217,7 +230,7 @@ export class TitlePartComponent extends PagePart {
     #preview .public-archive-secondary-value{font-size:inherit}
     #preview.preview.desktop .ham-hero-stats-mount[data-shape="tall"] .ham-cdl-kpi > app-icon{width:19px;height:19px}
     #preview.preview.desktop .ham-hero-stats-mount.ham-cdl-icons-variant:not(.ham-sidebar-stats-mount) .ham-cdl-text-stats.ham-with-five-metrics{grid-template-columns:repeat(5,minmax(0,1fr))!important}`],
-  host: { '[attr.class]': 'cexSecondary ? cls : parts.partClass("stats", cls)', '[attr.data-part]': 'cexSecondary ? null : "stats"' },
+  host: { '[attr.class]': 'cexSecondary ? cls : parts.partClass("stats", cls)', '[attr.data-part]': 'cexSecondary ? null : "stats"', '[attr.tabindex]': 'cexSecondary ? null : canvasTabIndex' },
   template: `@let review = archiveReview; @if (parts.layout.wideHeroPreview) {
     @let metrics = cexMetrics;
     @if (cexOpeningV3) {

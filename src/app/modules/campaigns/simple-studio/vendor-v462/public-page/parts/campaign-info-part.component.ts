@@ -18,7 +18,7 @@ const ALIGNS = ['right', 'left', 'center', 'spread'];
   imports:[CategoryLabelComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.class]': 'parts.partClass("campaignInfo", cls)', 'data-part': 'campaignInfo' },
+  host: { '[attr.class]': 'parts.partClass("campaignInfo", cls)', 'data-part': 'campaignInfo', '[attr.tabindex]': 'canvasTabIndex' },
   styles: [`
     #preview .catalog-info-strip .info-facts {display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;align-items:center}
     #preview .catalog-info-strip .info-fact svg {width:16px;height:16px;flex:none}

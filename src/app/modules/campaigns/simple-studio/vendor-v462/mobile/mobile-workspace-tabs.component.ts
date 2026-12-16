@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, OnDestroy, effect, inject, untracked , EventEmitter, Output } from '@angular/core';
+import { STUDIO_DIRECT_EDIT } from '../preview/canvas-edit-targets';
 import { ManagementViewService } from '../management/management-view.service';
 
 type Pane = 'tree' | 'preview' | 'inspector';
@@ -17,6 +18,10 @@ export class MobileWorkspaceTabsComponent implements OnDestroy {
   private manuallyChosen = false;
   private attached = false;
   private readonly view = inject(ManagementViewService);
+  private readonly editCanvas = inject(STUDIO_DIRECT_EDIT, { optional: true });
+  private get unifiedCanvas(): boolean {
+    return this.editCanvas?.() === true && this.view.activeTab() !== 'publish';
+  }
   private readonly breakpoint = window.matchMedia('(max-width:700px)');
   private readonly onBreakpoint = () => this.sync();
   private readonly onWorkspaceClick = (event: Event) => {
@@ -28,7 +33,7 @@ export class MobileWorkspaceTabsComponent implements OnDestroy {
     } else if (!this.manager && target.closest('#sectionList .section-item')) {
       this.choose('inspector');
     }
-    if (this.manager || !target.closest('.canvas')) return;
+    if (this.unifiedCanvas || this.manager || !target.closest('.canvas')) return;
     if (target.closest('button,a,input,textarea,select,label,[contenteditable="true"]')) return;
     const item = target.closest('.editable,[data-part]');
     if (item && item.id !== 'preview' && !item.classList.contains('preview')) {
@@ -46,7 +51,7 @@ export class MobileWorkspaceTabsComponent implements OnDestroy {
       const next = this.view.mode() === 'management';
       untracked(() => {
         if (!this.attached || next === this.manager) return;
-        this.manager = next; this.manuallyChosen = false; this.pane = next ? 'tree' : 'preview'; this.sync();
+        this.manager = next; this.manuallyChosen = false; this.pane = next && !this.unifiedCanvas ? 'tree' : 'preview'; this.sync();
       });
     });
   }
@@ -78,7 +83,7 @@ export class MobileWorkspaceTabsComponent implements OnDestroy {
     if (!workspace) return;
     if (!this.breakpoint.matches) workspace.removeAttribute('data-ham-mobile-pane');
     else {
-      if (!this.manuallyChosen && this.manager && this.pane === 'preview') this.pane = 'tree';
+      if (!this.manuallyChosen && this.manager && !this.unifiedCanvas && this.pane === 'preview') this.pane = 'tree';
       if (!this.manuallyChosen && !this.manager && this.pane === 'tree') this.pane = 'preview';
       workspace.dataset['hamMobilePane'] = this.pane;
     }

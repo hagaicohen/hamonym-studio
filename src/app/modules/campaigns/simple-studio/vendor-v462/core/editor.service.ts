@@ -108,22 +108,28 @@ export class EditorService implements OnDestroy {
       renderInspector: () => this.renderInspector(), toast: t => this.toast(t)
     });
     this.previewSel.attachHost({
-      device: () => this.device(), select: id => this.select(id), selectCanvasText: id => this.select(id, false), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
+      device: () => this.device(), select: id => this.select(id), selectCanvasText: id => this.select(id, false, this.previewSel.canvasPanel() === 'inspector'), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
       refreshCanvasHeading: () => {
         this.cards.refreshPublicActions();
         if (this.previewSel.canvasPanel() === 'inspector') this.renderInspector();
       },
-      canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() !== 'publish',
+      canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).activeTab() !== 'publish',
       canvasDesignControls: () => this.injector.get(ManagementViewService).mode() === 'design',
-      canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).mode() !== 'publish',
+      canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).activeTab() !== 'publish',
       renameCanvasCampaign: value => {
         const edit = this.injector.get(ManagementEditService);
         edit.snapshot();
         edit.commit('meta.name', value);
       },
+      openCanvasStory: blockId => this.openStory(blockId),
+      setCanvasColor: (target, field, value, preview) => {
+        if (target.part === 'donationBox') this.inspector.setDonationColor(field, value, undefined, preview);
+        else this.inspector.setFieldColor(target.part, field, value, preview);
+      },
       openCanvasField: target => {
         if (!this.ensureDesignMode()) return false;
-        this.select(target.part);
+        this.select(target.part, false, false);
+        this.renderInspector();
         requestAnimationFrame(() => this.inspector.revealField(target.part, target.field));
         return true;
       },
@@ -182,14 +188,14 @@ export class EditorService implements OnDestroy {
 
   // ---- selection, device, order ----
   locked(id: string): boolean { return this.doc.management?.campaignKind === 'simple' && !SIMPLE_DESIGN_ENABLED.has(id); }
-  select(id: string, renderCanvas = true): void {
+  select(id: string, renderCanvas = true, renderControls = true): void {
     if (this.locked(id)) return;
     const changed = this.selected !== id;
     if (!changed && !renderCanvas) return;
     this.selected = id;
     this.renderSections();
     if (renderCanvas) this.renderPreview();
-    this.renderInspector();
+    if (renderControls) this.renderInspector();
     // When changing components, begin at the component heading; not while editing a field or reselecting.
     if (changed && !this.wide.isOpen) { const inspector = document.querySelector<HTMLElement>('.workspace > .inspector'); if (inspector) inspector.scrollTop = 0; }
     this.crumbName.set(CAMPAIGN_SECTIONS.find((s: string[]) => s[0] === id)?.[1] || 'עיצוב כללי');
@@ -269,6 +275,7 @@ export class EditorService implements OnDestroy {
 
   refreshCanvasMode(): void {
     if (this.canvasEdit) {
+      this.previewSel.closeCanvasSection();
       this.previewSel.canvasPanel.set(null);
       this.cards.refreshPublicActions();
       this.cards.attachPage();
@@ -311,12 +318,12 @@ export class EditorService implements OnDestroy {
     this.change(() => this.doc.content.story.blocks.push({ id: 'b' + Date.now(), type, value: type === 'image' ? 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1100&q=85' : 'פסקה חדשה — ערוך את הטקסט כאן.' }));
     this.select('story');
   }
-  openStory(): void {
+  openStory(blockId?: string): void {
     if (this.wide.isOpen) {
       this.persist();
       this.wide.close();
     }
-    this.builder.openEditor();
+    this.builder.openEditor(blockId);
   }
   /** Earlier wizards placed a text and an image side by side in the renderer only: materialize that pair once. */
   migrateWizardLead(): void {
