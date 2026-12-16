@@ -22,7 +22,8 @@ export interface PreviewHost {
   canvasEditEnabled(): boolean;
   renameCanvasCampaign(value: string): void;
   canvasStatic(): boolean;
-  openCanvasField(target: CanvasTextTarget): void;
+  canvasDesignControls(): boolean;
+  openCanvasField(target: CanvasTextTarget): boolean;
   /** A mobile block shown only from the navigation menu (or null). */
   setActiveNav(id: string | null): void;
   panoramaSelectTab(id: string, preview: HTMLElement | null, scroll: boolean): void;
@@ -55,6 +56,8 @@ export class PreviewSelectionService implements OnDestroy {
   readonly canvasPanel = signal<'tree' | 'inspector' | null>(null);
 
   get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true; }
+
+  get designCanvasEnabled(): boolean { return this.canvasEnabled && this.host?.canvasDesignControls() === true; }
 
   get staticCanvas(): boolean { return this.host?.canvasStatic() === true; }
 
@@ -109,8 +112,7 @@ export class PreviewSelectionService implements OnDestroy {
 
   openCanvasSettings(target: CanvasTextTarget): void {
     if (!this.canEditCanvasText(target)) return;
-    this.canvasPanel.set('inspector');
-    this.h.openCanvasField(target);
+    if (this.h.openCanvasField(target)) this.canvasPanel.set('inspector');
   }
 
   private shareData(): { url: string; title: string; text: string } {

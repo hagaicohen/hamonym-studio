@@ -67,7 +67,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   });
 
   canvasPane(pane: 'tree' | 'preview' | 'inspector'): void {
-    if (this.previewSel.canvasEnabled) this.previewSel.canvasPanel.set(pane === 'preview' ? null : pane);
+    if (this.previewSel.designCanvasEnabled) this.previewSel.canvasPanel.set(pane === 'preview' ? null : pane);
   }
 
   openCanvasPane(pane: 'tree' | 'inspector'): void {

@@ -68,7 +68,7 @@ if(!Array.isArray(state.management?.modules?.sponsors?.items)||!state.management
 // Typography v0.1.27: migrate legacy global alignment without changing existing drafts.
 for(const [scope, fallback] of [['hero','center'],['title','right']]){
  const o=state.content[scope];
- if(!o)continue;
+ if(!o || (scope === 'hero' && o.openingLayout === 'wide')) continue;
  const alignment=['left','right','center'].includes(o.textAlign)?o.textAlign:fallback;
  for(const field of (scope==='hero'?['titleAlign','subtitleAlign']:['titleAlign','subtitleAlign','descriptionAlign'])){
   if(!['left','right','center'].includes(o[field]))o[field]=alignment;

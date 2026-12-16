@@ -49,9 +49,11 @@ export function applyRenderMigrations(doc: any): number {
      if(h.height===340)h.height=255;
      if(h.textAnchor==='bottom-center')h.textAnchor='top-right';
      if(h.logoAnchor==='top-right')h.logoAnchor='bottom-right';
-     if(h.textAlign==='center')h.textAlign='right';
-     if(!h.titleAlign)h.titleAlign='right';
-     if(!h.subtitleAlign)h.subtitleAlign='right';
+     if (h.openingLayout !== 'wide') {
+       if(h.textAlign==='center')h.textAlign='right';
+       if(!h.titleAlign)h.titleAlign='right';
+       if(!h.subtitleAlign)h.subtitleAlign='right';
+     }
      if(h.logoWidth===110)h.logoWidth=105;
      const info=doc.content.campaignInfo;
      if(info.category && info.category!=='אחר')info.showCategory=true;
@@ -81,9 +83,11 @@ export function applyRenderMigrations(doc: any): number {
    if(!doc.management.panoramaHeroAnchorPreset85){
      const hero=doc.content.hero;
      if(hero.textAnchor==='top-right')hero.textAnchor='middle-right';
-     if(hero.textAnchor==='middle-right'&&hero.textAlign==='center')hero.textAlign='right';
-     if(hero.textAnchor==='middle-right'&&hero.titleAlign==='center')hero.titleAlign='right';
-     if(hero.textAnchor==='middle-right'&&hero.subtitleAlign==='center')hero.subtitleAlign='right';
+     if (hero.openingLayout !== 'wide' && hero.textAnchor === 'middle-right') {
+       if(hero.textAlign==='center')hero.textAlign='right';
+       if(hero.titleAlign==='center')hero.titleAlign='right';
+       if(hero.subtitleAlign==='center')hero.subtitleAlign='right';
+     }
      doc.management.panoramaHeroAnchorPreset85=true;
      persisted++;
    }

@@ -109,7 +109,8 @@ export class EditorService implements OnDestroy {
     });
     this.previewSel.attachHost({
       device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
-      canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() === 'design',
+      canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() !== 'publish',
+      canvasDesignControls: () => this.injector.get(ManagementViewService).mode() === 'design',
       canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).mode() !== 'publish',
       renameCanvasCampaign: value => {
         const edit = this.injector.get(ManagementEditService);
@@ -117,8 +118,10 @@ export class EditorService implements OnDestroy {
         edit.commit('meta.name', value);
       },
       openCanvasField: target => {
+        if (!this.ensureDesignMode()) return false;
         this.select(target.part);
         requestAnimationFrame(() => this.inspector.revealField(target.part, target.field));
+        return true;
       },
       setActiveNav: id => { this.activeNavSection = id; }, panoramaSelectTab: (id, preview, scroll) => this.panoramaSelectTab(id, preview, scroll),
       renderPreview: () => this.renderPreview(), toast: t => this.toast(t)

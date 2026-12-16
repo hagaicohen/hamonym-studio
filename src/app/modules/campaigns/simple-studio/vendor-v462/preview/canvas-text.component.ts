@@ -86,7 +86,10 @@ export class CanvasTextComponent implements OnDestroy {
   @Input() tag: 'h1' | 'h2' | 'p' = 'h2';
   @Input() headingStyle = '';
   @ViewChild('entry') private entry?: ElementRef<HTMLSpanElement>;
-  get quickStyles() { return (this.target.styles ?? []).filter(control => this.showFont || control.kind !== 'font'); }
+  get quickStyles() {
+    if (!this.selection.designCanvasEnabled) return [];
+    return (this.target.styles ?? []).filter(control => this.showFont || control.kind !== 'font');
+  }
   readonly fonts = HERO_TITLE_FONTS;
   readonly weights = [400, 500, 600, 700, 800, 900];
   readonly selection = inject(PreviewSelectionService);

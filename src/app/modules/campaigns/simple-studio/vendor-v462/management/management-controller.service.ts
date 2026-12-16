@@ -77,7 +77,7 @@ export class ManagementControllerService implements OnDestroy {
     this.editor.confirmField = (path, source) => model.confirmField(path, source);
     this.inspector.watch(e => this.inspectorEdit(e));
     // Clicking a rendered block in management mode brings back the inspector with the chosen block.
-    this.previewSel.watch(e => { if (this.view.mode() === 'design') return; const t = e.target as Element; if (t.closest('[data-part]') && !t.closest('button,a,input,textarea,[contenteditable="true"]')) this.setMode('design'); });
+    this.previewSel.watch(e => { if (this.view.mode() === 'design') return; const t = e.target as Element; if (t.closest('[data-part]') && !t.closest('button,a,input,textarea,[contenteditable],ham-canvas-text')) this.setMode('design'); });
     // Keep the title and readiness live after undo / redo, import, reset and save.
     this.toolbar.afterCommand(() => queueMicrotask(() => { model.ensureManagement(); this.updateMeters(); if (this.view.mode() === 'management') this.drawManager(); }));
     this.setMode('management');
