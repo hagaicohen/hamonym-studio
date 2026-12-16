@@ -28,7 +28,7 @@ import { PreviewSelectionService } from './preview-selection.service';
     @if (editing) {
       <div class="canvas-text-actions" role="group" [attr.aria-label]="target.label" (click)="$event.stopPropagation()">
         <strong>{{ target.label }}</strong>
-        @if (target.businessName) { <button #renameControl type="button" (click)="renameCampaign()">????? ?? ???????</button> }
+        @if (target.businessName) { <button #renameControl type="button" (click)="renameCampaign()">שינוי שם הקמפיין</button> }
         <div class="canvas-text-style">
           @for (control of quickStyles; track control.field) {
             @let value = selection.canvasStyleValue(target, control);
