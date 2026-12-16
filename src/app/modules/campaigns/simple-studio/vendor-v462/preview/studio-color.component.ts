@@ -41,6 +41,7 @@ export function normalizeStudioColor(raw: string): string | null {
       <section class="picker" dir="rtl" role="dialog" [attr.aria-label]="label" [hamCanvasToolbar]="trigger" [toolbarProtectText]="true"
         (click)="$event.stopPropagation()" (keydown.escape)="cancel($event)">
         <header><strong>{{ label }}</strong><button type="button" aria-label="סגירה" (click)="close(false)">×</button></header>
+        <div class="picker-body">
         <div class="summary"><span class="sample" [style.background]="draft"></span>
           <div><strong>{{ draftName }}</strong><code dir="ltr">{{ draft }}</code></div>
         </div>
@@ -75,6 +76,7 @@ export function normalizeStudioColor(raw: string): string | null {
           <button type="button" (click)="choose(contrastWarning)">בחירת צבע עם ניגודיות מתאימה</button>
         }
         @if (query && !validQuery && !filteredColors.length) { <small role="status">צבע לא מזוהה</small> }
+        </div>
         <div class="actions">
           @if (resettable) { <button type="button" (click)="reset()">איפוס צבע</button> }
           <button type="button" (click)="close(true, true)">{{ contrastWarning && changed ? 'שמירת הצבע בכל זאת' : 'סיום' }}</button>
@@ -90,7 +92,9 @@ export function normalizeStudioColor(raw: string): string | null {
       overflow:auto; overscroll-behavior:contain; visibility:hidden; padding:14px; border:1px solid #dce5e0; border-radius:14px;
       box-sizing:border-box; background:#fff; color:#313746; box-shadow:0 10px 32px #263c4529;
       font:500 13px/1.45 Heebo, Arial, sans-serif; }
-    .picker:popover-open { display:grid; gap:8px; }
+    .picker:popover-open { display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+    .picker > header, .picker > .actions { flex:none; }
+    .picker-body { display:grid; align-content:start; gap:8px; min-height:0; overflow:auto; overscroll-behavior:contain; padding:2px; }
     header, .summary { display:flex; align-items:center; gap:8px; }
     header { justify-content:space-between; }
     header strong { font-size:16px; }
@@ -102,7 +106,7 @@ export function normalizeStudioColor(raw: string): string | null {
     .actions { border-top:1px solid #e3e9e5; padding-top:10px; }
     .actions button:first-child:nth-last-child(3) { margin-inline-end:auto; border-color:transparent; }
     input[type="text"] { min-width:0; flex:1; font:inherit; padding:6px; border:1px solid #ccd5d1; border-radius:6px; }
-    .actions button, header button, .picker > button { background:#fff; color:#21695f; border:1px solid #cedad4; border-radius:6px; padding:4px 8px; font:inherit; }
+    .actions button, header button, .picker-body > button { background:#fff; color:#21695f; border:1px solid #cedad4; border-radius:6px; padding:4px 8px; font:inherit; }
     .actions button:nth-last-child(2) { color:#fff; background:#21695f; border-color:#21695f; }
     .color-fields { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:end; }
     .color-fields label:first-child { text-align:start; font-weight:700; }

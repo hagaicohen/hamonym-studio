@@ -162,7 +162,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
             id, name: String(ambassador.name), campaignTitle: this.draft.title, photo: ambassador.photo ? String(ambassador.photo) : undefined,
           });
         },
-        campaignDeadline: () => this.draft.endDateTime ?? null,
+        campaignDeadline: () => this.draft.campaignLifecycle === 'ongoing' ? null : this.draft.endDateTime ?? null,
         isAmbassadorPage: () => {
           this.publicActionRevision();
           return !!this.ambassador;

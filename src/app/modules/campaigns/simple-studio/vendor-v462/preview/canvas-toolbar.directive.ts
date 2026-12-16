@@ -36,7 +36,7 @@ export function contextualPalettePosition(anchor: Bounds, area: Bounds, size: Di
     const difference = score(next) - score(best);
     return difference < 0 || (difference === 0 && distance(next) < distance(best)) ? next : best;
   });
-  if (score(best) > 0 && height > Math.max(above, below) && Math.max(above, below) >= 110) {
+  if ((score(best) > 0 || distance(best) > 48) && height > Math.max(above, below) && Math.max(above, below) >= 144) {
     const maxHeight = Math.max(above, below);
     return { left, top: above >= below ? protectedTop - gap - maxHeight : protectedBottom + gap, maxHeight };
   }
@@ -76,7 +76,6 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
   private readonly parent: CanvasToolbarDirective | null = inject(CanvasToolbarDirective, { optional: true, skipSelf: true });
   private readonly zone = inject(NgZone);
   private palette?: { panel: HTMLElement; trigger: HTMLElement };
-  private observer?: ResizeObserver;
   private layoutPalette?: () => void;
   private textSelection?: Range;
   private cleanup?: () => void;
@@ -85,10 +84,8 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const palette = { panel, trigger };
     this.palette = palette;
     panel.showPopover();
-    this.observer?.observe(panel);
     this.layoutPalette?.();
     return () => {
-      this.observer?.unobserve(panel);
       if (this.palette !== palette) return;
       this.palette = undefined;
       const origin = this.hamCanvasToolbar;
@@ -128,12 +125,12 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       if (!this.palette || !paletteArea || !paletteText) return;
       const { panel, trigger } = this.palette;
       panel.style.maxWidth = Math.max(1, paletteArea.right - paletteArea.left - 8) + 'px';
-      const dimensions = { width: panel.offsetWidth, height: Math.min(430, panel.scrollHeight + panel.offsetHeight - panel.clientHeight) };
+      const dimensions = { width: panel.offsetWidth, height: 400 };
       const placed = contextualPalettePosition(trigger.getBoundingClientRect(), paletteArea, dimensions,
         [paletteText, this.toolbar.getBoundingClientRect()]);
       panel.style.left = placed.left + 'px';
       panel.style.top = placed.top + 'px';
-      panel.style.maxHeight = placed.maxHeight + 'px';
+      panel.style.height = placed.maxHeight + 'px';
       panel.style.visibility = 'visible';
     };
     this.layoutPalette = positionPalette;
@@ -169,6 +166,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       area.right -= 4;
       const width = Math.max(0, area.right - area.left);
       this.toolbar.toggleAttribute('data-compact-toolbar', width < 560);
+      if (this.toolbarProtectText) this.toolbar.style.height = '400px';
       this.toolbar.style.maxWidth = width + 'px';
       this.toolbar.style.maxHeight = '';
       const size = this.toolbar.getBoundingClientRect();
@@ -189,13 +187,13 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       }
       const surface = area.right > area.left && area.bottom > area.top ? area : viewportArea;
       const position = canvasToolbarPosition(anchor, surface, size, protectedText)
-        ?? contextualPalettePosition(anchor, viewportArea, size, [protectedText]);
+        ?? contextualPalettePosition(anchor, surface, size, [protectedText]);
       this.toolbar.style.visibility = 'visible';
       this.toolbar.style.left = position.left + 'px';
       this.toolbar.style.top = position.top + 'px';
       if (position.maxHeight !== undefined) this.toolbar.style.maxHeight = position.maxHeight + 'px';
 
-      paletteArea = viewportArea;
+      paletteArea = surface;
       paletteText = protectedText;
       positionPalette();
     };
@@ -208,9 +206,9 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const schedule = () => { if (!frame) frame = win.requestAnimationFrame(repaint); };
     this.toolbar.showPopover();
     repaint();
-    const observer = this.observer = this.zone.runOutsideAngular(() => {
+    const observer = this.zone.runOutsideAngular(() => {
       const observer = new ResizeObserver(schedule);
-      for (const element of [origin, canvas, this.toolbar, headingGroup, editedText, studioHeader, campaignHeader]) {
+      for (const element of [origin, canvas, headingGroup, editedText, studioHeader, campaignHeader]) {
         if (element) observer.observe(element);
       }
       win.addEventListener('scroll', schedule, true);

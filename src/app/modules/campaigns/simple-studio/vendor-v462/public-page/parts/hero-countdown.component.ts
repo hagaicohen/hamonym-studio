@@ -34,14 +34,14 @@ export function heroDeadlineDisplay(value: string | null) {
   return { instant, label, dateTime: new Date(instant).toISOString() };
 }
 
-export function heroDeadlineState(deadline: number, now: number) {
+export function heroDeadlineState(deadline: number, now: number, hasExactTime = true) {
   if (!Number.isFinite(deadline)) return null;
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   return {
     expired: seconds === 0,
-    urgent: seconds > 0 && seconds <= URGENT_SECONDS,
+    urgent: hasExactTime && seconds > 0 && seconds <= URGENT_SECONDS,
     days: Math.ceil(seconds / 86400),
-    units: [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60],
+    units: [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60],
   };
 }
 
@@ -66,7 +66,7 @@ export function heroDeadlineState(deadline: number, now: number) {
             }
           </div>
         } @else {
-          <strong>{{ time.expired ? 'מועד הסיום חלף' : time.days + ' ימים' }}</strong>
+          <strong>{{ time.expired ? 'הקמפיין הסתיים' : time.days + ' ימים' }}</strong>
         }
       </div>
     }
@@ -75,7 +75,7 @@ export function heroDeadlineState(deadline: number, now: number) {
 export class HeroCountdownComponent implements OnChanges, OnDestroy {
   @Input() endAt: string | null = null;
   @Input() staticDisplay = false;
-  readonly labels = ['ימים', 'שעות', 'דקות', 'שניות'];
+  readonly labels = ['שעות', 'דקות', 'שניות'];
   readonly state = signal<ReturnType<typeof heroDeadlineState>>(null);
   private readonly doc = inject(DOCUMENT);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -85,7 +85,7 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
   ngOnChanges(): void {
     this.stop();
     this.display = heroDeadlineDisplay(this.endAt);
-    this.state.set(heroDeadlineState(this.display?.instant ?? NaN, Date.now()));
+    this.state.set(heroDeadlineState(this.display?.instant ?? NaN, Date.now(), (this.display?.dateTime.length ?? 0) > 10));
     if (this.staticDisplay || !this.state() || this.state()?.expired) return;
     this.doc.addEventListener('visibilitychange', this.tick);
     this.timer = this.doc.defaultView?.setInterval(this.tick, 1000);
@@ -95,7 +95,7 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
   twoDigits(value: number): string { return String(value).padStart(2, '0'); }
 
   private readonly tick = () => {
-    const state = heroDeadlineState(this.display?.instant ?? NaN, Date.now());
+    const state = heroDeadlineState(this.display?.instant ?? NaN, Date.now(), (this.display?.dateTime.length ?? 0) > 10);
     this.state.set(state);
     this.cdr.detectChanges();
     if (state?.expired) this.stop();

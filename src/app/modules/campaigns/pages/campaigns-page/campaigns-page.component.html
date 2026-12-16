@@ -138,6 +138,12 @@
               } @else {
                 <div class="org-campaign-cover-placeholder"><app-icon name="image" /></div>
               }
+              @if (!isAmbassador) {
+                <button type="button" class="org-campaign-edit" title="עריכת הקמפיין"
+                  aria-label="עריכת הקמפיין" (click)="editCampaign(c.id)">
+                  <lucide-angular [img]="EditIcon" [size]="16" />
+                </button>
+              }
               <span class="org-campaign-status" [class.published]="c.status === 'published' && !c.isHidden" [class.draft]="isDraft">
                 {{ statusLabel(c.status) }} @if (c.isHidden) { · מוסתר }
               </span>

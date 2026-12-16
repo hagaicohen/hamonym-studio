@@ -563,6 +563,7 @@ export class PublicPageComponent implements OnDestroy {
 
   get cexCountdownDeadline(): string | null {
     if (!this.parts.deviceAllowed('campaignInfo') || this.c['campaignInfo']?.showCountdown !== true) return null;
+    if (!this.actions?.campaignDeadline && this.campaign['management']?.funding?.duration === 'ongoing') return null;
     return this.actions?.campaignDeadline ? this.actions.campaignDeadline() : this.c['campaignInfo']?.endAt || null;
   }
 
