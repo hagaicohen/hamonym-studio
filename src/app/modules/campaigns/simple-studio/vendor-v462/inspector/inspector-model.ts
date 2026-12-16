@@ -12,7 +12,7 @@
  *   select) never matched (those fields are choice buttons), so it is not ported;
  * - the simple campaign's Hero branch at the end of the pane was unreachable (the simple pane returns first).
  */
-import { campaignHeroDesign, HERO_TITLE_FIELDS, HERO_TITLE_FONTS, heroTitleFont, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { campaignHeroDesign, panoramaHeadingAlignment, HERO_TITLE_FIELDS, HERO_TITLE_FONTS, heroTitleFont, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { INSPECTOR_SCHEMA as schema } from './inspector-schema';
 
@@ -134,7 +134,11 @@ const str = (v: any) => String(v);
 
 /** `fieldHtml`: one schema row as a control. */
 export function fieldVM([key, label, type, opts]: any[], obj: any, scope: string, env: InspectorEnv): FieldVM {
-  const v = scope === 'hero' && key === 'textAnchor' && env.device === 'mobile' ? (obj.mobileTextAnchor || obj.textAnchor) : obj[key];
+  let v = obj[key];
+  if (scope === 'hero' && key === 'textAnchor' && env.device === 'mobile') v = obj.mobileTextAnchor || obj.textAnchor;
+  if (scope === 'hero' && env.state.template === 'panorama' && (key === 'titleAlign' || key === 'subtitleAlign')) {
+    v = panoramaHeadingAlignment(obj, key === 'titleAlign' ? 'title' : 'subtitle');
+  }
   const f: FieldVM = { key, label, type, scope, control: 'input', value: v };
   if (type === 'anchor') { f.control = 'anchor'; return f; }
   if (type === 'infoAlignment') { f.control = 'info'; return f; }

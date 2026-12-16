@@ -1,3 +1,4 @@
+import { panoramaHeadingAlignment } from '../../preview/campaign-hero-preview';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
 import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
 import { PreviewSelectionService } from '../../preview/preview-selection.service';
@@ -156,10 +157,7 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
    */
   align(line: 'title' | 'subtitle', fallback: string): string {
     const h = this.h;
-    if (this.mobilePanorama) {
-      const a = h['mobileTextAnchor'];
-      return a?.endsWith('right') ? 'right' : a?.endsWith('left') ? 'left' : 'center';
-    }
+    if (this.campaign['template'] === 'panorama') return panoramaHeadingAlignment(h, line);
     return this.text(line === 'subtitle' ? (h['subtitleAlign'] || h['titleAlign'] || h['textAlign'] || fallback) : (h['titleAlign'] || h['textAlign'] || fallback));
   }
 

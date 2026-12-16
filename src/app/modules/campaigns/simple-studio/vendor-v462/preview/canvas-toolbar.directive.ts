@@ -31,7 +31,7 @@ export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimens
 @Directive({ selector: '[hamCanvasToolbar]', standalone: true, host: { popover: 'manual' } })
 export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
   @Input({ required: true }) hamCanvasToolbar!: HTMLElement;
-  @Input() toolbarRespectHeadings = true;
+  @Input() toolbarProtectText = false;
   private readonly toolbar = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private cleanup?: () => void;
 
@@ -42,7 +42,8 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const canvas = origin.closest<HTMLElement>('#preview');
     if (!win) return;
     const viewport = win.visualViewport;
-    const headingGroup = this.toolbarRespectHeadings ? origin.closest('.cex-headline') : null;
+    const headingGroup = origin.closest('.cex-headline');
+    const editedText = this.toolbarProtectText ? origin.closest('ham-canvas-text')?.querySelector('.canvas-text-entry') : null;
     const campaignHeader = canvas?.querySelector<HTMLElement>('.campaign-header');
     const studioHeader = canvas?.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
     const clipping = (value: string) => /^(auto|scroll|hidden|clip|overlay)$/.test(value);
@@ -82,7 +83,9 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       const size = this.toolbar.getBoundingClientRect();
       const anchor = origin.getBoundingClientRect();
       const protectedText: Bounds = { left: anchor.left, top: anchor.top, right: anchor.right, bottom: anchor.bottom };
-      for (const heading of Array.from(headingGroup?.querySelectorAll('h1,p') ?? [])) {
+      const headings = Array.from(headingGroup?.querySelectorAll('h1,p') ?? []);
+      if (editedText && !headingGroup) headings.push(editedText);
+      for (const heading of headings) {
         if (heading.contains(origin) || !heading.textContent?.trim()) continue;
         const range = doc.createRange();
         range.selectNodeContents(heading);
@@ -104,7 +107,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     this.toolbar.showPopover();
     repaint();
     const observer = new ResizeObserver(schedule);
-    for (const element of [origin, canvas, this.toolbar, headingGroup, studioHeader, campaignHeader]) if (element) observer.observe(element);
+    for (const element of [origin, canvas, this.toolbar, headingGroup, editedText, studioHeader, campaignHeader]) if (element) observer.observe(element);
     win.addEventListener('scroll', schedule, true);
     win.addEventListener('resize', schedule);
     viewport?.addEventListener('resize', schedule);

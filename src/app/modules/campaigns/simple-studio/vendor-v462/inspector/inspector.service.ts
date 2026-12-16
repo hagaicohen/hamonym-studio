@@ -1,5 +1,5 @@
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
-import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -193,7 +193,7 @@ export class InspectorService implements OnDestroy {
   }
   get campaignTitleNeedsContrast(): boolean {
     const color = this.doc.content.hero.titleColor;
-    return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && readableHeroTitleColor(color) !== color;
+    return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && readableHeroTitleColor(color).toLowerCase() !== color.toLowerCase();
   }
 
   resetCampaignTitleStyle(): void {
@@ -318,12 +318,19 @@ export class InspectorService implements OnDestroy {
   }
 
   private readonly colorParts = inject(PublicPartsService);
+  private colorFrame = 0;
 
   private applyColor(change: (doc: any, value: string) => void, value: string | null, preview: boolean): void {
     if (preview) {
       this.colorParts.colorPreview = value === null ? null : doc => change(doc, value);
-      this.h.renderPreview();
+      if (!this.colorFrame) this.colorFrame = requestAnimationFrame(() => {
+        this.colorFrame = 0;
+        this.h.renderPreview();
+      });
     } else if (value !== null) {
+      cancelAnimationFrame(this.colorFrame);
+      this.colorFrame = 0;
+      this.colorParts.colorPreview = null;
       this.change(() => change(this.doc, value));
     }
   }
@@ -401,11 +408,18 @@ export class InspectorService implements OnDestroy {
     const b = t.closest<HTMLElement>('[data-choice-field]'); if (!b) return;
     const scope = b.dataset['choiceScope']!, field = b.dataset['choiceField']!, value = b.dataset['choiceValue']!;
     const obj = this.scopeObject(scope);
+    const panoramaHero = scope === 'hero' && doc.template === 'panorama';
+    if (panoramaHero && (field === 'titleAlign' || field === 'subtitleAlign')) {
+      if (isHeroHeadingAlignment(value)) {
+        this.change(() => setPanoramaHeadingAlignment(obj, field === 'titleAlign' ? 'title' : 'subtitle', value));
+      }
+      return;
+    }
     this.change(() => {
       obj.typographyPreset = '';
       obj[scope === 'hero' && field === 'textAnchor' && h.device() === 'mobile' ? 'mobileTextAnchor' : field] = scope === 'donors' && ['columnsMobile', 'columnsDesktop'].includes(field) ? Number(value) : value;
       if (scope === 'hero' && field === 'logoAnchor') obj.logoBelowText = false;
-      if (scope === 'hero' && field === 'textAnchor') { const alignment = value.endsWith('-right') ? 'right' : value.endsWith('-left') ? 'left' : 'center'; if (h.device() === 'desktop') { obj.textAlign = alignment; obj.titleAlign = alignment; } }
+      if (scope === 'hero' && field === 'textAnchor') { const alignment = value.endsWith('-right') ? 'right' : value.endsWith('-left') ? 'left' : 'center'; if (h.device() === 'desktop') { obj.textAlign = alignment; if (!panoramaHero) obj.titleAlign = alignment; } }
     });
   }
 

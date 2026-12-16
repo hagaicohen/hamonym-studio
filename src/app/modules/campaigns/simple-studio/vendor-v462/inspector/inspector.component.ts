@@ -61,7 +61,7 @@ const EMOJIS = ['♡', '♥', '✦', '✧', '☆', '★', '✓', '＋', '○', '
     @if (ui.heroDesign.wide && ui.heroDesign.compact) {
       <button type="button" class="ham-unified-preset" (click)="ui.resetCampaignTitleStyle()">איפוס כותרת לברירת המחדל של הפתיחה</button>
       @if (ui.campaignTitleNeedsContrast) {
-        <p class="ham-unified-feature-note">צבע הכותרת השמור בהיר מדי לרקע הפתיחה. הפתיחה מוצגת בצבע קריא והבחירה השמורה נשמרת. אפשר לבחור צבע כהה יותר או לאפס לברירת המחדל.</p>
+        <p class="ham-unified-feature-note">צבע הכותרת השמור יוצר ניגודיות נמוכה לרקע הפתיחה. אפשר להשאיר אותו, לבחור צבע קריא יותר או לאפס לברירת המחדל.</p>
       }
       <label class="cex-action-mode">
         <span>פעולה מתחת ל-HERO</span>

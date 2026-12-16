@@ -9,7 +9,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, readableHeroTitleColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -270,9 +270,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         @else if (canvasSelection?.canEditCanvasText(canvasTargets.heroTitle)) {
           <ham-canvas-text tag="h1" [target]="canvasTargets.heroTitle" [headingStyle]="canvasHeroHeadingStyle" [value]="cexTitle" />
         }
-        @else { <h1 [style.color]="cexOpeningV3 ? cexTitleColor : null"
+        @else { <h1 [style.color]="cexTitleColor"
           [style.font-weight]="cexOpeningV3 ? cexTitleWeight : null"
-          [style.text-align]="cexTextAlign(c['hero']?.titleAlign)"
+          [style.text-align]="cexHeadingAlignment('title')"
           [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : cexExplicitTitleFamily"
           [style.font-family]="cexExplicitTitleFamily"
           [style.--cex-title-stroke]="cexOpeningV3 && cexTitleWeight != null && cexTitleWeight < 700 ? '0px' : null"
@@ -516,7 +516,7 @@ export class PublicPageComponent implements OnDestroy {
   get staticCanvas(): boolean { return this.canvasSelection?.staticCanvas === true; }
 
   get canvasHeroHeadingStyle(): string {
-    const align = this.cexTextAlign(this.c['hero']?.titleAlign);
+    const align = this.cexHeadingAlignment('title');
     const style = [
       'text-align:' + align,
       this.cexExplicitTitleFamily && 'font-family:' + this.cexExplicitTitleFamily,
@@ -529,8 +529,8 @@ export class PublicPageComponent implements OnDestroy {
     return style.filter(Boolean).join(';');
   }
 
-  cexTextAlign(value: unknown): 'left' | 'center' | 'right' {
-    return value === 'left' || value === 'right' ? value : 'center';
+  cexHeadingAlignment(line: 'title' | 'subtitle'): string {
+    return panoramaHeadingAlignment(this.c['hero'], line);
   }
 
   get cexSubtitleFontStyle(): string {
@@ -543,13 +543,13 @@ export class PublicPageComponent implements OnDestroy {
     const size = Number(subtitle.subtitleFontSize);
     const weight = Number(subtitle.subtitleWeight);
     const color = subtitle.subtitleColor;
-    const align = this.cexTextAlign(subtitle.subtitleAlign);
+    const align = this.cexHeadingAlignment('subtitle');
     return [
       'text-align:' + align,
       this.cexSubtitleFontStyle,
       size >= 10 && size <= 60 && 'font-size:' + size + 'px',
       weight >= 400 && weight <= 900 && 'font-weight:' + weight,
-      typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && 'color:' + readableHeroTitleColor(color),
+      typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && 'color:' + color,
     ].filter(Boolean).join(';');
   }
 
@@ -567,7 +567,7 @@ export class PublicPageComponent implements OnDestroy {
   get cexTitleColor(): string | null {
     const color = this.c['hero']?.titleColor;
     return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)
-      ? readableHeroTitleColor(color) : null;
+      ? color : null;
   }
 
   get cexTitleWeight(): number | null {

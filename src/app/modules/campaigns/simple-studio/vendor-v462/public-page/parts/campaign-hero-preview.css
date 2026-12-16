@@ -889,6 +889,9 @@
 #preview :is(.cex-opening, .cex-summary) .cex-headline > ham-canvas-text {
   inline-size: 100%;
 }
-#preview :is(.cex-opening, .cex-summary) .cex-headline p {
-  margin-inline: auto;
+#preview :is(.cex-opening, .cex-summary) .cex-headline :is(h1, p) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-inline: 0;
 }

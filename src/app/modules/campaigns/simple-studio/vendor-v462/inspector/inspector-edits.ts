@@ -2,6 +2,7 @@
  * The Inspector's edits as plain functions over the campaign document (moved unchanged from the core engine).
  * `InspectorService` calls them from the Inspector's Angular event bindings; the core reads the shared tables.
  */
+import { setPanoramaHeadingAlignment } from '../preview/campaign-hero-preview';
 import { presentationFor } from '../public-page/collections/collection-style';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -24,7 +25,13 @@ export function applyTypographyPreset(doc: Doc, scope: string, id: string): void
     emotional: { align: 'center', weight: 900, subWeight: 500, size: 35, subSize: 17, effect: 'shadow', spacing: -.5 }
   } as Record<string, any>)[id]; if (!t) return;
   if (scope === 'hero') {
-    Object.assign(obj, { titleAlign: t.align, subtitleAlign: t.align, titleWeight: t.weight, subtitleWeight: t.subWeight, titleFontSize: Math.max(24, t.size + 8), subtitleFontSize: t.subSize, titleEffect: t.effect, subtitleEffect: id === 'emotional' ? 'shadow' : 'none', titleLetterSpacing: t.spacing, subtitleLetterSpacing: 0, titleColor: '#ffffff', subtitleColor: '#ffffff' });
+    if (doc.template === 'panorama') {
+      setPanoramaHeadingAlignment(obj, 'title', t.align);
+      setPanoramaHeadingAlignment(obj, 'subtitle', t.align);
+    } else {
+      Object.assign(obj, { titleAlign: t.align, subtitleAlign: t.align });
+    }
+    Object.assign(obj, { titleWeight: t.weight, subtitleWeight: t.subWeight, titleFontSize: Math.max(24, t.size + 8), subtitleFontSize: t.subSize, titleEffect: t.effect, subtitleEffect: id === 'emotional' ? 'shadow' : 'none', titleLetterSpacing: t.spacing, subtitleLetterSpacing: 0, titleColor: '#ffffff', subtitleColor: '#ffffff' });
   } else if (scope === 'title') {
     Object.assign(obj, { titleAlign: t.align, subtitleAlign: t.align, descriptionAlign: t.align, titleWeight: t.weight, subtitleWeight: t.subWeight, descriptionWeight: 400, titleFontSize: t.size, subtitleFontSize: t.subSize, descriptionFontSize: 14, titleEffect: t.effect, subtitleEffect: 'none', descriptionEffect: 'none', titleLetterSpacing: t.spacing, subtitleLetterSpacing: 0, descriptionLetterSpacing: 0, titleColor: '#203a36', subtitleColor: '#5f726d', descriptionColor: '#4f605b' });
   } else {

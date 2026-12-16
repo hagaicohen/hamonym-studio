@@ -2,7 +2,7 @@ import { StudioColorComponent } from './studio-color.component';
 import { CanvasToolbarDirective } from './canvas-toolbar.directive';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
-import { HERO_TITLE_FONTS, readableHeroTitleColor } from './campaign-hero-preview';
+import { HERO_TITLE_FONTS } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
 import { PreviewSelectionService } from './preview-selection.service';
 
@@ -107,11 +107,9 @@ export class CanvasTextComponent implements OnDestroy {
   @Input() headingStyle = '';
   @ViewChild(StudioColorComponent) private colorPicker?: StudioColorComponent;
   private draftColor: string | null = null;
-  get contrastRequired(): boolean { return this.selection.canResetCanvasAlignment(this.target); }
+  get contrastRequired(): boolean { return this.selection.warnCanvasContrast(this.target); }
   get activeHeadingStyle(): string {
-    if (!this.draftColor) return this.headingStyle;
-    const color = this.contrastRequired ? readableHeroTitleColor(this.draftColor) : this.draftColor;
-    return this.headingStyle + ';color:' + color;
+    return this.draftColor ? this.headingStyle + ';color:' + this.draftColor : this.headingStyle;
   }
   previewColor(value: string | null): void { this.draftColor = value; }
   commitColor(control: CanvasTextStyle, value: string | null): void {

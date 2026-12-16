@@ -38,9 +38,12 @@ export function normalizeStudioColor(raw: string): string | null {
     <button #trigger type="button" class="swatch" [style.background]="shown" [attr.aria-label]="label"
       [attr.aria-expanded]="open" [attr.title]="label + ' · ' + shown" (click)="toggle($event)">◉</button>
     @if (open) {
-      <section class="picker" dir="rtl" role="dialog" [attr.aria-label]="label" [hamCanvasToolbar]="trigger" [toolbarRespectHeadings]="false"
+      <section class="picker" dir="rtl" role="dialog" [attr.aria-label]="label" [hamCanvasToolbar]="trigger" [toolbarProtectText]="true"
         (click)="$event.stopPropagation()" (keydown.escape)="cancel($event)">
-        <div class="sample" [style.background]="draft"></div>
+        <header><strong>{{ label }}</strong><button type="button" aria-label="סגירה" (click)="close(false)">×</button></header>
+        <div class="summary"><span class="sample" [style.background]="draft"></span>
+          <div><strong>{{ draftName }}</strong><code dir="ltr">{{ draft }}</code></div>
+        </div>
         <label>בחירת צבע <input type="text" dir="auto" [value]="query" placeholder="שם צבע או HEX"
           (input)="search($any($event.target).value)" (keydown.enter)="apply($event)" /></label>
         <label>גוון חופשי <input type="color" [value]="draft" (input)="choose($any($event.target).value)" /></label>
@@ -59,13 +62,13 @@ export function normalizeStudioColor(raw: string): string | null {
           }
         </div>
         @if (contrastWarning) {
-          <p role="status">ניגודיות נמוכה. בקמפיין יוצג {{ contrastWarning }} במקום {{ draft }}.</p>
+          <p role="status">ניגודיות נמוכה. אפשר לאשר את הצבע שנבחר או לבחור צבע קריא יותר.</p>
           <button type="button" (click)="choose(contrastWarning)">בחירת צבע עם ניגודיות מתאימה</button>
         }
         @if (query && !validQuery && !filteredColors.length) { <small role="status">צבע לא מזוהה</small> }
         <div class="actions">
           @if (resettable) { <button type="button" (click)="reset()">איפוס צבע</button> }
-          <button type="button" (click)="close(true)">סיום</button>
+          <button type="button" (click)="close(true, true)">{{ contrastWarning && changed ? 'שמירת הצבע בכל זאת' : 'סיום' }}</button>
           <button type="button" (click)="close(false)">ביטול</button>
         </div>
       </section>
@@ -74,19 +77,25 @@ export function normalizeStudioColor(raw: string): string | null {
   styles: [`
     :host { display:inline-flex; vertical-align:middle; }
     .swatch { width:34px; height:30px; border:1px solid #999; border-radius:5px; font-size:0; cursor:pointer; }
-    .picker { position:fixed; inset:auto; margin:0; width:300px; max-width:calc(100vw - 16px);
-      overflow:auto; visibility:hidden; padding:12px; border:1px solid #ded5e8; border-radius:8px;
-      box-sizing:border-box; background:#fff; color:#313746; box-shadow:0 4px 20px #2223;
+    .picker { position:fixed; inset:auto; margin:0; width:340px; max-width:calc(100vw - 16px);
+      overflow:auto; visibility:hidden; padding:12px; border:1px solid #ded5e8; border-radius:13px;
+      box-sizing:border-box; background:#fff; color:#313746; box-shadow:0 8px 24px #2222;
       font:500 13px/1.45 Heebo, Arial, sans-serif; }
     .picker:popover-open { display:grid; gap:8px; }
-    .sample { min-height:32px; border:1px solid #ddd; border-radius:5px; }
+    header, .summary { display:flex; align-items:center; gap:8px; }
+    header { justify-content:space-between; }
+    .summary { background:#f6f8f7; padding:6px; border-radius:8px; }
+    .summary div { display:grid; }
+    .sample { width:40px; height:40px; border:1px solid #ddd; border-radius:7px; }
     label, .actions { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-    input[type="text"] { min-width:0; width:145px; font:inherit; }
+    input[type="text"] { min-width:0; flex:1; font:inherit; padding:6px; border:1px solid #ccd5d1; border-radius:6px; }
+    .actions button, header button, .picker > button { background:#fff; color:#21695f; border:1px solid #cedad4; border-radius:6px; padding:4px 8px; font:inherit; }
+    .actions button:nth-last-child(2) { color:#fff; background:#21695f; border-color:#21695f; }
     .colors { display:flex; flex-wrap:wrap; gap:5px; }
     .colors button { width:27px; height:27px; border:1px solid #888; border-radius:5px; }
     .colors button[aria-pressed="true"] { outline:2px solid #21695f; outline-offset:2px; }
     button { cursor:pointer; }
-    p { margin:0; }
+    p { margin:0; padding:6px; border-radius:6px; background:#fff5e5; }
   `],
 })
 export class StudioColorComponent {
@@ -103,7 +112,9 @@ export class StudioColorComponent {
   open = false;
   query = '';
   draft = '#000000';
-  private changed = false;
+  changed = false;
+  palette: string[] = [];
+  get draftName(): string { return STUDIO_COLORS.find(color => color[2] === this.draft)?.[0] ?? 'גוון מותאם'; }
   get shown(): string { return this.open ? this.draft : this.effectiveValue ?? normalizeStudioColor(String(this.value ?? '')) ?? String(this.value || '#000000'); }
   get validQuery(): boolean { return !!normalizeStudioColor(this.query); }
   get contrastWarning(): string | null {
@@ -115,7 +126,7 @@ export class StudioColorComponent {
     const query = this.query.trim().toLowerCase();
     return query.startsWith('#') ? STUDIO_COLORS : STUDIO_COLORS.filter(color => color.some(part => part.toLowerCase().includes(query)));
   }
-  get palette(): string[] {
+  private campaignPalette(): string[] {
     const doc = this.state.peek();
     if (!doc) return [];
     const values = [...Object.values(doc.theme ?? {}), ...['hero','title','donate','footer'].flatMap(key => Object.values(doc.content?.[key] ?? {}))];
@@ -128,6 +139,7 @@ export class StudioColorComponent {
     this.draft = normalizeStudioColor(String(this.value ?? '')) ?? '#000000';
     this.query = '';
     this.changed = false;
+    this.palette = this.campaignPalette();
     this.open = true;
   }
   search(value: string): void {
@@ -150,7 +162,7 @@ export class StudioColorComponent {
   }
   apply(event: Event): void {
     event.preventDefault();
-    if (this.validQuery) this.close(true);
+    if (this.validQuery && !this.contrastWarning) this.close(true);
   }
   cancel(event: Event): void {
     event.stopPropagation();
@@ -162,11 +174,11 @@ export class StudioColorComponent {
     this.close(false);
     this.colorCommit.emit(null);
   }
-  close(commit: boolean): void {
+  close(commit: boolean, confirmed = false): void {
     if (!this.open) return;
     this.open = false;
     this.colorPreview.emit(null);
-    if (commit && this.changed) this.colorCommit.emit(this.draft);
+    if (commit && this.changed && (confirmed || !this.contrastWarning)) this.colorCommit.emit(this.draft);
   }
   @HostListener('document:pointerdown', ['$event'])
   outside(event: PointerEvent): void {

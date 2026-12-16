@@ -1,4 +1,4 @@
-import { heroTitleFont } from './campaign-hero-preview';
+import { canResetPanoramaHeadingAlignment, heroTitleFont, isHeroHeadingAlignment, panoramaHeadingAlignment, setPanoramaHeadingAlignment } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget } from './canvas-edit-targets';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
@@ -15,6 +15,7 @@ import { studioAdopt } from '../core/studio-session';
 export interface PreviewHost {
   device(): 'mobile' | 'desktop';
   select(id: string): void;
+  selectCanvasText(id: string): void;
   /** The large editor for a block (`hamOpenLargeEditorFor`). */
   openEditor(id: string): void;
   /** A block a simple donation page cannot design. */
@@ -75,7 +76,7 @@ export class PreviewSelectionService implements OnDestroy {
     if (this.wide.isOpen || !this.canEditCanvasText(target)) return false;
     if (this.finishCanvasText?.() === false) return false;
     this.hide();
-    this.h.select(target.part);
+    this.h.selectCanvasText(target.part);
     this.finishCanvasText = finish;
     return true;
   }
@@ -103,13 +104,16 @@ export class PreviewSelectionService implements OnDestroy {
 
   canResetCanvasAlignment(target: CanvasTextTarget): boolean {
     return this.canEditCanvasText(target) && target.part === 'hero'
-      && this.state.current.content.hero?.openingLayout === 'wide';
+      && this.state.current.template === 'panorama';
+  }
+
+  warnCanvasContrast(target: CanvasTextTarget): boolean {
+    return target.part === 'hero' && this.state.current.content.hero?.openingLayout === 'wide';
   }
 
   canvasAlignmentChoice(target: CanvasTextTarget, control: CanvasTextStyle, effective: string): string {
     if (!this.canResetCanvasAlignment(target)) return effective;
-    const saved = this.state.current.content[target.part][control.field];
-    return typeof saved === 'string' && ['right', 'center', 'left'].includes(saved) ? saved : '';
+    return panoramaHeadingAlignment(this.state.current.content.hero, control.field === 'subtitleAlign' ? 'subtitle' : 'title');
   }
 
   setCanvasStyle(target: CanvasTextTarget, control: CanvasTextStyle, raw: string): void {
@@ -118,12 +122,18 @@ export class PreviewSelectionService implements OnDestroy {
     const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' || control.kind === 'align' ? raw : Number(raw);
     if (control.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(raw)) return;
     if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < (control.min ?? 10) || Number(value) > (control.max ?? 100))) return;
-    const resetAlignment = control.kind === 'align' && raw === '' && this.canResetCanvasAlignment(target);
-    if (control.kind === 'align' && !resetAlignment && !['right', 'center', 'left'].includes(raw)) return;
+    if (control.kind === 'align') {
+      if (!isHeroHeadingAlignment(raw)) return;
+      if (this.canResetCanvasAlignment(target)) {
+        const line = control.field === 'subtitleAlign' ? 'subtitle' : 'title';
+        this.state.change(() => setPanoramaHeadingAlignment(part, line, raw));
+        return;
+      }
+    }
     if (control.kind === 'weight' && ![400, 500, 600, 700, 800, 900].includes(Number(value))) return;
     if ((part[control.field] ?? '') === value) return;
     this.state.change(() => {
-      if (resetAlignment || (control.kind === 'font' && !value)) delete part[control.field];
+      if (control.kind === 'font' && !value) delete part[control.field];
       else part[control.field] = value;
     });
   }
@@ -133,12 +143,20 @@ export class PreviewSelectionService implements OnDestroy {
     const overrides = this.state.current.content[target.part];
     const defaults = blankCampaign().content[target.part];
     const wide = target.part === 'hero' && overrides.openingLayout === 'wide';
-    const changes = controls.filter(control => target.styles?.includes(control) &&
-      (wide ? Object.hasOwn(overrides, control.field) : overrides[control.field] !== defaults?.[control.field]));
+    const resetAlignment = this.canResetCanvasAlignment(target);
+    const changes = controls.filter(control => {
+      if (!target.styles?.includes(control)) return false;
+      if (resetAlignment && control.kind === 'align') {
+        return canResetPanoramaHeadingAlignment(overrides, control.field === 'subtitleAlign' ? 'subtitle' : 'title');
+      }
+      return wide ? Object.hasOwn(overrides, control.field) : overrides[control.field] !== defaults?.[control.field];
+    });
     if (!changes.length) return;
     this.state.change(() => {
-      for (const { field } of changes) {
-        if (wide || defaults?.[field] === undefined) delete overrides[field];
+      for (const { field, kind } of changes) {
+        if (resetAlignment && kind === 'align') {
+          setPanoramaHeadingAlignment(overrides, field === 'subtitleAlign' ? 'subtitle' : 'title', 'default');
+        } else if (wide || defaults?.[field] === undefined) delete overrides[field];
         else overrides[field] = defaults[field];
       }
     });

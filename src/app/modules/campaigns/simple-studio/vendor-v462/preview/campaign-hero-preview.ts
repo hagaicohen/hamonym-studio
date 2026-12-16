@@ -34,6 +34,41 @@ export function studioHeadingFontFamily(value: unknown): string | null {
   return font ? `"${font}", Arial, sans-serif` : null;
 }
 
+type HeroHeading = 'title' | 'subtitle';
+type HeroHeadingAlignment = 'right' | 'center' | 'left';
+type HeroHeadingChoice = HeroHeadingAlignment | 'default';
+
+function panoramaHeadingKind(hero: CardData | undefined): 'solid' | 'dynamic' {
+  return hero?.['openingLayout'] === 'wide' ? 'dynamic' : 'solid';
+}
+
+export function isHeroHeadingAlignment(value: unknown): value is HeroHeadingAlignment {
+  return value === 'right' || value === 'center' || value === 'left';
+}
+
+export function panoramaHeadingAlignment(hero: CardData | undefined, line: HeroHeading): HeroHeadingAlignment {
+  const kind = panoramaHeadingKind(hero);
+  const choice = hero?.['headingAlignments']?.[kind]?.[line];
+  if (isHeroHeadingAlignment(choice)) return choice;
+  const legacy = hero?.[line === 'title' ? 'titleAlign' : 'subtitleAlign'];
+  if (choice !== 'default' && isHeroHeadingAlignment(legacy)) return legacy;
+  return kind === 'dynamic' ? 'center' : 'right';
+}
+
+export function canResetPanoramaHeadingAlignment(hero: CardData, line: HeroHeading): boolean {
+  const choice = hero['headingAlignments']?.[panoramaHeadingKind(hero)]?.[line];
+  const legacy = hero[line === 'title' ? 'titleAlign' : 'subtitleAlign'];
+  return choice !== 'default' && (isHeroHeadingAlignment(choice) || isHeroHeadingAlignment(legacy));
+}
+
+export function setPanoramaHeadingAlignment(hero: CardData, line: HeroHeading, choice: HeroHeadingChoice): void {
+  const kind = panoramaHeadingKind(hero);
+  const alignments = hero['headingAlignments'];
+  const current = alignments?.[kind];
+  // An explicit reset masks the legacy choice only for this heading and layout.
+  hero['headingAlignments'] = { ...alignments, [kind]: { ...current, [line]: choice } };
+}
+
 export type HeroActionMode = 'cards' | 'button' | 'none';
 
 export function heroActionMode(donate: CardData | undefined): HeroActionMode {

@@ -108,7 +108,7 @@ export class EditorService implements OnDestroy {
       renderInspector: () => this.renderInspector(), toast: t => this.toast(t)
     });
     this.previewSel.attachHost({
-      device: () => this.device(), select: id => this.select(id), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
+      device: () => this.device(), select: id => this.select(id), selectCanvasText: id => this.select(id, false), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
       canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() !== 'publish',
       canvasDesignControls: () => this.injector.get(ManagementViewService).mode() === 'design',
       canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).mode() !== 'publish',
@@ -178,11 +178,13 @@ export class EditorService implements OnDestroy {
 
   // ---- selection, device, order ----
   locked(id: string): boolean { return this.doc.management?.campaignKind === 'simple' && !SIMPLE_DESIGN_ENABLED.has(id); }
-  select(id: string): void {
+  select(id: string, renderCanvas = true): void {
     if (this.locked(id)) return;
     const changed = this.selected !== id;
     this.selected = id;
-    this.renderSections(); this.renderPreview(); this.renderInspector();
+    this.renderSections();
+    if (renderCanvas) this.renderPreview();
+    this.renderInspector();
     // When changing components, begin at the component heading; not while editing a field or reselecting.
     if (changed && !this.wide.isOpen) { const inspector = document.querySelector<HTMLElement>('.workspace > .inspector'); if (inspector) inspector.scrollTop = 0; }
     this.crumbName.set(CAMPAIGN_SECTIONS.find((s: string[]) => s[0] === id)?.[1] || 'עיצוב כללי');
