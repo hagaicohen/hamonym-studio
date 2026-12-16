@@ -55,11 +55,27 @@ export function panoramaHeadingAlignment(hero: CardData | undefined, line: HeroH
   return kind === 'dynamic' ? 'center' : 'right';
 }
 
-export function panoramaHeadingColor(hero: CardData | undefined, line: HeroHeading): string | null {
-  const choice = hero?.[line === 'title' ? 'titleColor' : 'subtitleColor'];
+export function storedPanoramaHeadingColor(hero: CardData | undefined, line: HeroHeading): string | undefined {
+  const kind = panoramaHeadingKind(hero);
+  const choice = hero?.['headingColors']?.[kind]?.[line];
+  if (choice === 'default') return undefined;
   if (typeof choice === 'string' && /^#[0-9a-f]{6}$/i.test(choice)) return choice;
-  if (panoramaHeadingKind(hero) === 'solid') return null;
-  return line === 'title' ? '#332D43' : '#70726C';
+  const legacy = hero?.[line === 'title' ? 'titleColor' : 'subtitleColor'];
+  if (typeof legacy !== 'string' || !legacy) return undefined;
+  return kind === 'solid' || /^#[0-9a-f]{6}$/i.test(legacy) ? legacy : undefined;
+}
+
+export function panoramaHeadingColor(hero: CardData | undefined, line: HeroHeading): string {
+  const saved = storedPanoramaHeadingColor(hero, line);
+  if (saved) return saved;
+  if (panoramaHeadingKind(hero) === 'solid') return hero?.['textColor'] || '#ffffff';
+  return line === 'title' ? '#332D43' : '#655F58';
+}
+
+export function setPanoramaHeadingColor(hero: CardData, line: HeroHeading, choice: string | null): void {
+  const kind = panoramaHeadingKind(hero);
+  const colors = hero['headingColors'];
+  hero['headingColors'] = { ...colors, [kind]: { ...colors?.[kind], [line]: choice ?? 'default' } };
 }
 
 export function canResetPanoramaHeadingAlignment(hero: CardData, line: HeroHeading): boolean {

@@ -109,6 +109,10 @@ export class EditorService implements OnDestroy {
     });
     this.previewSel.attachHost({
       device: () => this.device(), select: id => this.select(id), selectCanvasText: id => this.select(id, false), openEditor: id => this.openLargeEditor(id), locked: id => this.locked(id),
+      refreshCanvasHeading: () => {
+        this.cards.refreshPublicActions();
+        if (this.previewSel.canvasPanel() === 'inspector') this.renderInspector();
+      },
       canvasEditEnabled: () => this.canvasEdit?.() === true && this.injector.get(ManagementViewService).mode() !== 'publish',
       canvasDesignControls: () => this.injector.get(ManagementViewService).mode() === 'design',
       canvasStatic: () => !!this.canvasEdit && this.injector.get(ManagementViewService).mode() !== 'publish',
@@ -181,6 +185,7 @@ export class EditorService implements OnDestroy {
   select(id: string, renderCanvas = true): void {
     if (this.locked(id)) return;
     const changed = this.selected !== id;
+    if (!changed && !renderCanvas) return;
     this.selected = id;
     this.renderSections();
     if (renderCanvas) this.renderPreview();

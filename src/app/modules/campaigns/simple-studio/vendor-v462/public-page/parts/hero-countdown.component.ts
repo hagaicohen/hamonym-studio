@@ -74,6 +74,7 @@ export function heroDeadlineState(deadline: number, now: number) {
 })
 export class HeroCountdownComponent implements OnChanges, OnDestroy {
   @Input() endAt: string | null = null;
+  @Input() staticDisplay = false;
   readonly labels = ['ימים', 'שעות', 'דקות', 'שניות'];
   readonly state = signal<ReturnType<typeof heroDeadlineState>>(null);
   private readonly doc = inject(DOCUMENT);
@@ -85,7 +86,7 @@ export class HeroCountdownComponent implements OnChanges, OnDestroy {
     this.stop();
     this.display = heroDeadlineDisplay(this.endAt);
     this.state.set(heroDeadlineState(this.display?.instant ?? NaN, Date.now()));
-    if (!this.state() || this.state()?.expired) return;
+    if (this.staticDisplay || !this.state() || this.state()?.expired) return;
     this.doc.addEventListener('visibilitychange', this.tick);
     this.timer = this.doc.defaultView?.setInterval(this.tick, 1000);
   }

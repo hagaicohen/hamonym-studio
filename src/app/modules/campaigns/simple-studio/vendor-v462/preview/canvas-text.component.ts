@@ -1,7 +1,7 @@
 import { StudioColorComponent } from './studio-color.component';
 import { CanvasToolbarDirective } from './canvas-toolbar.directive';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { HERO_TITLE_FONTS } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget, normalizeCanvasText } from './canvas-edit-targets';
 import { PreviewSelectionService } from './preview-selection.service';
@@ -107,11 +107,16 @@ export class CanvasTextComponent implements OnDestroy {
   @Input() headingStyle = '';
   @ViewChild(StudioColorComponent) private colorPicker?: StudioColorComponent;
   private draftColor: string | null = null;
+  private readonly zone = inject(NgZone);
+  private outsidePointer?: AbortController;
   get contrastRequired(): boolean { return this.selection.warnCanvasContrast(this.target); }
   get activeHeadingStyle(): string {
     return this.draftColor ? this.headingStyle + ';color:' + this.draftColor : this.headingStyle;
   }
-  previewColor(value: string | null): void { this.draftColor = value; }
+  previewColor(value: string | null): void {
+    this.draftColor = value;
+    this.cdr.detectChanges();
+  }
   commitColor(control: CanvasTextStyle, value: string | null): void {
     if (value === null) {
       this.selection.resetCanvasStyles(this.target, [control]);
@@ -155,6 +160,14 @@ export class CanvasTextComponent implements OnDestroy {
     if (!entry || this.editing || !this.selection.beginCanvasText(this.target, this.switchTarget)) return;
     this.baseline = this.value;
     this.editing = true;
+    const listener = this.outsidePointer = new AbortController();
+    this.zone.runOutsideAngular(() => {
+      entry.ownerDocument.addEventListener('pointerdown', event => {
+        if (event.target instanceof Node && !this.element.contains(event.target)) {
+          this.zone.run(() => this.finish(true, false));
+        }
+      }, { signal: listener.signal });
+    });
     const win = entry.ownerDocument.defaultView;
     this.readEffectiveStyle(entry);
     this.cdr.detectChanges();
@@ -200,7 +213,7 @@ export class CanvasTextComponent implements OnDestroy {
       const entry = this.entry?.nativeElement;
       if (this.editing && entry?.isConnected) {
         this.readEffectiveStyle(entry);
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
@@ -212,11 +225,6 @@ export class CanvasTextComponent implements OnDestroy {
     if (!this.editing && event.key === 'Enter') { this.begin(event); return; }
     event.stopPropagation();
     this.finish(event.key === 'Enter');
-  }
-
-  @HostListener('document:pointerdown', ['$event'])
-  outsidePress(event: PointerEvent): void {
-    if (this.editing && event.target instanceof Node && !this.element.contains(event.target)) this.finish(true, false);
   }
 
   @HostListener('focusout', ['$event'])
@@ -247,6 +255,8 @@ export class CanvasTextComponent implements OnDestroy {
       return false;
     }
     this.colorPicker?.close(commit);
+    this.outsidePointer?.abort();
+    this.outsidePointer = undefined;
     this.editing = false;
     this.invalid = false;
     this.selection.endCanvasText(this.switchTarget);
@@ -259,5 +269,8 @@ export class CanvasTextComponent implements OnDestroy {
     return true;
   }
 
-  ngOnDestroy(): void { this.selection.endCanvasText(this.switchTarget); }
+  ngOnDestroy(): void {
+    this.outsidePointer?.abort();
+    this.selection.endCanvasText(this.switchTarget);
+  }
 }

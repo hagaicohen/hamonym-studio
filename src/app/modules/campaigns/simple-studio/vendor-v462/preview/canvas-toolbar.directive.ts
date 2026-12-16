@@ -1,4 +1,4 @@
-import { AfterViewInit, Directive, ElementRef, Input, OnDestroy, inject } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
 
 interface Bounds { left: number; top: number; right: number; bottom: number }
 interface Dimensions { width: number; height: number }
@@ -22,18 +22,24 @@ export function contextualPalettePosition(anchor: Bounds, area: Bounds, size: Di
   const protectedBottom = Math.max(...avoid.map(rect => rect.bottom));
   const above = Math.max(0, protectedTop - gap - area.top);
   const below = Math.max(0, area.bottom - protectedBottom - gap);
-  if (height > Math.max(above, below) && Math.max(above, below) >= 160) {
-    const maxHeight = Math.max(above, below);
-    return { left, top: above >= below ? protectedTop - gap - maxHeight : protectedBottom + gap, maxHeight };
-  }
   const options = [
     safe(left, anchor.bottom + gap), safe(left, anchor.top - height - gap),
+    safe(left, protectedBottom + gap), safe(left, protectedTop - height - gap),
     safe(anchor.left - width - gap, anchor.top), safe(anchor.right + gap, anchor.top),
     safe(area.left, area.top), safe(area.right - width, area.top),
     safe(area.left, area.bottom - height), safe(area.right - width, area.bottom - height),
   ];
   const score = (rect: Bounds) => avoid.reduce((sum, obstacle) => sum + overlap(rect, obstacle), 0);
-  const best = options.reduce((best, next) => score(next) < score(best) ? next : best);
+  const distance = (rect: Bounds) => Math.max(0, anchor.left - rect.right, rect.left - anchor.right)
+    + Math.max(0, anchor.top - rect.bottom, rect.top - anchor.bottom);
+  const best = options.reduce((best, next) => {
+    const difference = score(next) - score(best);
+    return difference < 0 || (difference === 0 && distance(next) < distance(best)) ? next : best;
+  });
+  if (score(best) > 0 && height > Math.max(above, below) && Math.max(above, below) >= 110) {
+    const maxHeight = Math.max(above, below);
+    return { left, top: above >= below ? protectedTop - gap - maxHeight : protectedBottom + gap, maxHeight };
+  }
   return { left: best.left, top: best.top, maxHeight: height };
 }
 
@@ -68,20 +74,22 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
   @Input() toolbarProtectText = false;
   private readonly toolbar = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly parent: CanvasToolbarDirective | null = inject(CanvasToolbarDirective, { optional: true, skipSelf: true });
-  private palette?: HTMLElement;
+  private readonly zone = inject(NgZone);
+  private palette?: { panel: HTMLElement; trigger: HTMLElement };
   private observer?: ResizeObserver;
-  private layout?: () => void;
+  private layoutPalette?: () => void;
   private textSelection?: Range;
   private cleanup?: () => void;
 
-  private mountPalette(panel: HTMLElement): () => void {
-    this.palette = panel;
+  private mountPalette(panel: HTMLElement, trigger: HTMLElement): () => void {
+    const palette = { panel, trigger };
+    this.palette = palette;
     panel.showPopover();
     this.observer?.observe(panel);
-    this.layout?.();
+    this.layoutPalette?.();
     return () => {
       this.observer?.unobserve(panel);
-      if (this.palette !== panel) return;
+      if (this.palette !== palette) return;
       this.palette = undefined;
       const origin = this.hamCanvasToolbar;
       const doc = origin.ownerDocument;
@@ -99,7 +107,7 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (this.parent) {
-      this.cleanup = this.parent.mountPalette(this.toolbar);
+      this.cleanup = this.parent.mountPalette(this.toolbar, this.hamCanvasToolbar);
       return;
     }
     const origin = this.hamCanvasToolbar;
@@ -114,6 +122,21 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     const studioHeader = canvas?.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
     const clipping = (value: string) => /^(auto|scroll|hidden|clip|overlay)$/.test(value);
     let frame = 0;
+    let paletteArea: Bounds | undefined;
+    let paletteText: Bounds | undefined;
+    const positionPalette = () => {
+      if (!this.palette || !paletteArea || !paletteText) return;
+      const { panel, trigger } = this.palette;
+      panel.style.maxWidth = Math.max(1, paletteArea.right - paletteArea.left - 8) + 'px';
+      const dimensions = { width: panel.offsetWidth, height: Math.min(430, panel.scrollHeight + panel.offsetHeight - panel.clientHeight) };
+      const placed = contextualPalettePosition(trigger.getBoundingClientRect(), paletteArea, dimensions,
+        [paletteText, this.toolbar.getBoundingClientRect()]);
+      panel.style.left = placed.left + 'px';
+      panel.style.top = placed.top + 'px';
+      panel.style.maxHeight = placed.maxHeight + 'px';
+      panel.style.visibility = 'visible';
+    };
+    this.layoutPalette = positionPalette;
     const repaint = () => {
       frame = 0;
       const viewportArea: Bounds = {
@@ -172,17 +195,9 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
       this.toolbar.style.top = position.top + 'px';
       if (position.maxHeight !== undefined) this.toolbar.style.maxHeight = position.maxHeight + 'px';
 
-      const palette = this.palette;
-      if (palette) {
-        palette.style.maxWidth = Math.max(1, viewportArea.right - viewportArea.left - 8) + 'px';
-        const dimensions = { width: palette.offsetWidth, height: palette.scrollHeight + palette.offsetHeight - palette.clientHeight };
-        const toolbarBounds = this.toolbar.getBoundingClientRect();
-        const placed = contextualPalettePosition(toolbarBounds, viewportArea, dimensions, [protectedText, toolbarBounds]);
-        palette.style.left = placed.left + 'px';
-        palette.style.top = placed.top + 'px';
-        palette.style.maxHeight = placed.maxHeight + 'px';
-        palette.style.visibility = 'visible';
-      }
+      paletteArea = viewportArea;
+      paletteText = protectedText;
+      positionPalette();
     };
     const rememberSelection = () => {
       const selection = doc.getSelection();
@@ -191,15 +206,19 @@ export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
     };
     this.toolbar.addEventListener('pointerdown', rememberSelection, true);
     const schedule = () => { if (!frame) frame = win.requestAnimationFrame(repaint); };
-    this.layout = schedule;
     this.toolbar.showPopover();
     repaint();
-    const observer = this.observer = new ResizeObserver(schedule);
-    for (const element of [origin, canvas, this.toolbar, headingGroup, editedText, studioHeader, campaignHeader]) if (element) observer.observe(element);
-    win.addEventListener('scroll', schedule, true);
-    win.addEventListener('resize', schedule);
-    viewport?.addEventListener('resize', schedule);
-    viewport?.addEventListener('scroll', schedule);
+    const observer = this.observer = this.zone.runOutsideAngular(() => {
+      const observer = new ResizeObserver(schedule);
+      for (const element of [origin, canvas, this.toolbar, headingGroup, editedText, studioHeader, campaignHeader]) {
+        if (element) observer.observe(element);
+      }
+      win.addEventListener('scroll', schedule, true);
+      win.addEventListener('resize', schedule);
+      viewport?.addEventListener('resize', schedule);
+      viewport?.addEventListener('scroll', schedule);
+      return observer;
+    });
     this.cleanup = () => {
       win.cancelAnimationFrame(frame);
       observer.disconnect();

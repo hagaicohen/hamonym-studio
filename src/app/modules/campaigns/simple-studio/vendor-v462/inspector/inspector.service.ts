@@ -1,5 +1,5 @@
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
-import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -200,7 +200,11 @@ export class InspectorService implements OnDestroy {
     if (!this.showCampaignHeroPreview || !this.heroDesign.wide || !this.heroDesign.compact) return;
     this.change(() => {
       const hero = this.doc.content.hero;
-      for (const key of HERO_TITLE_FIELDS) delete hero[key];
+      for (const key of HERO_TITLE_FIELDS) {
+        if (key !== 'titleColor') delete hero[key];
+      }
+      if (this.doc.template === 'panorama') setPanoramaHeadingColor(hero, 'title', null);
+      else delete hero.titleColor;
       delete hero.titleFontFamily;
     });
   }
@@ -337,11 +341,21 @@ export class InspectorService implements OnDestroy {
 
   setFieldColor(scope: string, key: string, value: string | null, preview = false): void {
     const obj = this.scopeObject(scope);
-    if (!obj || (!preview && obj[key] === value)) return;
+    if (!obj) return;
+    const scopedHeading = this.doc.template === 'panorama' && scope === 'hero' && (key === 'titleColor' || key === 'subtitleColor');
+    if (scopedHeading && !preview && value === null) {
+      cancelAnimationFrame(this.colorFrame);
+      this.colorFrame = 0;
+      this.colorParts.colorPreview = null;
+      this.change(() => setPanoramaHeadingColor(obj, key === 'titleColor' ? 'title' : 'subtitle', null));
+      return;
+    }
+    if (!scopedHeading && !preview && obj[key] === value) return;
     this.applyColor((doc, color) => {
       const target = scope === 'theme' ? doc.theme : doc.content[scope];
       if (!target) return;
-      target[key] = color;
+      if (scopedHeading) setPanoramaHeadingColor(target, key === 'titleColor' ? 'title' : 'subtitle', color);
+      else target[key] = color;
       if (['hero', 'title', 'donors', 'ambassadors', 'rewards', 'updates'].includes(scope)) target.typographyPreset = '';
     }, value, preview);
   }

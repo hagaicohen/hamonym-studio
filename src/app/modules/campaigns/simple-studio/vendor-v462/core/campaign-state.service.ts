@@ -180,12 +180,14 @@ export class CampaignStateService implements OnDestroy {
   // ---- transactions -------------------------------------------------------
 
   /** The original `change()`: undo step, mutation, save, render. One synchronous transaction. */
-  change(mutate: () => void, rerender = true): void {
+  change(mutate: () => void, rerender: boolean | (() => void) = true): void {
     const hooks = this.requireHooks();
     this.snapshot();
     mutate();
     hooks.persist();
-    if (rerender) hooks.render(); else hooks.renderPreview();
+    if (typeof rerender === 'function') rerender();
+    else if (rerender) hooks.render();
+    else hooks.renderPreview();
   }
 
   /** Validates and merges an imported JSON document, then loads it as one undoable change. */

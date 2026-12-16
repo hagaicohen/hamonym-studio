@@ -257,7 +257,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       @if (n.id === 'cex-summary' && dynamicAmbassador) {
         <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
       } @else if (n.id === 'cex-summary' && cexOpeningV3) {
-        @if (cexCountdownDeadline; as endAt) { <ham-hero-countdown [endAt]="endAt" /> }
+        @if (cexCountdownDeadline; as endAt) { <ham-hero-countdown [endAt]="endAt" [staticDisplay]="staticCanvas" /> }
       }
     </div>}
   }}
@@ -530,7 +530,9 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   cexHeadingAlignment(line: 'title' | 'subtitle'): string {
-    return panoramaHeadingAlignment(this.c['hero'], line);
+    // The static editor uses a layout snapshot. Read live heading overrides without rebuilding that layout.
+    const hero = this.staticCanvas ? this.canvasSelection?.canvasHeroDesign : this.c['hero'];
+    return panoramaHeadingAlignment(hero ?? this.c['hero'], line);
   }
 
   get cexSubtitleFontStyle(): string {

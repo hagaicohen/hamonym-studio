@@ -1,4 +1,4 @@
-import { canResetPanoramaHeadingAlignment, heroTitleFont, isHeroHeadingAlignment, panoramaHeadingAlignment, setPanoramaHeadingAlignment } from './campaign-hero-preview';
+import { canResetPanoramaHeadingAlignment, heroTitleFont, isHeroHeadingAlignment, panoramaHeadingAlignment, setPanoramaHeadingColor, storedPanoramaHeadingColor, setPanoramaHeadingAlignment } from './campaign-hero-preview';
 import { CanvasTextStyle, CanvasTextTarget } from './canvas-edit-targets';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
@@ -16,6 +16,7 @@ export interface PreviewHost {
   device(): 'mobile' | 'desktop';
   select(id: string): void;
   selectCanvasText(id: string): void;
+  refreshCanvasHeading(): void;
   /** The large editor for a block (`hamOpenLargeEditorFor`). */
   openEditor(id: string): void;
   /** A block a simple donation page cannot design. */
@@ -60,6 +61,8 @@ export class PreviewSelectionService implements OnDestroy {
 
   get designCanvasEnabled(): boolean { return this.canvasEnabled && this.host?.canvasDesignControls() === true; }
 
+  get canvasHeroDesign() { return this.state.current.content.hero; }
+
   get staticCanvas(): boolean { return this.host?.canvasStatic() === true; }
 
   toggleCanvasPanel(panel: 'tree' | 'inspector'): void {
@@ -98,7 +101,9 @@ export class PreviewSelectionService implements OnDestroy {
 
   storedCanvasColor(target: CanvasTextTarget, control: CanvasTextStyle): string | undefined {
     if (!this.canEditCanvasText(target) || control.kind !== 'color') return undefined;
-    const value = this.state.current.content[target.part][control.field];
+    const part = this.state.current.content[target.part];
+    if (this.canResetCanvasAlignment(target)) return storedPanoramaHeadingColor(part, control.field === 'subtitleColor' ? 'subtitle' : 'title');
+    const value = part[control.field];
     return typeof value === 'string' ? value : undefined;
   }
 
@@ -121,12 +126,17 @@ export class PreviewSelectionService implements OnDestroy {
     const part = this.state.current.content[target.part];
     const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' || control.kind === 'align' ? raw : Number(raw);
     if (control.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(raw)) return;
+    if (control.kind === 'color' && this.canResetCanvasAlignment(target)) {
+      this.state.change(() => setPanoramaHeadingColor(part, control.field === 'subtitleColor' ? 'subtitle' : 'title', raw));
+      return;
+    }
     if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < (control.min ?? 10) || Number(value) > (control.max ?? 100))) return;
     if (control.kind === 'align') {
       if (!isHeroHeadingAlignment(raw)) return;
       if (this.canResetCanvasAlignment(target)) {
         const line = control.field === 'subtitleAlign' ? 'subtitle' : 'title';
-        this.state.change(() => setPanoramaHeadingAlignment(part, line, raw));
+        const refresh = part.openingLayout === 'wide' ? () => this.h.refreshCanvasHeading() : true;
+        this.state.change(() => setPanoramaHeadingAlignment(part, line, raw), refresh);
         return;
       }
     }
@@ -146,6 +156,9 @@ export class PreviewSelectionService implements OnDestroy {
     const resetAlignment = this.canResetCanvasAlignment(target);
     const changes = controls.filter(control => {
       if (!target.styles?.includes(control)) return false;
+      if (resetAlignment && control.kind === 'color') {
+        return storedPanoramaHeadingColor(overrides, control.field === 'subtitleColor' ? 'subtitle' : 'title') !== undefined;
+      }
       if (resetAlignment && control.kind === 'align') {
         return canResetPanoramaHeadingAlignment(overrides, control.field === 'subtitleAlign' ? 'subtitle' : 'title');
       }
@@ -154,7 +167,9 @@ export class PreviewSelectionService implements OnDestroy {
     if (!changes.length) return;
     this.state.change(() => {
       for (const { field, kind } of changes) {
-        if (resetAlignment && kind === 'align') {
+        if (resetAlignment && kind === 'color') {
+          setPanoramaHeadingColor(overrides, field === 'subtitleColor' ? 'subtitle' : 'title', null);
+        } else if (resetAlignment && kind === 'align') {
           setPanoramaHeadingAlignment(overrides, field === 'subtitleAlign' ? 'subtitle' : 'title', 'default');
         } else if (wide || defaults?.[field] === undefined) delete overrides[field];
         else overrides[field] = defaults[field];

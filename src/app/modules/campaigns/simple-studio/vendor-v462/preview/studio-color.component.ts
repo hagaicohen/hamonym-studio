@@ -1,5 +1,5 @@
 
-import { Component, ElementRef, HostListener, Input, Output, EventEmitter, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, Output, EventEmitter, inject } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { CanvasToolbarDirective } from './canvas-toolbar.directive';
 import { readableHeroTitleColor } from './campaign-hero-preview';
@@ -86,8 +86,8 @@ export function normalizeStudioColor(raw: string): string | null {
   styles: [`
     :host { display:inline-flex; vertical-align:middle; }
     .swatch { width:34px; height:30px; border:1px solid #999; border-radius:5px; font-size:0; cursor:pointer; }
-    .picker { position:fixed; inset:auto; margin:0; width:340px; max-width:calc(100vw - 16px);
-      overflow:auto; visibility:hidden; padding:14px; border:1px solid #dce5e0; border-radius:14px;
+    .picker { position:fixed; inset:auto; margin:0; width:340px; max-width:calc(100vw - 16px); max-height: min(430px, 100dvh - 16px);
+      overflow:auto; overscroll-behavior:contain; visibility:hidden; padding:14px; border:1px solid #dce5e0; border-radius:14px;
       box-sizing:border-box; background:#fff; color:#313746; box-shadow:0 10px 32px #263c4529;
       font:500 13px/1.45 Heebo, Arial, sans-serif; }
     .picker:popover-open { display:grid; gap:8px; }
@@ -98,14 +98,19 @@ export function normalizeStudioColor(raw: string): string | null {
     .summary { background:#f6f8f7; padding:8px; border:1px solid #e1e7e3; border-radius:9px; }
     .summary div { display:grid; }
     .sample { width:40px; height:40px; border:1px solid #ddd; border-radius:7px; }
-    label, .actions { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+    label, .actions { display:flex; align-items:center; gap:6px; }
+    .actions { border-top:1px solid #e3e9e5; padding-top:10px; }
+    .actions button:first-child:nth-last-child(3) { margin-inline-end:auto; border-color:transparent; }
     input[type="text"] { min-width:0; flex:1; font:inherit; padding:6px; border:1px solid #ccd5d1; border-radius:6px; }
     .actions button, header button, .picker > button { background:#fff; color:#21695f; border:1px solid #cedad4; border-radius:6px; padding:4px 8px; font:inherit; }
     .actions button:nth-last-child(2) { color:#fff; background:#21695f; border-color:#21695f; }
     .color-fields { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:end; }
+    .color-fields label:first-child { text-align:start; font-weight:700; }
+    .color-fields input[type="text"] { width:100%; box-sizing:border-box; }
+    .color-fields label:last-child { font-size:0; gap:0; }
     .color-fields label { display:grid; min-width:0; }
     .color-fields input[type="color"] { width:42px; height:32px; }
-    .colors { display:grid; grid-template-columns:repeat(auto-fit, minmax(27px, 1fr)); gap:6px; }
+    .colors { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:6px; }
     .named-colors { display:flex; flex-wrap:wrap; gap:5px; }
     .named-colors button { display:flex; align-items:center; gap:5px; background:#fff; border:1px solid #cedad4; border-radius:6px; }
     .named-colors span { width:15px; height:15px; border:1px solid #aaa; border-radius:3px; }
@@ -116,7 +121,7 @@ export function normalizeStudioColor(raw: string): string | null {
     p { margin:0; padding:6px; border-radius:6px; background:#fff5e5; }
   `],
 })
-export class StudioColorComponent {
+export class StudioColorComponent implements OnDestroy {
   @Input() value: unknown;
   @Input() effectiveValue: string | null = null;
   @Input() label = 'צבע';
@@ -126,7 +131,12 @@ export class StudioColorComponent {
   @Output() colorPreview = new EventEmitter<string | null>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly state = inject(CampaignStateService);
+  private readonly zone = inject(NgZone);
+  private outsidePointer?: AbortController;
+  private initialColor = '#000000';
+  validQuery = false;
   open = false;
   query = '';
   draft = '#000000';
@@ -135,7 +145,7 @@ export class StudioColorComponent {
   readonly commonColors = STUDIO_COLORS;
   get draftName(): string { return STUDIO_COLORS.find(color => color[2] === this.draft)?.[0] ?? 'גוון מותאם'; }
   get shown(): string { return this.open ? this.draft : this.effectiveValue ?? normalizeStudioColor(String(this.value ?? '')) ?? String(this.value || '#000000'); }
-  get validQuery(): boolean { return !!normalizeStudioColor(this.query); }
+
   get contrastWarning(): string | null {
     if (!this.checkContrast) return null;
     const effective = readableHeroTitleColor(this.draft);
@@ -155,28 +165,46 @@ export class StudioColorComponent {
   toggle(event: MouseEvent): void {
     event.stopPropagation();
     if (this.open) { this.close(true); return; }
-    this.draft = normalizeStudioColor(this.effectiveValue ?? String(this.value ?? '')) ?? '#000000';
+    this.draft = this.initialColor = normalizeStudioColor(this.effectiveValue ?? String(this.value ?? '')) ?? '#000000';
     this.query = '';
+    this.validQuery = false;
     this.changed = false;
     this.palette = this.campaignPalette();
     this.open = true;
+    // The canvas page is created outside ApplicationRef; render this interactive subtree explicitly.
+    this.cdr.detectChanges();
+    const listener = this.outsidePointer = new AbortController();
+    this.zone.runOutsideAngular(() => {
+      this.host.ownerDocument.addEventListener('pointerdown', event => {
+        if (event.target instanceof Node && !this.host.contains(event.target)) {
+          this.zone.run(() => this.close(true, false, false));
+        }
+      }, { signal: listener.signal });
+    });
   }
   search(value: string): void {
     this.query = value;
     this.changed = false;
     const color = normalizeStudioColor(value);
+    this.validQuery = color !== null;
     if (color) this.update(color);
-    else this.colorPreview.emit(null);
+    else {
+      this.draft = this.initialColor;
+      this.cdr.detectChanges();
+      this.colorPreview.emit(null);
+    }
   }
   choose(value: string): void {
     const color = normalizeStudioColor(value);
     if (!color) return;
     this.query = color;
+    this.validQuery = true;
     this.update(color);
   }
   private update(color: string): void {
     this.draft = color;
     this.changed = true;
+    this.cdr.detectChanges();
     this.colorPreview.emit(color);
   }
   apply(event: Event): void {
@@ -193,16 +221,16 @@ export class StudioColorComponent {
     this.close(false);
     this.colorCommit.emit(null);
   }
-  close(commit: boolean, confirmed = false): void {
+  close(commit: boolean, confirmed = false, restoreFocus = true): void {
     if (!this.open) return;
     const active = this.host.ownerDocument.activeElement;
-    if (active && this.host.contains(active)) this.host.querySelector('button')?.focus({ preventScroll: true });
+    if (restoreFocus && active && this.host.contains(active)) this.host.querySelector('button')?.focus({ preventScroll: true });
     this.open = false;
+    this.outsidePointer?.abort();
+    this.outsidePointer = undefined;
+    this.cdr.detectChanges();
     this.colorPreview.emit(null);
     if (commit && this.changed && (confirmed || !this.contrastWarning)) this.colorCommit.emit(this.draft);
   }
-  @HostListener('document:pointerdown', ['$event'])
-  outside(event: PointerEvent): void {
-    if (this.open && event.target instanceof Node && !this.host.contains(event.target)) this.close(true);
-  }
+  ngOnDestroy(): void { this.outsidePointer?.abort(); }
 }

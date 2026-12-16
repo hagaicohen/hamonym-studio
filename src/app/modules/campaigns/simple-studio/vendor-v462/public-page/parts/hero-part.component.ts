@@ -1,4 +1,4 @@
-import { panoramaHeadingAlignment } from '../../preview/campaign-hero-preview';
+import { panoramaHeadingAlignment, panoramaHeadingColor } from '../../preview/campaign-hero-preview';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
 import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
 import { PreviewSelectionService } from '../../preview/preview-selection.service';
@@ -106,8 +106,10 @@ export class HeroPartComponent extends PagePart implements OnDestroy {
     const h = this.h = campaign['content'].hero;
     this.mobile = this.parts.device() === 'mobile';
     this.mobilePanorama = this.mobile && campaign['template'] === 'panorama';
-    this.titleStyle = heroTitleStyle(h);
-    this.subtitleStyle = heroSubtitleStyle(h);
+    const headingStyle = this.campaign['template'] === 'panorama'
+      ? { ...h, titleColor: panoramaHeadingColor(h, 'title'), subtitleColor: panoramaHeadingColor(h, 'subtitle') } : h;
+    this.titleStyle = heroTitleStyle(headingStyle);
+    this.subtitleStyle = heroSubtitleStyle(headingStyle);
     this.anchor = this.text(this.mobilePanorama ? (h['mobileTextAnchor'] || 'middle-center') : h['textAnchor']);
     const showIdentity = !this.parts.layout.splitHero || !this.parts.layout.splitIdentity;
     this.showText = showIdentity && h['showText'] !== false && (!this.mobile || h['showTextMobile'] === true);
