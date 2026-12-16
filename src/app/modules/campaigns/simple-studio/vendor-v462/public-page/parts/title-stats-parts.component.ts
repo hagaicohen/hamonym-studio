@@ -10,7 +10,7 @@ import type { ArchiveDetail } from '../../../archive-api.service';
 import { FundraisingBoxComponent } from '../../../../shared/components/fundraising-box.component';
 import { resolveStatsDesign } from '../../../../shared/components/fundraising-design';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Input, ViewChild, ViewEncapsulation, inject } from '@angular/core';
-import { campaignHeroMetrics } from '../../preview/campaign-hero-preview';
+import { campaignHeroMetrics, studioHeadingFontFamily } from '../../preview/campaign-hero-preview';
 import { CardData, asText, money } from '../cards/card-format';
 import { StatsCard } from './page-layout';
 import { titleDescriptionStyle, titleStyle, titleSubtitleStyle } from './part-format';
@@ -38,8 +38,8 @@ let nextSummaryId = 0;
       <div class="ham-split-identity" [class.ham-archive-summary-logo]="archiveDefaultSummaryLogo">
         @if (splitLogo) {<img class="ham-split-logo" [src]="splitLogo" alt="לוגו הקמפיין">}
         <div>
-          @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {<h1 class="ham-split-heading">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}
-          @if (parts.campaign['content'].hero.subtitle) {<p>{{ parts.campaign['content'].hero.subtitle }}</p>}
+          @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {<h1 class="ham-split-heading" [style.font-family]="splitHeadingFont">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}
+          @if (parts.campaign['content'].hero.subtitle) {<p [style.font-family]="splitSubtitleFont">{{ parts.campaign['content'].hero.subtitle }}</p>}
         </div>
       </div>
     }
@@ -56,12 +56,21 @@ export class TitlePartComponent extends PagePart {
   private readonly canvasEdit = inject(STUDIO_DIRECT_EDIT, { optional: true });
   private readonly selection = this.canvasEdit ? inject(PreviewSelectionService) : null;
 
+  get splitHeadingFont(): string | null {
+    const hero = this.parts.campaign['content'].hero;
+    return studioHeadingFontFamily(hero.title ? hero.titleFontFamily : this.t['titleFontFamily']);
+  }
+
+  get splitSubtitleFont(): string | null {
+    return studioHeadingFontFamily(this.parts.campaign['content'].hero.subtitleFontFamily);
+  }
+
   get directTitleEnabled(): boolean {
     return this.selection?.canEditCanvasText(this.bodyTitleTarget) === true;
   }
 
   get canvasHeadingStyle(): string {
-    return this.headingStyle + ';text-align:' + this.text(this.t['titleAlign'] || this.t['textAlign'] || 'right') + '!important';
+    return this.headingStyle + ';text-align:' + this.text(this.t['titleAlign'] || 'center') + '!important';
   }
 
   @Input() cls = '';

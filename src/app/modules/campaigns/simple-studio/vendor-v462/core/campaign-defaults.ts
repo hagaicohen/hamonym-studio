@@ -71,6 +71,7 @@ for(const [scope, fallback] of [['hero','center'],['title','right']]){
  if(!o || (scope === 'hero' && o.openingLayout === 'wide')) continue;
  const alignment=['left','right','center'].includes(o.textAlign)?o.textAlign:fallback;
  for(const field of (scope==='hero'?['titleAlign','subtitleAlign']:['titleAlign','subtitleAlign','descriptionAlign'])){
+  if (scope === 'title' && field === 'titleAlign') continue;
   if(!['left','right','center'].includes(o[field]))o[field]=alignment;
  }
 }
@@ -109,6 +110,9 @@ const heroDefaults = defaults().content.hero;
 if (savedHero.openingLayout === 'wide' && savedHero.compactOnScroll === true) {
   // Let the dynamic opening supply display defaults without persisting historical overlay values.
   for (const key of HERO_TITLE_FIELDS) delete heroDefaults[key];
+}
+if (savedHero.openingLayout === 'wide') {
+  for (const key of ['subtitleFontSize', 'subtitleWeight', 'subtitleColor']) delete heroDefaults[key];
 }
 state.content.hero = { ...heroDefaults, ...savedHero };
 if(!storage.getItem('hamonym-hero-text-restored-v44')){state.content.hero.showTextMobile=true;storage.setItem('hamonym-hero-text-restored-v44','1');}state.content.share={...defaults().content.share,...(state.content.share||{})};state.content.nav={...defaults().content.nav,...(state.content.nav||{})};state.content.nav.placement={...defaults().content.nav.placement,...(state.content.nav.placement||{})};state.content.campaignInfo={...defaults().content.campaignInfo,...(state.content.campaignInfo||{})};state.visible.campaignInfo=state.visible.campaignInfo!==false;state.theme.font=state.theme.font||'Heebo';if(!templates[state.template])state.template='classic';if(state.management?.campaignKind!=='simple'&&['heroOverlay','split'].includes(state.template)){state.template='panorama';if(state.management?.fullCampaignTemplate==='heroOverlay'||state.management?.fullCampaignTemplate==='split')state.management.fullCampaignTemplate='panorama';}state.management ||= {};state.management.heroStatsCard ||= {};state.management.heroStatsCard.shape='square';

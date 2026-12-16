@@ -9,7 +9,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, heroTitleFont, readableHeroTitleColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, readableHeroTitleColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -266,20 +266,21 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     <div class="cex-headline">
       @if (!split && c['hero']?.tag) { <span class="cex-tag">{{ c['hero'].tag }}</span> }
       @if (cexTitle) {
-        @if (split) { <h2>{{ cexTitle }}</h2> }
+        @if (split) { <h2 [style.font-family]="cexExplicitTitleFamily">{{ cexTitle }}</h2> }
         @else if (canvasSelection?.canEditCanvasText(canvasTargets.heroTitle)) {
           <ham-canvas-text tag="h1" [target]="canvasTargets.heroTitle" [headingStyle]="canvasHeroHeadingStyle" [value]="cexTitle" />
         }
         @else { <h1 [style.color]="cexOpeningV3 ? cexTitleColor : null"
           [style.font-weight]="cexOpeningV3 ? cexTitleWeight : null"
           [style.text-align]="cexTextAlign(c['hero']?.titleAlign)"
-          [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : null"
+          [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : cexExplicitTitleFamily"
+          [style.font-family]="cexExplicitTitleFamily"
           [style.--cex-title-stroke]="cexOpeningV3 && cexTitleWeight != null && cexTitleWeight < 700 ? '0px' : null"
           [style.--cex-title-size]="cexOpeningV3 ? cexTitleSize : null">{{ cexTitle }}</h1> }
       }
       @if (!split && canvasSelection?.canEditCanvasText(canvasTargets.heroSubtitle)) {
         <ham-canvas-text tag="p" [target]="canvasTargets.heroSubtitle" [headingStyle]="canvasHeroSubtitleStyle" [value]="c['hero'].subtitle" />
-      } @else if (c['hero']?.subtitle) { <p [attr.style]="split ? null : canvasHeroSubtitleStyle">{{ c['hero'].subtitle }}</p> }
+      } @else if (c['hero']?.subtitle) { <p [attr.style]="split ? cexSubtitleFontStyle : canvasHeroSubtitleStyle">{{ c['hero'].subtitle }}</p> }
     </div>
   }
 </ng-template>
@@ -329,7 +330,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
             </div>
           }
         } @else {
-          @if (cexTitle) { <strong class="cex-compact-title" [title]="cexTitle">{{ cexTitle }}</strong> }
+          @if (cexTitle) { <strong class="cex-compact-title" [style.font-family]="cexExplicitTitleFamily" [title]="cexTitle">{{ cexTitle }}</strong> }
           @if (metrics?.raised; as raised) { <bdi dir="ltr" class="cex-money cex-compact-amount" [style.--cex-money-length]="raised.length"><span class="cex-currency">{{ raised.symbol }}</span><span>{{ raised.number }}</span></bdi> }
           <div class="cex-compact-progress">
             @if (metrics?.progress != null) {
@@ -518,6 +519,7 @@ export class PublicPageComponent implements OnDestroy {
     const align = this.cexTextAlign(this.c['hero']?.titleAlign);
     const style = [
       align && 'text-align:' + align,
+      this.cexExplicitTitleFamily && 'font-family:' + this.cexExplicitTitleFamily,
       this.cexTitleColor && 'color:' + this.cexTitleColor,
       this.cexTitleWeight && 'font-weight:' + this.cexTitleWeight,
       this.cexTitleFamily && '--cex-title-family:' + this.cexTitleFamily,
@@ -531,6 +533,11 @@ export class PublicPageComponent implements OnDestroy {
     return value === 'left' || value === 'right' || value === 'center' ? value : null;
   }
 
+  get cexSubtitleFontStyle(): string {
+    const font = studioHeadingFontFamily(this.c['hero']?.subtitleFontFamily);
+    return font ? 'font-family:' + font : '';
+  }
+
   get canvasHeroSubtitleStyle(): string {
     const subtitle = this.c['hero'];
     const size = Number(subtitle.subtitleFontSize);
@@ -539,9 +546,10 @@ export class PublicPageComponent implements OnDestroy {
     const align = this.cexTextAlign(subtitle.subtitleAlign);
     return [
       align && 'text-align:' + align,
-      size >= 10 && size <= 60 && size !== 14 && 'font-size:' + size + 'px',
-      weight >= 400 && weight <= 900 && weight !== 500 && 'font-weight:' + weight,
-      typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== '#ffffff' && 'color:' + color,
+      this.cexSubtitleFontStyle,
+      size >= 10 && size <= 60 && 'font-size:' + size + 'px',
+      weight >= 400 && weight <= 900 && 'font-weight:' + weight,
+      typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && 'color:' + readableHeroTitleColor(color),
     ].filter(Boolean).join(';');
   }
 
@@ -567,10 +575,13 @@ export class PublicPageComponent implements OnDestroy {
     return weight >= 400 && weight <= 900 ? weight : null;
   }
 
+  get cexExplicitTitleFamily(): string | null {
+    return studioHeadingFontFamily(this.c['hero']?.titleFontFamily);
+  }
+
   get cexTitleFamily(): string | null {
-    const font = heroTitleFont(this.c['hero']?.titleFontFamily);
     const weight = this.cexTitleWeight;
-    if (font && font !== 'Noto Sans Hebrew') return `"${font}", Arial, sans-serif`;
+    if (this.cexExplicitTitleFamily) return this.cexExplicitTitleFamily;
     return weight != null && weight !== 700 ? '"Noto Sans Hebrew", var(--campaign-font)' : null;
   }
 

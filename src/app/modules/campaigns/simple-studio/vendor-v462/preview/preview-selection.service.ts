@@ -7,7 +7,7 @@ import { DonationBoxComponent } from '../public-page/cards/donation-box.componen
 import { CampaignShareComponent } from '../public-page/cards/campaign-share.component';
 import { WideEditorService } from '../inspector/wide-editor';
 import { StorySlidesService } from '../public-page/parts/story-slides.service';
-import { CAMPAIGN_SECTIONS } from '../core/campaign-defaults';
+import { blankCampaign, CAMPAIGN_SECTIONS } from '../core/campaign-defaults';
 import { studioAdopt } from '../core/studio-session';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -95,18 +95,46 @@ export class PreviewSelectionService implements OnDestroy {
     this.state.change(() => { part[target.field] = value; });
   }
 
+  canResetCanvasAlignment(target: CanvasTextTarget): boolean {
+    return this.canEditCanvasText(target) && target.part === 'hero'
+      && this.state.current.content.hero?.openingLayout === 'wide';
+  }
+
+  canvasAlignmentChoice(target: CanvasTextTarget, control: CanvasTextStyle, effective: string): string {
+    if (!this.canResetCanvasAlignment(target)) return effective;
+    const saved = this.state.current.content[target.part][control.field];
+    return typeof saved === 'string' && ['right', 'center', 'left'].includes(saved) ? saved : '';
+  }
+
   setCanvasStyle(target: CanvasTextTarget, control: CanvasTextStyle, raw: string): void {
     if (!this.canEditCanvasText(target) || !target.styles?.includes(control)) return;
     const part = this.state.current.content[target.part];
     const value = control.kind === 'font' ? heroTitleFont(raw) : control.kind === 'color' || control.kind === 'align' ? raw : Number(raw);
     if (control.kind === 'color' && !/^#[0-9a-f]{6}$/i.test(raw)) return;
     if (control.kind === 'size' && (!Number.isInteger(value) || Number(value) < (control.min ?? 10) || Number(value) > (control.max ?? 100))) return;
-    if (control.kind === 'align' && !['right', 'center', 'left'].includes(raw)) return;
+    const resetAlignment = control.kind === 'align' && raw === '' && this.canResetCanvasAlignment(target);
+    if (control.kind === 'align' && !resetAlignment && !['right', 'center', 'left'].includes(raw)) return;
     if (control.kind === 'weight' && ![400, 500, 600, 700, 800, 900].includes(Number(value))) return;
     if ((part[control.field] ?? '') === value) return;
     this.state.change(() => {
-      if (control.kind === 'font' && !value) delete part[control.field];
+      if (resetAlignment || (control.kind === 'font' && !value)) delete part[control.field];
       else part[control.field] = value;
+    });
+  }
+
+  resetCanvasStyles(target: CanvasTextTarget, controls: readonly CanvasTextStyle[]): void {
+    if (!this.canEditCanvasText(target)) return;
+    const overrides = this.state.current.content[target.part];
+    const defaults = blankCampaign().content[target.part];
+    const wide = target.part === 'hero' && overrides.openingLayout === 'wide';
+    const changes = controls.filter(control => target.styles?.includes(control) &&
+      (wide ? Object.hasOwn(overrides, control.field) : overrides[control.field] !== defaults?.[control.field]));
+    if (!changes.length) return;
+    this.state.change(() => {
+      for (const { field } of changes) {
+        if (wide || defaults?.[field] === undefined) delete overrides[field];
+        else overrides[field] = defaults[field];
+      }
     });
   }
 

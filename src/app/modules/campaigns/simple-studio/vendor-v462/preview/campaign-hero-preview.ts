@@ -29,6 +29,11 @@ export function heroTitleFont(value: unknown): string {
   return HERO_TITLE_FONTS.find(font => font === value) ?? '';
 }
 
+export function studioHeadingFontFamily(value: unknown): string | null {
+  const font = heroTitleFont(value);
+  return font ? `"${font}", Arial, sans-serif` : null;
+}
+
 export type HeroActionMode = 'cards' | 'button' | 'none';
 
 export function heroActionMode(donate: CardData | undefined): HeroActionMode {

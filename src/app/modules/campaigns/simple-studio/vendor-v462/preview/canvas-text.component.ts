@@ -38,14 +38,21 @@ import { PreviewSelectionService } from './preview-selection.service';
                 @for (weight of weights; track weight) { <option [selected]="+value === weight" [value]="weight">{{ weight }}</option> }
               </select> }
               @case ('size') { <input type="number" [min]="control.min ?? 10" [max]="control.max ?? 100" aria-label="גודל בפיקסלים" title="px" [value]="value" (change)="setStyle(control, $any($event.target).value)" /> }
-              @case ('align') { <select aria-label="יישור" (change)="setStyle(control, $any($event.target).value)">
-                <option value="right" [selected]="value === 'right' || value === 'start'">ימין</option>
-                <option value="center" [selected]="value === 'center'">מרכז</option>
-                <option value="left" [selected]="value === 'left' || value === 'end'">שמאל</option>
-              </select> }
+              @case ('align') {
+                @let alignment = selection.canvasAlignmentChoice(target, control, value);
+                <select aria-label="יישור" (change)="setStyle(control, $any($event.target).value)">
+                  @if (selection.canResetCanvasAlignment(target)) {
+                    <option value="" [selected]="alignment === ''">ברירת מחדל (מרכז)</option>
+                  }
+                  <option value="right" [selected]="alignment === 'right' || alignment === 'start'">ימין</option>
+                  <option value="center" [selected]="alignment === 'center'">מרכז</option>
+                  <option value="left" [selected]="alignment === 'left' || alignment === 'end'">שמאל</option>
+                </select>
+              }
               @case ('color') { <input type="color" aria-label="צבע" [value]="value || '#332d43'" (change)="setStyle(control, $any($event.target).value)" /> }
             }
           }
+        <button type="button" title="איפוס עיצוב האלמנט" aria-label="איפוס עיצוב האלמנט" (click)="resetStyles()">&#8634;</button>
         <button type="button" title="כל הגדרות האלמנט" aria-label="כל הגדרות האלמנט" (click)="settings()">&#9881;</button>
         <button type="button" title="סיום עריכה" aria-label="סיום עריכה" (click)="finish(true)">&#10003;</button>
       </div>
@@ -82,13 +89,12 @@ import { PreviewSelectionService } from './preview-selection.service';
 export class CanvasTextComponent implements OnDestroy {
   @Input({ required: true }) target!: CanvasTextTarget;
   @Input() value = '';
-  @Input() showFont = true;
   @Input() tag: 'h1' | 'h2' | 'p' = 'h2';
   @Input() headingStyle = '';
   @ViewChild('entry') private entry?: ElementRef<HTMLSpanElement>;
   get quickStyles() {
-    if (!this.selection.designCanvasEnabled) return [];
-    return (this.target.styles ?? []).filter(control => this.showFont || control.kind !== 'font');
+    if (!this.selection.canEditCanvasText(this.target)) return [];
+    return this.target.styles ?? [];
   }
   readonly fonts = HERO_TITLE_FONTS;
   readonly weights = [400, 500, 600, 700, 800, 900];
@@ -129,10 +135,11 @@ export class CanvasTextComponent implements OnDestroy {
   private readEffectiveStyle(entry: HTMLElement): void {
     const style = entry.ownerDocument.defaultView?.getComputedStyle(entry);
     if (!style) return;
-    const firstFont = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const firstFont = family === 'CEX Noto Hebrew' ? 'Noto Sans Hebrew' : family;
     const components = style.color.match(/\d+(?:\.\d+)?/g);
     const color = components && components.length >= 3
-      ? '#' + components.slice(0, 3).map(value => Number(value).toString(16).padStart(2, '0')).join('')
+      ? '#' + components.slice(0, 3).map(value => Math.round(Number(value)).toString(16).padStart(2, '0')).join('')
       : '#332d43';
     const font = this.fonts.find(name => name.toLowerCase() === firstFont.toLowerCase());
     this.effective = { font: font ?? firstFont, size: String(Math.round(parseFloat(style.fontSize))), weight: style.fontWeight, color, align: style.textAlign };
@@ -141,6 +148,15 @@ export class CanvasTextComponent implements OnDestroy {
 
   setStyle(control: CanvasTextStyle, value: string): void {
     this.selection.setCanvasStyle(this.target, control, value);
+    this.refreshEffectiveStyle();
+  }
+
+  resetStyles(): void {
+    this.selection.resetCanvasStyles(this.target, this.quickStyles);
+    this.refreshEffectiveStyle();
+  }
+
+  private refreshEffectiveStyle(): void {
     requestAnimationFrame(() => {
       const entry = this.entry?.nativeElement;
       if (this.editing && entry?.isConnected) {

@@ -33,7 +33,7 @@ export function previewHost(campaign: CardData, device: string): PreviewHost {
       ['--ham-pano-title-weight', String(clamp(hero.titleWeight, 400, 900, 900))], ['--ham-pano-title-spacing', clamp(hero.titleLetterSpacing, -2, 8, -1) + 'px'],
       ['--ham-pano-subtitle-weight', String(clamp(hero.subtitleWeight, 400, 900, 500))], ['--ham-pano-subtitle-spacing', clamp(hero.subtitleLetterSpacing, -1, 6, 0) + 'px'],
       ['--ham-pano-subtitle-size', clamp(hero.subtitleFontSize, 10, 60, 19) + 'px'], ['--ham-pano-title-align', String(hero.titleAlign || hero.textAlign || 'right')],
-      ['--ham-pano-subtitle-align', String(hero.titleAlign || hero.textAlign || 'right')], ['--ham-user-header-bg', String(header.bg || '#fff')],
+      ['--ham-pano-subtitle-align', String(hero.subtitleAlign || hero.textAlign || 'center')], ['--ham-user-header-bg', String(header.bg || '#fff')],
       ['--ham-user-header-text', String(header.textColor || '#143b36')], ['--ham-header-height', clamp(header.height, 48, 100, 60) + 'px'],
       ['--ham-header-brand-width', clamp(header.brandWidth, 90, 230, 140) + 'px'], ['--ham-header-menu-gap', clamp(header.navGap, 0, 40, 12) + 'px'],
       ['--ham-header-menu-size', clamp(header.navFontSize, 10, 20, 13) + 'px']

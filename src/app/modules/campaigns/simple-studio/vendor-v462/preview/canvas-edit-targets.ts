@@ -24,11 +24,11 @@ export const CANVAS_TEXT_TARGETS = {
     { field: 'titleWeight', kind: 'weight' }, { field: 'titleColor', kind: 'color' }, { field: 'titleAlign', kind: 'align' },
   ] },
   heroSubtitle: { id: 'hero-subtitle', part: 'hero', field: 'subtitle', label: 'כותרת המשנה של הפתיחה', styles: [
-    { field: 'subtitleFontSize', kind: 'size', max: 60 }, { field: 'subtitleWeight', kind: 'weight' },
+    { field: 'subtitleFontFamily', kind: 'font' }, { field: 'subtitleFontSize', kind: 'size', max: 60 }, { field: 'subtitleWeight', kind: 'weight' },
     { field: 'subtitleColor', kind: 'color' }, { field: 'subtitleAlign', kind: 'align' },
   ] },
   bodyTitle: { id: 'body-title', part: 'title', field: 'title', label: 'כותרת גוף הקמפיין', styles: [
-    { field: 'titleFontSize', kind: 'size', min: 16, max: 52 }, { field: 'titleWeight', kind: 'weight' },
+    { field: 'titleFontFamily', kind: 'font' }, { field: 'titleFontSize', kind: 'size', min: 16, max: 52 }, { field: 'titleWeight', kind: 'weight' },
     { field: 'titleColor', kind: 'color' }, { field: 'titleAlign', kind: 'align' },
   ] },
 } satisfies Record<string, CanvasTextTarget>;

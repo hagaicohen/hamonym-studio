@@ -5,6 +5,7 @@
  * gave the same value.
  */
 import { CardData } from '../cards/card-format';
+import { studioHeadingFontFamily } from '../../preview/campaign-hero-preview';
 import { textEffectStyle } from '../collections/collection-style';
 
 const text = (v: unknown): string => String(v ?? '');
@@ -46,20 +47,25 @@ export function donateIcon(d: CardData): DonateIcon | null {
   return { image, emoji, style };
 }
 
+function headingFontStyle(value: unknown): string {
+  const font = studioHeadingFontFamily(value);
+  return font ? 'font-family:' + font + ';' : '';
+}
+
 /** Hero title / subtitle styles (inline in the core's `renderPreview`). */
 export function heroTitleStyle(h: CardData): string {
   const color = h['titleColor'] || h['textColor'] || '#ffffff';
-  return `font-size:${clamp(Number(h['titleFontSize']) || 34, 12, 100)}px;font-weight:${clamp(Number(h['titleWeight']) || 900, 400, 900)};letter-spacing:${finite(h['titleLetterSpacing'], -1)}px;color:${text(color)};${textEffectStyle(h['titleEffect'], color)}`;
+  return headingFontStyle(h['titleFontFamily']) + `font-size:${clamp(Number(h['titleFontSize']) || 34, 12, 100)}px;font-weight:${clamp(Number(h['titleWeight']) || 900, 400, 900)};letter-spacing:${finite(h['titleLetterSpacing'], -1)}px;color:${text(color)};${textEffectStyle(h['titleEffect'], color)}`;
 }
 export function heroSubtitleStyle(h: CardData): string {
   const color = h['subtitleColor'] || h['textColor'] || '#ffffff';
-  return `font-size:${clamp(Number(h['subtitleFontSize']) || 14, 10, 60)}px;font-weight:${clamp(Number(h['subtitleWeight']) || 500, 400, 900)};letter-spacing:${finite(h['subtitleLetterSpacing'], 0)}px;color:${text(color)};${textEffectStyle(h['subtitleEffect'], color)}`;
+  return headingFontStyle(h['subtitleFontFamily']) + `font-size:${clamp(Number(h['subtitleFontSize']) || 14, 10, 60)}px;font-weight:${clamp(Number(h['subtitleWeight']) || 500, 400, 900)};letter-spacing:${finite(h['subtitleLetterSpacing'], 0)}px;color:${text(color)};${textEffectStyle(h['subtitleEffect'], color)}`;
 }
 
 /** Title block styles (below the Hero). */
 export function titleStyle(t: CardData): string {
   const color = t['titleColor'] || '#203a36';
-  return `font-size:${clamp(Number(t['titleFontSize']) || 26, 16, 52)}px;font-weight:${clamp(Number(t['titleWeight']) || 900, 400, 900)};letter-spacing:${finite(t['titleLetterSpacing'], 0)}px;color:${text(color)};${textEffectStyle(t['titleEffect'], color)}`;
+  return headingFontStyle(t['titleFontFamily']) + `font-size:${clamp(Number(t['titleFontSize']) || 26, 16, 52)}px;font-weight:${clamp(Number(t['titleWeight']) || 900, 400, 900)};letter-spacing:${finite(t['titleLetterSpacing'], 0)}px;color:${text(color)};${textEffectStyle(t['titleEffect'], color)}`;
 }
 export function titleSubtitleStyle(t: CardData): string {
   const color = t['subtitleColor'] || '#5f726d';
