@@ -637,3 +637,106 @@
 
 #preview .cex-ambassador-anchor .cex-split .cex-headline { margin-block: 0; }
 #preview .cex-ambassador-anchor .cex-ambassador-compact .cex-donate { overflow: visible; }
+
+@font-face {
+  font-family: "CEX Noto Hebrew";
+  src: url("./cex-hero-fonts/noto-sans-hebrew-bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "CEX Open Sans";
+  src: url("./cex-hero-fonts/open-sans-extrabold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+#preview .cex-v3 .cex-panel > .cex-summary { padding: 24px var(--cex-row-margin, 28px) 0; }
+#preview .cex-v3 .cex-summary .cex-headline h1 {
+  font-family: var(--cex-title-family, "CEX Noto Hebrew", Arial, sans-serif);
+  font-size: var(--cex-title-size, clamp(32px, 5.2cqw, 62px));
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -.025em;
+  color: #332d43;
+  margin-block: 0 10px;
+  overflow-wrap: anywhere;
+  -webkit-text-stroke: var(--cex-title-stroke, .85px) currentColor;
+}
+#preview .cex-v3 .cex-summary .cex-headline p { color: #70726c; font-size: 17px; margin-block-end: 24px; }
+#preview .cex-v3 .cex-panel > .cex-summary .cex-opening-stats { max-width: 680px; container-type: normal; }
+#preview .cex-v3 .cex-raised-summary-v3 .cex-raised-label { color: #5c665e; font-size: 14px; font-weight: 650; }
+#preview .cex-v3 .cex-raised-summary-v3 .cex-raised {
+  font-family: "CEX Open Sans", Arial, sans-serif;
+  font-weight: 800;
+  font-size: min(clamp(57px, 8.6cqw, 99px), calc(min(132cqw, 1030px) / var(--cex-money-length)));
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(4px, .075em, 7px);
+  max-width: 100%;
+  margin: 6px 0 8px;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  -webkit-text-stroke: .65px currentColor;
+}
+#preview .cex-v3 .cex-raised-summary-v3 .cex-raised .cex-currency {
+  font: 700 .51em "CEX Noto Hebrew", Arial, sans-serif;
+  letter-spacing: 0;
+  -webkit-text-stroke: 0;
+}
+#preview .cex-v3 .cex-raised-summary-v3 .cex-goal { margin: 0 0 18px; }
+#preview .cex-v3 .cex-raised-summary-v3 .cex-goal-money { gap: .12em; }
+#preview .cex-v3 .cex-thermometer-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-block-end: 8px;
+  color: #6e746f;
+  font-size: 13px;
+}
+#preview .cex-v3 .cex-thermometer-label strong {
+  color: var(--accent, #21695f);
+  font-weight: 800;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+#preview .cex-v3 .cex-raised-summary-v3 progress {
+  height: 27px;
+  direction: rtl;
+  background: #e3ebe5;
+  box-shadow: inset 0 1px 2px #173b2d0d;
+}
+#preview .cex-v3 .cex-raised-summary-v3 progress::-webkit-progress-bar { background: #e3ebe5; }
+#preview .cex-v3 .cex-raised-summary-v3 progress::-webkit-progress-value {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent, #21695f) 89%, white), var(--accent, #21695f));
+}
+#preview .cex-v3 .cex-raised-summary-v3 .cex-indicators { margin: 14px 0 20px; }
+#preview .cex-v3 .cex-v3-accessible {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container cex-frame (max-width: 570px) {
+  #preview .cex-v3 .cex-panel > .cex-summary { padding: 17px 14px 0; }
+  #preview .cex-v3 .cex-summary .cex-headline h1 {
+    font-size: var(--cex-title-size, clamp(29px, 9.7cqw, 38px));
+    -webkit-text-stroke: var(--cex-title-stroke, .5px) currentColor;
+  }
+  #preview .cex-v3 .cex-summary .cex-headline p { font-size: 14px; margin-block-end: 18px; }
+  #preview .cex-v3 .cex-raised-summary-v3 .cex-raised {
+    font-size: min(clamp(41px, 16cqw, 64px), calc(min(132cqw, 1030px) / var(--cex-money-length)));
+    -webkit-text-stroke: .35px currentColor;
+  }
+  #preview .cex-v3 .cex-thermometer-label strong { font-size: 22px; }
+  #preview .cex-v3 .cex-raised-summary-v3 progress { height: 19px; }
+  #preview .cex-v3 .cex-raised-summary-v3 .cex-indicators { margin-block-end: 16px; }
+}

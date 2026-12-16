@@ -195,7 +195,35 @@ export class TitlePartComponent extends PagePart {
   host: { '[attr.class]': 'cexSecondary ? cls : parts.partClass("stats", cls)', '[attr.data-part]': 'cexSecondary ? null : "stats"' },
   template: `@let review = archiveReview; @if (parts.layout.wideHeroPreview) {
     @let metrics = cexMetrics;
-    @if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
+    @if (cexOpeningV3) {
+      @let shown = cexOpeningMetrics;
+      <div class="cex-raised-summary cex-raised-summary-v3">
+        @if (metrics.raised; as finalAmount) {
+          <div class="cex-raised-label">עד כה גויסו</div>
+          @if (shown.raised; as amount) {
+            <bdi dir="ltr" aria-hidden="true" class="cex-money cex-raised" [style.--cex-money-length]="finalAmount.length">
+              <span class="cex-currency">{{ amount.symbol }}</span><span>{{ amount.number }}</span>
+            </bdi>
+          }
+          <bdi dir="ltr" class="cex-v3-accessible">{{ finalAmount.symbol }} {{ finalAmount.number }}</bdi>
+        }
+        @if (metrics.goal; as goal) {
+          <p class="cex-goal">מתוך יעד <bdi dir="ltr" class="cex-money cex-goal-money"><span>{{ goal.symbol }}</span><span>{{ goal.number }}</span></bdi></p>
+        }
+        @if (metrics.progress != null) {
+          <div class="cex-thermometer-label" aria-hidden="true"><strong>{{ shown.progress }}%</strong><span>מהיעד</span></div>
+          <progress aria-hidden="true" [value]="cexOpeningFill" max="100"></progress>
+          <div class="cex-v3-accessible" role="progressbar" aria-label="התקדמות הגיוס"
+               [attr.aria-valuenow]="boundedPercent(metrics.progress)" [attr.aria-valuetext]="metrics.progress + '%'"></div>
+        }
+        @if (metrics.donors != null || ambassadors != null) {
+          <div class="cex-indicators">
+            @if (metrics.donors != null) { <div><strong>{{ metrics.donors }}</strong><span>{{ metrics.donors === 1 ? 'תומך' : 'תומכים' }}</span></div> }
+            @if (ambassadors != null) { <div><strong>{{ ambassadors }}</strong><span>{{ ambassadors === 1 ? 'שגריר' : 'שגרירים' }}</span></div> }
+          </div>
+        }
+      </div>
+    } @else if (metrics.raised || metrics.goal || metrics.donors != null || ambassadors != null) {
       <div class="cex-raised-summary">
         @if (metrics.raised) {
           <div class="cex-raised-label" [class.cex-campaign-total]="cexCampaignTotal">{{ cexCampaignTotal ? 'סך גיוס הקמפיין' : 'עד כה גויסו' }}</div>
@@ -369,6 +397,22 @@ export class StatsPartComponent extends PagePart {
 
   s!: CardData;
   @Input() cexSecondary = false;
+  @Input() cexOpeningV3 = false;
+  @Input() cexAnimatedRaised: number | null = null;
+
+  get cexOpeningMetrics() {
+    return this.cexAnimatedRaised === null ? this.cexMetrics
+      : campaignHeroMetrics({ ...this.s, raised: this.cexAnimatedRaised });
+  }
+
+  get cexOpeningFill(): number {
+    return this.boundedPercent(Number(this.cexAnimatedRaised ?? this.s['raised']) / Number(this.s['goal']) * 100);
+  }
+
+  boundedPercent(percent: number): number {
+    return Math.min(100, Math.max(0, percent));
+  }
+
   @Input() cexCampaignTotal = false;
   get cexMetrics() { return campaignHeroMetrics(this.s); }
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });

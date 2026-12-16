@@ -1,10 +1,11 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
+import { HeroOpeningAnimation, publicHeroSessionKey } from './hero-opening-animation';
 import { fundraisingProgress } from '../../../../shared/components/fundraising-animation';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, heroTitleFont, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -202,7 +203,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
-    <div class="cex-anchor" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
+    <div class="cex-anchor" [class.cex-v3]="cexOpeningV3" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
       <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="cexCompactVisible()" [class.cex-compact-intermediate]="cexFrame()?.compactIntermediate">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       </section>
@@ -260,7 +261,11 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       @if (!split && c['hero']?.tag) { <span class="cex-tag">{{ c['hero'].tag }}</span> }
       @if (cexTitle) {
         @if (split) { <h2>{{ cexTitle }}</h2> }
-        @else { <h1>{{ cexTitle }}</h1> }
+        @else { <h1 [style.color]="cexOpeningV3 ? cexTitleColor : null"
+          [style.font-weight]="cexOpeningV3 ? cexTitleWeight : null"
+          [style.--cex-title-family]="cexOpeningV3 ? cexTitleFamily : null"
+          [style.--cex-title-stroke]="cexOpeningV3 && cexTitleWeight != null && cexTitleWeight < 700 ? '0px' : null"
+          [style.--cex-title-size]="cexOpeningV3 ? cexTitleSize : null">{{ cexTitle }}</h1> }
       }
       @if (c['hero']?.subtitle) { <p>{{ c['hero'].subtitle }}</p> }
     </div>
@@ -372,7 +377,8 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
-  @case ('stats') { @if (!dynamicAmbassador || !n.cls.includes('cex-opening-stats')) {<section ham-stats-part [cexCampaignTotal]="!!dynamicAmbassador" [cls]="n.cls" [attr.style]="n.style"></section>} }
+  @case ('stats') { @if (!dynamicAmbassador || !n.cls.includes('cex-opening-stats')) {<section ham-stats-part [cexOpeningV3]="cexOpeningV3 && n.cls.includes('cex-opening-stats')"
+      [cexAnimatedRaised]="cexOpeningAnimation.amount()" [cexCampaignTotal]="!!dynamicAmbassador" [cls]="n.cls" [attr.style]="n.style"></section>} }
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
   @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
@@ -491,6 +497,35 @@ export class PublicPageComponent implements OnDestroy {
   hostStyle: Record<string, string> = {};
   private host_: PreviewHost | null = null;
 
+  readonly cexOpeningAnimation = new HeroOpeningAnimation();
+
+  get cexOpeningV3(): boolean {
+    return !!this.layout.dynamicHero && !this.dynamicAmbassador && !this.actions?.isAmbassadorPage?.();
+  }
+
+  get cexTitleColor(): string | null {
+    const color = this.c['hero']?.titleColor;
+    return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)
+      ? color : null;
+  }
+
+  get cexTitleWeight(): number | null {
+    const weight = Number(this.c['hero']?.titleWeight);
+    return weight >= 400 && weight <= 900 ? weight : null;
+  }
+
+  get cexTitleFamily(): string | null {
+    const font = heroTitleFont(this.c['hero']?.titleFontFamily);
+    const weight = this.cexTitleWeight;
+    if (font && font !== 'Noto Sans Hebrew') return `"${font}", Arial, sans-serif`;
+    return weight != null && weight !== 700 ? '"Noto Sans Hebrew", var(--campaign-font)' : null;
+  }
+
+  get cexTitleSize(): string | null {
+    const size = Number(this.c['hero']?.titleFontSize);
+    return size >= 12 && size <= 100 ? size + 'px' : null;
+  }
+
   get cexTitle(): string {
     return this.parts.heroNameHidden || this.c['hero']?.showText === false ? '' : this.c['hero']?.title || '';
   }
@@ -579,10 +614,10 @@ export class PublicPageComponent implements OnDestroy {
       const nested = root && root !== doc.scrollingElement && root !== doc.documentElement ? root : null;
       const nextScrollTarget = nested ?? win;
       if (nextScrollTarget !== scrollTarget) {
-        scrollTarget?.removeEventListener('scroll', schedule);
+        scrollTarget?.removeEventListener('scroll', onScroll);
         if (scrollTarget && scrollTarget !== win && scrollTarget !== this.host) observer?.unobserve(scrollTarget as HTMLElement);
         scrollTarget = nextScrollTarget;
-        scrollTarget.addEventListener('scroll', schedule, { passive: true });
+        scrollTarget.addEventListener('scroll', onScroll, { passive: true });
         if (nested && nested !== this.host) observer?.observe(nested);
       }
       const viewportTop = nested ? nested.getBoundingClientRect().top + nested.clientTop : 0;
@@ -629,6 +664,16 @@ export class PublicPageComponent implements OnDestroy {
         summary?.offsetHeight ?? 0, collapsedHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
         normal?.offsetHeight, tight?.offsetHeight, ambassador);
+      if (this.actions && this.cexOpeningV3) {
+        const key = publicHeroSessionKey(win.location);
+        const raised = this.c['stats']?.['raised'];
+        if (key && this.cexMetrics?.raised && Number.isFinite(Number(raised))) {
+          const atTop = (nested?.scrollTop ?? win.scrollY) <= 0 && nextFrame.mode === 'immersive';
+          this.cexOpeningAnimation.start(win, key, Number(raised), atTop);
+        }
+      } else {
+        this.cexOpeningAnimation.finish();
+      }
       const previousMode = this.cexMode();
       const densityChanged = previousMode === 'split' && nextFrame.mode === 'split'
         && this.cexFrame()?.splitTight !== nextFrame.splitTight;
@@ -663,11 +708,15 @@ export class PublicPageComponent implements OnDestroy {
     const schedule = () => {
       if (frame === null) frame = win.requestAnimationFrame(measure);
     };
+    const onScroll = () => {
+      this.cexOpeningAnimation.finish();
+      schedule();
+    };
     win.addEventListener('resize', schedule, { passive: true });
     this.refreshCexScroll = schedule;
     measure();
     this.stopCexScroll = () => {
-      scrollTarget?.removeEventListener('scroll', schedule);
+      scrollTarget?.removeEventListener('scroll', onScroll);
       win.removeEventListener('resize', schedule);
       observer?.disconnect();
       if (frame !== null) win.cancelAnimationFrame(frame);
@@ -710,6 +759,7 @@ export class PublicPageComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopCexScroll?.();
+    this.cexOpeningAnimation.finish();
     if (this.parts.page === this) this.parts.page = null;
   }
 

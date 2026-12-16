@@ -1,6 +1,8 @@
 // Campaign defaults and start-up migrations of the campaign core, moved unchanged out of
 // campaign-core-engine.ts (v4.42): pure functions of the campaign state.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { HERO_TITLE_FIELDS } from '../preview/campaign-hero-preview';
+
 type Json = Record<string, any>;
 /** The campaign document (the stored draft format, unchanged). Still loosely typed: the renderer owns its shape. */
 export type Campaign = Json;
@@ -101,5 +103,13 @@ export interface CampaignFlagStorage { getItem(key: string): string | null; setI
  */
 export function normalizeStoredCampaign(state: Json, templates: Record<string, unknown>, storage: CampaignFlagStorage): void {
 const defaults=blankCampaign;
-state.deviceVisibility={...defaults().deviceVisibility,...(state.deviceVisibility||{})};state.content.header={...defaults().content.header,...(state.content.header||{})};state.content.hero={...defaults().content.hero,...(state.content.hero||{})};if(!storage.getItem('hamonym-hero-text-restored-v44')){state.content.hero.showTextMobile=true;storage.setItem('hamonym-hero-text-restored-v44','1');}state.content.share={...defaults().content.share,...(state.content.share||{})};state.content.nav={...defaults().content.nav,...(state.content.nav||{})};state.content.nav.placement={...defaults().content.nav.placement,...(state.content.nav.placement||{})};state.content.campaignInfo={...defaults().content.campaignInfo,...(state.content.campaignInfo||{})};state.visible.campaignInfo=state.visible.campaignInfo!==false;state.theme.font=state.theme.font||'Heebo';if(!templates[state.template])state.template='classic';if(state.management?.campaignKind!=='simple'&&['heroOverlay','split'].includes(state.template)){state.template='panorama';if(state.management?.fullCampaignTemplate==='heroOverlay'||state.management?.fullCampaignTemplate==='split')state.management.fullCampaignTemplate='panorama';}state.management ||= {};state.management.heroStatsCard ||= {};state.management.heroStatsCard.shape='square';
+state.deviceVisibility={...defaults().deviceVisibility,...(state.deviceVisibility||{})};state.content.header={...defaults().content.header,...(state.content.header||{})};
+const savedHero = state.content.hero || {};
+const heroDefaults = defaults().content.hero;
+if (savedHero.openingLayout === 'wide' && savedHero.compactOnScroll === true) {
+  // Let the dynamic opening supply display defaults without persisting historical overlay values.
+  for (const key of HERO_TITLE_FIELDS) delete heroDefaults[key];
+}
+state.content.hero = { ...heroDefaults, ...savedHero };
+if(!storage.getItem('hamonym-hero-text-restored-v44')){state.content.hero.showTextMobile=true;storage.setItem('hamonym-hero-text-restored-v44','1');}state.content.share={...defaults().content.share,...(state.content.share||{})};state.content.nav={...defaults().content.nav,...(state.content.nav||{})};state.content.nav.placement={...defaults().content.nav.placement,...(state.content.nav.placement||{})};state.content.campaignInfo={...defaults().content.campaignInfo,...(state.content.campaignInfo||{})};state.visible.campaignInfo=state.visible.campaignInfo!==false;state.theme.font=state.theme.font||'Heebo';if(!templates[state.template])state.template='classic';if(state.management?.campaignKind!=='simple'&&['heroOverlay','split'].includes(state.template)){state.template='panorama';if(state.management?.fullCampaignTemplate==='heroOverlay'||state.management?.fullCampaignTemplate==='split')state.management.fullCampaignTemplate='panorama';}state.management ||= {};state.management.heroStatsCard ||= {};state.management.heroStatsCard.shape='square';
 }

@@ -59,6 +59,7 @@ const EMOJIS = ['♡', '♥', '✦', '✧', '☆', '★', '✓', '＋', '○', '
       </label>
     </div>
     @if (ui.heroDesign.wide && ui.heroDesign.compact) {
+      <button type="button" class="ham-unified-preset" (click)="ui.resetCampaignTitleStyle()">איפוס כותרת לברירת המחדל של הפתיחה</button>
       <label class="cex-action-mode">
         <span>פעולה מתחת ל-HERO</span>
         <select [value]="ui.campaignHeroAction" (change)="ui.setCampaignHeroAction($any($event.target).value)">

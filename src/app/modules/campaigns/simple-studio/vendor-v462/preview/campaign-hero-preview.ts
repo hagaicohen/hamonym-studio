@@ -21,6 +21,14 @@ export function supportsCampaignHeroPreview(campaign: CardData): boolean {
     && !campaign['management']?.heroStatsCard?.sidebarStyled;
 }
 
+export const HERO_TITLE_FIELDS = ['titleFontSize', 'titleWeight', 'titleColor'] as const;
+
+export const HERO_TITLE_FONTS = ['Noto Sans Hebrew', 'Heebo', 'Assistant', 'Rubik', 'Alef', 'Arimo'] as const;
+
+export function heroTitleFont(value: unknown): string {
+  return HERO_TITLE_FONTS.find(font => font === value) ?? '';
+}
+
 export type HeroActionMode = 'cards' | 'button' | 'none';
 
 export function heroActionMode(donate: CardData | undefined): HeroActionMode {

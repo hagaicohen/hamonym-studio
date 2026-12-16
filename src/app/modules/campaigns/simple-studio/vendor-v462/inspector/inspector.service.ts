@@ -1,4 +1,4 @@
-import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -179,6 +179,15 @@ export class InspectorService implements OnDestroy {
       }
     });
   }
+  resetCampaignTitleStyle(): void {
+    if (!this.showCampaignHeroPreview || !this.heroDesign.wide || !this.heroDesign.compact) return;
+    this.change(() => {
+      const hero = this.doc.content.hero;
+      for (const key of HERO_TITLE_FIELDS) delete hero[key];
+      delete hero.titleFontFamily;
+    });
+  }
+
   get campaignHeroAction(): HeroActionMode { return heroActionMode(this.doc.content.donate); }
   get campaignHeroAmounts() { return heroDonationAmounts(this.doc.content.donate); }
   get campaignHeroFeatured() { return featuredHeroAmounts(this.doc.content.donate).map(({ amount }) => amount); }
@@ -297,8 +306,14 @@ export class InspectorService implements OnDestroy {
       const val = el.type === 'checkbox' ? el.checked : el.dataset.money !== undefined ? readAmount(el.value) : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
       if (el.type === 'range' && !Number.isFinite(val)) return;
       if (!this.has(el, 'started')) { this.snapshot(); this.flag(el, 'started'); }
-      obj[key] = key === 'count' ? Math.min(30, Math.max(1, val)) : val;
-      if (el.dataset.scope === 'hero' || el.dataset.scope === 'title' || ['donors', 'ambassadors', 'rewards', 'updates'].includes(el.dataset.scope)) obj.typographyPreset = '';
+      if (el.dataset.scope === 'hero' && key === 'titleFontFamily') {
+        const font = heroTitleFont(val);
+        if (font) obj[key] = font;
+        else delete obj[key];
+      } else {
+        obj[key] = key === 'count' ? Math.min(30, Math.max(1, val)) : val;
+        if (el.dataset.scope === 'hero' || el.dataset.scope === 'title' || ['donors', 'ambassadors', 'rewards', 'updates'].includes(el.dataset.scope)) obj.typographyPreset = '';
+      }
       if (el.dataset.scope === 'hero' && key === 'video' && String(val).trim()) obj.mediaType = 'video';
       if (el.dataset.scope === 'hero' && key === 'image' && String(val).trim()) obj.mediaType = 'image';
       if (el.type === 'range') this.text(document.querySelector(`[data-slider-output="${el.dataset.scope}-${key}"]`), String(val));

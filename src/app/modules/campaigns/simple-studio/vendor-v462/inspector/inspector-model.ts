@@ -12,6 +12,7 @@
  *   select) never matched (those fields are choice buttons), so it is not ported;
  * - the simple campaign's Hero branch at the end of the pane was unreachable (the simple pane returns first).
  */
+import { campaignHeroDesign, HERO_TITLE_FIELDS, HERO_TITLE_FONTS, heroTitleFont, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { hasLegacyStorySections } from '../story-builder/story-sections';
 import { INSPECTOR_SCHEMA as schema } from './inspector-schema';
 
@@ -226,7 +227,10 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
   const s = schema[selected] || schema.theme;
   out.title = s.title; out.desc = s.desc; out.activeTab = tab;
   const obj = selected === 'theme' ? st.theme : st.content[selected === 'donationBox' ? 'donate' : selected];
+  const heroDesign = selected === 'hero' && supportsCampaignHeroPreview(st) ? campaignHeroDesign(st) : null;
+  const dynamicTitle = heroDesign?.wide && heroDesign.compact;
   const base = (s[tab] || [])
+    .filter((f: any) => !dynamicTitle || !HERO_TITLE_FIELDS.includes(f[0]))
     .filter((f: any) => !(selected === 'rewards' && tab === 'design' && ['mobileViewMode', 'mobileTextMode', 'carouselNavStyle'].includes(f[0])))
     .filter((f: any) => !(selected === 'donors' && f[0] === 'subtitle' && !obj.showSubtitle))
     .filter((f: any) => !(selected === 'rewards' && f[0] === 'intro' && obj.showIntro !== true))
@@ -236,6 +240,15 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
     .filter((f: any) => !(selected === 'donors' && f[0] === 'layout'));
   const field = (f: any, o = obj, scope = selected): Block => ({ k: 'field', f: fieldVM(f, o, scope, env) });
   let fields: Block[] = tab === 'design' ? friendly(base, obj, selected, env) : base.map((f: any) => field(f));
+  if (dynamicTitle && tab === 'design') {
+    const font = ['titleFontFamily', 'גופן הכותרת', 'select', [
+      ['', 'ברירת המחדל של הפתיחה'], ...HERO_TITLE_FONTS.map(value => [value, value]),
+    ]];
+    const controls = [font, ...HERO_TITLE_FIELDS.map(key => [...s.content, ...s.design].find(row => row[0] === key))];
+    const title = { titleFontSize: env.device === 'mobile' ? 38 : 62, titleWeight: 700, titleColor: '#332d43', ...obj, titleFontFamily: heroTitleFont(obj.titleFontFamily) };
+    fields = [{ k: 'group', label: 'כותרת הפתיחה', open: true,
+      fields: controls.map(control => fieldVM(control, title, 'hero', env)) }, ...fields];
+  }
   if (selected === 'hero' && tab === 'design' && obj.splitEnabled === true) {
     const split = {splitRatio: 'two-one', splitIdentity: 'intro', splitSummaryDesktop: 'visible',
       splitSummaryLines: 5, splitStats: true, splitCta: true, splitRegularSummaryDesktop: false, ...obj};

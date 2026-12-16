@@ -1,0 +1,3 @@
+Noto Sans Hebrew Bold: Copyright 2019 Google Inc. All Rights Reserved. SIL OFL 1.1.
+Open Sans ExtraBold: Digitized data copyright (c) 2011, Google Corporation. Apache License 2.0.
+The TrueType files are the original files embedded in the approved CEX-HERO-03 V3 HTML.
