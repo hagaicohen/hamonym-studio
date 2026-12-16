@@ -1,3 +1,4 @@
+import { CanvasToolbarDirective } from './canvas-toolbar.directive';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject } from '@angular/core';
 import { HERO_TITLE_FONTS } from './campaign-hero-preview';
@@ -7,7 +8,7 @@ import { PreviewSelectionService } from './preview-selection.service';
 @Component({
   selector: 'ham-canvas-text',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, CanvasToolbarDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (tag) {
@@ -22,8 +23,8 @@ import { PreviewSelectionService } from './preview-selection.service';
         [attr.aria-label]="target.label" enterkeyhint="done" dir="auto"
         [textContent]="editing ? baseline : value" (click)="begin($event)" (keydown)="editKey($event)"></span>
     </ng-template>
-    @if (editing) {
-      <div class="canvas-text-actions" [class.below]="toolbarBelow" role="toolbar" [attr.aria-label]="target.label" (click)="$event.stopPropagation()">
+    @if (editing && toolbarOrigin; as origin) {
+      <div class="canvas-text-actions" [hamCanvasToolbar]="origin" role="toolbar" [attr.aria-label]="target.label" (click)="$event.stopPropagation()">
           @for (control of quickStyles; track control.field) {
             @let value = effective[control.kind];
             @switch (control.kind) {
@@ -60,14 +61,14 @@ import { PreviewSelectionService } from './preview-selection.service';
     }
     .canvas-text-entry:is(:hover,:focus-visible,[contenteditable]) { outline: 1px solid #9876bf; }
     .canvas-text-actions {
-      position: absolute; z-index: 12; inset-block-end: calc(100% + 5px); left: 50%; translate: -50% 0;
-      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
-      inline-size: max-content; max-inline-size: calc(100% - 8px); min-block-size: 40px;
+      position: fixed; inset: auto; margin: 0; visibility: hidden; overflow: auto;
+      align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
+      inline-size: max-content; min-block-size: 40px;
       box-sizing: border-box; padding: 4px 6px; border: 1px solid #ded5e8; border-radius: 8px;
       background: #fff; color: #313746; box-shadow: 0 4px 15px #4d3e6420;
       direction: rtl; font: 600 12px/1.4 Heebo, Arial, sans-serif;
     }
-    .canvas-text-actions.below { inset-block-end: auto; inset-block-start: calc(100% + 5px); }
+    .canvas-text-actions:popover-open { display: flex; }
     .canvas-text-actions :is(input,select,button) {
       min-inline-size: 0; max-inline-size: 105px; block-size: 30px; box-sizing: border-box;
       padding: 2px 5px; border: 1px solid #e2e3e6; border-radius: 5px; background: #fff; color: inherit; font: inherit;
@@ -95,7 +96,7 @@ export class CanvasTextComponent implements OnDestroy {
   editing = false;
   baseline = '';
   invalid = false;
-  toolbarBelow = false;
+  get toolbarOrigin(): HTMLElement | undefined { return this.entry?.nativeElement; }
   effective = { font: '', size: '', weight: '', color: '', align: 'center' };
   effectiveFont = '';
 
@@ -107,9 +108,6 @@ export class CanvasTextComponent implements OnDestroy {
     this.baseline = this.value;
     this.editing = true;
     const win = entry.ownerDocument.defaultView;
-    const bounds = entry.getBoundingClientRect();
-    const canvasTop = entry.closest('#preview')?.getBoundingClientRect().top ?? 0;
-    this.toolbarBelow = bounds.top - Math.max(0, canvasTop) < 50;
     this.readEffectiveStyle(entry);
     this.cdr.detectChanges();
     entry.focus({ preventScroll: true });

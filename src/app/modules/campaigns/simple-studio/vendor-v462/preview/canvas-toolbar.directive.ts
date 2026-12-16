@@ -1,0 +1,106 @@
+import { AfterViewInit, Directive, ElementRef, Input, OnDestroy, inject } from '@angular/core';
+
+interface Bounds { left: number; top: number; right: number; bottom: number }
+interface Dimensions { width: number; height: number }
+
+export function canvasToolbarPosition(anchor: Bounds, area: Bounds, size: Dimensions): { left: number; top: number; maxHeight?: number } | null {
+  const gap = 8;
+  if (area.right <= area.left || area.bottom <= area.top ||
+      anchor.right <= area.left || anchor.left >= area.right ||
+      anchor.bottom <= area.top || anchor.top >= area.bottom) return null;
+
+  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
+  const left = clamp((anchor.left + anchor.right - size.width) / 2, area.left, area.right - size.width);
+  const above = anchor.top - gap - area.top;
+  const below = area.bottom - anchor.bottom - gap;
+  if (above >= size.height) return { left, top: anchor.top - gap - size.height };
+  if (below >= size.height) return { left, top: anchor.bottom + gap };
+
+  const top = clamp((anchor.top + anchor.bottom - size.height) / 2, area.top, area.bottom - size.height);
+  if (size.height <= area.bottom - area.top) {
+    if (anchor.right + gap + size.width <= area.right) return { left: anchor.right + gap, top };
+    if (anchor.left - gap - size.width >= area.left) return { left: anchor.left - gap - size.width, top };
+  }
+
+  const maxHeight = Math.max(above, below);
+  if (maxHeight < 40) return null;
+  return { left, top: above >= below ? area.top : anchor.bottom + gap, maxHeight };
+}
+
+/** Keeps a Studio toolbar in the top layer while its Angular view stays with the editable element. */
+@Directive({ selector: '[hamCanvasToolbar]', standalone: true, host: { popover: 'manual' } })
+export class CanvasToolbarDirective implements AfterViewInit, OnDestroy {
+  @Input({ required: true }) hamCanvasToolbar!: HTMLElement;
+  private readonly toolbar = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private cleanup?: () => void;
+
+  ngAfterViewInit(): void {
+    const origin = this.hamCanvasToolbar;
+    const doc = origin.ownerDocument;
+    const win = doc.defaultView;
+    const canvas = origin.closest<HTMLElement>('#preview');
+    if (!win || !canvas) return;
+    const viewport = win.visualViewport;
+    const campaignHeader = canvas.querySelector<HTMLElement>('.campaign-header');
+    const studioHeader = canvas.closest('.workspace')?.parentElement?.querySelector<HTMLElement>(':scope > header.top');
+    const clipping = (value: string) => /^(auto|scroll|hidden|clip|overlay)$/.test(value);
+    let frame = 0;
+    const repaint = () => {
+      frame = 0;
+      const area: Bounds = {
+        left: viewport?.offsetLeft ?? 0,
+        top: viewport?.offsetTop ?? 0,
+        right: (viewport?.offsetLeft ?? 0) + (viewport?.width ?? doc.documentElement.clientWidth),
+        bottom: (viewport?.offsetTop ?? 0) + (viewport?.height ?? doc.documentElement.clientHeight),
+      };
+      for (let element: HTMLElement | null = canvas; element && element !== doc.documentElement; element = element.parentElement) {
+        const rect = element.getBoundingClientRect();
+        const style = win.getComputedStyle(element);
+        if (element === canvas || clipping(style.overflowX)) {
+          area.left = Math.max(area.left, rect.left);
+          area.right = Math.min(area.right, rect.right);
+        }
+        if (element === canvas || clipping(style.overflowY)) {
+          area.top = Math.max(area.top, rect.top);
+          area.bottom = Math.min(area.bottom, rect.bottom);
+        }
+      }
+      for (const header of [studioHeader, campaignHeader]) {
+        const rect = header?.getBoundingClientRect();
+        if (rect && rect.right > area.left && rect.left < area.right && rect.bottom > area.top && rect.top < area.bottom) {
+          area.top = Math.max(area.top, rect.bottom);
+        }
+      }
+      area.left += 4;
+      area.right -= 4;
+      this.toolbar.style.maxWidth = Math.max(0, area.right - area.left) + 'px';
+      this.toolbar.style.maxHeight = '';
+      const size = this.toolbar.getBoundingClientRect();
+      const position = canvasToolbarPosition(origin.getBoundingClientRect(), area, size);
+      this.toolbar.style.visibility = position ? 'visible' : 'hidden';
+      if (!position) return;
+      this.toolbar.style.left = position.left + 'px';
+      this.toolbar.style.top = position.top + 'px';
+      if (position.maxHeight !== undefined) this.toolbar.style.maxHeight = position.maxHeight + 'px';
+    };
+    const schedule = () => { if (!frame) frame = win.requestAnimationFrame(repaint); };
+    this.toolbar.showPopover();
+    repaint();
+    const observer = new ResizeObserver(schedule);
+    for (const element of [origin, canvas, this.toolbar, studioHeader, campaignHeader]) if (element) observer.observe(element);
+    win.addEventListener('scroll', schedule, true);
+    win.addEventListener('resize', schedule);
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
+    this.cleanup = () => {
+      win.cancelAnimationFrame(frame);
+      observer.disconnect();
+      win.removeEventListener('scroll', schedule, true);
+      win.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('scroll', schedule);
+    };
+  }
+
+  ngOnDestroy(): void { this.cleanup?.(); }
+}

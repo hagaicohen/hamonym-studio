@@ -879,3 +879,16 @@
 #preview.preview.mobile:has(> .cex-anchor .cex-compact-visible .cex-donate) .ham-mobile-actionbar [data-donate] {
   display: none;
 }
+
+/* The immersive heading keeps its measure and alignment when the inline editor is present. */
+#preview :is(.cex-opening, .cex-summary) .cex-headline {
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-align: center;
+}
+#preview :is(.cex-opening, .cex-summary) .cex-headline > ham-canvas-text {
+  inline-size: 100%;
+}
+#preview :is(.cex-opening, .cex-summary) .cex-headline p {
+  margin-inline: auto;
+}
