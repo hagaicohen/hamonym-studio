@@ -959,6 +959,8 @@ export interface CampaignDraft {
   targetAmount: number;
   startDate: string;
   endDate: string;
+  /** Original backend deadline for precise display; the editor still uses endDate. */
+  endDateTime?: string;
 
   // Logo placement
   logoPlacement:  'strip' | 'overlay';

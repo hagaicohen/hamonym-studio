@@ -1,11 +1,12 @@
 import { PublicAmbassadorPanelComponent } from '../../../../shared/components/public-ambassador-panel.component';
+import { HeroCountdownComponent } from './hero-countdown.component';
 import { HeroOpeningAnimation, publicHeroSessionKey } from './hero-opening-animation';
 import { fundraisingProgress } from '../../../../shared/components/fundraising-animation';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, heroTitleFont, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, heroTitleFont, readableHeroTitleColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -196,7 +197,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
   host: { '[attr.class]': 'hostClass', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
-  imports: [PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
+  imports: [HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
   encapsulation: ViewEncapsulation.None,
@@ -252,6 +253,8 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       [attr.aria-hidden]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? 'true' : null"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       @if (n.id === 'cex-summary' && dynamicAmbassador) {
         <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
+      } @else if (n.id === 'cex-summary' && cexOpeningV3) {
+        @if (cexCountdownDeadline; as endAt) { <ham-hero-countdown [endAt]="endAt" /> }
       }
     </div>}
   }}
@@ -497,16 +500,21 @@ export class PublicPageComponent implements OnDestroy {
   hostStyle: Record<string, string> = {};
   private host_: PreviewHost | null = null;
 
-  readonly cexOpeningAnimation = new HeroOpeningAnimation();
+  readonly cexOpeningAnimation = new HeroOpeningAnimation(() => this.cdr.detectChanges());
 
   get cexOpeningV3(): boolean {
     return !!this.layout.dynamicHero && !this.dynamicAmbassador && !this.actions?.isAmbassadorPage?.();
   }
 
+  get cexCountdownDeadline(): string | null {
+    if (!this.parts.deviceAllowed('campaignInfo') || this.c['campaignInfo']?.showCountdown !== true) return null;
+    return this.actions?.campaignDeadline ? this.actions.campaignDeadline() : this.c['campaignInfo']?.endAt || null;
+  }
+
   get cexTitleColor(): string | null {
     const color = this.c['hero']?.titleColor;
     return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)
-      ? color : null;
+      ? readableHeroTitleColor(color) : null;
   }
 
   get cexTitleWeight(): number | null {
@@ -759,7 +767,7 @@ export class PublicPageComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopCexScroll?.();
-    this.cexOpeningAnimation.finish();
+    this.cexOpeningAnimation.destroy();
     if (this.parts.page === this) this.parts.page = null;
   }
 

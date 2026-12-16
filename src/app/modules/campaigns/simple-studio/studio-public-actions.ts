@@ -8,6 +8,7 @@ export interface StudioPublicActions {
   donate(): void;
   join(): void;
   campaignAccent?(): string;
+  campaignDeadline?(): string | null;
   donateThroughAmbassador?(id: string, url: string): void;
   ambassadorPanel?(): { ambassador: Ambassador; campaignUrl: string; campaignTitle: string; accent: string; showAmounts: boolean; edit?: () => void } | null;
   ambassadorActionLabel?(): string | null;

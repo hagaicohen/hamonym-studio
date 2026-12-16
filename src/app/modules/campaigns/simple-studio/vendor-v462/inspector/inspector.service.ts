@@ -1,4 +1,4 @@
-import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -179,6 +179,11 @@ export class InspectorService implements OnDestroy {
       }
     });
   }
+  get campaignTitleNeedsContrast(): boolean {
+    const color = this.doc.content.hero.titleColor;
+    return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && readableHeroTitleColor(color) !== color;
+  }
+
   resetCampaignTitleStyle(): void {
     if (!this.showCampaignHeroPreview || !this.heroDesign.wide || !this.heroDesign.compact) return;
     this.change(() => {

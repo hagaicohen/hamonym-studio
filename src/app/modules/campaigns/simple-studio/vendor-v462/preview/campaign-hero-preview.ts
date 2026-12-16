@@ -137,3 +137,15 @@ export function campaignHeroMetrics(stats: CardData | undefined) {
   };
   return { raised: money(raised), goal: money(goal), progress, donors };
 }
+
+// Contrast against the opaque dynamic opening surface, without updating the saved title color.
+export function readableHeroTitleColor(value: string): string {
+  const luminance = (color: string) => [1, 3, 5].reduce((sum, index, channel) => {
+    const value = parseInt(color.slice(index, index + 2), 16) / 255;
+    const linear = value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+    return sum + linear * [.2126, .7152, .0722][channel];
+  }, 0);
+  const screen = luminance('#faf9f6');
+  const ink = luminance(value);
+  return (Math.max(screen, ink) + .05) / (Math.min(screen, ink) + .05) >= 4.5 ? value : '#332D43';
+}
