@@ -51,31 +51,63 @@ export function heroDeadlineState(deadline: number, now: number, hasExactTime = 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as time) {
-      <div class="cex-timebox" [class.cex-time-expired]="time.expired">
-        <div class="cex-time-info">
-          <span>{{ time.expired ? 'מועד הסיום' : 'נותרו לסיום הקמפיין' }}</span>
-          @if (display; as end) {
-            <div class="cex-end-date">מועד סיום: <time dir="ltr" [attr.datetime]="end.dateTime">{{ end.label }}</time></div>
-          }
-        </div>
-        @if (time.urgent) {
-          <div class="cex-time-units" role="timer" aria-live="off">
-            @for (label of labels; track label; let i = $index) {
-              @if (i > 0) { <i aria-hidden="true">:</i> }
-              <div><b>{{ twoDigits(time.units[i]) }}</b><small>{{ label }}</small></div>
+      @if (display; as end) {
+        <div class="cex-deadline">
+          <span class="cex-deadline-status">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="M8 4.1V8l2.9 1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            @if (time.expired) {
+              <span>הקמפיין הסתיים</span>
+            } @else {
+              <span>נותרו</span>
+              @if (time.urgent) {
+                <bdi class="cex-deadline-clock" dir="ltr" role="timer" aria-live="off">{{ twoDigits(time.units[0]) }}:{{ twoDigits(time.units[1]) }}:{{ twoDigits(time.units[2]) }}</bdi>
+              } @else {
+                <bdi>{{ time.days }} ימים</bdi>
+              }
             }
-          </div>
-        } @else {
-          <strong>{{ time.expired ? 'הקמפיין הסתיים' : time.days + ' ימים' }}</strong>
-        }
-      </div>
+          </span>
+          <span class="cex-deadline-date">
+            <span class="cex-deadline-separator" aria-hidden="true">·</span>
+            <span>{{ time.expired ? 'מועד הסיום:' : 'סיום:' }}</span>
+            <time dir="ltr" [attr.datetime]="end.dateTime">{{ end.label.replace(' · ', ' | ') }}</time>
+          </span>
+        </div>
+      }
     }
   `,
+  styles: [`
+    .cex-deadline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px 7px;
+      min-block-size: 26px;
+      margin: 8px auto 9px;
+      color: color-mix(in srgb, var(--accent, #246f65) 65%, #192d28);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .cex-deadline-status, .cex-deadline-date {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .cex-deadline-status svg { flex: none; }
+    .cex-deadline-clock { min-inline-size: 8ch; font-variant-numeric: tabular-nums; }
+    .cex-deadline-date { color: #655f58; font-size: 12px; font-weight: 400; }
+    .cex-deadline-date time { unicode-bidi: isolate; }
+    .cex-deadline-separator { color: #9ba39d; }
+  `],
 })
 export class HeroCountdownComponent implements OnChanges, OnDestroy {
   @Input() endAt: string | null = null;
   @Input() staticDisplay = false;
-  readonly labels = ['שעות', 'דקות', 'שניות'];
   readonly state = signal<ReturnType<typeof heroDeadlineState>>(null);
   private readonly doc = inject(DOCUMENT);
   private readonly cdr = inject(ChangeDetectorRef);

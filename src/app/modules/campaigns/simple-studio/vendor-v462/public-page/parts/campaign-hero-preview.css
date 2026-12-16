@@ -742,51 +742,8 @@
 }
 
 #preview .cex-v3 .cex-thermometer-label { justify-content: flex-end; }
-#preview .cex-v3 .cex-timebox {
-  max-width: 640px;
-  margin: 0 auto 21px;
-  padding: 13px 18px 15px;
-  border: 1px solid #d8e3db;
-  border-radius: 12px;
-  background: #f0f4ee;
-  color: #53665b;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  text-align: start;
-  font-size: 13px;
-  font-weight: 700;
-}
-#preview .cex-v3 .cex-time-info { min-width: 0; }
-#preview .cex-v3 .cex-end-date { margin-top: 5px; color: #52665b; font-size: 12px; font-weight: 400; line-height: 1.5; }
-#preview .cex-v3 .cex-end-date time { color: #294b3e; font-weight: 700; white-space: nowrap; unicode-bidi: isolate; }
-#preview .cex-v3 .cex-time-expired .cex-end-date { color: #626962; }
-#preview .cex-v3 .cex-timebox > strong { color: #285e4d; font-size: 21px; }
-#preview .cex-v3 .cex-time-expired { background: #f0f0ed; color: #60665f; }
-#preview .cex-v3 .cex-time-units {
-  display: flex;
-  gap: 9px;
-  align-items: baseline;
-  justify-content: center;
-  direction: ltr;
-  white-space: nowrap;
-}
-#preview .cex-v3 .cex-time-units div { display: grid; text-align: center; gap: 2px; min-width: 34px; }
-#preview .cex-v3 .cex-time-units b {
-  font: 800 27px/1.05 "CEX Open Sans", Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: #285e4d;
-  direction: ltr;
-}
-#preview .cex-v3 .cex-time-units i { font-style: normal; font-size: 22px; color: #84958a; }
-#preview .cex-v3 .cex-time-units small { font-size: 10px; color: #63746a; }
-@container cex-frame (max-width: 570px) {
-  #preview .cex-v3 .cex-timebox { flex-direction: column; gap: 8px; padding: 11px; margin-bottom: 16px; text-align: center; }
-  #preview .cex-v3 .cex-end-date { margin-top: 3px; }
-  #preview .cex-v3 .cex-time-units { gap: 7px; }
-  #preview .cex-v3 .cex-time-units b { font-size: 24px; }
-  #preview .cex-v3 .cex-time-units div { min-width: 30px; }
+#preview .cex-v3 .cex-summary:has(.cex-deadline) .cex-raised-summary-v3 .cex-indicators {
+  margin-block-end: 0;
 }
 
 /* Editor canvas presentation; the public and preview renderers still use the saved Dynamic HERO. */
