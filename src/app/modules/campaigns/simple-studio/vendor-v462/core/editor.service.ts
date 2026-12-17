@@ -93,7 +93,7 @@ export class EditorService implements OnDestroy {
     this.state.load(CAMPAIGN_TEMPLATES);
     this.state.attach({ persist: () => this.persist(), render: () => this.render(), renderPreview: () => this.renderPreview() });
     this.startPageRendering(true);
-    this.tree.attachHost({ select: id => this.select(id), openEditor: id => this.openLargeEditor(id), order: () => this.orderFor(), move: (id, target) => this.moveMainSection(id, target), locked: id => this.locked(id) });
+    this.tree.attachHost({ select: id => this.selectTreeSection(id), openEditor: id => this.openLargeEditor(id), order: () => this.orderFor(), move: (id, target) => this.moveMainSection(id, target), locked: id => this.locked(id) });
     this.wide.selected = () => this.selected;
     this.wide.openAdvancedStory = () => this.openStory();
     this.inspector.attachHost({
@@ -146,7 +146,7 @@ export class EditorService implements OnDestroy {
     studioInterval(() => this.parts.tick(this.state.peek()?.['content']?.campaignInfo?.endAt, this.device() === 'mobile'), 60000);
     this.collections.start({ device: () => this.device() });
     this.parts.start({
-      editing, device: () => this.device(), selected: () => this.selected, highlight: () => this.highlight, activeNavSection: () => this.activeNavSection,
+      editing, device: () => this.device(), selected: () => this.selected, highlight: () => editing && this.highlight && this.injector.get(ManagementViewService).activeTab() !== 'publish', activeNavSection: () => this.activeNavSection,
       deviceAllowed: (id: string) => this.deviceAllowed(id), contentPartClass: (id: string) => this.contentPartClass(id),
       donationBox: () => { const d = this.doc.content.donate; return d.boxEnabled ? this.dbStyleForDevice(d) : null; },
       storyMarkup: (blocks: any[]) => storyRenderPublic(blocks, this.device()), simpleState: () => this.simpleFlowState,
@@ -188,6 +188,16 @@ export class EditorService implements OnDestroy {
 
   // ---- selection, device, order ----
   locked(id: string): boolean { return this.doc.management?.campaignKind === 'simple' && !SIMPLE_DESIGN_ENABLED.has(id); }
+  private selectTreeSection(id: string): void {
+    if (this.locked(id)) return;
+    if (this.previewSel.designCanvasEnabled) {
+      this.highlight = true;
+      this.previewSel.desktopTreeOpen.set(true);
+      this.previewSel.canvasPanel.set('inspector');
+    }
+    this.select(id);
+  }
+
   select(id: string, renderCanvas = true, renderControls = true): void {
     if (this.locked(id)) return;
     const changed = this.selected !== id;
@@ -277,6 +287,7 @@ export class EditorService implements OnDestroy {
     if (this.canvasEdit) {
       this.previewSel.closeCanvasSection();
       this.previewSel.canvasPanel.set(null);
+      this.previewSel.desktopTreeOpen.set(false);
       this.cards.refreshPublicActions();
       this.cards.attachPage();
     }

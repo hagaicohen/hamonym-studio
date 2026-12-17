@@ -45,10 +45,11 @@
 <div class="workspace" [class.hu-management-mode]="managementView.mode() !== 'design'"
   [class.studio-canvas-first]="previewSel.designCanvasEnabled || (previewSel.canvasEnabled && !managementView.workPanelOpen() && managementView.mode() === 'management')"
   [class.studio-show-tree]="previewSel.canvasPanel() === 'tree'"
+  [class.studio-show-desktop-tree]="previewSel.desktopTreeOpen()"
   [class.studio-show-inspector]="previewSel.canvasPanel() === 'inspector'">
   @if (previewSel.canvasEnabled) {
     <nav class="studio-workspace-actions" aria-label="כלי סביבת העבודה">
-      <button type="button" (click)="openCanvasPane('tree')" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" aria-label="מבנה הדף"><span aria-hidden="true">☷</span>מבנה</button>
+      <button type="button" (click)="openCanvasPane('tree')" [attr.aria-expanded]="previewSel.desktopTreeOpen() || previewSel.canvasPanel() === 'tree'" aria-label="מבנה הדף"><span aria-hidden="true">☷</span>מבנה</button>
       <button type="button" (click)="previewSel.openSectionSettings(canvasTargets.theme)"><span aria-hidden="true">◐</span>עיצוב כללי</button>
       <button type="button" (click)="openManagementPane('modules')"><span aria-hidden="true">▤</span>ניהול תוכן</button>
       <button type="button" (click)="openManagementPane('identity')" aria-label="הגדרות הקמפיין"><span aria-hidden="true">⚙</span>הגדרות</button>
@@ -82,7 +83,7 @@
       </div>
       <button type="button" class="ham-mobile-tools-button" aria-label="הצג או הסתר כלי תצוגה" ham-mobile-tools #mobileTools="hamMobileTools"></button>
     </div>
-    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)" (keydown)="previewSel.canvasKeydown($event)"></div></div>
+    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" [class.studio-theme-selected]="previewSel.canvasEnabled && editor.highlight && editor.selected === 'theme'" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)" (keydown)="previewSel.canvasKeydown($event)"></div></div>
     @if (previewSel.canvasEnabled) {
       @for (section of previewSel.activeSections; track section.anchor) {
         <div class="ham-canvas-format studio-element-actions" [hamCanvasToolbar]="section.anchor" role="toolbar"
@@ -114,6 +115,9 @@
   <aside class="inspector">
     @if (previewSel.designCanvasEnabled) {
       <button type="button" class="soft studio-canvas-panel-close" (click)="mobileTabs.choose('preview')">חזרה לקנבס</button>
+    }
+    @if (previewSel.designCanvasEnabled && previewSel.canvasPanel() === 'inspector') {
+      <button type="button" class="soft studio-desktop-inspector-close" (click)="closeCanvasInspector()">סגירת הגדרות</button>
     }
     <div class="inspector-top" ham-inspector-head></div>
     <div class="tabs" ham-inspector-tabs></div>

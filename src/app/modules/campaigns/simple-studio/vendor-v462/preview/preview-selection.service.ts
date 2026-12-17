@@ -118,6 +118,7 @@ export class PreviewSelectionService implements OnDestroy {
   }
 
   readonly canvasPanel = signal<'tree' | 'inspector' | null>(null);
+  readonly desktopTreeOpen = signal(false);
 
   get activeSections() {
     const section = this.canvasSection();

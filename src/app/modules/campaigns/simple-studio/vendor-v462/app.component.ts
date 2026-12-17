@@ -81,10 +81,19 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   openCanvasPane(pane: 'tree' | 'inspector'): void {
     if (!this.previewSel.designCanvasEnabled) this.managementView.chooseMode('design');
+    if (pane === 'tree' && !window.matchMedia('(max-width:700px)').matches) {
+      this.previewSel.desktopTreeOpen.update(open => !open);
+      return;
+    }
     this.previewSel.toggleCanvasPanel(pane);
     if (this.previewSel.canvasPanel() === 'inspector') this.editor.renderInspector();
     this.mobileTabs.choose(this.previewSel.canvasPanel() ?? 'preview');
   }
+  closeCanvasInspector(): void {
+    this.previewSel.canvasPanel.set(null);
+    this.mobileTabs.choose('preview');
+  }
+
   openManagementPane(page: 'modules' | 'identity'): void {
     this.managementView.goPage(page);
     if (this.narrow.matches) this.mobileTabs.choose('inspector');
