@@ -174,26 +174,6 @@
   padding: 12px 16px 8px;
   padding-inline-end: 54px;
 }
-.workspace.studio-canvas-first .inspector-top:has(> .studio-inspector-close) > h2 {
-  margin-inline-end: 34px;
-  overflow-wrap: anywhere;
-}
-.workspace.studio-canvas-first .inspector-top:has(> .studio-inspector-close) > p {
-  display: none;
-}
-.workspace.studio-canvas-first .studio-inspector-close {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
-  width: 32px;
-  height: 32px;
-  border: 1px solid #dce2e2;
-  border-radius: 8px;
-  background: #fff;
-  color: #263833;
-  font-size: 20px;
-  line-height: 1;
-}
 .workspace.studio-canvas-first > .inspector > .fields {
   padding: 8px 14px 14px;
   overflow-wrap: break-word;

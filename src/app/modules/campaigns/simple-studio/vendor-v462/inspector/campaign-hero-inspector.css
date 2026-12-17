@@ -1,22 +1,87 @@
-.cex-layout-controls { min-inline-size: 0; width: auto; container-type: inline-size; }
-.cex-layout-controls legend { color: #243b35; font-weight: 700; }
-.cex-layout-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-block: 10px; }
-.cex-layout-option {
-  display: grid; grid-template-rows: auto minmax(42px,auto) auto 1fr 1.3em; gap: 4px;
-  min-inline-size: 0; padding: 7px; border: 2px solid #dce5e1; border-radius: 9px; background: #fff; cursor: pointer;
+.cex-layout-controls {
+  container: cex-hero-options / inline-size;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #e0e8e4;
+  border-radius: 10px;
+  background: #f7faf8;
+  direction: rtl;
 }
-.cex-layout-option:has(input:checked) { border-color: #247d65; background: #eaf5f0; }
-.cex-layout-option input { inline-size: 15px; block-size: 15px; margin: 0; accent-color: #247d65; }
+.cex-layout-controls legend { padding-inline: 5px; color: #243b35; font-weight: 700; }
+.cex-layout-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-block: 8px;
+}
+@container cex-hero-options (min-width: 350px) {
+  .cex-layout-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cex-layout-options > .cex-layout-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 3px 9px;
+  align-items: start;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 2px solid #dce5e1;
+  border-radius: 9px;
+  background: #fff;
+  text-align: right;
+  cursor: pointer;
+}
+.cex-layout-options > .cex-layout-option:has(input:checked) { border-color: #247d65; background: #eaf5f0; }
+.cex-layout-option > input[type="radio"] {
+  grid-area: 1 / 1 / 3 / 2;
+  inline-size: 17px;
+  block-size: 17px;
+  margin: 2px 0 0;
+  accent-color: #247d65;
+}
 .cex-layout-option:focus-within { outline: 2px solid #247d65; outline-offset: 2px; }
-.cex-layout-option :is(strong, small, .cex-layout-selected) { min-inline-size: 0; overflow-wrap: anywhere; }
-.cex-layout-option small { color: #4e655b; }
-.cex-layout-selected { grid-row: 5; color: #195f4c; font-size: 12px; font-weight: 700; }
-.cex-layout-thumbnail { display: grid; gap: 4px; padding: 5px; border-radius: 4px; background: #dcebe4; }
-.cex-layout-thumbnail i { display: block; background: #92b9ac; border-radius: 3px; min-block-size: 18px; }
-.cex-layout-thumbnail b { display: block; background: #679087; height: 4px; inline-size: 58%; justify-self: center; }
-.cex-layout-wide b { grid-row: 1; }
+.cex-layout-option > :is(strong, small) {
+  grid-column: 2;
+  min-inline-size: 0;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.cex-layout-option > strong { font-size: 14px; line-height: 1.4; }
+.cex-layout-option > small { color: #536c61; font-size: 12px; font-weight: 400; line-height: 1.5; }
+.cex-layout-option > :is(.cex-layout-thumbnail, .cex-layout-selected) { display: none; }
 
-@container (max-width: 244px) { .cex-layout-options { grid-template-columns: minmax(0, 1fr); } }
+.workspace.studio-canvas-first > .inspector > .inspector-top:has(> .studio-inspector-close) {
+  position: relative;
+  border-block-end: 1px solid #e6ece9;
+}
+.workspace.studio-canvas-first .inspector-top:has(> .studio-inspector-close) > :is(h2, p) {
+  margin-inline-end: 36px;
+  overflow-wrap: break-word;
+}
+.workspace.studio-canvas-first .inspector-top > .studio-inspector-close {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 1px solid #dce2e2;
+  border-radius: 8px;
+  background: #fff;
+  color: #263833;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.workspace.studio-canvas-first .inspector-top > .studio-inspector-close:hover { background: #edf5f1; }
+.workspace.studio-canvas-first .inspector-top > .studio-inspector-close:focus-visible {
+  outline: 2px solid #247d65;
+  outline-offset: 2px;
+}
 
 .cex-action-mode { display: grid; gap: 4px; margin-block: 10px; }
 .cex-action-mode select { width: 100%; min-width: 0; }
