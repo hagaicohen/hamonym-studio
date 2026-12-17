@@ -10,6 +10,9 @@ export class WorkspaceResizeService implements OnDestroy {
   private readonly attached = new WeakSet<HTMLElement>();
   private readonly resizeCallbacks: Array<() => void> = [];
   private started = false;
+  private readonly panelResets: Array<() => void> = [];
+
+  resetPanels(): void { this.panelResets.forEach(reset => reset()); }
 
   private read(key:string, fallback:number):number {
     try { const value = Number(localStorage.getItem(key)); return Number.isFinite(value) && value > 0 ? value : fallback; }
@@ -38,29 +41,36 @@ export class WorkspaceResizeService implements OnDestroy {
     const sidebar=ws.querySelector<HTMLElement>(':scope > .sidebar');
     const inspector=ws.querySelector<HTMLElement>(':scope > .inspector');
     const manager=document.getElementById('huManager');
-    if(sidebar && inspector)this.setupInspector(ws,sidebar,inspector);
-    if(sidebar)this.setupNavigation(ws,sidebar,'--ham-tree-width','hamonym.treeWidth',250,185,480);
+    if (sidebar && inspector) {
+      this.setupPanel(ws, inspector, sidebar, 'left');
+      this.setupPanel(ws, sidebar, inspector, 'right');
+    }
     const menu=document.querySelector<HTMLElement>('#huManager > #huMenu');
     if(menu)this.setupNavigation(ws,menu,'--ham-menu-width','hamonym.contentMenuWidth',205,165,430);
     if(manager)this.setupManagement(ws,manager);
   }
 
-  private setupInspector(ws:HTMLElement,sidebar:HTMLElement,inspector:HTMLElement):void {
-    // The handle is in AppComponent's template.
-    const handle=inspector.querySelector<HTMLElement>(':scope > .ham-inspector-resizer');
+  private setupPanel(ws: HTMLElement, panel: HTMLElement, other: HTMLElement, side: 'left' | 'right'): void {
+    const left = side === 'left';
+    const handle = panel.querySelector<HTMLElement>(left ? ':scope > .ham-inspector-resizer' : ':scope > .ham-workspace-tree-resizer');
     if(!handle||this.attached.has(handle))return;
     this.attached.add(handle);
-    const key='hamonym.inspectorWidth',preferred=320,min=280;
+    const [key, prop, preferred, min, limit] = left
+      ? ['hamonym.inspectorWidth', '--ham-inspector-width', 320, 280, 520] as const
+      : ['hamonym.treeWidth', '--ham-tree-width', 250, 200, 420] as const;
     const desktop = matchMedia('(min-width: 861px)');
-    const sidebarWidth = () => Math.round(sidebar.getBoundingClientRect().width || 250);
+    const direction = left ? 1 : -1;
     const apply=(raw:number,store=false)=>{
-      const max = Math.max(min, Math.min(760, Math.floor(window.innerWidth * .62), ws.clientWidth - sidebarWidth() - 300));
+      const rail = ws.classList.contains('studio-canvas-first') ? 72 : 0;
+      const inline = getComputedStyle(panel).position !== 'absolute' && getComputedStyle(other).position !== 'absolute';
+      const available = ws.clientWidth - rail - 420 - (inline ? other.getBoundingClientRect().width : 0);
+      const max = Math.max(min, Math.min(limit, inline ? available : ws.clientWidth - rail - 32));
       const width = Math.max(min, Math.min(max, Math.round(raw || preferred)));
-      ws.style.setProperty('--ham-inspector-width', width + 'px');
+      ws.style.setProperty(prop, Math.max(min, Math.min(limit, Math.round(raw || preferred))) + 'px');
       handle.setAttribute('aria-valuemin', String(min));
       handle.setAttribute('aria-valuemax', String(max));
       handle.setAttribute('aria-valuenow', String(width));
-      if (store) this.save(key, width);
+      if (store) { ws.style.setProperty(prop, width + 'px'); this.save(key, width); }
       return width;
     };
     let requested = this.read(key, preferred);
@@ -70,26 +80,31 @@ export class WorkspaceResizeService implements OnDestroy {
       if (store) requested = applied;
     };
     resize(requested);
+    this.panelResets.push(() => {
+      requested = preferred;
+      this.save(key, preferred);
+      resize(preferred);
+    });
     let pointer: number | null = null;
     let startX = 0;
-    let startWidth = preferred;
+    let startWidth: number = preferred;
     this.on<PointerEvent>(handle, 'pointerdown', event => {
       if (!desktop.matches || event.button !== 0 || pointer !== null) return;
       event.preventDefault();
       pointer = event.pointerId;
       startX = event.clientX;
-      startWidth = inspector.getBoundingClientRect().width || preferred;
+      startWidth = panel.getBoundingClientRect().width || preferred;
       handle.setPointerCapture(pointer);
       document.body.classList.add('ham-inspector-resizing');
     });
     this.on<PointerEvent>(handle, 'pointermove', event => {
-      if (pointer === event.pointerId) resize(startWidth + event.clientX - startX);
+      if (pointer === event.pointerId) resize(startWidth + direction * (event.clientX - startX));
     });
     const finish = (event: PointerEvent) => {
       if (pointer !== event.pointerId) return;
       pointer = null;
       document.body.classList.remove('ham-inspector-resizing');
-      if (event.type === 'pointerup') resize(startWidth + event.clientX - startX, true);
+      if (event.type === 'pointerup') resize(startWidth + direction * (event.clientX - startX), true);
       else resize(requested);
     };
     this.on<PointerEvent>(handle, 'pointerup', finish);
@@ -98,7 +113,7 @@ export class WorkspaceResizeService implements OnDestroy {
     this.on<KeyboardEvent>(handle, 'keydown', event => {
       if (!desktop.matches || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
-      resize(inspector.getBoundingClientRect().width + (event.key === 'ArrowRight' ? 16 : -16), true);
+      resize(panel.getBoundingClientRect().width + direction * (event.key === 'ArrowRight' ? 16 : -16), true);
     });
     this.on<MouseEvent>(handle, 'dblclick', () => resize(preferred, true));
     this.resize(() => resize(requested));

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject , ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, EventEmitter, Input, Output, inject , ChangeDetectorRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { InspectorService } from './inspector.service';
 import { FIELD_CONTROLS } from './controls';
@@ -146,9 +146,15 @@ export class InspectorComponent {
 /** `.inspector-top`: the selected component's title and description (`#inspectorTitle`, `#inspectorDesc`). */
 @Component({
   selector: '[ham-inspector-head]', standalone: true, encapsulation: ViewEncapsulation.None,
-  template: `<small>מאפייני הרכיב</small><h2 id="inspectorTitle">{{ ui.view?.title ?? 'Hero' }}</h2><p id="inspectorDesc">{{ ui.view?.desc ?? 'ערוך את התוכן והמראה של הרכיב הנבחר.' }}</p>`
+  template: `<small>מאפייני הרכיב</small><h2 id="inspectorTitle">{{ ui.view?.title ?? 'Hero' }}</h2><p id="inspectorDesc">{{ ui.view?.desc ?? 'ערוך את התוכן והמראה של הרכיב הנבחר.' }}</p>
+    @if (closable) {
+      <button type="button" class="studio-inspector-close" aria-label="סגירת הגדרות רכיב" title="סגירת הגדרות רכיב" (click)="closed.emit()">×</button>
+    }`
 })
-export class InspectorHeadComponent { readonly ui = inject(InspectorService); constructor() { this.ui.register(inject(ChangeDetectorRef)); } }
+export class InspectorHeadComponent {
+  @Input() closable = false;
+  @Output() readonly closed = new EventEmitter<void>();
+  readonly ui = inject(InspectorService); constructor() { this.ui.register(inject(ChangeDetectorRef)); } }
 
 /**
  * `.inspector > .tabs`: the legacy content / design tabs, kept for rollback and hidden by the unified editor. Shown

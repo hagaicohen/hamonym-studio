@@ -168,6 +168,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     #preview .ham-split-opening{margin:14px 20px 10px}
     #preview.desktop .ham-split-body .ham-desktop-content-columns{grid-template-columns:var(--ham-split-tracks)}
     #preview .ham-split-opening .hero{height:auto!important;min-height:0!important;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background-size:contain;background-repeat:no-repeat}
+    #preview.preview .ham-split-panels > [data-split-image] > .hero {
+      background-size: cover;
+    }
     #preview .ham-split-opening .hero-video{object-fit:contain}
     #preview .ham-split-intro{min-width:0;padding:16px;border:1px solid #d8e4df;border-radius:12px;background:white;display:grid;gap:9px}
     #preview .ham-split-intro .title-block{padding:0}
@@ -350,7 +353,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     </div>
 </ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
-  @case ('hero') {<section ham-hero-part [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('hero') {<section ham-hero-part [attr.data-split-image]="layout.splitHero && !archiveParts && !c['stats']?.archiveMetrics && c['hero']?.mediaType !== 'video' ? '' : null" [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('cexIntro') { <ng-container *ngTemplateOutlet="cexIdentity; context: { split: false }" /> }
   @case ('cexAction') {
     @if (layout.dynamicHero && cexActionMode === 'cards' && cexDonationAvailable && cexDonationCards.length) {

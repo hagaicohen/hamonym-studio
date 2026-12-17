@@ -89,6 +89,8 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     if (this.previewSel.canvasPanel() === 'inspector') this.editor.renderInspector();
     this.mobileTabs.choose(this.previewSel.canvasPanel() ?? 'preview');
   }
+  resetWorkspacePanels(): void { this.workspaceResize.resetPanels(); }
+
   closeCanvasInspector(): void {
     this.previewSel.canvasPanel.set(null);
     this.mobileTabs.choose('preview');

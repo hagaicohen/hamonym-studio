@@ -36,6 +36,7 @@
 .studio-element-actions:popover-open { display: flex; }
 
 .workspace.studio-canvas-first {
+  position: relative;
   grid-template-columns: minmax(0, 1fr) !important;
   grid-template-areas: "rail" "stage";
 }
@@ -62,15 +63,16 @@
   }
   .workspace.studio-canvas-first.studio-show-desktop-tree > .sidebar { display: flex !important; }
   .workspace.studio-canvas-first:is(.studio-show-tree, .studio-show-desktop-tree) {
-    grid-template-columns: 72px minmax(220px, 260px) minmax(0, 1fr) !important;
+    grid-template-columns: 72px min(var(--ham-tree-width, 250px), max(200px, calc(100% - 492px))) minmax(0, 1fr) !important;
     grid-template-areas: "rail tree stage";
   }
   .workspace.studio-canvas-first.studio-show-inspector {
-    grid-template-columns: 72px minmax(0, 1fr) minmax(280px, 340px) !important;
+    grid-template-columns: 72px minmax(0, 1fr) min(var(--ham-inspector-width, 320px), max(280px, calc(100% - 492px))) !important;
     grid-template-areas: "rail stage inspector";
   }
   .workspace.studio-canvas-first.studio-show-desktop-tree.studio-show-inspector {
-    grid-template-columns: 72px minmax(160px, 240px) minmax(0, 1fr) minmax(240px, 320px) !important;
+    --studio-tree-track: min(var(--ham-tree-width, 250px), max(200px, calc(100% - 772px)));
+    grid-template-columns: 72px var(--studio-tree-track) minmax(0, 1fr) min(var(--ham-inspector-width, 320px), max(280px, calc(100% - 492px - var(--studio-tree-track)))) !important;
     grid-template-areas: 'rail tree stage inspector';
   }
   .workspace.studio-canvas-first > .sidebar { grid-area: tree; }
@@ -112,7 +114,6 @@
   }
 }
 @media (max-width: 700px) {
-  .studio-desktop-inspector-close { display: none; }
   .workspace.studio-canvas-first > .studio-workspace-actions {
     gap: 4px;
     padding: 4px 6px;
@@ -121,4 +122,100 @@
     flex: 1 1 auto;
     min-block-size: 34px;
   }
+}
+
+@media (min-width: 701px) and (max-width: 971px) {
+  .workspace.studio-canvas-first.studio-show-desktop-tree.studio-show-inspector {
+    grid-template-columns: 72px var(--studio-tree-track) minmax(0, 1fr) !important;
+    grid-template-areas: "rail tree stage";
+  }
+  .workspace.studio-canvas-first.studio-show-desktop-tree.studio-show-inspector > .inspector {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(var(--ham-inspector-width, 320px), calc(100% - 72px));
+    z-index: 15;
+  }
+}
+@media (min-width: 701px) and (max-width: 771px) {
+  .workspace.studio-canvas-first.studio-show-inspector:not(.studio-show-desktop-tree) {
+    grid-template-columns: 72px minmax(0, 1fr) !important;
+    grid-template-areas: "rail stage";
+  }
+  .workspace.studio-canvas-first.studio-show-inspector:not(.studio-show-desktop-tree) > .inspector {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(var(--ham-inspector-width, 320px), calc(100% - 72px));
+    z-index: 15;
+  }
+}
+.workspace.studio-canvas-first > .inspector {
+  direction: rtl;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.workspace.studio-canvas-first > .sidebar {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.workspace.studio-canvas-first > .sidebar > .section-list,
+.workspace.studio-canvas-first > .inspector > .fields {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+}
+.workspace.studio-canvas-first > .inspector > .inspector-top {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 12px 16px 8px;
+  padding-inline-end: 54px;
+}
+.workspace.studio-canvas-first .inspector-top:has(> .studio-inspector-close) > h2 {
+  margin-inline-end: 34px;
+  overflow-wrap: anywhere;
+}
+.workspace.studio-canvas-first .inspector-top:has(> .studio-inspector-close) > p {
+  display: none;
+}
+.workspace.studio-canvas-first .studio-inspector-close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dce2e2;
+  border-radius: 8px;
+  background: #fff;
+  color: #263833;
+  font-size: 20px;
+  line-height: 1;
+}
+.workspace.studio-canvas-first > .inspector > .fields {
+  padding: 8px 14px 14px;
+  overflow-wrap: break-word;
+}
+.workspace.studio-canvas-first > .inspector > .fields :is(fieldset, .field, .choice-group, .hu-unified-section) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.workspace.studio-canvas-first > .inspector > .fields :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.workspace.studio-canvas-first > .inspector > .fields .choice-group {
+  flex-wrap: wrap;
+}
+.workspace.studio-canvas-first > .inspector > .fields .choice-group > button {
+  min-inline-size: min(80px, 100%);
+}
+@media (max-width: 860px) {
+  .workspace .studio-reset-panel-widths { display: none; }
+}
+.workspace .ham-workspace-tree-resizer:focus-visible {
+  outline: 2px solid #247d65;
+  outline-offset: -2px;
 }

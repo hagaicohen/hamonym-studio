@@ -73,6 +73,8 @@ export class MobileWorkspaceTabsComponent implements OnDestroy {
     this.sync();
   }
   choose(pane: Pane): void {
+    // A workspace action can switch modes and choose a pane in the same event.
+    this.manager = this.view.mode() === 'management';
     this.manuallyChosen = true;
     this.pane = pane;
     this.sync();

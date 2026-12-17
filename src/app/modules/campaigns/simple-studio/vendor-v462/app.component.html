@@ -53,6 +53,9 @@
       <button type="button" (click)="previewSel.openSectionSettings(canvasTargets.theme)"><span aria-hidden="true">◐</span>עיצוב כללי</button>
       <button type="button" (click)="openManagementPane('modules')"><span aria-hidden="true">▤</span>ניהול תוכן</button>
       <button type="button" (click)="openManagementPane('identity')" aria-label="הגדרות הקמפיין"><span aria-hidden="true">⚙</span>הגדרות</button>
+      @if (previewSel.desktopTreeOpen() || previewSel.canvasPanel() === 'inspector') {
+        <button type="button" class="studio-reset-panel-widths" title="איפוס רוחב שני הפאנלים" (click)="resetWorkspacePanels()">איפוס רוחב</button>
+      }
       @if (managementView.mode() === 'management' && managementView.workPanelOpen()) {
         <button type="button" (click)="closeManagementPane()">חזרה לקנבס</button>
       }
@@ -62,6 +65,7 @@
     <div class="side-title"><div><small>הקמפיין שלך</small><h2>מבנה הדף</h2></div><button class="text-btn" id="templatesBtn" [style.display]="toolbar.simple() ? 'none' : null" (click)="toolbar.openTemplates(!toolbar.isDonation())">החלפת תבנית</button></div>
     
     <div class="section-list" id="sectionList" ham-section-tree></div>
+    <div class="ham-navigation-splitter ham-workspace-tree-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="רוחב עץ מבנה הדף"></div>
     <div class="side-bottom"><button id="addStoryBtn" (click)="toolbar.addStoryBlock()">＋ בלוק לסיפור</button></div>
   </aside>
   <main class="stage">
@@ -113,18 +117,15 @@
     <div class="stage-foot">לחץ על רכיב בקמפיין כדי לערוך אותו · השינויים מתעדכנים מיד ונשמרים בדפדפן</div>
   </main>
   <aside class="inspector">
-    @if (previewSel.designCanvasEnabled) {
-      <button type="button" class="soft studio-canvas-panel-close" (click)="mobileTabs.choose('preview')">חזרה לקנבס</button>
-    }
-    @if (previewSel.designCanvasEnabled && previewSel.canvasPanel() === 'inspector') {
-      <button type="button" class="soft studio-desktop-inspector-close" (click)="closeCanvasInspector()">סגירת הגדרות</button>
-    }
-    <div class="inspector-top" ham-inspector-head></div>
+    <div class="inspector-top" ham-inspector-head [closable]="previewSel.designCanvasEnabled"
+      (closed)="closeCanvasInspector()"></div>
     <div class="tabs" ham-inspector-tabs></div>
     <div class="fields" id="fields" ham-inspector-fields></div>
     <div class="inspector-bottom"><span>●</span> תצוגה חיה · ללא צורך בפרסום</div>
     <div class="ham-inspector-resizer" title="גרור לשינוי רוחב הפאנל" role="separator" tabindex="0" aria-orientation="vertical" aria-label="שינוי רוחב פאנל המאפיינים השמאלי"></div>
+    @if (!previewSel.designCanvasEnabled) {
     <button type="button" class="ham-v279-sheet-close ham-angular-mobile-close" aria-label="סגור מאפיינים וחזור לתצוגה" ham-mobile-inspector-close [attr.style]="mobileCloseStyle()" (close)="mobileTabs.choose('preview')"></button>
+    }
   </aside>
 </div>
 <div class="modal-backdrop" [class.hidden]="!toolbar.modalOpen()" id="templateModal" (click)="$event.target === $event.currentTarget && toolbar.modalOpen.set(false)"><div class="modal"><div class="modal-head"><div><small>ספריית תבניות</small><h2>בחר פריסת קמפיין</h2><p>בחירת פריסה משנה את סדר הרכיבים והעיצוב המבני. הצבעים, הפונטים והתוכן נשמרים.</p></div><button class="close" id="closeModal" (click)="toolbar.modalOpen.set(false)">✕</button></div><div class="template-grid" id="templateGrid">@if (toolbar.modalOpen()) {@for (c of toolbar.modalChoices; track c[0]) {<div class="ham-layout-menu-entry"><button type="button" [attr.class]="'template-card ' + (toolbar.chosen(c[0]) ? 'active' : '')" [attr.data-template]="c[0]" [attr.aria-pressed]="toolbar.chosen(c[0]) + ''" (click)="toolbar.chooseTemplate(c[0])"><span class="ham-layout-menu-icon" aria-hidden="true">{{ c[1] }}</span><span>{{ c[2] }} {{ toolbar.chosen(c[0]) ? '✓' : '' }}</span></button></div>}}</div></div></div>
