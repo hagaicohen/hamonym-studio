@@ -57,6 +57,12 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
       margin-inline: auto;
     }
     body.hamonym-simple-public { margin:0; background:#fff; overflow:auto !important; height:auto !important; }
+    @media (max-width:700px) {
+      /* The document scrolls on mobile. Keep the intermediate body from trapping sticky. */
+      body.hamonym-simple-public:has(app-simple-studio-public-page #preview.mobile > .cex-anchor) {
+        overflow:clip !important;
+      }
+    }
     body.hamonym-simple-public #preview { margin:0; width:100%; max-width:none; min-height:0; max-height:none !important; height:auto; overflow:visible; box-shadow:none; border:0; }
     body.hamonym-simple-public #preview .donation-box :is(.donation-amount,.donation-other).donation-selected,
     body.hamonym-simple-public #preview .donation-box :is(.donation-amount,.donation-other).is-chosen {
