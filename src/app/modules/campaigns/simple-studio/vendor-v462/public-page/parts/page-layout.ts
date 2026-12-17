@@ -1,3 +1,4 @@
+import { resolveHeroCardPlacement } from '../../preview/campaign-hero-preview';
 import { CardData, money, asText } from '../cards/card-format';
 import { hexColor6, luminance } from '../../core/campaign-style';
 
@@ -476,12 +477,10 @@ function campaignLayout(input: LayoutInput, layout: PageLayout, page: PageNode, 
 /** Old core `hamApplyHeroStatsCard`: the stats section moves into a card on the Hero or above the donation box. */
 function heroStatsCard(input: LayoutInput, layout: PageLayout, page: PageNode): void {
   const c = input.campaign, settings = c['management']?.heroStatsCard;
-  const allowed = input.device === 'desktop' && c['template'] === 'panorama';
-  const mobileCard = input.device === 'mobile' && c['template'] === 'panorama'
-    && settings?.enabled && ['classic', 'dashboard'].includes(settings.preset);
-  const sidebar = allowed && !settings?.enabled && settings?.sidebarStyled === true;
-  const enabled = allowed && (!!settings?.enabled || sidebar);
-  if (!enabled && !mobileCard) return;
+  const placement = resolveHeroCardPlacement(c, input.device);
+  if (!placement) return;
+  const mobileCard = placement === 'below';
+  const sidebar = placement === 'sidebar';
   const wrap = page.child('hero');
   const side = findBox(page, 'ham-desktop-donation-column');
   const original = mobileCard ? page.find('stats') : side?.child('stats');

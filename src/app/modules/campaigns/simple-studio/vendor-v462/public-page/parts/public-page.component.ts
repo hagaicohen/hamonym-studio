@@ -10,7 +10,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { resolveCampaignHero, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -203,7 +203,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   `],
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
-  host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
+  host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-cex-mobile-compact-cta-in-view]': 'cexMobileCompactCtaInView() ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
   imports: [CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
@@ -261,7 +261,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       @if (n.id === 'cex-summary' && dynamicAmbassador) {
         <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
       } @else if (n.id === 'cex-summary' && cexOpeningV3) {
-        @if (cexCountdownDeadline; as endAt) { <ham-hero-countdown [endAt]="endAt" [staticDisplay]="staticCanvas" /> }
+        @if (cexCountdownDeadline; as endAt) { <ham-hero-countdown [endAt]="endAt" [staticDisplay]="staticCanvas || !!canvasSelection?.heroStage()" /> }
       }
     </div>}
   }}
@@ -390,7 +390,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       <img class="cex-panel-poster" [src]="poster" alt="">
     }
   }
-  @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
+  @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFlowHeight()" aria-hidden="true"></div> }
   @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>}
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
@@ -447,6 +447,16 @@ export class PublicPageComponent implements OnDestroy {
   readonly cexFrame = signal<ReturnType<typeof collapsingHeroFrame> | null>(null);
   readonly cexMode = computed(() => this.cexFrame()?.mode ?? 'immersive');
   readonly cexCompactVisible = computed(() => this.cexMode() === 'compact');
+  readonly cexMobileCompactCtaInView = signal(false);
+  cexFlowHeight(): number | null {
+    const frame = this.cexFrame();
+    if (!frame) return null;
+    // The zero-height anchor keeps the scroll origin stable. On mobile its sibling
+    // reserves the current HERO height so following content moves with the panel.
+    return this.canvasSelection?.heroStage() || (this.device === 'mobile' && frame.expanded > 0)
+      ? frame.height : frame.expanded;
+  }
+
   readonly cexFrameStyle = computed(() => {
     const frame = this.cexFrame();
     if (!frame) return null;
@@ -665,6 +675,7 @@ export class PublicPageComponent implements OnDestroy {
     this.cexFrame.set(null);
     this.cexHeaderOffset.set(0);
     this.cexPanelDock.set(0);
+    this.cexMobileCompactCtaInView.set(false);
     const doc = this.host.ownerDocument;
     const win = doc.defaultView;
     if (!element || !win) {
@@ -736,10 +747,23 @@ export class PublicPageComponent implements OnDestroy {
       const ambassador = !!this.dynamicAmbassador;
       const collapsedHeight = ambassador ? compact.offsetHeight
         : Number.parseFloat(win.getComputedStyle(compact).minHeight) || compact.offsetHeight;
-      const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth,
+      const frameAt = (offset: number) => collapsingHeroFrame(offset, element.clientWidth,
         summary?.offsetHeight ?? 0, collapsedHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
         normal?.offsetHeight, tight?.offsetHeight, ambassador);
+      const stage = this.canvasSelection?.heroStage();
+      const opening = stage ? frameAt(0) : null;
+      const nextFrame = opening
+        ? stage === 'split' ? frameAt(Math.max(0, opening.expanded - (opening.splitHeight + opening.compactHeight) / 2))
+          : stage === 'compact' ? frameAt(opening.expanded) : opening
+        : frameAt(scrollTop);
+      if (opening) {
+        this.cexFrame.set(nextFrame);
+        this.cexHeaderOffset.set(0);
+        this.cexPanelDock.set(0);
+        this.cdr.detectChanges();
+        return;
+      }
       if (this.actions && this.cexOpeningV3) {
         const key = publicHeroSessionKey(win.location);
         const raised = this.c['stats']?.['raised'];
@@ -771,6 +795,17 @@ export class PublicPageComponent implements OnDestroy {
       if (dock !== this.cexPanelDock()) {
         this.cexPanelDock.set(dock);
         this.cdr.detectChanges();
+      }
+      if (this.device === 'mobile') {
+        // Keep the existing action bar available until its compact replacement is visible.
+        const button = nextMode === 'compact' ? compact.querySelector<HTMLElement>('.cex-donate') : null;
+        const bounds = button?.getBoundingClientRect();
+        const inView = !!bounds?.height && bounds.top >= viewportTop + headerOffset - 1
+          && bounds.bottom <= (nested ? viewportTop + nested.clientHeight : win.innerHeight);
+        if (inView !== this.cexMobileCompactCtaInView()) {
+          this.cexMobileCompactCtaInView.set(inView);
+          this.cdr.detectChanges();
+        }
       }
       if (moveFocus) {
         const destination = nextMode === 'compact' ? compact : nextMode === 'split' ? element.querySelector<HTMLElement>('.cex-split-active') : nextMode === 'immersive' ? summary : header;
@@ -900,8 +935,10 @@ export class PublicPageComponent implements OnDestroy {
     const style = { ...this.hostStyle };
     for (const [k, v] of host.vars.slice(0, 5)) style[k] = v;
     this.hostStyle = style;
-    const heroPreview = !this.archiveParts && supportsCampaignHeroPreview(campaign)
-      && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
+    const heroPreview = resolveCampaignHero(campaign, {
+      device: this.device, archive: !!this.archiveParts,
+      heroAllowed: parts.deviceAllowed('hero'),
+    }).preview;
     this.cexMetrics = heroPreview?.compact && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
       heroPreview, campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||

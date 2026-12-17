@@ -1,3 +1,4 @@
+import type { HeroStage } from './campaign-hero-preview';
 import { canResetPanoramaHeadingAlignment, heroTitleFont, isHeroHeadingAlignment, panoramaHeadingAlignment, setPanoramaHeadingColor, storedPanoramaHeadingColor, setPanoramaHeadingAlignment } from './campaign-hero-preview';
 import { CANVAS_SECTIONS, CanvasSectionTarget } from './canvas-section-targets';
 import { CanvasTextStyle, CanvasTextTarget } from './canvas-edit-targets';
@@ -124,20 +125,31 @@ export class PreviewSelectionService implements OnDestroy {
     return section ? [section] : [];
   }
 
-  get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true; }
+  readonly heroStage = signal<HeroStage | null>(null);
 
-  get designCanvasEnabled(): boolean { return this.canvasEnabled && this.host?.canvasDesignControls() === true; }
+  showHeroStage(stage: HeroStage | null): void {
+    if (!this.host?.canvasEditEnabled() || this.heroStage() === stage || this.finishCanvasText?.() === false) return;
+    this.closeCanvasSection();
+    this.hide();
+    this.heroStage.set(stage);
+    this.canvasPanel.set(null);
+    this.h.renderPreview();
+  }
+
+  get canvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true && this.heroStage() === null; }
+
+  get designCanvasEnabled(): boolean { return this.host?.canvasEditEnabled() === true && this.host?.canvasDesignControls() === true; }
 
   get canvasHeroDesign() { return this.state.current.content.hero; }
 
-  get staticCanvas(): boolean { return this.host?.canvasStatic() === true; }
+  get staticCanvas(): boolean { return this.host?.canvasStatic() === true && this.heroStage() === null; }
 
   toggleCanvasPanel(panel: 'tree' | 'inspector'): void {
     this.canvasPanel.update(current => current === panel ? null : panel);
   }
 
   canEditCanvasText(target: CanvasTextTarget): boolean {
-    if (!this.host?.canvasEditEnabled() || this.h.locked(target.part)) return false;
+    if (!this.canvasEnabled || this.h.locked(target.part)) return false;
     const campaign = this.state.current;
     return campaign.management?.campaignKind !== 'simple' && typeof campaign.content?.[target.part]?.[target.field] === 'string';
   }

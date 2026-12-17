@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HAMONYM · מיפוי HERO וכרטיסי נתונים</title>
+<style>
+:root{font:16px/1.65 system-ui,Arial,sans-serif;color:#24332f;background:#f4f7f6}
+*{box-sizing:border-box}body{margin:0}main{max-width:1120px;margin:auto;padding:clamp(12px,4vw,38px)}
+header,section{background:#fff;border:1px solid #dce6e1;border-radius:12px;padding:clamp(14px,3vw,26px);margin-block-end:16px}
+h1,h2,h3{line-height:1.35;color:#173f36}h1{font-size:clamp(1.6rem,4vw,2.35rem)}h2{font-size:1.35rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem 1rem}a{color:#175a4c}a:focus-visible,.table:focus-visible{outline:2px solid #51419a;outline-offset:3px}
+.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:start;vertical-align:top;padding:.5rem .7rem;border-bottom:1px solid #deebe5}
+thead th{background:#eaf3ef}tbody th{color:#183e36}td{min-width:4.8rem}code{direction:ltr;unicode-bidi:isolate;background:#edf4f1;padding:.08em .24em;overflow-wrap:anywhere}
+.note{border-inline-start:4px solid #246f65;padding-inline-start:.75rem}li+li{margin-top:.35rem}
+</style></head>
+<body><main>
+<header><h1>HERO, כרטיסי גיוס וכיווץ דינמי</h1><p>דוח מחקר ותכנון ל־HAMONYM. בסיס הקוד המחויב הוא <code>2131b9c2</code> בענף CEX. נבדק בנפרד גם מועמד המובייל המקומי. מיפוי השילובים מבוסס על תנאי הרינדור, וסימון קיים מעיד על מסלול בקוד.</p>
+<nav aria-label="תוכן הדוח"><a href="#layouts">תצורות</a><a href="#matrix">מטריצת כרטיסים</a><a href="#mechanics">מנגנוני כיווץ</a><a href="#plan">תוכנית איחוד</a><a href="#sources">מקורות</a></nav></header>
+<section id="layouts"><h2>תצורות פתיחה לפי מכשיר</h2>
+<p>הסוג האפקטיבי נקבע מתבנית הקמפיין, סוג הקמפיין, נראות לפי מכשיר, מדיה, דגלי Split ו־CEX, כרטיס ותיק והקשר ציבורי או עריכה. שלב Split בגלילה הוא מצב בתוך CEX. ‏<code>splitEnabled</code> מפעיל מעטפת נפרדת וסטטית.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">תצורה</th><th scope="col">מחשב</th><th scope="col">מובייל</th><th scope="col">מצב</th></tr></thead><tbody><tr><th scope="row">classic</th><td>בלוקים בזרימת הדף</td><td>בלוקים בזרימה המותאמת למכשיר</td><td>קיים סטטי</td></tr>
+<tr><th scope="row">donation</th><td>קבוצת תוכן ממוקדת תרומה, עיצוב HERO של התבנית</td><td>בלוקים וטופס לפי פריסת מובייל</td><td>קיים סטטי. שונה מ־campaignKind=simple</td></tr>
+<tr><th scope="row">editorial</th><td>כותרת וסיפור מקבלים קדימות</td><td>סדר וחשיפה לפי מובייל</td><td>קיים סטטי</td></tr>
+<tr><th scope="row">heroOverlay</th><td>שם קטלוגי לכרטיס על תמונה. כרטיס CDL נפרד מותקן בפועל רק ב־Panorama</td><td>רינדור HERO רגיל וכללי המכשיר</td><td>חלקי. שם הקטלוג לבדו אינו עדות לכרטיס מותקן</td></tr>
+<tr><th scope="row">slider</th><td>גלריה פעילה כשיש שתי תמונות לפחות. וידאו קודם לגלריה</td><td>אותו רכיב גלריה עם התאמת מובייל</td><td>קיים סטטי מבחינת כיווץ; שקופיות אינן שלבי כיווץ</td></tr>
+<tr><th scope="row">split</th><td>תבנית קטלוג. מעטפת Split מחייבת גם splitEnabled בקמפיין תרומה</td><td>אותו תנאי; בדרך כלל ערימה</td><td>חלקי לפי הגדרות. שם התבנית לבדו אינו מתג</td></tr>
+<tr><th scope="row">panorama</th><td>פתיחה פנורמית, תוכן ותיבת תרומה בעמודות כששניהם קיימים</td><td>ערימה והגדרות נראות ומיקום מובייל</td><td>קיים. רק תבנית זו מועמדת למסלולי CEX</td></tr>
+<tr><th scope="row">Split ותיק בכל תבנית מתאימה</th><td>splitEnabled; ‏2:1, ‏60:40 או שווה; זהות בנתונים או על המדיה</td><td>ערימה; תיבת תרומה עוברת לפני גוף הדף אם קיימת</td><td>קיים סטטי. יחס עמודות שייך לדסקטופ</td></tr>
+<tr><th scope="row">Panorama: wide בלבד</th><td>סיכום רחב ומדיה בזרימה, מדדי CEX בסיסיים</td><td>סיכום ומדיה בערימה</td><td>קיים דרך שדות שמורים; ללא V4.3 או כיווץ</td></tr>
+<tr><th scope="row">Panorama: compact בלבד</th><td>פתיחה המקורית וסרגל קומפקטי שנכנס בגלילה</td><td>הפתיחה המקורית וסרגל מותאם</td><td>קיים דרך שדות שמורים; ללא שלב Split או spacer של פתיחה רחבה</td></tr>
+<tr><th scope="row">Panorama: wide + compact</th><td>Immersive, ‏Split בשתי עמודות, ‏Compact</td><td>Immersive, ‏Split בערימה, ‏Compact</td><td>קיים. V4.3 בדף קמפיין רגיל, בכפוף לזכאות</td></tr>
+<tr><th scope="row">דף שגריר</th><td>זהות וגיוס אישי בתוך CEX כשיש נתוני שגריר; אחרת פאנל קיים</td><td>סיכום אישי והתקדמות לפי חשיפה, Split ופס קומפקטי מותאמים</td><td>קיים בכפוף לנתונים. אנימציית ומועד V4.3 של קמפיין רגיל אינם משולבים כאן</td></tr>
+<tr><th scope="row">דף תרומה פשוט / מירוץ / ארכיון</th><td>מנועי תצוגה ייעודיים; מירוץ יכול לקבל CDL ב־Panorama לפי תנאיו</td><td>מנועי תצוגה ייעודיים; מובייל שומר את מגבלות הכרטיס</td><td>קיים בלי CEX. ארכיון משתמש בנתונים מאושרים ובמצב קריאה בלבד</td></tr>
+<tr><th scope="row">קנבס ניהול תוכן / עיצוב</th><td>הפריסה השמורה מוצגת סטטית</td><td>אותו עיקרון, גם בהדמיית מובייל</td><td>קיים. ניתוק מנגנון הגלילה מהקנבס אינו משנה את סוג ה־HERO</td></tr></tbody></table></div>
+<p class="note">זכאות CEX מחייבת Panorama מסוג תרומה, HERO גלוי, ונראות HERO במכשיר. Split ותיק, נתוני ארכיון, תרומה היסטורית, כרטיס HERO פעיל ועיצוב סיידבר חוסמים CEX. כרטיס מובייל מטיפוס שאינו מוצג בפועל עדיין יכול לחסום CEX בגלל הדגל השמור.</p>
+<h3>מה אפשר לבחור היום בעורך</h3>
+<p>בורר הפריסות הנוכחי מציג HERO מפוצל, פריסה רגילה, כרטיס בסיידבר וכרטיס על ה־HERO. ארבע הבחירות משתמשות ב־Panorama ובדגלים הקיימים. בחירת Split כותבת <code>splitEnabled=true</code> ומשמרת דגלי כרטיס ישנים, והרינדור נותן קדימות ל־Split. שלוש הבחירות האחרות מכבות Split ומכוונות את <code>enabled</code> ו־<code>sidebarStyled</code>. בבקר העיצוב לפנורמה הבחירה ב־HERO דינמי מפעילה את שני דגלי CEX יחד. wide בלבד ו־compact בלבד עדיין מייצגים תצורות שמורות שהרינדור מכיר.</p>
+<p>לכן קטלוג שבע התבניות מתאר את המפתחות שהמערכת מכירה. האפשרויות בתפריט הנוכחי הן דרך לשנות את הפריסה האפקטיבית, וכולן צריכות להיכלל בבדיקת התאימות בנפרד מתבניות ישנות שנקראו ממסמך.</p>
+<h3>מדיה ותוכן רלוונטיים לכל שילוב</h3>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">מקור</th><th scope="col">התנהגות קיימת</th><th scope="col">מגבלה</th></tr></thead><tbody><tr><th scope="row">תמונה</th><td>ב־CEX דינמי אותה מדיה עוברת דרך מעטפת התמונה והופכת לתמונה ממוזערת</td><td>במובייל ובמחשב מדידת הגובה והרוחב תלויה במכל</td></tr>
+<tr><th scope="row">וידאו וקובץ / YouTube</th><td>הרכיב הקיים שומר וידאו בפתיחה הרגילה. בגלילה קומפקטית מוצג poster אם קיים</td><td>תמיכה חלקית בכיווץ מדיה. הווידאו עצמו אינו עובר למעטפת התמונה המכווצת</td></tr>
+<tr><th scope="row">לוגו בלבד או ללא מדיה</th><td>לוגו זמין נשאר עם המדיה הרגילה. בהיעדר תמונה/וידאו/לוגו מתאים, CEX יכול להציג סיכום ללא תמונה</td><td>אין להוסיף תמונת דמה; יש לכבד נראות טקסט, לוגו וסכומים בכל מכשיר</td></tr>
+<tr><th scope="row">גלריה</th><td>בתבנית slider עם תמונות והגדרת נראות מתאימה; הסליידר משתמש בתמונת הפתיחה ועד חמש תמונות נוספות</td><td>גלריה דינמית עם כיווץ CEX היא שילוב חדש</td></tr>
+<tr><th scope="row">פעולת הפתיחה</th><td>cards, button, none דרך השדות הקיימים. כרטיסי הפתיחה מציגים סכומים חד־פעמיים זכאים בלבד</td><td>כרטיסי סכום הם פעולות תרומה. תיבת התרומה היא רכיב עצמאי הנשלט לפי נראות ומיקום</td></tr>
+<tr><th scope="row">זהות שגריר</th><td>מזהה, ערכים אישיים, שיתוף ופעולת תרומה נשארים ברכיב ובנתיבים הקיימים</td><td>ערכים אישיים מוסתרים לפי הרשאת התצוגה הקיימת; סיכום קמפיין כללי נפרד</td></tr></tbody></table></div></section>
+<section id="matrix"><h2>מטריצת השילובים עם כרטיסי הנתונים</h2>
+<p><b>ק</b> קיים ברינדור המתואר. <b>ח</b> תמיכה חלקית, הצגה חלופית או חסימה בין הגדרות. <b>מ</b> אפשרות חדשה בלבד. בכל תא הסדר הוא מחשב / מובייל. השורות מתארות את מסלולי הרינדור, לא מכפלה של כל ערכי הצבעים, הסכומים והנראות. כפילות בשם פריסט בין ספריות אינה מבטיחה רכיב זהה.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">סוג כרטיס</th><th scope="col">Panorama רגיל</th><th scope="col">Split ותיק</th><th scope="col">רחב בלבד</th><th scope="col">קומפקטי בלבד</th><th scope="col">רחב ודינמי</th><th scope="col">תבניות אחרות</th><th scope="col">הכרעה בפועל</th></tr></thead><tbody><tr><th scope="row">נתונים רגילים</th><td>ק / ק</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>בפתיחה רחבה הם הופכים למדדי CEX; בשלב הקומפקטי מוצג תת־סט.</td></tr>
+<tr><th scope="row">CDL קלאסי</th><td>ק / ק</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>בדסקטופ כרטיס על HERO, במובייל מתחתיו. נדרשים מדדים גלויים ושאר תנאי ההתקנה. דגל CDL עוצר CEX.</td></tr>
+<tr><th scope="row">CDL לוח מחוונים</th><td>ק / ק</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>טבעת כברירת מחדל, עם בחירת פס/טבעת בממשק המתאים. מיקום כמו קלאסי.</td></tr>
+<tr><th scope="row">CDL אייקונים או טקסט</th><td>ק / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>מובייל נופל למסלול המדדים המקומי. אייקונים היא וריאציית טקסט ברינדור הוותיק.</td></tr>
+<tr><th scope="row">CDL מעוצב בסיידבר</th><td>ק / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>sidebarStyled כשהכרטיס על HERO כבוי. אין mount סיידבר מקביל במובייל.</td></tr>
+<tr><th scope="row">מדדים מאוזנים / FundraisingBox</th><td>ק / ק</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>כשענף רינדור בעל קדימות אינו חל. הגדרות התצוגה אינן מובטחות בענפי CEX או meter הישן.</td></tr>
+<tr><th scope="row">מד אופקי או אנימציה ותיקה</th><td>ק / ק</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>ח / ח</td><td>ק / ק</td><td>meter/animated לפי מכשיר; הענפים הוותיקים והמד המשותף אינם שקולים למד V4.3.</td></tr>
+<tr><th scope="row">כרטיס CDL בתוך ה־HERO הדינמי</th><td>מ / מ</td><td>מ / מ</td><td>מ / מ</td><td>מ / מ</td><td>מ / מ</td><td>מ / מ</td><td>אפשרות עתידית לבחירה מפורשת, בכפוף להתאמת תוכן צפוף.</td></tr>
+<tr><th scope="row">נתוני ארכיון מאושרים</th><td>ק / ק</td><td>ק / ק</td><td>ח / ח</td><td>ח / ח</td><td>ח / ח</td><td>ק / ק</td><td>במסלול הארכיון המתאים. דגלי CEX נשמרים אם קיימים אך ה־runtime אינו מפעיל אותם.</td></tr></tbody></table></div>
+<h3>ספריות הפריסטים והקדימות</h3>
+<ul>
+<li>CDL הוותיקה תחת <code>management.heroStatsCard</code> כוללת classic, dashboard, icons ו־text. קיימים כרטיס מרובע, פס וטבעת, צבעים, מסגרת, שקיפות, רדיוס, צל, רקע זכוכית, אריחים וסימון אייקונים. בדסקטופ Panorama הכרטיס מחייב מדדים זמינים וסיידבר שנוצר. במובייל classic ו־dashboard מוצגים אחרי ה־HERO כשהכרטיס פעיל. Split ותיק עוקף את שלב ההתקנה.</li>
+<li>ספריית Fundraising כוללת balanced, classic, dashboard, icons, text, ringTiles, cleanIcons, vertical ו־topBar. שכבות העיצוב הן ברירות מחדל, מיפוי כרטיס ותיק כשזכאי, בחירת preset, <code>presentation.shared</code> ו־<code>presentation[device]</code>. נראות לפי מכשיר מצמצמת את הנראות הכללית. ב־StatsPart, balanced בוחר FundraisingBox רק כאשר ענפי CEX, meter או ארכיון הקודמים לו אינם פעילים. הרשימה בספרייה אינה הבטחה שכל פריסט ברינדור הציבורי עובר דרך אותו רכיב.</li>
+<li>קריאת התבנית ב־StatsPart מראה קדימות של מדדי CEX בפתיחה רחבה, מד legacy לפי מכשיר במסלול רגיל, מסלולי ארכיון בהקשר הארכיון, כרטיס balanced כשהוא נפתר, CDL מותקן, ולבסוף נתונים רגילים. הסכום, המד, האחוז ומיקום התוויות ב־V4.3 הם תצוגה ייעודית.</li>
+<li>השעון הקומפקטי של V4.3 בודק מידע תצוגה ומועד קיים. תאריך בלבד, מועד מדויק, קמפיין מתמשך ומועד שחלף נשמרים כמצבים נפרדים. אנימציית סכום, אחוז ומד RTL פועלת פעם בסשן ועוברת לערכי הסוף בעת גלילה או Reduced Motion.</li>
+</ul></section>
+<section id="mechanics"><h2>מנגנוני הכיווץ והפער שנמדד</h2>
+<ol>
+<li><code>pageLayout</code> בונה קודם תבנית, עמודות, כרטיסים ותתי־רכיבים. לאחר שער הזכאות הוא מרכיב פתיחה רחבה, פס קומפקטי בלבד או פתיחה עם מסלול דינמי. נראות מדדים ומדיה יכולה להסיר צמתים מתוך כל מסלול.</li>
+<li><code>attachCexScroll</code> מזהה מכל גלילה או מסמך, מודד Header, סיכום, קומפקטי ושתי גרסאות Split, ומקבץ אירועי גלילה ב־requestAnimationFrame. ResizeObserver עוקב אחר שינויים רלוונטיים. נקודת הייחוס היא ראש ה־reserve כשקיים. נעשה יישור מגע בין עוגן ה־HERO ל־Header ומיקוד מועבר כשאלמנט פעיל מפנה מקום.</li>
+<li><code>collapsingHeroFrame</code> מחשב גובה מעטפת, שלב לפי שטח זמין, צפיפות Split, מידות מדיה וערכי CSS. קיימת הסתעפות לתוכן אישי ולספי רוחב שונים של שגריר. CSS מיישם עמודות או ערימה, וקומפקטי יכול לצמצם מדדים כדי לשמור רוחב. כניסה למצב עריכה מנתקת את מעקב הכיווץ.</li>
+<li>בגרסת הייחוס שנפרסה, ה־reserve שומר על גובה הפתיחה. בנתוני המדידה המקומיים נוצר פער של 550–566px במובייל. המועמד המקומי משתמש שם בגובה המחושב של הפריים ושומר כפתור תרומה כשהקומפקטי מחוץ למסך. ב־320/360/390px הפער החיצוני שנמדד ירד לאפס. למדיה עדיין נמדדה גדילה רגעית בכניסה ל־Split ב־320 וב־360px, מפני שגובהה מחושב מחדש לפי סיכום אחר.</li>
+</ol></section>
+<section id="plan"><h2>תוכנית איחוד מוצעת</h2>
+<ol>
+<li><b>הכרעה אחת לקריאה.</b> להפריד בין תבנית, הקשר, מדיה, סגנון מדדים, נראות ואופן כיווץ. לפתור את הגדרות המסמך הקיימות למודל תצוגה אחד, עם תיעוד מקורו של כל ערך. להתחיל בהשוואת פלט למנגנונים הקיימים, ללא כתיבה למסמכים.</li>
+<li><b>איחוד המדדים.</b> להשתמש ב־<code>resolveStatsDesign</code> כמילון עיצוב ובחישובי V4.3 לסכום ולאחוז בתצוגת CEX הקיימת. לעטוף את סגנונות CDL במתאם ששומר על הכרטיס והפריסט שנבחרו. להשאיר מדדי ארכיון ושגריר עם מקורותיהם והגדרות החשיפה שלהם. כמה אפשרויות חדשות אפשר לפתוח רק לאחר קבלה, לדוגמה כרטיס בתוך CEX או poster מונפש בסליידר.</li>
+<li><b>גאומטריה אחת בשלב הבא.</b> להשאיר את בקר הגלילה של V4.3 ולעדכן אותו כך שימדוד מראש את תכולת שלושת המצבים בכל מכשיר. לחשב מתוך אותו פריים את גובה התוכן, גובה המדיה ושטח הפריסה בפועל, עם נקודת ייחוס שנשארת יציבה. לקבוע מידות זהות משני צדי גבולות המעבר ולבדוק מונוטוניות של גובה המדיה במובייל. במחשב לשמר תחילה את פיצוי ה־sticky הקיים עד להוכחת שקילות.</li>
+<li><b>שמירה ותאימות.</b> לשמור על היעדר שדה, <code>false</code>, ואיפוס מפורש כמצבים נפרדים. לא לכפות preset, ברירת צבע, מועד, מטבע או מסלול תרומה. להשאיר את הצירוף שנבחר ואת הפירוש הישן לכל מסמך, לרבות דגלים סותרים וגרסאות ארכיון. כל שילוב חדש ידרוש בחירה מפורשת, והרחבת חוזי השמירה תחייב אישור נפרד.</li>
+<li><b>אימות לפני שינוי קהל.</b> להפיק טבלת השוואה מקורית ומועמדת מתוך מסמכים מייצגים לכל החלטת זכאות. לבדוק רינדור קיים של שבע התבניות, ארבעת צירופי הדגלים, כרטיסי CDL ו־balanced, אירועי down/up, היעדר גלילה אופקית, כפתור תרומה נגיש, מצב הפחתת תנועה וקנבס סטטי. להוסיף תרחיש Hero עם וידאו, בלי תמונה, טקסט ארוך, מעל 100%, תאריך בלבד, קמפיין מתמשך ושגריר בהסתרת סכומים. בדיקות דפדפן חדשות בכפוף לאישור.</li>
+</ol>
+<p class="note">השלב הראשון המוצע הוא חילוץ ההכרעה לקריאה והשוואת התנהגות. תמיכה חדשה בכרטיס דינמי, גלריה מכווצת או הרחבה לארכיון נשארת מחוץ לשלב הראשון.</p></section>
+<section id="sources"><h2>מקורות הקוד</h2><ul>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/core/campaign-catalog.ts">קטלוג התבניות</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/public-page/parts/page-layout.ts">פריסת העמוד והתקנת כרטיס ה־HERO</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/preview/campaign-hero-preview.ts">זכאות CEX וחישוב הגאומטריה</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/public-page/parts/public-page.component.ts">מעקב גלילה, שגריר, קנבס ו־CTA</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/public-page/parts/title-stats-parts.component.ts">קדימות מסלולי המדדים</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/public-page/parts/hero-part.component.ts">מקורות מדיה וגלריה</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/inspector/inspector-edits.ts">ספריית CDL</a></li>
+<li><a href="../../src/app/modules/campaigns/shared/components/fundraising-design.ts">ספריית Fundraising והכרעת עיצוב</a></li>
+<li><a href="../HAMONYM_MASTER_PLAN.md">MASTER PLAN והחלטות V4.3</a></li>
+<li><a href="../../src/app/modules/campaigns/simple-studio/vendor-v462/layout/studio-toolbar.service.ts">בורר הפריסות הנוכחי</a></li>
+</ul></section>
+</main><section id="r2"><h2>R2 במועמד המקומי</h2><p>ה־Resolver משותף לבורר ולדף ומפריד בין פריסה שמורה, מיקום כרטיס בפועל וזכאות להתכווצות. הבורר משתמש בטיוטה ובשמירה של Studio. הדגמת שלושת שלבי הגלילה משתמשת בגאומטריית V4.3.</p><ul><li>13,720 צירופים סינתטיים השוו זכאות ומיקום כרטיס לכללי הייחוס, לרבות תבניות היסטוריות, נראות, מכשיר, ארכיון וסגנונות כרטיס. חמש דוגמאות רוחב בדקו את גאומטריית הפתיחה, הביניים והסרגל.</li><li>70/30, הפריסה המשולבת והתכווצות לצד כרטיס פעיל נשארו אפשרויות עתידיות.</li><li>נדרשת קבלה ידנית של ממשק R2, שמירה ופתיחה מחדש, Undo/Redo, רינדור ומעברי פריסה במחשב ובמובייל.</li></ul></section>
+</body></html>

@@ -61,6 +61,10 @@
     grid-template-columns: 72px minmax(0, 1fr) minmax(280px, 340px) !important;
     grid-template-areas: "rail stage inspector";
   }
+  .workspace.studio-canvas-first.studio-show-inspector:has(.cex-hero-r2) {
+    grid-template-columns: 72px minmax(310px, 340px) minmax(0, 1fr) !important;
+    grid-template-areas: "rail inspector stage";
+  }
   .workspace.studio-canvas-first > .sidebar { grid-area: tree; }
   .workspace.studio-canvas-first > .inspector { grid-area: inspector; }
   .workspace.studio-canvas-first > .studio-workspace-actions {

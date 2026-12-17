@@ -49,6 +49,7 @@
   @if (previewSel.canvasEnabled) {
     <nav class="studio-workspace-actions" aria-label="כלי סביבת העבודה">
       <button type="button" (click)="openCanvasPane('tree')" [attr.aria-expanded]="previewSel.canvasPanel() === 'tree'" aria-label="מבנה הדף"><span aria-hidden="true">☷</span>מבנה</button>
+      <button type="button" (click)="previewSel.openSectionSettings(canvasTargets.hero, 'heroLayout')">פריסת HERO</button>
       <button type="button" (click)="previewSel.openSectionSettings(canvasTargets.theme)"><span aria-hidden="true">◐</span>עיצוב כללי</button>
       <button type="button" (click)="openManagementPane('modules')"><span aria-hidden="true">▤</span>ניהול תוכן</button>
       <button type="button" (click)="openManagementPane('identity')" aria-label="הגדרות הקמפיין"><span aria-hidden="true">⚙</span>הגדרות</button>
@@ -82,7 +83,15 @@
       </div>
       <button type="button" class="ham-mobile-tools-button" aria-label="הצג או הסתר כלי תצוגה" ham-mobile-tools #mobileTools="hamMobileTools"></button>
     </div>
-    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)" (keydown)="previewSel.canvasKeydown($event)"></div></div>
+    @if (previewSel.heroStage(); as stage) {
+      <nav class="cex-r2-stages" aria-label="שלבי גלילת HERO">
+        <button type="button" [attr.aria-pressed]="stage === 'immersive'" (click)="previewSel.showHeroStage('immersive')">פתיחה מלאה</button>
+        <button type="button" [attr.aria-pressed]="stage === 'split'" (click)="previewSel.showHeroStage('split')">מצב ביניים</button>
+        <button type="button" [attr.aria-pressed]="stage === 'compact'" (click)="previewSel.showHeroStage('compact')">מצב קומפקטי</button>
+        <button type="button" (click)="previewSel.showHeroStage(null); previewSel.openSectionSettings(canvasTargets.hero, 'heroLayout')">חזרה לעריכת HERO</button>
+      </nav>
+    }
+    <div class="canvas" id="canvas"><div class="preview mobile" id="preview" [attr.inert]="previewSel.heroStage() ? '' : null" (scroll)="editor.syncDonationCtas()" (click)="previewSel.onClick($event)" (pointerover)="previewSel.hover($event)" (pointermove)="previewSel.hover($event)" (pointerleave)="previewSel.leave()" (pointerdown)="previewSel.pointerDown($event)" (focusin)="previewSel.focusIn($event)" (keydown)="previewSel.canvasKeydown($event)"></div></div>
     @if (previewSel.canvasEnabled) {
       @for (section of previewSel.activeSections; track section.anchor) {
         <div class="ham-canvas-format studio-element-actions" [hamCanvasToolbar]="section.anchor" role="toolbar"

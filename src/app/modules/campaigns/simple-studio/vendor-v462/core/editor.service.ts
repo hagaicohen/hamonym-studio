@@ -97,7 +97,7 @@ export class EditorService implements OnDestroy {
     this.wide.selected = () => this.selected;
     this.wide.openAdvancedStory = () => this.openStory();
     this.inspector.attachHost({
-      selected: () => this.selected, device: () => this.device(), renderPreview: () => this.renderPreview(), renderInspector: () => this.renderInspector(),
+      selected: () => this.selected, device: () => this.device(), deviceAllowed: id => this.deviceAllowed(id), renderPreview: () => this.renderPreview(), renderInspector: () => this.renderInspector(),
       renderSections: () => this.renderSections(), select: id => this.select(id), setDevice: value => this.setDevice(value), toast: t => this.toast(t),
       addStoryBlock: type => this.addBlock(type), chooseCategory: (id, sub) => chooseCampaignCategory(this.doc, id, sub),
       clearActiveNav: id => { if (this.activeNavSection === id) this.activeNavSection = null; }, resetSlideKey: () => this.parts.resetSlideKey()
@@ -275,6 +275,7 @@ export class EditorService implements OnDestroy {
 
   refreshCanvasMode(): void {
     if (this.canvasEdit) {
+      this.previewSel.heroStage.set(null);
       this.previewSel.closeCanvasSection();
       this.previewSel.canvasPanel.set(null);
       this.cards.refreshPublicActions();

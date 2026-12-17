@@ -1,5 +1,6 @@
+import { STUDIO_CANVAS_SELECTION } from '../preview/canvas-edit-targets';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
-import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, resolveCampaignHero, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -16,6 +17,7 @@ import { CATEGORY_SOLID_ICONS } from '../core/category-catalog';
  */
 export interface InspectorHost {
   selected(): string;
+  deviceAllowed?(id: string): boolean;
   device(): 'mobile' | 'desktop';
   renderPreview(): void;
   renderInspector(): void;
@@ -189,19 +191,114 @@ export class InspectorService implements OnDestroy {
       && this.h.selected() === 'hero' && supportsCampaignHeroPreview(this.doc);
   }
 
-  setCampaignHeroPreview(dynamic: boolean): void {
-    if (!this.showCampaignHeroPreview) return;
-    this.change(() => {
-      const hero = this.doc.content.hero;
-      if (dynamic) {
-        hero.openingLayout = 'wide';
-        hero.compactOnScroll = true;
-      } else {
-        delete hero.openingLayout;
-        delete hero.compactOnScroll;
-      }
+  private readonly canvas = inject(STUDIO_CANVAS_SELECTION, { optional: true });
+
+  get showHeroChoices(): boolean {
+    return this.heroEditable?.() === true && !!this.publication && this.host?.selected() === 'hero';
+  }
+
+  get effectiveHero() {
+    return resolveCampaignHero(this.doc, {
+      device: this.h.device(), heroAllowed: this.h.deviceAllowed?.('hero'),
+      cardMounted: !!this.colorParts.layout.statsCard,
     });
   }
+
+  readonly heroOpeningChoices = [
+    { id: 'classic', label: 'HERO גדול' },
+    { id: 'floating', label: 'כרטיס על התמונה' },
+    { id: 'split', label: 'מפוצל' },
+    { id: 'panorama', label: 'פנורמי' },
+    { id: 'integrated', label: 'HERO משולב' },
+  ] as const;
+
+  get heroCardChoices() {
+    const choices = [
+      { id: 'inline', label: 'מדדים בשורה' }, { id: 'classic', label: 'קלאסי' },
+      { id: 'dashboard', label: 'לוח מכוונים' }, { id: 'icons', label: 'מדדים עם אייקונים' },
+      { id: 'text', label: 'טקסט בלבד' },
+    ];
+    const saved = this.effectiveHero.savedCard;
+    if (!choices.some(card => card.id === saved)) choices.push({ id: saved, label: 'סגנון שמור' });
+    return choices;
+  }
+
+  heroCardChoiceDisabled(preset: string): boolean {
+    if (preset === 'inline') return false;
+    return !this.effectiveHero.cardPlacement
+      || !['classic', 'dashboard', 'icons', 'text'].includes(preset)
+      || this.h.device() === 'mobile' && !['classic', 'dashboard'].includes(preset);
+  }
+
+  get heroChoicesAvailable(): boolean {
+    return this.showHeroChoices && (this.doc.management?.campaignKind ?? 'donation') === 'donation'
+      && !this.doc.content.stats?.archiveMetrics && !this.doc.content.donate?.archiveHistorical;
+  }
+
+  get heroSplitRatio(): string {
+    const saved = this.doc.content.hero.splitRatio;
+    return saved === '60-40' || saved === 'equal' ? saved : 'two-one';
+  }
+
+  get heroCardControlsAvailable(): boolean { return this.doc.template === 'panorama'; }
+
+  get heroCardActive(): boolean {
+    const card = this.doc.management?.heroStatsCard;
+    return !!(card?.enabled || card?.sidebarStyled);
+  }
+
+  chooseHeroOpening(choice: typeof this.heroOpeningChoices[number]['id']): void {
+    if (!this.heroChoicesAvailable || choice === 'integrated'
+      || choice === this.effectiveHero.opening && (choice !== 'panorama' || this.effectiveHero.saved.wide)
+      || choice === 'panorama' && this.heroCardActive) return;
+    this.change(() => {
+      const hero = this.doc.content.hero;
+      const management = this.doc.management ??= {};
+      this.doc.template = management.fullCampaignTemplate = choice === 'classic' ? 'classic' : 'panorama';
+      if (choice === 'split') hero.splitEnabled = true;
+      else if (hero.splitEnabled === true) hero.splitEnabled = false;
+      if (choice === 'floating') {
+        const card = management.heroStatsCard ??= {};
+        card.enabled = true;
+        card.preset ??= 'classic';
+      }
+      if (choice === 'panorama') hero.openingLayout = 'wide';
+    });
+  }
+
+  chooseHeroSplitRatio(ratio: string): void {
+    if (!this.heroChoicesAvailable || !this.effectiveHero.staticSplit
+      || !['two-one', '60-40', 'equal'].includes(ratio) || ratio === this.heroSplitRatio) return;
+    this.change(() => { this.doc.content.hero.splitRatio = ratio; });
+  }
+
+  chooseHeroCard(preset: string): void {
+    if (!this.heroChoicesAvailable || this.doc.template !== 'panorama' || this.effectiveHero.staticSplit) return;
+    if (preset === 'inline') {
+      if (!this.heroCardActive) return;
+      this.change(() => {
+        const card = this.doc.management.heroStatsCard;
+        card.enabled = false;
+        card.sidebarStyled = false;
+      });
+      return;
+    }
+    if (!this.heroCardActive || this.heroCardChoiceDisabled(preset) || preset === this.effectiveHero.savedCard) return;
+    this.change(() => {
+      this.doc.management.heroStatsCard.preset = preset;
+    });
+  }
+
+  toggleHeroScroll(): void {
+    const hero = this.effectiveHero;
+    if (!this.heroChoicesAvailable || !hero.eligible) return;
+    this.change(() => { this.doc.content.hero.compactOnScroll = !hero.saved.compact; });
+  }
+
+  startHeroStages(): void {
+    if (this.heroChoicesAvailable && this.effectiveHero.stagedPreview) this.canvas?.showHeroStage('immersive');
+  }
+
   get campaignTitleNeedsContrast(): boolean {
     const color = this.doc.content.hero.titleColor;
     return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && readableHeroTitleColor(color).toLowerCase() !== color.toLowerCase();

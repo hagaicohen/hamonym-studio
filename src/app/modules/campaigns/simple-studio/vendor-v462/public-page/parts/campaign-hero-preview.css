@@ -829,10 +829,10 @@
   padding: 16px;
 }
 
-#preview.preview.mobile:has(> .cex-anchor .cex-compact-visible .cex-donate) .ham-mobile-actionbar:has([data-ambassador]) {
+#preview.preview.mobile[data-cex-mobile-compact-cta-in-view] .ham-mobile-actionbar:has([data-ambassador]) {
   grid-template-columns: 1fr;
 }
-#preview.preview.mobile:has(> .cex-anchor .cex-compact-visible .cex-donate) .ham-mobile-actionbar [data-donate] {
+#preview.preview.mobile[data-cex-mobile-compact-cta-in-view] .ham-mobile-actionbar [data-donate] {
   display: none;
 }
 

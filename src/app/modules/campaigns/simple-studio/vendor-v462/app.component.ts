@@ -64,8 +64,9 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   readonly previewSel = this.studio.get(PreviewSelectionService);
   private readonly canvasMobileInspector = effect(() => {
     const panel = this.previewSel.canvasPanel();
-    if (panel === 'inspector' && window.matchMedia('(max-width:700px)').matches) {
-      untracked(() => this.mobileTabs?.choose('inspector'));
+    const stage = this.previewSel.heroStage();
+    if ((stage || panel === 'inspector') && window.matchMedia('(max-width:700px)').matches) {
+      untracked(() => this.mobileTabs?.choose(stage ? 'preview' : 'inspector'));
     }
   });
 

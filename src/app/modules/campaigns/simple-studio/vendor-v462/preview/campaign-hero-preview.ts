@@ -21,6 +21,40 @@ export function supportsCampaignHeroPreview(campaign: CardData): boolean {
     && !campaign['management']?.heroStatsCard?.sidebarStyled;
 }
 
+export type HeroStage = 'immersive' | 'split' | 'compact';
+
+export function resolveHeroCardPlacement(campaign: CardData, device: string): 'overlay' | 'below' | 'sidebar' | null {
+  const card = campaign['management']?.heroStatsCard;
+  if (campaign['template'] !== 'panorama' || campaign['management']?.campaignKind === 'simple'
+    || campaign['content']?.hero?.splitEnabled === true) return null;
+  if (device === 'desktop') return card?.enabled ? 'overlay' : card?.sidebarStyled === true ? 'sidebar' : null;
+  return device === 'mobile' && card?.enabled && ['classic', 'dashboard'].includes(card.preset) ? 'below' : null;
+}
+
+export function resolveCampaignHero(campaign: CardData, context: {
+  device: string;
+  archive?: boolean;
+  heroAllowed?: boolean;
+  cardMounted?: boolean;
+}) {
+  const saved = campaignHeroDesign(campaign);
+  const card = campaign['management']?.heroStatsCard;
+  const staticSplit = (campaign['management']?.campaignKind ?? 'donation') === 'donation'
+    && campaign['content']?.hero?.splitEnabled === true;
+  const eligible = !context.archive && context.heroAllowed !== false && supportsCampaignHeroPreview(campaign);
+  const cardPlacement = context.cardMounted === false ? null : resolveHeroCardPlacement(campaign, context.device);
+  const opening = staticSplit ? 'split' : card?.enabled && campaign['template'] === 'panorama' ? 'floating'
+    : campaign['template'] === 'panorama' ? 'panorama' : campaign['template'] === 'classic' ? 'classic' : 'legacy';
+  return {
+    saved, eligible, opening, staticSplit, cardPlacement,
+    savedCard: card?.enabled || card?.sidebarStyled ? card.preset ?? 'classic' : 'inline',
+    preview: eligible ? saved : undefined,
+    dynamic: eligible && saved.compact,
+    stagedPreview: eligible && saved.wide && saved.compact,
+    blockedByCard: !!(card?.enabled || card?.sidebarStyled),
+  };
+}
+
 export const HERO_TITLE_FIELDS = ['titleFontSize', 'titleWeight', 'titleColor'] as const;
 
 export const HERO_TITLE_FONTS = ['Noto Sans Hebrew', 'Heebo', 'Assistant', 'Rubik', 'Alef', 'Arimo'] as const;
@@ -171,7 +205,7 @@ export function collapsingHeroFrame(
     : mode === 'compact' ? Math.max(0, (height - mediaHeight) / 2) : padding + (ambassador && mobile ? splitDataHeight + splitGap : 0);
 
   return {
-    progress, height, expanded, mode, splitHeight, splitTight, splitDataWidth, contentWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
+    progress, height, expanded, mode, splitHeight, compactHeight, splitTight, splitDataWidth, contentWidth, gap, margin, compactIntermediate: !!summary && mode === 'compact' && height > 100,
     mediaTop, splitPadding: padding, mediaWidth: hasImage || (hasPoster && mode === 'compact') ? mediaWidth : 0, mediaHeight,
     logoScale: mode === 'immersive' ? 1 : mix(.72, .44, splitProgress),
     logoOpacity: mode === 'compact' ? 0 : mode === 'immersive' ? 1 : clamp((height - compactHeight) / 85),

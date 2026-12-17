@@ -41,23 +41,66 @@ const EMOJIS = ['♡', '♥', '✦', '✧', '☆', '★', '✓', '＋', '○', '
   styleUrl: './campaign-hero-inspector.css',
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [NgTemplateOutlet, ...FIELD_CONTROLS, ...INSPECTOR_PANELS],
-  template: `@if (ui.view; as v) {@if (ui.showCampaignHeroPreview) {
+  template: `@if (ui.view; as v) {@if (ui.showHeroChoices) {
+  @let hero = ui.effectiveHero;
+  <fieldset class="hu-inspector-extra cex-hero-r2" dir="rtl" data-inspector-scope="hero" data-inspector-field="heroLayout" tabindex="-1">
+    <legend>פתיחת הקמפיין · HERO</legend>
+    <p class="cex-r2-description">בחרו פריסת פתיחה. ההגדרות משותפות למחשב ולמובייל, והקנבס מציג את המכשיר הנבחר.</p>
+    @if (ui.heroChoicesAvailable) {
+      <div class="cex-r2-choices">
+        @for (item of ui.heroOpeningChoices; track item.id) {
+          <button type="button" [class]="'cex-r2-tile cex-r2-' + item.id"
+            [attr.aria-pressed]="hero.opening === item.id && (item.id !== 'panorama' || hero.saved.wide)"
+            [disabled]="item.id === 'integrated' || (item.id === 'panorama' && ui.heroCardActive)"
+            (click)="ui.chooseHeroOpening(item.id)">
+            <span class="cex-r2-thumbnail" aria-hidden="true"><i></i><b></b></span>
+            <strong>{{item.label}}</strong>
+            @if (item.id === 'integrated') { <small>אפשרות עתידית</small> }
+          </button>
+        }
+      </div>
+      @if (hero.staticSplit) {
+        <label class="cex-action-mode">יחס מדיה ונתונים
+          <select [value]="ui.heroSplitRatio" (change)="ui.chooseHeroSplitRatio($any($event.target).value)">
+            <option value="two-one">2:1</option><option value="60-40">60/40</option><option value="equal">50/50</option>
+            <option disabled>70/30 · אפשרות עתידית</option>
+          </select>
+        </label>
+      }
+      <div class="cex-r2-section" role="group" aria-label="מראה נתוני הגיוס">
+        <strong>מראה נתוני הגיוס</strong>
+        @for (card of ui.heroCardChoices; track card.id) {
+          <button type="button" class="cex-r2-tile" [attr.aria-pressed]="hero.savedCard === card.id"
+            [disabled]="!ui.heroCardActive || hero.staticSplit || !ui.heroCardControlsAvailable || ui.heroCardChoiceDisabled(card.id)"
+            (click)="ui.chooseHeroCard(card.id)">{{card.label}}</button>
+        }
+        @if (hero.cardPlacement === 'sidebar') {
+          <small>תצוגה במכשיר הנבחר: כרטיס בסיידבר.</small>
+        } @else if (hero.cardPlacement === 'below') {
+          <small>תצוגה במכשיר הנבחר: כרטיס מתחת למדיה.</small>
+        } @else if (hero.savedCard !== 'inline' && !hero.cardPlacement) {
+          <small>הסגנון השמור נשמר. במכשיר הנבחר הכרטיס אינו מוצג.</small>
+        }
+      </div>
+      <label class="cex-r2-toggle">
+        <input type="checkbox" [checked]="hero.saved.compact" [disabled]="!hero.eligible" (change)="ui.toggleHeroScroll()">
+        התכווצות בגלילה
+      </label>
+      @if (hero.blockedByCard) {
+        <p class="ham-unified-feature-note">שילוב כרטיס פעיל והתכווצות עדיין אינו זמין. בחירת ההתכווצות השמורה נשמרת.</p>
+      } @else if (!hero.eligible) {
+        <p class="ham-unified-feature-note">התכווצות זמינה בפתיחה פנורמית נתמכת.</p>
+      }
+      <button type="button" class="ham-unified-preset" [disabled]="!hero.stagedPreview" (click)="ui.startHeroStages()">הצגת שלבי הגלילה</button>
+    } @else {
+      <p class="ham-unified-feature-note">התצורה השמורה זמינה דרך הגדרות ה־HERO הקיימות.</p>
+    }
+    <button type="button" class="ham-unified-preset" (click)="ui.revealField('hero', 'image')">הגדרות HERO נוספות</button>
+  </fieldset>
+}
+@if (ui.showCampaignHeroPreview) {
   <fieldset class="hu-inspector-extra cex-layout-controls" dir="rtl">
     <legend>פריסה ומיקום · HERO</legend>
-    <div class="cex-layout-options">
-      <label class="cex-layout-option">
-        <input type="radio" name="cex-hero-layout" [checked]="!(ui.heroDesign.wide && ui.heroDesign.compact)" (change)="ui.setCampaignHeroPreview(false)">
-        <span class="cex-layout-thumbnail cex-layout-existing" aria-hidden="true"><i></i><b></b></span>
-        <strong>עיצוב קיים</strong><small>שמירה על הפריסה הנוכחית</small>
-        @if (!(ui.heroDesign.wide && ui.heroDesign.compact)) { <span class="cex-layout-selected" aria-hidden="true">✓ נבחר</span> }
-      </label>
-      <label class="cex-layout-option">
-        <input type="radio" name="cex-hero-layout" [checked]="ui.heroDesign.wide && ui.heroDesign.compact" (change)="ui.setCampaignHeroPreview(true)">
-        <span class="cex-layout-thumbnail cex-layout-wide" aria-hidden="true"><i></i><b></b></span>
-        <strong>HERO דינמי</strong><small>פתיחה פנורמית שמתכווצת בגלילה</small>
-        @if (ui.heroDesign.wide && ui.heroDesign.compact) { <span class="cex-layout-selected" aria-hidden="true">✓ נבחר</span> }
-      </label>
-    </div>
     @if (ui.heroDesign.wide && ui.heroDesign.compact) {
       <button type="button" class="ham-unified-preset" (click)="ui.resetCampaignTitleStyle()">איפוס כותרת לברירת המחדל של הפתיחה</button>
       @if (ui.campaignTitleNeedsContrast) {

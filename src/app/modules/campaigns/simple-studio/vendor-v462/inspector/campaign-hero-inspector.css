@@ -1,22 +1,25 @@
 .cex-layout-controls { min-inline-size: 0; width: auto; container-type: inline-size; }
 .cex-layout-controls legend { color: #243b35; font-weight: 700; }
-.cex-layout-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-block: 10px; }
-.cex-layout-option {
-  display: grid; grid-template-rows: auto minmax(42px,auto) auto 1fr 1.3em; gap: 4px;
-  min-inline-size: 0; padding: 7px; border: 2px solid #dce5e1; border-radius: 9px; background: #fff; cursor: pointer;
-}
-.cex-layout-option:has(input:checked) { border-color: #247d65; background: #eaf5f0; }
-.cex-layout-option input { inline-size: 15px; block-size: 15px; margin: 0; accent-color: #247d65; }
-.cex-layout-option:focus-within { outline: 2px solid #247d65; outline-offset: 2px; }
-.cex-layout-option :is(strong, small, .cex-layout-selected) { min-inline-size: 0; overflow-wrap: anywhere; }
-.cex-layout-option small { color: #4e655b; }
-.cex-layout-selected { grid-row: 5; color: #195f4c; font-size: 12px; font-weight: 700; }
-.cex-layout-thumbnail { display: grid; gap: 4px; padding: 5px; border-radius: 4px; background: #dcebe4; }
-.cex-layout-thumbnail i { display: block; background: #92b9ac; border-radius: 3px; min-block-size: 18px; }
-.cex-layout-thumbnail b { display: block; background: #679087; height: 4px; inline-size: 58%; justify-self: center; }
-.cex-layout-wide b { grid-row: 1; }
-
-@container (max-width: 244px) { .cex-layout-options { grid-template-columns: minmax(0, 1fr); } }
+.cex-hero-r2 { min-inline-size: 0; display: grid; gap: 8px; }
+.cex-hero-r2 legend { color: #243b35; font-weight: 750; }
+.cex-r2-description { margin: 0; color: #4e655b; font-size: 12px; }
+.cex-r2-section { display: flex; flex-wrap: wrap; gap: 6px; border-block-start: 1px solid #dce5e1; padding-block-start: 9px; }
+.cex-r2-section > :is(strong,small) { flex-basis: 100%; }
+.cex-r2-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cex-r2-tile { display: grid; gap: 5px; min-inline-size: 0; text-align: start; border: 1px solid #dce5e1; border-radius: 9px; background: #fff; padding: 7px; }
+.cex-r2-tile[aria-pressed="true"], .cex-r2-stages [aria-pressed="true"] { border-color: #247d65; background: #eaf5f0; }
+.cex-r2-tile:disabled { opacity: .6; }
+.cex-r2-thumbnail { position: relative; display: grid; align-content: center; gap: 4px; height: 42px; padding: 5px; border-radius: 5px; background: #e6f0eb; }
+.cex-r2-thumbnail i { background: #92b9ac; border-radius: 3px; min-block-size: 19px; }
+.cex-r2-thumbnail b { background: #679087; height: 4px; width: 52%; border-radius: 4px; justify-self: center; }
+.cex-r2-panorama .cex-r2-thumbnail b { grid-row: 1; }
+.cex-r2-integrated .cex-r2-thumbnail b { position: absolute; bottom: 3px; height: 9px; border: 1px solid #fff; }
+.cex-r2-floating .cex-r2-thumbnail b { position: absolute; left: 8%; bottom: 7px; width: 32%; height: 16px; border: 2px solid #fff; }
+.cex-r2-split .cex-r2-thumbnail { grid-template-columns: 2fr 1fr; align-items: center; }
+.cex-r2-integrated .cex-r2-thumbnail { border: 1px dashed #679087; }
+.cex-r2-toggle { display: flex; align-items: center; gap: 6px; }
+.cex-r2-stages { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; }
+.cex-r2-stages button { border: 1px solid #cbded5; border-radius: 7px; background: #fff; padding: 5px 9px; }
 
 .cex-action-mode { display: grid; gap: 4px; margin-block: 10px; }
 .cex-action-mode select { width: 100%; min-width: 0; }
