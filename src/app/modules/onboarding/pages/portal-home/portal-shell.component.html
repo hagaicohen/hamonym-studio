@@ -1,5 +1,5 @@
 ﻿<div class="portal" dir="rtl">
-  <header class="wrap top" (keydown.escape)="closeMobileMenu(menuToggle)">
+  <header class="wrap top" [class.donor-header]="donorPage" (keydown.escape)="closeMobileMenu(menuToggle)">
     <a [routerLink]="privatePreview ? '/platform/portal/preview' : '/'" [queryParams]="draftQuery" aria-label="המונים, דף הבית"><img class="brand" src="/logo-hamonym.svg" alt="המונים"></a>
     <button #menuToggle type="button" class="mobile-menu-toggle" aria-label="תפריט ניווט" aria-controls="portal-navigation"
       [attr.aria-expanded]="mobileMenuOpen" (click)="mobileMenuOpen=!mobileMenuOpen">
@@ -14,11 +14,15 @@
     </nav>
     <div class="actions">
       @if (auth.currentUser()) {
-        <app-account-menu [publicPage]="true" />
+        <app-account-menu [publicPage]="true" [donorPage]="donorPage" />
       } @else {
         <a routerLink="/login">התחברות</a>
       }
-      <a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a>
+      @if (donorPage) {
+        <a class="primary" routerLink="/campaigns/discover">גלו קמפיינים</a>
+      } @else {
+        <a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a>
+      }
     </div>
   </header>
   <main class="wrap"><router-outlet /></main>
@@ -34,7 +38,11 @@
       <div><strong>מידע</strong><a routerLink="/how-it-works">איך זה עובד</a><a routerLink="/support">מידע ותמיכה</a><a routerLink="/help">מרכז העזרה</a></div>
       <div>
         <strong>הצטרפו</strong>
-        <a routerLink="/campaigns/create">הקמת קמפיין</a>
+        @if (donorPage && auth.currentUser()) {
+          <button class="campaign-entry" type="button" (click)="startCampaign($event)">הקמת קמפיין</button>
+        } @else {
+          <a routerLink="/campaigns/create">הקמת קמפיין</a>
+        }
         @if (!auth.currentUser()) { <a routerLink="/login">התחברות</a> }
       </div>
     </div>

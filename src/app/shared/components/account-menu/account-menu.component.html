@@ -9,6 +9,11 @@
   <p class="section-label">מעבר לסביבת עבודה</p>
   <nav class="workspace-list" aria-label="סביבות עבודה">
    <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'donor'" [disabled]="navigating" (click)="donor()"><app-icon name="heart" /><span><strong>תורם</strong><small>התרומות והקבלות שלי</small></span>@if (selectedWorkspace === 'donor') { <app-icon name="check" /> }</button>
+   @if (donorPage) {
+    <button type="button" class="account-workspace-option" [disabled]="navigating || loading" (click)="startCampaign($event)">
+     <app-icon name="plus" /><span><strong>להקמת קמפיין</strong></span>
+    </button>
+   }
    @if (campaigns.length) {
     <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'ambassador'" [attr.aria-expanded]="mode === 'ambassadors'" [disabled]="navigating || loading" (click)="choose('ambassadors')"><app-icon name="megaphone" /><span><strong>שגריר</strong><small>הקמפיינים שלי</small></span><span class="submenu-chevron" [class.expanded]="mode === 'ambassadors'" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button>
     @if (mode === 'ambassadors') {
@@ -23,7 +28,7 @@
     }
    }
    @if (organizations.length) {
-    <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'entity-manager'" [attr.aria-expanded]="mode === 'organizations'" [disabled]="navigating || loading" (click)="choose('organizations')"><app-icon name="building" /><span><strong>{{ organizationLabel }}</strong><small>הארגונים שלי</small></span><span class="submenu-chevron" [class.expanded]="mode === 'organizations'" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button>
+    <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'entity-manager'" [attr.aria-expanded]="mode === 'organizations'" [disabled]="navigating || loading" (click)="choose('organizations')"><app-icon name="building" /><span><strong>{{ organizationLabel }}</strong><small>{{ choosingCampaignOrganization ? 'בחירת ארגון להקמת קמפיין' : 'הארגונים שלי' }}</small></span><span class="submenu-chevron" [class.expanded]="mode === 'organizations'" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button>
     @if (mode === 'organizations') {
      <div class="workspace-submenu" role="group" aria-label="הארגונים שלי">
       @if (organizations.length > 5) { <label class="account-search"><app-icon name="search" /><input type="search" [ngModel]="search" (ngModelChange)="searchChanged($event)" placeholder="חיפוש ארגון…" aria-label="חיפוש ארגון"></label> }

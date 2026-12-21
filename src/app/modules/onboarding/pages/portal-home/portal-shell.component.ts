@@ -2,7 +2,7 @@ import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.c
 import { AccountMenuComponent } from '../../../../shared/components/account-menu/account-menu.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-﻿import { Component } from '@angular/core';
+﻿import { Component, ViewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
@@ -13,6 +13,11 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 })
 export class PortalShellComponent {
   mobileMenuOpen = false;
+  @ViewChild(AccountMenuComponent) private accountMenu?: AccountMenuComponent;
+
+  startCampaign(event: MouseEvent): void {
+    this.accountMenu?.startCampaign(event);
+  }
 
   closeMobileMenu(toggle: HTMLButtonElement): void {
     if (!this.mobileMenuOpen) return;
@@ -20,6 +25,12 @@ export class PortalShellComponent {
     toggle.focus();
   }
   constructor(private readonly router: Router, protected readonly auth: AuthService) {}
+
+  get donorPage() {
+    return this.router.isActive('/my-donations', {
+      paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored',
+    });
+  }
 
   get privatePreview() {
     return this.router.isActive('/platform/portal/preview', {

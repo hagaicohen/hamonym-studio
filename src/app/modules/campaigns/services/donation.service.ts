@@ -154,7 +154,7 @@ export class DonationService {
   private apiUrl = `${environment.apiUrl}/api/donations`;
 
   create(payload: DonationPayload): Observable<DonationResult> {
-    const token = environment.legalReview ? localStorage.getItem('token') : null;
+    const token = localStorage.getItem('token');
     return this.http.post<DonationResult>(this.apiUrl, payload, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });

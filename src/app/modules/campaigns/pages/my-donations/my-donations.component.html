@@ -16,9 +16,6 @@
     <button [attr.aria-pressed]="view === 'recurring'" (click)="view = 'recurring'">התרומות החודשיות שלי</button>
   </div>
 
-  @if (verificationNotice) { <p role="status">{{ verificationNotice }}</p> }
-  @if (verificationError) { <p role="alert">{{ verificationError }}</p> }
-
   <ng-template #money let-summary>
     @for (total of summary.totals; track total.currency) {
       <strong><bdi>{{ fmtMoney(total.cents / 100, total.currency) }}</bdi></strong>
@@ -56,7 +53,7 @@
       <div class="section-title">
         <div>
           <h2>התרומות והקבלות שלי</h2>
-          <p>כל התרומות שבוצעו בחשבון שלך, במקום אחד.</p>
+          <p>כל התרומות שלך לאורך השנים והקבלות המשויכות אליהן, במקום אחד.</p>
         </div>
         @if (view === 'overview' && donations.length) {
           <button class="button small" (click)="view = 'activity'">לכל התרומות ←</button>
@@ -108,7 +105,7 @@
       } @else if (!recurringInstructions.length) {
         <div class="empty">
           <span class="empty-icon"><app-icon name="heart" /></span>
-          <div><h3>אין לך תרומות חודשיות פעילות</h3></div>
+          <div><h3>עדיין אין תרומות חודשיות פעילות</h3><p>גלו קמפיינים שתוכלו לתמוך בהם לאורך זמן.</p></div>
           <a class="button primary small" routerLink="/campaigns/discover">גלו קמפיינים ←</a>
         </div>
       } @else {
@@ -211,19 +208,19 @@
         </table>
       }
     }
-
-    @if ((verificationStatus === 'required' || verificationStatus === 'unavailable') &&
-         (view === 'recurring' ? !recurringLoading && !recurringError && !recurringInstructions.length : !loading && !error && !donations.length)) {
-      <details>
-        <summary>תרמת בעבר והתרומה חסרה?</summary>
-        <p>כדי להציג תרומות קודמות ולנהל הוראות קבע יש לאמת את כתובת הדוא״ל של החשבון.</p>
-        @if (verificationEmail) { <bdi dir="ltr">{{ verificationEmail }}</bdi> }
-        <button type="button" class="button small" [disabled]="verificationBusy" (click)="sendVerification()">
-          {{ verificationBusy ? 'שולח קישור…' : 'שליחת קישור אימות' }}
-        </button>
-      </details>
-    }
   </section>
+
+  @if (view === 'overview') {
+    <aside class="campaign-invite" aria-label="הקמת קמפיין">
+      <div class="invite-copy">
+        <h2>יש מטרה שקרובה ללב שלך?</h2>
+        <p>גם לך יש את הכוח להוביל שינוי. גייס אנשים למען מטרה חשובה והפוך רעיון למציאות.</p>
+      </div>
+      <button class="invite-link" type="button" (click)="portal.startCampaign($event)">
+        להקמת קמפיין <span aria-hidden="true">←</span>
+      </button>
+    </aside>
+  }
 
   <ng-template #receiptAction let-receiptId>
     @if (receiptId) {
