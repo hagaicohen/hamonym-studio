@@ -5,19 +5,30 @@ import { caretAt, editAmount, pastedAmount } from './donor-amount';
   selector: 'app-donor-amount',
   standalone: true,
   template: `<label>
-    <input #field type="text" inputmode="decimal" autocomplete="off" dir="ltr"
+    <input #field data-form-style="custom" type="text" inputmode="decimal" placeholder="0" autocomplete="off" dir="ltr"
       [attr.aria-label]="label" [value]="display" (focus)="field.select()"
       (beforeinput)="before($event, field)" (input)="update(field)"
       (paste)="paste($event, field)" (drop)="$event.preventDefault()">
     <span aria-hidden="true">₪</span>
   </label>`,
   styles: [`
-    :host { display:block; min-width:0; }
-    label { display:flex; gap:5px; align-items:center; background:white; color:#214e40;
-      border:1px solid #b8cec0; border-radius:7px; padding:8px; }
-    label:focus-within { outline:2px solid #7660bd; outline-offset:2px; }
-    input { font:inherit; font-weight:600; font-size:16px; font-variant-numeric:tabular-nums;
-      text-align:right; width:100%; min-width:0; border:0; padding:0; outline:none; color:inherit; }
+    :host { display:block; min-width:0; width:100%; }
+    label { display:block; position:relative; margin:0; padding:0; }
+    label input[type="text"] {
+      box-sizing:border-box; appearance:none; width:100%; min-width:0; height:44px; margin:0;
+      padding:0 12px 0 36px; background:#fff; border:1px solid #c7d4ca; border-radius:6px;
+      outline:none; box-shadow:none; line-height:normal; font-family:inherit;
+      font-size:16px; font-weight:600; text-align:right; direction:ltr; color:#214b3d;
+      font-variant-numeric:tabular-nums;
+    }
+    label input[type="text"]:focus { border-color:#287868; box-shadow:0 0 0 2px #28786820; }
+    input::placeholder { color:#929e96; font-weight:400; }
+    span { position:absolute; left:12px; top:50%; transform:translateY(-50%);
+      font-size:14px; line-height:1; color:#597163; pointer-events:none; }
+    @media(max-width:600px) {
+      :host(.compact) label input[type="text"] { padding:0 8px 0 26px; font-size:14px; }
+      :host(.compact) span { left:8px; font-size:12px; }
+    }
   `],
 })
 export class DonorAmountComponent {
@@ -30,7 +41,7 @@ export class DonorAmountComponent {
   @Input() set cents(value: number | null) {
     if (this.current === value) return;
     this.current = value;
-    this.display = value === null ? '' : new Intl.NumberFormat('en-US', {
+    this.display = !value ? '' : new Intl.NumberFormat('en-US', {
       minimumFractionDigits: value % 100 ? 2 : 0,
     }).format(value / 100);
   }

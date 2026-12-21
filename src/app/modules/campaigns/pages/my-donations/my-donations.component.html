@@ -66,9 +66,11 @@
       <button class="outline-btn" (click)="loadTargets()">{{ searchError ? 'ניסיון נוסף' : 'טעינת מטרות נוספות' }}</button>
     }
   </ng-template>
-  <ng-template #ring let-data let-unit="unit">
+  <ng-template #ring let-data let-unit="unit" let-share="share">
     <div class="donut-layout">
-      <div class="donut" aria-hidden="true" [style.background]="data.background"></div>
+      <div class="donut" aria-hidden="true" [style.background]="data.background">
+        @if (share !== undefined) { <span class="donut-label"><strong>{{ share | number:'1.0-0' }}%</strong><small>הוקצה</small></span> }
+      </div>
       <div class="legend">
         @for (part of data.slices; track $index) {
           <div><i [style.background]="part.color"></i><span>{{ part.label }}</span>
@@ -190,7 +192,7 @@
       <h3>{{ title }}</h3>
       <input type="search" class="search" [attr.aria-label]="'חיפוש · ' + title" [(ngModel)]="query[preferenceType]"
         [placeholder]="preferenceType === 'category' ? 'חיפוש תחום או תת־תחום' : 'חיפוש ברשימה שנטענה'">
-      <div class="scroll-list" [class.prefs-grid]="preferenceType === 'category'">
+      <div class="scroll-list" [class.pick-list]="preferenceType !== 'category'" [class.prefs-grid]="preferenceType === 'category'">
         @for (item of matches(preferenceType, query[preferenceType]); track keyOf(item)) {
           <div>
             <button class="pref-card" [attr.aria-pressed]="draft.preferences.has(keyOf(item))" (click)="draft.toggle(item)">
@@ -217,86 +219,106 @@
     <button class="button primary" (click)="openView('plan')">לתכנון חלוקת התקציב ←</button>
   }
   @if (view === 'plan') {
-    <div class="section-intro"><h2>תיק הנתינה שלי</h2></div>
-    <div class="mode-compact">
-      <label for="giving-mode">אופן ניהול הנתינה</label>
-      <select id="giving-mode">
-        <option>ניהול עצמי</option>
-        <option disabled>המונים מציעה, אני מאשר · בהמשך</option>
-        <option disabled>יד חופשית לפי הכללים שלי · בהמשך</option>
-      </select>
+    <div class="plan-topbar">
+      <div class="section-intro">
+        <h2>תיק הנתינה שלי</h2>
+        <p>קבעו תקציב חודשי וחלקו אותו בין המטרות שבחרתם.</p>
+      </div>
+      <div class="mode-compact">
+        <label for="giving-mode">אופן ניהול הנתינה</label>
+        <select data-form-style="custom" id="giving-mode">
+          <option>ניהול עצמי</option>
+          <option disabled>המונים מציעה · בהמשך</option>
+          <option disabled>יד חופשית · בהמשך</option>
+        </select>
+      </div>
     </div>
-    <ng-container *ngTemplateOutlet="temporary" />
-    <div class="plan-grid">
-      <section class="plan-settings">
-        <div class="plan-field">
-          <h3>תקציב הנתינה</h3>
-          <div class="budget-pair">
-            <div><small>תקציב חודשי</small><app-donor-amount label="תקציב חודשי בשקלים" [(cents)]="draft.budget" /></div>
-            <div><small>יעד שנתי לפי התקציב</small><div class="summary-figure">{{ cents(annual) }}</div></div>
-          </div>
-          <div class="presets">
-            @for (sum of [250,500,1000,2000]; track sum) {
-              <button [class.chosen]="draft.budget === sum * 100" (click)="draft.budget = sum * 100">{{ fmtMoney(sum) }}</button>
-            }
-          </div>
+    @let balance = remaining;
+    @let over = balance !== null && balance < 0;
+    <div class="budget-strip">
+      <div class="budget-edit">
+        <span class="field-label">תקציב חודשי</span>
+        <app-donor-amount label="תקציב חודשי בשקלים" [(cents)]="draft.budget" />
+        <div class="presets">
+          @for (sum of [250,500,1000,2000]; track sum) {
+            <button [class.chosen]="draft.budget === sum * 100" (click)="draft.budget = sum * 100">{{ sum | number }}</button>
+          }
         </div>
-        <div class="plan-field">
-          <div class="heading-line"><h3>העדפות הנתינה הנוכחיות</h3><button class="link-btn" (click)="openView('preferences')">עדכון ←</button></div>
-          <p class="muted">נבחרו {{ draft.preferences.size }} מטרות</p>
-          @if (draft.preferences.size) { <button class="outline-btn" (click)="addPreferences()">הוספת המטרות לתיק</button> }
+      </div>
+      <div class="budget-kpi"><span class="field-label">יעד שנתי</span><strong class="budget-value">{{ cents(annual) }}</strong></div>
+      <div class="budget-kpi"><span class="field-label">הוקצה בחודש</span><strong class="budget-value">{{ cents(allocated) }}</strong></div>
+      <div class="budget-kpi remainder" role="status"><span class="field-label">{{ over ? 'חריגה מהתקציב' : 'נותר להקצאה' }}</span>
+        <strong class="budget-value" [class.over]="over">{{ cents(balance) }}</strong>
+      </div>
+    </div>
+    <div class="plan-rules">
+      <label class="checkline"><input type="checkbox" [(ngModel)]="draft.includeExisting" [disabled]="committed === null">
+        לכלול הוראות קבע פעילות בשקלים בתקציב החודשי</label>
+      @if (recurringError || recurringLoading) { <span role="status">{{ recurringError || 'טוען הוראות קבע…' }}</span> }
+      @else if (committed === null) { <span role="status">סכום הוראות הקבע אינו זמין</span> }
+      <button class="link-btn" (click)="openView('preferences')">עריכת העדפות ({{ draft.preferences.size }}) ←</button>
+    </div>
+    <section class="allocation-section">
+      <div class="allocation-heading">
+        <div><h2>המטרות בתיק שלי</h2><p>בחרו יעד והגדירו לו סכום חודשי.</p></div>
+        <div class="plan-quick-buttons">
+          <button class="outline-btn" [disabled]="!canDivide" (click)="draft.distribute(committed)">חלוקה שווה</button>
+          <button #togglePicker class="button primary" [attr.aria-expanded]="pickerOpen" aria-controls="target-picker"
+            (click)="pickerOpen = !pickerOpen">{{ pickerOpen ? 'סגירת הבחירה' : 'הוספת יעד +' }}</button>
         </div>
-        <div class="plan-field">
-          <h3>הוספת יעד לתיק</h3>
+      </div>
+      @if (pickerOpen) {
+        <div class="target-picker" id="target-picker" (keydown.escape)="pickerOpen = false; togglePicker.focus()">
           <div class="target-tabs">
             @for (type of targetTypes; track type[0]) {
               <button [attr.aria-pressed]="type[0] === targetType" (click)="targetType = type[0]; targetSearch = ''">{{ type[1] }}</button>
             }
+            @if (draft.preferences.size) { <button (click)="addPreferences()">הוספת המטרות המועדפות</button> }
           </div>
-          <input type="search" class="target-search" placeholder="חיפוש יעד" aria-label="חיפוש יעד" [(ngModel)]="targetSearch">
+          <input type="search" class="target-search" placeholder="חיפוש עמותה, קמפיין או תחום" aria-label="חיפוש יעד" [(ngModel)]="targetSearch">
           <div class="target-list scroll-list">
-            @for (item of matches(targetType, targetSearch); track item.id) {
+            @for (item of matches(targetType, targetSearch); track keyOf(item)) {
               <div class="target-option"><span>{{ targetName(item) }}</span><button [disabled]="draft.allocations.has(keyOf(item))" (click)="draft.add(item)">{{ draft.allocations.has(keyOf(item)) ? 'בתיק' : '+ הוספה' }}</button></div>
             } @empty { @if (targetType === 'category' || (!searching && !searchError)) { <p>לא נמצאו יעדים ברשימה שנטענה.</p> } }
           </div>
           @if (targetType !== 'category') { <ng-container *ngTemplateOutlet="more" /> }
+          <button class="link-btn" (click)="pickerOpen = false; togglePicker.focus()">סיום בחירה</button>
         </div>
-        <div class="plan-field">
-          <h3>כללי ניהול</h3>
-          <label><input type="checkbox" [(ngModel)]="draft.includeExisting" [disabled]="committed === null"> לכלול הוראות קבע פעילות בשקלים בתקרה החודשית</label>
-          @if (recurringError || recurringLoading) { <p role="status">{{ recurringError || 'טוען הוראות קבע…' }}</p> }
-          <p class="small-note">סכומים במטבעות אחרים מוצגים בנפרד בסקירה.</p>
-        </div>
-        <div class="plan-field">
-          <h3>עריכת ההקצאות</h3>
+      }
+      @let chart = planChart;
+      <div class="allocation-grid" [class.no-chart]="!chart">
+        <div class="allocation-editor">
+          @if (draft.allocations.size) {
+            <div class="alloc-header"><span>יעד</span><span>סכום בחודש (₪)</span><span></span></div>
+          }
+          @if (draft.includeExisting) {
+            <div class="mini-row"><span>הוראות קבע קיימות בתקציב</span><b class="amount">{{ cents(committed) }}</b></div>
+          }
           <div class="alloc-rows">
             @for (row of draft.allocations.values(); track keyOf(row.target)) {
               <div class="alloc-row">
-                <div class="alloc-name"><b>{{ targetName(row.target) }}</b><small>{{ row.target.kind === 'campaign' ? 'קמפיין' : 'יעד תכנוני' }}</small></div>
-                <app-donor-amount [label]="'הקצאה בשקלים עבור ' + targetName(row.target)" [(cents)]="row.cents" />
+                <div class="alloc-name"><i aria-hidden="true" [style.background]="row.cents ? chart?.slices?.[sliceIndex(row.target)]?.color : null"></i><b>{{ targetName(row.target) }}</b><small>{{ row.target.kind === 'campaign' ? 'קמפיין' : row.target.kind === 'category' ? 'תחום' : 'עמותה' }}</small></div>
+                <app-donor-amount class="compact" [label]="'הקצאה בשקלים עבור ' + targetName(row.target)" [(cents)]="row.cents" />
                 <button class="remove" [attr.aria-label]="'הסרת ' + row.target.label" (click)="draft.allocations.delete(keyOf(row.target))">×</button>
               </div>
-            } @empty { <p class="muted">הוסיפו יעד כדי להתחיל לחלק את התקציב.</p> }
+            } @empty {
+              <div class="plan-empty"><strong>עדיין לא נבחרו יעדים</strong>הוסיפו עמותה, קמפיין או תחום כדי להתחיל לחלק את התקציב.</div>
+            }
           </div>
-          <button class="equal-btn" [disabled]="!canDivide" (click)="draft.distribute(committed)">חלוקה שווה בין היעדים</button>
-          <p class="small-note">חלוקה שווה מחליפה את הסכומים שהוזנו בטיוטה.</p>
         </div>
-      </section>
-      <section class="plan-allocation">
-        <h3>חלוקת התקציב החודשית</h3>
-        <div class="alloc-total"><span>תקציב מתוכנן</span><strong>{{ draft.budget ? cents(draft.budget) : 'טרם נקבע' }}</strong></div>
-        <div class="alloc-total"><span>הוראות קבע פעילות בשקלים</span><b>{{ cents(committed) }}</b></div>
-        @if (planChart; as chart) {
-          <ng-container *ngTemplateOutlet="ring; context: { $implicit: chart, unit:'ILS' }" />
-        } @else if (!draft.budget) { <p class="muted">קבעו תקציב כדי לראות את החלוקה.</p> }
-        <div class="alloc-balance" role="status" [class.over]="remaining === null || remaining < 0">
-          @if (remaining === null) { {{ draft.includeExisting && committed === null ? 'סכום ההוראות אינו זמין' : 'יש להזין סכומים בין 0 למיליון ש״ח, עד שתי ספרות אחרי הנקודה' }} }
-          @else { <span>{{ remaining < 0 ? 'חריגה מהתקציב' : 'נותר להקצאה' }}</span><strong>{{ cents(remaining) }}</strong> }
-        </div>
-      </section>
+        @if (chart) {
+          <aside class="allocation-visual"><h3>חלוקת התקציב</h3>
+            <ng-container *ngTemplateOutlet="ring; context: { $implicit: chart, unit:'ILS', share:100 * (allocated || 0) / chart.total }" />
+          </aside>
+        }
+      </div>
+    </section>
+    <div class="plan-bottom">
+      @if (balance === null) { <p role="status">יש להשלים את הסכומים כדי לחשב את היתרה.</p> }
+      <p class="draft-message">טיוטה זמנית בלבד עד לרענון או לעזיבה · אין חיוב או שינוי בהוראות קבע.</p>
+      <button class="button primary" [disabled]="balance === null || over" (click)="openView('overview')">סיום עריכת הטיוטה</button>
     </div>
   }
-
   @if (view === 'activity') {
     <div class="section-intro"><h2>התרומות והקבלות שלי</h2><p>כל התרומות, המסמכים והתרומות החודשיות המשויכות לחשבון.</p></div>
     <div class="target-tabs history-tabs">
@@ -305,15 +327,18 @@
     </div>
     <section class="activity-section">
     @if (!recurringView) {
-      <div class="heading-line">
+      <div class="history-toolbar">
         <h2>היסטוריית תרומות</h2>
-        @if (!loading && !error) {
-          <div class="toolbar-right">
-            <input type="search" placeholder="חיפוש קמפיין או עמותה" aria-label="חיפוש קמפיין או עמותה" [(ngModel)]="historyQuery">
-            <select aria-label="שנת תשלום" [(ngModel)]="historyYear">
+        @if (!loading && !error && donations.length) {
+          <div class="history-controls">
+            <input data-form-style="custom" type="search" class="search" placeholder="חיפוש קמפיין או עמותה" aria-label="חיפוש קמפיין או עמותה" [(ngModel)]="historyQuery">
+            <select data-form-style="custom" aria-label="שנת תשלום" [(ngModel)]="historyYear">
               <option value="">כל השנים</option>
               @for (year of years; track year) { <option [value]="year">{{ year }}</option> }
             </select>
+            @if (historyYear || historyQuery) {
+              <button class="outline-btn" (click)="historyYear = ''; historyQuery = ''">ניקוי סינון</button>
+            }
           </div>
         }
       </div>

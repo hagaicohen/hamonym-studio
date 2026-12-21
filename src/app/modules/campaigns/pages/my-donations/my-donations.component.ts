@@ -85,6 +85,11 @@ export class MyDonationsComponent implements OnInit {
     this.currency = currency;
     this.charts = paymentCharts(this.donations, currency, new Date());
   }
+  sliceIndex(target: GivingTarget) {
+    const offset = this.draft.includeExisting && this.committed ? 1 : 0;
+    return offset + Array.from(this.draft.allocations.values()).filter(row => row.cents)
+      .findIndex(row => row.target === target);
+  }
   get planChart() {
     const left = this.remaining;
     if (!this.draft.budget || left === null || left < 0) return null;
@@ -98,6 +103,7 @@ export class MyDonationsComponent implements OnInit {
   }
   readonly targetTypes = [['organization','עמותות'], ['campaign','קמפיינים'], ['category','תחומים']] as const;
   targetType: TargetKind = 'organization';
+  pickerOpen = false;
   targetSearch = '';
   query = {organization:'', campaign:'', category:''};
   historyQuery = '';
@@ -167,6 +173,10 @@ export class MyDonationsComponent implements OnInit {
   get committed() {
     if (this.recurringLoading || this.recurringError || this.monthlySummary.incomplete) return null;
     return this.monthlySummary.totals.find(t => t.currency === 'ILS')?.cents ?? 0;
+  }
+  get allocated() {
+    const balance = this.remaining;
+    return this.draft.budget === null || balance === null ? null : this.draft.budget - balance;
   }
   get remaining() { return this.draft.balance(this.committed); }
   get canDivide() {
