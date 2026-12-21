@@ -1,30 +1,53 @@
 <app-topbar [publicPage]="true" />
-<div class="welcome-page">
-
-  <div class="welcome-content">
-
-    <h1 class="welcome-title">
-      ברוכים הבאים{{ userName ? ' ' + userName : '' }}
-    </h1>
-    <p class="welcome-subtitle">מה תרצה לעשות?</p>
-
-    <div class="welcome-cards">
-      <button
-        *ngFor="let card of cards"
-        class="welcome-card"
-        (click)="select(card)"
-      >
-        <span class="card-icon" aria-hidden="true">
-          <lucide-icon [img]="card.icon" [size]="iconSize" [strokeWidth]="iconStroke"></lucide-icon>
-        </span>
-        <div class="card-text">
-          <span class="card-title">{{ card.title }}</span>
-          <span class="card-description">{{ card.description }}</span>
+<div class="welcome-page" dir="rtl" lang="he">
+  <main>
+    <section class="hero" aria-labelledby="welcome-title">
+      <div class="hero-copy">
+        <div class="welcome">
+          <span class="sun" aria-hidden="true">✳</span>
+          <span>@if (userName; as name) {<bdi>{{ name }}</bdi>, }ברוך הבא להמונים!</span>
         </div>
-        <lucide-icon class="card-arrow" [img]="ChevronLeft" [size]="arrowSize" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
-      </button>
-    </div>
+        <h1 id="welcome-title">ביחד אפשר להפוך<br> <span>רעיון לשינוי אמיתי.</span></h1>
+        <p>כאן אפשר לגייס תמיכה למטרה חשובה, לעזור לקהילה או לרתום את האנשים סביבך לעשייה טובה. בחר איך תרצה להתחיל, ואנחנו נלווה אותך בצעדים הראשונים.</p>
+        <button type="button" class="primary" aria-controls="paths"
+                (click)="paths.focus({ preventScroll: true }); paths.scrollIntoView()">
+          בואו נתחיל <span aria-hidden="true">←</span>
+        </button>
+        <div class="time">תוך כמה דקות אפשר להתחיל את הצעד הראשון.</div>
+      </div>
+      <div class="hero-photo">
+        <img src="/homebannernew.webp" width="1500" height="507" fetchpriority="high"
+             alt="קהל גדול מרים ידיים יחד במפגש קהילתי">
+      </div>
+    </section>
 
-  </div>
-
+    <section #paths id="paths" tabindex="-1" aria-labelledby="paths-title">
+      <div class="section-head">
+        <div>
+          <h2 id="paths-title">איך תרצה לעשות טוב היום?</h2>
+          <p>בחר את המסלול שמתאים לך. אפשר לחזור ולבחור מסלול נוסף בהמשך.</p>
+        </div>
+      </div>
+      <div class="paths">
+        @for (card of cards; track card.id) {
+          <article class="path welcome-card">
+            <div class="path-top">
+              <span class="symbol" aria-hidden="true">
+                <lucide-icon [img]="card.icon" [size]="25" [strokeWidth]="1.7" />
+              </span>
+              <h3>{{ card.title }}</h3>
+            </div>
+            <p>{{ card.description }}</p>
+            <ul>
+              @for (point of card.points; track point) { <li>{{ point }}</li> }
+            </ul>
+            <button type="button" class="cta" (click)="select(card)">
+              {{ card.label }} <span aria-hidden="true">←</span>
+            </button>
+          </article>
+        }
+      </div>
+    </section>
+    <div class="after"><span aria-hidden="true">✓</span> כל המסלולים נשארים זמינים עבורך גם לאחר הבחירה.</div>
+  </main>
 </div>

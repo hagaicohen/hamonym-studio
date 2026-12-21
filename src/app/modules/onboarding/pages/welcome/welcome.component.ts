@@ -1,7 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Building2, HandHeart, Megaphone, ChevronLeft } from 'lucide-angular';
-import { HM_ICON_SIZE, HM_ICON_STROKE } from '../../../../shared/ui/design-system/icons';
+import { LucideAngularModule, Building2, Heart, Megaphone } from 'lucide-angular';
 import { Router } from '@angular/router';
 import { TopbarComponent } from '../../../../core/layout/topbar/topbar.component';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -18,33 +17,46 @@ export class WelcomeComponent {
   private auth = inject(AuthService);
   get authenticated(): boolean { return !!this.auth.getToken(); }
   get fullName(): string { return this.authenticated ? this.auth.currentUser()?.full_name || this._loadUserName() : ''; }
-  get userName(): string { return this.fullName.split(' ')[0]; }
-
-  readonly iconSize = HM_ICON_SIZE.lg;
-  readonly arrowSize = HM_ICON_SIZE.md;
-  readonly iconStroke = HM_ICON_STROKE;
-  readonly ChevronLeft = ChevronLeft;
+  get userName(): string { return this.fullName.trim().split(/\s+/)[0]; }
 
   readonly cards = [
     {
       id: 'org',
       icon: Building2,
-      title: 'הקמת עמותה / ארגון',
-      description: 'פתח עמותה או ארגון כדי לגייס תרומות',
+      title: 'אני רוצה לגייס כספים',
+      description: 'יש לך עמותה, ארגון או מטרה שחשובה לך? הקם את מרחב הפעילות שלך והתחל לבנות קמפיין גיוס.',
+      points: [
+        'הקמת עמותה או ארגון במערכת',
+        'יצירת דף קמפיין עם הסיפור שלך',
+        'מעקב אחר תרומות ושגרירים',
+      ],
+      label: 'להקמת עמותה / ארגון',
       route: '/organization-registration',
     },
     {
       id: 'donate',
-      icon: HandHeart,
-      title: 'מציאת קמפיין לתרומה',
-      description: 'חפש פרויקטים ועמותות לתמיכה',
+      icon: Heart,
+      title: 'אני רוצה לתרום',
+      description: 'גלה אנשים ויוזמות שעושים שינוי, בחר מטרה שמדברת אליך והיה חלק מההצלחה שלהם.',
+      points: [
+        'גילוי קמפיינים ומטרות לתמיכה',
+        'תרומה בסכום שמתאים לך',
+        'צפייה בתרומות ובקבלות שלך',
+      ],
+      label: 'למציאת קמפיין',
       route: '/campaigns/discover',
     },
     {
       id: 'ambassador',
       icon: Megaphone,
-      title: 'הצטרפות כשגריר',
-      description: 'גייס תרומות עבור קמפיין קיים',
+      title: 'אני רוצה להיות שגריר',
+      description: 'המטרה חשובה לך? צור דף גיוס אישי, שתף עם חברים ומשפחה והגדל את ההשפעה שלך.',
+      points: [
+        'הצטרפות לקמפיין קיים',
+        'קבלת דף שגריר אישי לשיתוף',
+        'מעקב אחר הגיוס וההתקדמות שלך',
+      ],
+      label: 'להצטרפות כשגריר',
       route: '/campaigns/discover',
       queryParams: { mode: 'ambassador' },
     },

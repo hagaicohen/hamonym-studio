@@ -145,6 +145,23 @@
 .public-ambassador-identity { display: flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 0.5rem; }
 .public-ambassador-avatar { width: 2rem; height: 2rem; border-radius: 50%; overflow: hidden; background: #eef5f1; color: #246f65; }
 
+/* Scope media clipping to public renderers. Leave data cards and scroll geometry intact. */
+:host ::ng-deep app-campaign-preview .hm-hero--in-column,
+:host ::ng-deep app-simple-studio-public-page #preview.preview [data-part="hero"],
+:host ::ng-deep app-simple-studio-public-page #preview.preview [data-part="hero"] > .hero,
+:host ::ng-deep app-simple-studio-public-page #preview.preview :is(.cex-panel-media, .cex-panel-poster) {
+  border-radius: 0;
+}
+/* Panorama sets an important radius on both the media and its clipping parent. */
+:host ::ng-deep app-simple-studio-public-page #preview.preview.desktop.layout-panorama > [data-part="hero"],
+:host ::ng-deep app-simple-studio-public-page #preview.preview.desktop.layout-panorama > [data-part="hero"] > .hero {
+  border-radius: 0 !important;
+}
+:host ::ng-deep app-simple-studio-public-page #preview.preview .ham-hero-catalog-frame {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
 /* Unsplit archive videos retain their own ratio-sized frame. */
 :host ::ng-deep #preview .ham-archive-content .ham-hero-catalog-frame:not(.ham-split-opening) > [data-hero-media="video"] {
   box-sizing: border-box;

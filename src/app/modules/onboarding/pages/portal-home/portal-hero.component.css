@@ -2,7 +2,7 @@
 *, *::before, *::after { box-sizing:border-box; }
 .hero {
   position: relative; isolation: isolate; overflow: hidden;
-  min-block-size: 210px; border-radius: 12px; background: #303d35;
+  min-block-size: 210px; border-radius: 0; background: #303d35;
   display: flex; align-items: center; padding: 22px 32px; color: white;
 }
 .hero-photo {
@@ -37,7 +37,7 @@
   .hero h1 { font-size: 27px; }
 }
 
-.hero-discover { min-block-size:172px; padding:16px 28px; }
+.hero-discover { min-block-size:172px; padding:16px 28px; border-radius:12px; }
 .hero-discover h1 { font-size:30px; margin-block-end:6px; }
 .hero-discover p { margin-block-end:12px; }
 .hero-discover input { padding-block:8px; }
