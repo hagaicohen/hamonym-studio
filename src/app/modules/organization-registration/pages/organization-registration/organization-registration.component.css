@@ -5,7 +5,7 @@
   --org-line: #dce4df;
   --org-muted: #586b62;
 }
-.registration { max-inline-size:1080px; margin-inline:auto; padding-bottom:24px; color:#25333a; line-height:1.55; overflow-wrap:anywhere; }
+.registration { padding-bottom:24px; color:#25333a; line-height:1.55; overflow-wrap:anywhere; }
 .intro { display:flex; align-items:center; justify-content:space-between; gap:16px; background:#eaf1e9; padding:17px 22px; }
 .intro h1 { color:var(--org-deep); line-height:1.25; font-size:29px; margin:0 0 5px; }
 .intro p { margin:0; color:var(--org-muted); font-size:15px; }
@@ -24,16 +24,13 @@
 .wizard-steps {
   position:relative;
   box-sizing:border-box;
-  margin:16px auto 0;
+  margin-top:16px;
   padding:clamp(18px, 2vw, 24px);
   border:1px solid var(--org-line);
   border-radius:10px;
   background:white;
   transition:opacity .15s ease;
 }
-.wizard-steps[data-step="3"] { max-inline-size:860px; }
-.wizard-steps[data-step="4"], .wizard-steps[data-step="5"] { max-inline-size:960px; }
-.wizard-steps[data-step="6"] { max-inline-size:1000px; }
 @media (max-width:768px) {
   .intro { display:block; padding:15px 16px; }
   .intro h1 { font-size:24px; }

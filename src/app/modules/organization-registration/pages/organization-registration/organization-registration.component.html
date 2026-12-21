@@ -151,7 +151,7 @@
 
   <!-- While another draft loads, the form is dimmed and inert so nothing can be
        typed into the registration that is about to be replaced. -->
-  <div class="wizard-steps" [attr.data-step]="currentStep" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
+  <div class="wizard-steps" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
     @if (currentStep === 1) {
       <app-step-entity (continue)="nextStep()"> </app-step-entity>
     }
