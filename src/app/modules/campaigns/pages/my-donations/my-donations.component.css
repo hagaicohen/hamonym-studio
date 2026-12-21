@@ -1,126 +1,93 @@
-:host { display: block; }
-
-.md-page {
-  min-height: var(--route-viewport-height, 100dvh);
-  background: #f8f9ff;
-  direction: rtl;
-  padding: 24px 24px 60px;
+:host {
+  display:block;
+  --ink:#202c36;
+  --muted:#66736f;
+  --line:#e0e5e2;
+  --green:#226b60;
+  --deep:#174a40;
 }
-
-.md-header {
-  max-width: 700px;
-  margin: 0 auto 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+*, *::before, *::after { box-sizing:border-box; }
+.md-page { max-width:1250px; margin:20px auto; color:var(--ink); font-size:15px; overflow-wrap:anywhere; }
+h1, h2, h3, p { margin:0; }
+button { cursor:pointer; font:inherit; }
+a { text-decoration:none; }
+:is(button, a, summary):focus-visible { outline:3px solid #a18bdf; outline-offset:3px; }
+.hero-copy, .hero-image { min-width:0; }
+.wide { grid-column:span 3; }
+details { margin-top:16px; font-size:14px; color:var(--muted); }
+summary { cursor:pointer; color:var(--deep); }
+details p { margin:8px 0; }
+details bdi { display:block; margin-bottom:8px; }
+.campaign { display:flex; align-items:center; gap:10px; }
+.md-kpi-label { color:var(--muted); font-size:12px; }
+.button{border:1px solid #bdd1c7;border-radius:8px;background:#fff;color:var(--deep);padding:11px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.button.primary{background:var(--green);border-color:var(--green);color:white}
+.button.small{padding:7px 12px;font-size:13px}
+.button:hover{filter:brightness(.97)}
+.hero{display:grid;grid-template-columns:1.45fr 1fr;border:1px solid #dce6dc;background:#eaf2e9;min-height:180px;overflow:hidden;position:relative}
+.hero-copy{padding:28px 35px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero-image{position:relative;min-height:100%;background:#748777}
+.hero-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.hero-image:after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,#eaf2e925,transparent 65%)}
+.hero h1{font-size:35px;line-height:1.2;letter-spacing:-.7px;color:#214b3d;font-weight:800}
+.hero p{color:#546d60;margin:10px 0 18px;line-height:1.6;font-size:16px}
+.hero-actions{display:flex;gap:9px;flex-wrap:wrap}
+.tabs{display:flex;align-items:center;gap:24px;margin:20px 0 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;border-bottom:3px solid transparent;background:transparent;color:#606b69;padding:10px 3px 12px;font-weight:650}
+.tabs button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+.tabs button:hover{color:var(--green)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);background:white;border:1px solid var(--line);border-radius:12px;padding:17px 6px;margin-bottom:19px}
+.metric{padding:3px 18px;border-left:1px solid var(--line);min-width:0}
+.metric:last-child{border:0}
+.metric span{color:var(--muted);font-size:13px;display:block;margin-bottom:8px}
+.metric strong{font-size:28px;color:var(--deep);letter-spacing:-.4px;font-variant-numeric:tabular-nums;display:block;line-height:1.15}
+.metric small{font-size:12px;color:#777f79;display:block;margin-top:6px}
+.section{background:white;border:1px solid var(--line);border-radius:12px;padding:22px;margin:0 0 19px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.section-title h2{font-size:21px;letter-spacing:-.25px}
+.section-title p{color:var(--muted);font-size:14px;line-height:1.6;margin-top:5px}
+.empty{display:flex;gap:15px;align-items:center;background:#f8faf8;border:1px dashed #d7e2d8;padding:20px;border-radius:10px;min-height:120px}
+.empty-icon{width:49px;height:49px;border-radius:50%;background:#e7f1e9;color:#287262;display:grid;place-items:center;font-size:29px;flex:none}
+.empty h3{font-size:16px;margin-bottom:5px}
+.empty p{font-size:13px;color:var(--muted);line-height:1.6}
+.empty .button{margin-right:auto}
+.donations-table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+.donations-table th,.donations-table td{padding:12px;border-bottom:1px solid #e5ebe6}
+.donations-table th{font-size:12px;color:#64736b;background:#f7f9f8}
+.donations-table td.amount{text-align:right;color:#254c3e;font-weight:bold;font-variant-numeric:tabular-nums}
+.donations-table .paid{color:#226b60;background:#e8f2eb;padding:5px 8px;border-radius:6px;font-size:12px}
+@media (max-width:850px) {
+.hero-copy{padding:22px}
+.hero h1{font-size:30px}
+.metrics{padding:13px 4px}
+.metric{padding:3px 12px}
+.metric strong{font-size:24px}
+.section{padding:17px}
+.empty{flex-wrap:wrap}
+.empty .button{margin:0}
 }
-
-.md-logo { height: 30px; }
-
-.md-logout {
-  padding: 7px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+@media (max-width:650px) {
+.hero{grid-template-columns:1fr}
+.hero-copy{padding:22px}
+.hero h1{font-size:29px}
+.hero p{font-size:15px}
+.hero-image{min-height:130px;aspect-ratio:3/1}
+.hero-actions .button{font-size:13px;padding:9px 11px}
+.tabs{gap:18px;margin:13px 0 14px}
+.tabs button{font-size:13px}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+.metric{padding:13px;border-bottom:1px solid var(--line)}
+.metric:nth-child(2){border-left:0}
+.metric:nth-child(n+3){border-bottom:0}
+.metric strong{font-size:24px}
+.metric small{font-size:11px}
+.section{padding:15px;margin-bottom:14px}
+.section-title{align-items:flex-start;flex-wrap:wrap}
+.section-title h2{font-size:20px}
+.empty{padding:15px;gap:10px}
+.empty>div:nth-child(2){flex:1;min-width:150px}
+.empty .button{width:100%}
 }
-
-.md-logout:hover { border-color: #cbd5e1; }
-
-.md-hero {
-  max-width: 700px;
-  margin: 0 auto 28px;
-  text-align: center;
-}
-
-.md-title {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  margin: 0 0 6px;
-}
-
-.md-subtitle { font-size: 14px; color: #64748b; margin: 0; }
-
-.md-loading,
-.md-error {
-  max-width: 700px;
-  margin: 0 auto;
-  padding: 48px;
-  text-align: center;
-  color: #64748b;
-}
-
-.md-error { color: #ef4444; }
-
-/* KPI ROW */
-.md-kpi-row {
-  max-width: 700px;
-  margin: 0 auto 24px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.md-kpi-card {
-  background: #fff;
-  border: 1px solid #e8edf3;
-  border-radius: 12px;
-  padding: 18px 14px;
-  text-align: center;
-}
-
-.md-kpi-value {
-  font-size: 20px;
-  font-weight: 800;
-  color: #583cd6;
-  margin-bottom: 4px;
-}
-
-.md-kpi-label { font-size: 12px; color: #64748b; }
-
-/* EMPTY */
-.md-empty {
-  max-width: 700px;
-  margin: 0 auto;
-  padding: 48px 24px;
-  text-align: center;
-  color: #94a3b8;
-}
-
-.md-empty-icon { font-size: 36px; margin-bottom: 10px; }
-
-.md-empty a {
-  display: inline-block;
-  margin-top: 12px;
-  color: #583cd6;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-/* LIST */
-.md-list {
-  max-width: 700px;
-  margin: 0 auto;
-  background: #fff;
-  border: 1px solid #e8edf3;
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.md-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.md-item:last-child { border-bottom: none; }
-
 .md-item-logo,
 .md-item-logo-placeholder {
   width: 36px;
@@ -146,14 +113,11 @@
   font-size: 14px;
   font-weight: 700;
   color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .md-item-entity {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--muted);
   margin-top: 2px;
 }
 
@@ -161,66 +125,9 @@
   font-size: 12px;
   color: #475569;
   margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.md-item-amount {
-  font-size: 15px;
-  font-weight: 800;
-  color: #1e293b;
-  white-space: nowrap;
-}
-
-.md-item-receipt {
-  padding: 6px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  color: #583cd6;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.md-item-receipt:hover { border-color: #583cd6; background: #f5f3ff; }
-
-@media (max-width: 560px) {
-  .md-item { flex-wrap: wrap; }
-  .md-item-receipt { order: 4; margin-inline-start: 48px; }
-}
-
-/* RECURRING SECTION */
-.md-section-title {
-  max-width: 700px;
-  margin: 0 auto 12px;
-  font-size: 15px;
-  font-weight: 800;
-  color: #1e293b;
-}
-
-.md-recurring-list {
-  max-width: 700px;
-  margin: 0 auto 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.md-recurring-card {
-  background: #fff;
-  border: 1px solid #e8edf3;
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.md-recurring-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
+.mobile-label { display:none; }
 .md-status-badge {
   padding: 4px 10px;
   border-radius: 999px;
@@ -231,7 +138,7 @@
   color: #64748b;
 }
 
-.md-status-active   { background: #dcfce7; color: #16a34a; }
+.md-status-active   { background: #e8f2eb; color: var(--green); }
 .md-status-paused   { background: #fef3c7; color: #b45309; }
 .md-status-cancelled,
 .md-status-inactive,
@@ -362,12 +269,14 @@
   justify-content: center;
   padding: 20px;
   z-index: 100;
+  overflow:auto;
 }
 
 .md-modal {
   background: #fff;
   border-radius: 16px;
   max-width: 420px;
+  margin-block:auto;
   width: 100%;
   padding: 24px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
@@ -458,4 +367,20 @@
 
 @keyframes md-modal-spin {
   to { transform: rotate(360deg); }
+}
+
+.md-recurring-charge-row, .md-recurring-actions, .md-modal-buttons { flex-wrap:wrap; }
+@media (max-width:750px) {
+  .mobile-label { display:inline; }
+  .donations-table, .donations-table tbody { display:block; }
+  .donations-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .donations-table tr { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+  .donations-table td { border:0; padding:0; min-width:0; }
+  .donations-table td:first-child { flex-basis:100%; }
+}
+@media (max-width:650px) {
+  .wide { grid-column:span 2; }
+  .tabs { column-gap:12px; row-gap:0; }
+
+  .md-page { margin-top:12px; }
 }

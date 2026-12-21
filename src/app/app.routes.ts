@@ -236,6 +236,9 @@ export const routes: Routes = [
         .then(m => m.PortalHomeComponent) },
       { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
         .then(m => m.CampaignDiscoverComponent) },
+      { path: 'my-donations', canActivate: [authGuard],
+        loadComponent: () => import('./modules/campaigns/pages/my-donations/my-donations.component')
+          .then(m => m.MyDonationsComponent) },
       { path: 'help', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-help.component').then(m => m.PortalHelpComponent) },
       { path: 'news/:slug', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-content-render.component').then(m => m.PortalContentPageComponent) },
       { path: 'platform/portal/preview', canActivate: [portalAdminGuard], data: {privatePortal:true},
@@ -560,14 +563,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./modules/campaigns/pages/campaign-public-page/campaign-public-page.component')
         .then((m) => m.CampaignPublicPageComponent),
-  },
-
-  {
-    path: 'my-donations',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./modules/campaigns/pages/my-donations/my-donations.component')
-        .then((m) => m.MyDonationsComponent),
   },
 
   /* ========================================

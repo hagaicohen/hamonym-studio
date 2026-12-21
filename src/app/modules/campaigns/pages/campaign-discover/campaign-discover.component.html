@@ -1,5 +1,5 @@
 @if (isDraft) { <p class="portal-draft-note">תצוגה מקדימה — טיוטה</p> }
-<app-portal-hero variant="discovery" [(query)]="search" (submitted)="update()"
+<app-portal-hero variant="discovery" image="/homebannernew.webp" [(query)]="search" (submitted)="update()"
   [subtitle]="ambassador ? 'מצאו קמפיין להצטרפות כשגרירים' : undefined" />
 @if (featuredCategories().length) {
   <div class="categories portal-category-grid" role="group" aria-label="קטגוריות נבחרות">

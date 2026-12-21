@@ -1,191 +1,234 @@
-<div class="md-page">
-
-  <div class="md-header">
-    <img src="/logo.png" alt="Hamonym" class="md-logo" />
-    <button class="md-logout" (click)="logout()">התנתקות</button>
-  </div>
-
-  <div class="md-hero">
-    @if (greetingFirstName) {
-      <h1 class="md-title">שלום {{ greetingFirstName }} <app-icon name="heart" /></h1>
-    } @else {
-      <h1 class="md-title">הפרופיל שלי <app-icon name="heart" /></h1>
-    }
-    <p class="md-subtitle">כל התרומות שלך במקום אחד</p>
-  </div>
-
-  <section class="md-verification" [attr.aria-label]="verificationStatus === 'required' || verificationStatus === 'unavailable' ? 'אימות דוא״ל לתרומות' : null">
-    @if (verificationStatus === 'required' || verificationStatus === 'unavailable') {
-      <h2 id="md-verification-title">אימות דוא״ל לתרומות</h2>
-      <p>אימות כתובת הדוא״ל מאפשר לצפות בתרומות שבוצעו עם אותה כתובת ולנהל את הוראות הקבע המשויכות.</p>
-      @if (verificationEmail) { <p dir="ltr">{{ verificationEmail }}</p> }
-      <button type="button" class="md-action-btn md-action-resume" [disabled]="verificationBusy" (click)="sendVerification()">
-        {{ verificationBusy ? 'שולח קישור…' : 'שליחת קישור אימות' }}
-      </button>
-    }
-    @if (verificationNotice) { <p role="status">{{ verificationNotice }}</p> }
-    @if (verificationError) { <p role="alert">{{ verificationError }}</p> }
-  </section>
-
-  @if (loading) {
-    <div class="md-loading">טוען...</div>
-  } @else if (error) {
-    <div class="md-error">{{ error }}</div>
-  } @else {
-
-    <div class="md-kpi-row">
-      <div class="md-kpi-card">
-        <div class="md-kpi-value">
-          @for (total of totalsByCurrency; track total.currency) {
-            <div>{{ fmtMoney(total.cents / 100, total.currency) }}</div>
-          } @empty {
-            {{ hasUnclassifiedAmounts ? 'לא זמין' : fmtMoney(0) }}
-          }
-        </div>
-        <div class="md-kpi-label">סך תרומות</div>
-        @if (hasUnclassifiedAmounts) {
-          <div class="md-kpi-label">הסיכום כולל סכומים עם מטבע מזוהה</div>
-        }
-      </div>
-      <div class="md-kpi-card">
-        <div class="md-kpi-value">{{ donations.length }}</div>
-        <div class="md-kpi-label">תרומות ששולמו</div>
-      </div>
-      <div class="md-kpi-card">
-        <div class="md-kpi-value">{{ campaignsSupported }}</div>
-        <div class="md-kpi-label">קמפיינים נתמכו</div>
+<div class="md-page" dir="rtl">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>@if (greetingFirstName) {<bdi>{{ greetingFirstName }}</bdi>, }טוב שבאת לעשות טוב.</h1>
+      <p>כל התרומות שלך, הקבלות והתרומות החודשיות שלך במקום אחד.</p>
+      <div class="hero-actions">
+        <a class="button primary" routerLink="/campaigns/discover">גלו קמפיינים ←</a>
       </div>
     </div>
+    <div class="hero-image"><img src="/homebannernew.webp" alt=""></div>
+  </section>
 
-    @if (!recurringLoading && recurringInstructions.length > 0) {
-      <div class="md-section-title">התרומות החודשיות שלי</div>
-      <div class="md-recurring-list">
-        @for (ri of recurringInstructions; track ri.id) {
-          <div class="md-recurring-card">
-            <div class="md-recurring-header">
-              @if (ri.entity_logo) {
-                <img class="md-item-logo" [src]="ri.entity_logo" alt="" />
-              } @else {
-                <div class="md-item-logo-placeholder">{{ entityInitial(ri.entity_name) }}</div>
-              }
-              <div class="md-item-body">
-                <div class="md-item-campaign">{{ ri.campaign_title }}</div>
-                <div class="md-item-entity">{{ ri.entity_name }}</div>
-              </div>
-              <span class="md-status-badge" [class]="'md-status-' + ri.status">{{ statusLabel(ri.status) }}</span>
-            </div>
+  <div class="tabs" role="group" aria-label="הנתינה שלי">
+    <button [attr.aria-pressed]="view === 'overview'" (click)="view = 'overview'">סקירה אישית</button>
+    <button [attr.aria-pressed]="view === 'activity'" (click)="view = 'activity'">התרומות והקבלות שלי</button>
+    <button [attr.aria-pressed]="view === 'recurring'" (click)="view = 'recurring'">התרומות החודשיות שלי</button>
+  </div>
 
-            <div class="md-recurring-details">
-              <div class="md-recurring-detail">
-                <span class="md-detail-label">סכום חודשי</span>
-                <span class="md-detail-value">{{ fmtMoney(ri.amount, ri.currency ?? null) }}</span>
-              </div>
+  @if (verificationNotice) { <p role="status">{{ verificationNotice }}</p> }
+  @if (verificationError) { <p role="alert">{{ verificationError }}</p> }
 
-              @if (ri.status === 'active' && ri.next_date_to_bill) {
-                <div class="md-recurring-detail">
-                  <span class="md-detail-label">החיוב הבא</span>
-                  <span class="md-detail-value">{{ fmtDate(ri.next_date_to_bill) }}</span>
-                </div>
-              }
-
-              @if (ri.status === 'paused' && ri.resume_preview_next_date_to_bill) {
-                <div class="md-recurring-detail">
-                  <span class="md-detail-label">אם תחדשו היום</span>
-                  <span class="md-detail-value">{{ ri.resume_preview_next_date_to_bill }}</span>
-                </div>
-              }
-
-              <div class="md-recurring-detail">
-                <span class="md-detail-label">תשלומים</span>
-                <span class="md-detail-value">
-                  @if (ri.total_installments) {
-                    {{ ri.paid_count }} מתוך {{ ri.total_installments }}
-                  } @else {
-                    חודשי עד לביטול
-                  }
-                </span>
-              </div>
-            </div>
-
-            @if (ri.status === 'creation_failed') {
-              <div class="md-recurring-alert">ההוראה לא הופעלה בהצלחה — יש לפנות לתמיכה</div>
-            }
-
-            @if (ri.status === 'active' || ri.status === 'paused') {
-              <div class="md-recurring-actions">
-                @if (ri.status === 'active') {
-                  <button type="button" class="md-action-btn md-action-pause" (click)="openAction('pause', ri)">השהה</button>
-                }
-                @if (ri.status === 'paused') {
-                  <button type="button" class="md-action-btn md-action-resume" (click)="openAction('resume', ri)">חדש תרומה</button>
-                }
-                <button type="button" class="md-action-btn md-action-cancel" (click)="openAction('cancel', ri)">בטל</button>
-              </div>
-            }
-
-            <button type="button" class="md-recurring-history-toggle" (click)="toggleHistory(ri.id)">
-              {{ expandedInstructionId === ri.id ? 'הסתר היסטוריית חיובים ▲' : 'הצג היסטוריית חיובים ▾' }}
-            </button>
-
-            @if (expandedInstructionId === ri.id) {
-              <div class="md-recurring-history">
-                @if (!historyLoading[ri.id] && historyByInstruction[ri.id]?.length) {
-                  <div class="md-history-title">חיובים שבוצעו</div>
-                }
-                @if (historyLoading[ri.id]) {
-                  <div class="md-loading-small">טוען...</div>
-                } @else if (!historyByInstruction[ri.id] || historyByInstruction[ri.id].length === 0) {
-                  <div class="md-empty-small">אין עדיין חיובים</div>
-                } @else {
-                  @for (charge of historyByInstruction[ri.id]; track charge.id) {
-                    <div class="md-recurring-charge-row">
-                      <span class="md-charge-date">{{ fmtDate(charge.completed_at) }}</span>
-                      <span class="md-charge-amount">{{ fmtMoney(charge.amount, charge.currency ?? null) }}</span>
-                      <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: charge.receipt_id }" />
-                    </div>
-                  }
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
+  <ng-template #money let-summary>
+    @for (total of summary.totals; track total.currency) {
+      <strong><bdi>{{ fmtMoney(total.cents / 100, total.currency) }}</bdi></strong>
+    } @empty {
+      <strong>{{ summary.incomplete ? 'לא זמין' : fmtMoney(0) }}</strong>
     }
+    @if (summary.incomplete) { <small>הסיכום כולל רק סכומים ומטבעות מזוהים</small> }
+  </ng-template>
 
-    @if (donations.length === 0) {
-      <div class="md-empty">
-        <div class="md-empty-icon"><app-icon name="heart" /></div>
-        <p>עדיין לא נמצאו תרומות ששולמו ומשויכות לחשבון שלך</p>
-        <a routerLink="/campaigns/discover">מצאו קמפיין לתרומה →</a>
-      </div>
+  <div class="metrics">
+    @if (loading || error) {
+      <div class="metric wide" role="status">{{ error || 'טוען תרומות…' }}</div>
     } @else {
-      <div class="md-list">
-        @for (d of donations; track d.id) {
-          <div class="md-item">
-            @if (d.entity_logo) {
-              <img class="md-item-logo" [src]="d.entity_logo" alt="" />
-            } @else {
-              <div class="md-item-logo-placeholder">{{ entityInitial(d.entity_name) }}</div>
-            }
-            <div class="md-item-body">
-              <div class="md-item-campaign">{{ d.campaign_title || 'שם הקמפיין אינו זמין' }}</div>
-              <div class="md-item-entity">{{ d.entity_name || 'שם הארגון אינו זמין' }} · {{ fmtDate(d.completed_at) }}</div>
-              @if (d.note) {
-                <div class="md-item-note">{{ d.note }}</div>
-              }
-            </div>
-            <div class="md-item-amount">{{ fmtMoney(d.amount, d.currency ?? null) }}</div>
-            <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: d.receipt_id }" />
-          </div>
+      <div class="metric">
+        <span>סך התרומות שלי</span>
+        <ng-container *ngTemplateOutlet="money; context: { $implicit: paidSummary }" />
+        <small>תרומות ששולמו</small>
+      </div>
+      <div class="metric"><span>תרומות</span><strong>{{ donations.length }}</strong><small>עסקאות שהושלמו</small></div>
+      <div class="metric"><span>קמפיינים שתמכתי בהם</span><strong>{{ campaignsSupported }}</strong><small>מטרות שקידמתי</small></div>
+    }
+    <div class="metric">
+      <span>נתינה חודשית פעילה</span>
+      @if (recurringLoading || recurringError) {
+        <small role="status">{{ recurringError || 'טוען…' }}</small>
+      } @else {
+        <ng-container *ngTemplateOutlet="money; context: { $implicit: monthlySummary }" />
+        <small>הוראות קבע פעילות</small>
+      }
+    </div>
+  </div>
+
+  <section class="section">
+    @if (view !== 'recurring') {
+      <div class="section-title">
+        <div>
+          <h2>התרומות והקבלות שלי</h2>
+          <p>כל התרומות שבוצעו בחשבון שלך, במקום אחד.</p>
+        </div>
+        @if (view === 'overview' && donations.length) {
+          <button class="button small" (click)="view = 'activity'">לכל התרומות ←</button>
         }
       </div>
+      @if (loading || error) {
+        <p role="status">{{ error || 'טוען תרומות…' }}</p>
+      } @else if (!donations.length) {
+        <div class="empty">
+          <span class="empty-icon"><app-icon name="heart" /></span>
+          <div><h3>הנתינה שלך מתחילה כאן</h3><p>עדיין אין תרומות ששולמו בחשבון. בחר מטרה שחשובה לך ועשה את הצעד הראשון.</p></div>
+          <a class="button primary small" routerLink="/campaigns/discover">מצאו קמפיין ←</a>
+        </div>
+      } @else {
+        <table class="donations-table" aria-label="תרומות ששולמו">
+          <thead><tr><th>קמפיין</th><th>תאריך</th><th>סכום</th><th>מצב</th><th>קבלה</th></tr></thead>
+          <tbody>
+            @for (d of (view === 'overview' ? donations.slice(0, 2) : donations); track d.id) {
+              <tr>
+                <td>
+                  <div class="campaign">
+                    @if (d.entity_logo) {
+                      <img class="md-item-logo" [src]="d.entity_logo" alt="" />
+                    } @else {
+                      <div class="md-item-logo-placeholder">{{ entityInitial(d.entity_name) }}</div>
+                    }
+                    <div class="md-item-body">
+                      <div class="md-item-campaign">{{ d.campaign_title || 'שם הקמפיין אינו זמין' }}</div>
+                      <div class="md-item-entity">{{ d.entity_name || 'שם הארגון אינו זמין' }}</div>
+                      @if (d.note) { <div class="md-item-note">{{ d.note }}</div> }
+                    </div>
+                  </div>
+                </td>
+                <td><bdi>{{ fmtDate(d.completed_at) }}</bdi></td>
+                <td class="amount"><bdi>{{ fmtMoney(d.amount, d.currency ?? null) }}</bdi></td>
+                <td><span class="paid">שולם</span></td>
+                <td><ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: d.receipt_id }" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    } @else {
+      <div class="section-title">
+        <div><h2>התרומות החודשיות שלי</h2><p>הוראות הקבע הפעילות, הסכומים ומועדי החיוב.</p></div>
+      </div>
+      @if (recurringLoading || recurringError) {
+        <p role="status">{{ recurringError || 'טוען הוראות קבע…' }}</p>
+      } @else if (!recurringInstructions.length) {
+        <div class="empty">
+          <span class="empty-icon"><app-icon name="heart" /></span>
+          <div><h3>אין לך תרומות חודשיות פעילות</h3></div>
+          <a class="button primary small" routerLink="/campaigns/discover">גלו קמפיינים ←</a>
+        </div>
+      } @else {
+        <table class="donations-table" aria-label="התרומות החודשיות שלי">
+          <thead><tr><th>קמפיין</th><th>סכום חודשי</th><th>חיוב הבא</th><th>מצב</th><th>ניהול</th></tr></thead>
+          <tbody>
+          @for (ri of recurringInstructions; track ri.id) {
+            <tr>
+              <td><div class="campaign">
+                @if (ri.entity_logo) {
+                  <img class="md-item-logo" [src]="ri.entity_logo" alt="" />
+                } @else {
+                  <div class="md-item-logo-placeholder">{{ entityInitial(ri.entity_name) }}</div>
+                }
+                <div class="md-item-body">
+                  <div class="md-item-campaign">{{ ri.campaign_title }}</div>
+                  <div class="md-item-entity">{{ ri.entity_name }}</div>
+                </div>
+              </div></td>
+              <td class="amount"><bdi>{{ fmtMoney(ri.amount, ri.currency ?? null) }}</bdi></td>
+              <td>
+                @if (ri.status === 'active' && ri.next_date_to_bill) {
+                  <span class="mobile-label">חיוב הבא </span><bdi>{{ fmtDate(ri.next_date_to_bill) }}</bdi>
+                } @else { — }
+              </td>
+              <td><span class="md-status-badge" [class]="'md-status-' + ri.status">{{ statusLabel(ri.status) }}</span></td>
+              <td>
+                <button class="button small" [attr.aria-expanded]="managedId === ri.id"
+                  (click)="managedId = managedId === ri.id ? null : ri.id">פרטים וניהול</button>
+              </td>
+            </tr>
+            @if (managedId === ri.id) {
+            <tr><td colspan="5">
+              <div class="md-recurring-details">
+                @if (ri.status === 'paused' && ri.resume_preview_next_date_to_bill) {
+                  <div class="md-recurring-detail">
+                    <span class="md-detail-label">אם תחדשו היום</span>
+                    <span class="md-detail-value">{{ ri.resume_preview_next_date_to_bill }}</span>
+                  </div>
+                }
+
+                <div class="md-recurring-detail">
+                  <span class="md-detail-label">תשלומים</span>
+                  <span class="md-detail-value">
+                    @if (ri.total_installments) {
+                      {{ ri.paid_count }} מתוך {{ ri.total_installments }}
+                    } @else {
+                      חודשי עד לביטול
+                    }
+                  </span>
+                </div>
+              </div>
+
+              @if (ri.status === 'creation_failed') {
+                <div class="md-recurring-alert">ההוראה לא הופעלה בהצלחה — יש לפנות לתמיכה</div>
+              }
+
+              @if (ri.status === 'active' || ri.status === 'paused') {
+                <div class="md-recurring-actions">
+                  @if (ri.status === 'active') {
+                    <button type="button" class="md-action-btn md-action-pause" (click)="openAction('pause', ri)">השהה</button>
+                  }
+                  @if (ri.status === 'paused') {
+                    <button type="button" class="md-action-btn md-action-resume" (click)="openAction('resume', ri)">חדש תרומה</button>
+                  }
+                  <button type="button" class="md-action-btn md-action-cancel" (click)="openAction('cancel', ri)">בטל</button>
+                </div>
+              }
+
+              <button type="button" class="md-recurring-history-toggle" (click)="toggleHistory(ri.id)">
+                {{ expandedInstructionId === ri.id ? 'הסתר היסטוריית חיובים ▲' : 'הצג היסטוריית חיובים ▾' }}
+              </button>
+
+              @if (expandedInstructionId === ri.id) {
+                <div class="md-recurring-history">
+                  @if (!historyLoading[ri.id] && historyByInstruction[ri.id] && historyByInstruction[ri.id].length) {
+                    <div class="md-history-title">חיובים שבוצעו</div>
+                  }
+                  @if (historyLoading[ri.id]) {
+                    <div class="md-loading-small">טוען...</div>
+                  } @else if (!historyByInstruction[ri.id]) {
+                    <div role="alert">טעינת החיובים נכשלה. אפשר לסגור ולפתוח את ההיסטוריה כדי לנסות שוב.</div>
+                  } @else if (historyByInstruction[ri.id].length === 0) {
+                    <div class="md-empty-small">אין עדיין חיובים</div>
+                  } @else {
+                    @for (charge of historyByInstruction[ri.id]; track charge.id) {
+                      <div class="md-recurring-charge-row">
+                        <span class="md-charge-date">{{ fmtDate(charge.completed_at) }}</span>
+                        <span class="md-charge-amount">{{ fmtMoney(charge.amount, charge.currency ?? null) }}</span>
+                        <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: charge.receipt_id }" />
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </td></tr>
+            }
+          }
+          </tbody>
+        </table>
+      }
     }
-  }
+
+    @if ((verificationStatus === 'required' || verificationStatus === 'unavailable') &&
+         (view === 'recurring' ? !recurringLoading && !recurringError && !recurringInstructions.length : !loading && !error && !donations.length)) {
+      <details>
+        <summary>תרמת בעבר והתרומה חסרה?</summary>
+        <p>כדי להציג תרומות קודמות ולנהל הוראות קבע יש לאמת את כתובת הדוא״ל של החשבון.</p>
+        @if (verificationEmail) { <bdi dir="ltr">{{ verificationEmail }}</bdi> }
+        <button type="button" class="button small" [disabled]="verificationBusy" (click)="sendVerification()">
+          {{ verificationBusy ? 'שולח קישור…' : 'שליחת קישור אימות' }}
+        </button>
+      </details>
+    }
+  </section>
 
   <ng-template #receiptAction let-receiptId>
     @if (receiptId) {
       <div>
-        <button type="button" class="md-item-receipt" [disabled]="receiptLoadingId !== null" (click)="downloadReceipt(receiptId)">
+        <button type="button" class="button small" [disabled]="receiptLoadingId !== null" (click)="downloadReceipt(receiptId)">
           {{ receiptLoadingId === receiptId ? 'טוען קבלה…' : 'הורדת קבלה' }}
         </button>
         @if (receiptMessages[receiptId]) {

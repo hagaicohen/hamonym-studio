@@ -12,6 +12,7 @@ import {
 } from '../../services/recurring.service';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { activeMonthlySummary, amountInCents, paidDonations, summarize } from './giving-summary';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 @Component({
   selector: 'app-my-donations',
@@ -34,9 +35,10 @@ export class MyDonationsComponent implements OnInit {
   }
 
   donations: MyDonation[] = [];
-  totalsByCurrency: { currency: string; cents: number }[] = [];
+  view: 'overview' | 'activity' | 'recurring' = 'overview';
+  paidSummary = summarize([]);
+  monthlySummary = summarize([]);
   campaignsSupported = 0;
-  hasUnclassifiedAmounts = false;
   receiptLoadingId: string | null = null;
   receiptMessages: Record<string, string> = {};
   loading = true;
@@ -46,6 +48,7 @@ export class MyDonationsComponent implements OnInit {
   recurringLoading = true;
   recurringError: string | null = null;
 
+  managedId: string | null = null;
   expandedInstructionId: string | null = null;
   historyByInstruction: Record<string, RecurringCharge[]> = {};
   historyLoading: Record<string, boolean> = {};
@@ -61,26 +64,11 @@ export class MyDonationsComponent implements OnInit {
   actionError: string | null = null;
 
   private setPaidDonations(rows: MyDonation[]): void {
-    this.hasUnclassifiedAmounts = false;
-    const paid = new Map<string, MyDonation>();
-    for (const row of rows) {
-      if (row?.status === 'paid' && row.id && !paid.has(row.id)) paid.set(row.id, row);
-    }
-    this.donations = [...paid.values()];
+    this.donations = paidDonations(rows);
     const campaignSlugs = this.donations.map(d => d.campaign_slug);
     this.campaignsSupported = new Set(campaignSlugs.filter(slug => typeof slug === 'string' && slug.trim())).size;
 
-    const totals = new Map<string, number>();
-    for (const donation of this.donations) {
-      const currency = donation.currency;
-      const cents = this.amountInCents(donation.amount);
-      if (!currency || !/^[A-Z]{3}$/.test(currency) || cents === null) {
-        this.hasUnclassifiedAmounts = true;
-        continue;
-      }
-      totals.set(currency, (totals.get(currency) ?? 0) + cents);
-    }
-    this.totalsByCurrency = [...totals].map(([currency, cents]) => ({ currency, cents }));
+    this.paidSummary = summarize(this.donations);
   }
 
   verificationEmail = '';
@@ -170,9 +158,11 @@ export class MyDonationsComponent implements OnInit {
   }
 
   private loadRecurring(): void {
-    this.recurringService.getMyRecurring().subscribe({
+    this.recurringService.getMyRecurring().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (instructions) => {
         this.recurringInstructions = instructions;
+        this.monthlySummary = activeMonthlySummary(instructions);
+        this.recurringError = null;
         this.recurringLoading = false;
       },
       error: (err) => {
@@ -194,7 +184,7 @@ export class MyDonationsComponent implements OnInit {
       return;
     }
     this.expandedInstructionId = instructionId;
-    if (this.historyByInstruction[instructionId]) return; // already loaded, no re-fetch
+    if (this.historyByInstruction[instructionId] || this.historyLoading[instructionId]) return; // already loaded, no re-fetch
 
     this.historyLoading[instructionId] = true;
     this.recurringService.getHistory(instructionId).subscribe({
@@ -203,10 +193,6 @@ export class MyDonationsComponent implements OnInit {
         this.historyLoading[instructionId] = false;
       },
       error: () => {
-        // Keep the invariant the template relies on (loading=false implies
-        // historyByInstruction[id] is a real array, never undefined) — an
-        // empty result here reads as "no charges yet", not as a crash.
-        this.historyByInstruction[instructionId] = [];
         this.historyLoading[instructionId] = false;
       },
     });
@@ -281,21 +267,13 @@ export class MyDonationsComponent implements OnInit {
     });
   }
 
-  private amountInCents(amount: unknown): number | null {
-    if (typeof amount !== 'string' && typeof amount !== 'number') return null;
-    const match = /^(-?)(\d+)(?:\.(\d{1,2})0*)?$/.exec(String(amount));
-    if (!match) return null;
-    const cents = Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
-    return Number.isSafeInteger(cents) ? (match[1] ? -cents : cents) : null;
-  }
-
   fmtMoney(amount: unknown, currency: string | null = 'ILS'): string {
-    const cents = this.amountInCents(amount);
+    const cents = amountInCents(amount);
     if (cents === null) return 'סכום לא זמין';
     if (!currency || !/^[A-Z]{3}$/.test(currency)) {
       return `${new Intl.NumberFormat('he-IL').format(cents / 100)} (מטבע לא זמין)`;
     }
-    return new Intl.NumberFormat('he-IL', { style: 'currency', currency, maximumFractionDigits: 2 }).format(cents / 100);
+    return new Intl.NumberFormat('he-IL', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(cents / 100);
   }
 
   fmtDate(iso: unknown): string {
@@ -308,9 +286,5 @@ export class MyDonationsComponent implements OnInit {
 
   entityInitial(name: unknown): string {
     return typeof name === 'string' ? name.trim().slice(0, 1) : '';
-  }
-
-  logout(): void {
-    this.auth.logout();
   }
 }
