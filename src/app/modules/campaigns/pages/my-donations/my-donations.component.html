@@ -1,18 +1,20 @@
 <div class="md-page" dir="rtl">
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>@if (greetingFirstName) {<bdi>{{ greetingFirstName }}</bdi>, }טוב שבאת לעשות טוב.</h1>
-      <p>כאן אפשר לנהל את הנתינה שלך, לגלות מטרות שקרובות ללבך ולראות את השינוי שאתה עוזר ליצור.</p>
-      <div class="hero-actions">
-        <a class="button primary" routerLink="/campaigns/discover">גלו קמפיינים ←</a>
+  @if (view === 'overview') {
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>@if (greetingFirstName) {<bdi>{{ greetingFirstName }}</bdi>, }טוב שבאת לעשות טוב.</h1>
+        <p>כאן אפשר לנהל את הנתינה שלך, לגלות מטרות שקרובות ללבך ולראות את השינוי שאתה עוזר ליצור.</p>
+        <div class="hero-actions">
+          <a class="button primary" routerLink="/campaigns/discover">גלו קמפיינים ←</a>
+        </div>
       </div>
-    </div>
-    <div class="hero-image"><img src="/homebannernew.webp" alt="קהל מרים ידיים"></div>
-  </section>
+      <div class="hero-image"><img src="/homebannernew.webp" alt="קהל מרים ידיים"></div>
+    </section>
 
+  }
   <div class="tabs" role="group" aria-label="הנתינה שלי">
     @for (tab of tabs; track tab[0]) {
-      <button [attr.aria-pressed]="view === tab[0]" (click)="view = tab[0]">{{ tab[1] }}</button>
+      <button #viewButton [attr.aria-pressed]="view === tab[0]" (click)="openView(tab[0])">{{ tab[1] }}</button>
     }
   </div>
   @if (settingsError) { <p role="status">הגדרות הפורטל לא נטענו. מוצגים שמות ברירת המחדל.</p> }
@@ -26,38 +28,31 @@
     @if (summary.incomplete) { <small>הסיכום כולל רק סכומים ומטבעות מזוהים</small> }
   </ng-template>
 
-  @if (view === 'overview') {
-  <div class="metrics">
-    @if (loading || error) {
-      <div class="metric wide" role="status">{{ error || 'טוען תרומות…' }}</div>
-    } @else {
-      <div class="metric">
-        <span>סך התרומות השנה</span>
-        <ng-container *ngTemplateOutlet="money; context: { $implicit: yearSummary }" />
-        <small>תרומות ששולמו</small>
-      </div>
-      <div class="metric"><span>תרומות שבוצעו</span><strong>{{ donations.length }}</strong><small>עסקאות שהושלמו</small></div>
-      <div class="metric"><span>קמפיינים שנתמכו</span><strong>{{ campaignsSupported }}</strong><small>מטרות שקידמתי</small></div>
-    }
-    <div class="metric">
-      <span>נתינה חודשית פעילה</span>
-      @if (recurringLoading || recurringError) {
-        <small role="status">{{ recurringError || 'טוען…' }}</small>
+  @if (view === 'overview' && !newDonor) {
+    <div class="metrics">
+      @if (loading || error) {
+        <div class="metric wide" role="status">{{ error || 'טוען תרומות…' }}</div>
       } @else {
-        <ng-container *ngTemplateOutlet="money; context: { $implicit: monthlySummary }" />
-        <small>הוראות קבע פעילות</small>
+        <div class="metric">
+          <span>סך התרומות השנה</span>
+          <ng-container *ngTemplateOutlet="money; context: { $implicit: yearSummary }" />
+
+        </div>
+        <div class="metric"><span>תרומות שבוצעו</span><strong>{{ donations.length }}</strong></div>
+        <div class="metric"><span>קמפיינים שנתמכו</span><strong>{{ campaignsSupported }}</strong></div>
       }
+      <div class="metric">
+        <span>נתינה חודשית פעילה</span>
+        @if (recurringLoading || recurringError) {
+          <small role="status">{{ recurringError || 'טוען…' }}</small>
+        } @else {
+          <ng-container *ngTemplateOutlet="money; context: { $implicit: monthlySummary }" />
+
+        }
+      </div>
     </div>
-  </div>
 
   }
-  <ng-template #favorites>
-    <div class="pref-preview">
-      @for (item of draft.preferences.values(); track keyOf(item)) {
-        <span>{{ targetName(item) }}</span>
-      }
-    </div>
-  </ng-template>
   <ng-template #temporary>
     <p class="notice">טיוטה זמנית בלבד. הבחירות נשמרות במסך עד לרענון או לעזיבה. אין חיוב או שינוי בהוראות הקבע.</p>
   </ng-template>
@@ -71,152 +66,173 @@
       <button class="outline-btn" (click)="loadTargets()">{{ searchError ? 'ניסיון נוסף' : 'טעינת מטרות נוספות' }}</button>
     }
   </ng-template>
+  <ng-template #ring let-data let-unit="unit">
+    <div class="donut-layout">
+      <div class="donut" aria-hidden="true" [style.background]="data.background"></div>
+      <div class="legend">
+        @for (part of data.slices; track $index) {
+          <div><i [style.background]="part.color"></i><span>{{ part.label }}</span>
+            <bdi>{{ fmtMoney(part.cents / 100, unit) }}</bdi><bdi>{{ part.percent | number:'1.0-1' }}%</bdi>
+          </div>
+        }
+      </div>
+    </div>
+  </ng-template>
   @if (view === 'overview') {
+    @if (newDonor) {
+      <section class="quiet-setup">
+        <app-icon name="heart" [size]="26" />
+        <div><h3>הנתינה שלך מתחילה כאן</h3><p>בחרו תחומים שקרובים ללבכם. אפשר להתחיל גם בלי לקבוע תקציב.</p></div>
+        <button class="button primary" (click)="openView('preferences')">בחירת העדפות ←</button>
+      </section>
+    }
     <section class="giving-summary">
       <div class="giving-copy">
         <h2>תיק הנתינה שלי</h2>
-        <p>בחרו מה חשוב לכם, קבעו תקציב חודשי ותכננו כיצד לחלק אותו בין המטרות שלכם.</p>
-        <ng-container *ngTemplateOutlet="favorites" />
+        <p>בחרו מטרות, קבעו תקציב חודשי ותכננו כמה לתת לכל יעד.</p>
         <div class="toolbar-right">
-          <button class="button primary" (click)="view = 'plan'">ניהול תיק הנתינה ←</button>
-          <button class="outline-btn" (click)="view = 'preferences'">עריכת העדפות</button>
+          <button class="button primary" (click)="openView('plan')">ניהול תיק הנתינה ←</button>
+          @if (!newDonor) { <button class="outline-btn" (click)="openView('preferences')">עריכת העדפות</button> }
         </div>
-        <p class="muted">הטיוטה זמינה עד לרענון או לעזיבת המסך.</p>
       </div>
       <div class="giving-quick">
-        <div class="quick-head">
-          <div><span>תקציב חודשי מתוכנן</span><strong>{{ cents(draft.budget) }}</strong></div>
-          <span class="draft-tag">תכנון · ללא חיוב</span>
+        <div class="quick-head"><div><span>תקציב חודשי מתוכנן</span>
+          <strong>{{ draft.budget ? cents(draft.budget) : 'טרם נקבע' }}</strong></div>
+          <span class="draft-tag">טיוטה זמנית</span>
         </div>
-        <div class="allocation-bar"><i [style.width.%]="allocatedPercent"></i></div>
-        <div class="quick-rows">
-          @if (draft.includeExisting) { <div class="quick-row"><i></i>הוראות קבע בשקלים<strong>{{ cents(committed) }}</strong></div> }
-          @for (row of draft.allocations.values(); track keyOf(row.target)) {
-            <div class="quick-row"><i></i>{{ targetName(row.target) }}<strong>{{ cents(row.cents) }}</strong></div>
-          } @empty { <p class="muted">עדיין לא הוקצו סכומים למטרות.</p> }
-        </div>
-        <div class="summary-rules">
-          <span>{{ (remaining ?? 0) < 0 ? 'חריגה' : 'נותר להקצאה' }} <b>{{ cents(remaining) }}</b></span>
-          <span>יעד שנתי <b>{{ cents(annual) }}</b></span>
-        </div>
+        @if (draft.budget || draft.allocations.size || draft.includeExisting) {
+          <div class="summary-rules">
+            <span>{{ (remaining ?? 0) < 0 ? 'חריגה' : 'נותר להקצאה' }} <b>{{ cents(remaining) }}</b></span>
+            <span>יעד שנתי <b>{{ cents(annual) }}</b></span>
+          </div>
+        }
       </div>
     </section>
-    <div class="dash-grid">
-      <section class="section">
-        <div class="heading-line"><h2>התרומות האחרונות</h2><button class="link-btn" (click)="view = 'activity'; recurringView = false">לכל התרומות ←</button></div>
-        @if (loading || error) { <p role="status">{{ error || 'טוען תרומות…' }}</p> }
-        @else {
+    @if (!loading && !error && donations.length) {
+      <section class="quiet-analytics">
+        <div class="heading-line">
+          <h2>הנתינה שלי בפועל</h2>
+          @if (paidSummary.totals.length > 1) {
+            <select aria-label="מטבע התרשים" [ngModel]="currency" (ngModelChange)="selectCurrency($event)">
+              @for (total of paidSummary.totals; track total.currency) { <option [value]="total.currency">{{ total.currency }}</option> }
+            </select>
+          }
+          <div class="chart-switch" role="group" aria-label="סוג התרשים">
+            <button [attr.aria-pressed]="chartMode === 'categories'" (click)="chartMode = 'categories'">לפי תחום</button>
+            <button [attr.aria-pressed]="chartMode === 'months'" (click)="chartMode = 'months'">לאורך זמן</button>
+          </div>
+        </div>
+        @if (charts.incomplete) { <p class="muted">חסרים נתונים להצגת תרשים מלא. פירוט התשלומים זמין בתרומות וקבלות.</p> }
+        @else if (chartMode === 'months') {
+          <p class="chart-sub">תרומות ששולמו בששת החודשים האחרונים · {{ currency }}</p>
+          @if (charts.peak) {
+            <div class="months" dir="ltr">
+              @for (month of charts.months; track month.key) {
+                <div><bdi>{{ fmtMoney(month.cents / 100, currency) }}</bdi>
+                  <div class="bar"><i [style.height.%]="100 * month.cents / charts.peak"></i></div>
+                  <span>{{ month.label }}</span>
+                </div>
+              }
+            </div>
+          } @else { <p>אין תרומות במטבע זה בששת החודשים האחרונים. ההיסטוריה המלאה זמינה בתרומות וקבלות.</p> }
+        } @else {
+          <p class="chart-sub">התפלגות התרומות ששולמו השנה · {{ currency }}</p>
+          @if (charts.annual; as annualData) {
+            @if (charts.classified) {
+              <ng-container *ngTemplateOutlet="ring; context: { $implicit: annualData, unit: currency }" />
+            } @else {
+              <p>ללא סיווג חד־משמעי · <bdi>{{ fmtMoney(annualData.total / 100, currency) }}</bdi></p>
+              <p class="muted">אין שיוך מאומת לתחומים עבור התרומות האלה.</p>
+            }
+          } @else { <p>אין תרומות במטבע זה השנה. ההיסטוריה המלאה זמינה בתרומות וקבלות.</p> }
+        }
+      </section>
+      <section class="quiet-recent">
+        <div class="heading-line"><h2>תרומות אחרונות</h2>
+          <button class="link-btn" (click)="openView('activity'); recurringView = false">לכל התרומות והקבלות ←</button>
+        </div>
+        <div class="mini-rows">
           @for (d of donations.slice(0, 3); track d.id) {
             <div class="mini-row"><div><b>{{ d.campaign_title }}</b><small>{{ d.entity_name }} · {{ fmtDate(d.completed_at) }}</small></div>
               <bdi class="amount">{{ fmtMoney(d.amount, d.currency ?? null) }}</bdi>
-              <ng-container *ngTemplateOutlet="receiptAction; context: { $implicit: d.receipt_id }" />
-            </div>
-          } @empty {
-            <div class="empty"><span class="empty-icon"><app-icon name="heart" /></span>
-              <div><h3>הנתינה שלך מתחילה כאן</h3><p>עדיין אין תרומות ששולמו בחשבון.</p></div>
-              <a class="button small" routerLink="/campaigns/discover">מצאו קמפיין ←</a>
             </div>
           }
-        }
+        </div>
       </section>
-      <section class="section">
-        <div class="heading-line"><h2>המטרות שלי</h2><button class="link-btn" (click)="view = 'preferences'">עריכה ←</button></div>
-        @for (item of draft.preferences.values(); track keyOf(item)) {
-          <div class="mini-row"><b>{{ targetName(item) }}</b><button class="link-btn" [disabled]="draft.allocations.has(keyOf(item))" (click)="draft.add(item)">{{ draft.allocations.has(keyOf(item)) ? 'בתיק' : 'הוספה לתיק' }}</button></div>
-        } @empty { <p class="muted">אפשר לבחור תחומים, עמותות וקמפיינים גם בלי לקבוע תקציב.</p> }
-      </section>
+    }
+  }
+  @if (view === 'recommendations') {
+    <div class="section-intro"><h2>קמפיינים לגילוי</h2><p>קמפיינים מהפורטל הציבורי. ניתן להוסיף אותם לטיוטה.</p></div>
+    <ng-container *ngTemplateOutlet="temporary" />
+    <div class="recommend-grid">
+      @for (c of campaigns; track c.id; let i = $index) {
+        <article>
+          <app-portal-campaign-card [campaign]="c" variant="discovery" />
+          <div class="card-actions">
+            @if (categoryId(c.category); as category) { <app-category-label [id]="category" /> }
+            <button class="outline-btn" [disabled]="draft.allocations.has('campaign:' + c.id)"
+              (click)="draft.add(campaignTargets[i]); openView('plan')">{{ draft.allocations.has('campaign:' + c.id) ? 'בתיק' : 'הוספה לטיוטה' }}</button>
+          </div>
+        </article>
+      } @empty { @if (!searching && !searchError) { <p>אין קמפיינים זמינים להצגה.</p> } }
     </div>
-  }
-  @if (view === 'overview' || view === 'recommendations') {
-    <section class="section">
-      <div class="heading-line">
-        <h2>{{ view === 'overview' ? 'מטרות שיכולות להתאים לך' : 'המלצות עבורי' }}</h2>
-        @if (view === 'overview') { <button class="link-btn" (click)="view = 'recommendations'">לכל ההמלצות ←</button> }
-        @else { <button class="link-btn" (click)="view = 'preferences'">עדכון העדפות ←</button> }
-      </div>
-      <p class="muted">המלצות אישיות עדיין אינן זמינות. אפשר לעיין בקמפיינים שפורסמו בפורטל ולהוסיף אותם לטיוטה.</p>
-      @if (view === 'recommendations') { <ng-container *ngTemplateOutlet="temporary" /> }
-      <div class="recommend-grid">
-        @for (c of campaigns.slice(0, view === 'overview' ? 3 : campaigns.length); track c.id; let i = $index) {
-          <article class="recommend-card">
-            <div class="card-top"><app-icon name="building" />{{ c.entity_name }}</div>
-            <div class="card-body">
-              <h3>{{ c.title }}</h3><p>{{ c.short_description }}</p>
-              <div class="card-actions">
-                <a class="outline-btn" [routerLink]="['/campaigns', c.slug, 'view']">לפרטים</a>
-                <button class="outline-btn soft-btn" [disabled]="draft.allocations.has('campaign:' + c.id)" (click)="draft.add(campaignTargets[i]); view = 'plan'">{{ draft.allocations.has('campaign:' + c.id) ? 'בתיק' : 'הוספה לטיוטה' }}</button>
-              </div>
-            </div>
-          </article>
-        } @empty { @if (!searching && !searchError) { <p>אין קמפיינים זמינים להצגה.</p> } }
-      </div>
-      @if (view === 'recommendations' || searchError || searching) { <ng-container *ngTemplateOutlet="more" /> }
-    </section>
-  }
-  @if (view === 'overview') {
-    <section class="section"><h2>עדכוני השפעה</h2><p class="muted">עדכוני השפעה מהעמותות עדיין אינם זמינים באזור האישי.</p></section>
+    <ng-container *ngTemplateOutlet="more" />
   }
   @if (view === 'preferences') {
     <div class="section-intro"><h2>העדפות הנתינה שלי</h2><p>אפשר לבחור מטרות עוד לפני קביעת תקציב.</p></div>
-    <ng-container *ngTemplateOutlet="temporary" />
-    <section class="section">
-      <div class="heading-line"><h3>התחומים הקרובים לליבי</h3><span>{{ draft.preferences.size }} מטרות נבחרו</span></div>
-      <input class="search" type="search" aria-label="חיפוש תחום" placeholder="חיפוש תחום או תת־תחום" [(ngModel)]="query.category">
-      <div class="prefs-grid scroll-list">
-        @for (item of matches('category', query.category); track item.id) {
-          <button class="pref-card" [attr.aria-pressed]="draft.preferences.has(keyOf(item))" (click)="draft.toggle(item)">
-            <b><app-category-label [id]="item.id" [label]="targetName(item)" [size]="21" /></b>
-            <span class="tick" aria-hidden="true">{{ draft.preferences.has(keyOf(item)) ? '✓' : '' }}</span>
-          </button>
-        } @empty { <p>לא נמצאו תחומים מתאימים.</p> }
-      </div>
-      <ng-container *ngTemplateOutlet="favorites" />
-    </section>
-    <p class="muted">הבחירה מתוך קמפיינים פעילים שפורסמו והעמותות המפעילות אותם. החיפוש מתבצע ברשימה שנטענה.</p>
-    <div class="pref-columns">
-      @for (type of pickTypes; track type[0]) {
-        <section class="section">
-          <h3>{{ type[0] === 'organization' ? 'העמותות שלי' : 'הקמפיינים שלי' }}</h3>
-          <input type="search" class="search" [attr.aria-label]="'חיפוש ' + type[1]" [placeholder]="'חיפוש ' + type[1]" [(ngModel)]="query[type[0]]">
-          <div class="pick-list scroll-list">
-            @for (item of matches(type[0], query[type[0]]); track item.id) {
-              <div class="pick-row">
-                <span class="pick-icon"><app-icon [name]="item.kind === 'organization' ? 'building' : 'heart'" /></span>
-                <div><b>{{ item.label }}</b><small>{{ item.detail }}</small></div>
-                <button class="outline-btn" [attr.aria-pressed]="draft.preferences.has(keyOf(item))" (click)="draft.toggle(item)">{{ draft.preferences.has(keyOf(item)) ? '✓ נבחר' : 'בחירה' }}</button>
-              </div>
-            } @empty { @if (!searching && !searchError) { <p class="muted">לא נמצאו תוצאות ברשימה שנטענה.</p> } }
-          </div>
-        </section>
+    <div class="quiet-prefs-nav" role="group" aria-label="סוג ההעדפה">
+      @for (type of preferences; track type[0]) {
+        <button [attr.aria-pressed]="preferenceType === type[0]" (click)="preferenceType = type[0]">{{ type[1] }} ({{ count(type[0]) }})</button>
       }
     </div>
-    <ng-container *ngTemplateOutlet="more" />
-    <section class="section notify-settings">
-      <h3>עדכונים על מטרות שקרובות לליבי</h3>
-      <p class="muted">הרשמה לעדכונים במייל ובחירת תדירות עדיין אינן זמינות.</p>
+    <section class="pref-pane">
+      @let title = preferenceType === 'category' ? 'התחומים הקרובים לליבי' : preferenceType === 'organization' ? 'העמותות שלי' : 'הקמפיינים שלי';
+      <h3>{{ title }}</h3>
+      <input type="search" class="search" [attr.aria-label]="'חיפוש · ' + title" [(ngModel)]="query[preferenceType]"
+        [placeholder]="preferenceType === 'category' ? 'חיפוש תחום או תת־תחום' : 'חיפוש ברשימה שנטענה'">
+      <div class="scroll-list" [class.prefs-grid]="preferenceType === 'category'">
+        @for (item of matches(preferenceType, query[preferenceType]); track keyOf(item)) {
+          <div>
+            <button class="pref-card" [attr.aria-pressed]="draft.preferences.has(keyOf(item))" (click)="draft.toggle(item)">
+              @if (item.kind === 'category') {
+                <b><app-category-label [id]="item.id" [label]="targetName(item)" [size]="19" /></b>
+              } @else {
+                <app-icon [name]="item.kind === 'organization' ? 'building' : 'heart'" />
+                <b>{{ targetName(item) }}</b>
+              }
+              <span class="tick" aria-hidden="true">{{ draft.preferences.has(keyOf(item)) ? '✓' : '' }}</span>
+            </button>
+            @if (item.kind === 'category' && subcategories.get(item.id)?.length) {
+              <details><summary>תתי־תחומים</summary>{{ subcategories.get(item.id)?.join(' · ') }}</details>
+            }
+          </div>
+        } @empty {
+          @if (preferenceType === 'category' || (!searching && !searchError)) { <p>לא נמצאו תוצאות ברשימה שנטענה.</p> }
+        }
+      </div>
+      @if (preferenceType !== 'category') { <ng-container *ngTemplateOutlet="more" /> }
     </section>
-    <button class="button primary" (click)="view = 'plan'">לתכנון חלוקת התקציב ←</button>
+    <p class="muted">עדכוני מייל · בהמשך</p>
+    <ng-container *ngTemplateOutlet="temporary" />
+    <button class="button primary" (click)="openView('plan')">לתכנון חלוקת התקציב ←</button>
   }
   @if (view === 'plan') {
-    <div class="section-intro"><h2>תיק הנתינה שלי</h2><p>קבעו תקציב והחליטו כיצד לחלק אותו בין המטרות שלכם.</p></div>
+    <div class="section-intro"><h2>תיק הנתינה שלי</h2></div>
+    <div class="mode-compact">
+      <label for="giving-mode">אופן ניהול הנתינה</label>
+      <select id="giving-mode">
+        <option>ניהול עצמי</option>
+        <option disabled>המונים מציעה, אני מאשר · בהמשך</option>
+        <option disabled>יד חופשית לפי הכללים שלי · בהמשך</option>
+      </select>
+    </div>
     <ng-container *ngTemplateOutlet="temporary" />
-    <section class="section">
-      <h3>איך תרצו לנהל את הנתינה?</h3>
-      <div class="mode-options">
-        <div class="mode-option chosen"><b>✓ ניהול עצמי</b><span>אני בוחר יעדים וקובע סכום לכל יעד.</span></div>
-        <div class="mode-option"><b>המונים מציעה, אני מאשר</b><span>הצעת חלוקה לפי העדפות · עדיין לא זמין</span></div>
-        <div class="mode-option"><b>יד חופשית לפי הכללים שלי</b><span>ניהול לפי כללים ותקציב · עדיין לא זמין</span></div>
-      </div>
-    </section>
     <div class="plan-grid">
-      <section class="plan-settings section">
+      <section class="plan-settings">
         <div class="plan-field">
           <h3>תקציב הנתינה</h3>
           <div class="budget-pair">
-            <div><small>תקציב חודשי</small><label class="budget-field">
-              <input type="number" min="0" max="1000000" step="0.01" inputmode="decimal" aria-label="תקציב חודשי בשקלים"
-                [ngModel]="draft.budget === null ? null : draft.budget / 100" (ngModelChange)="draft.budget = draftCents($event)"> ₪
-            </label></div>
+            <div><small>תקציב חודשי</small><app-donor-amount label="תקציב חודשי בשקלים" [(cents)]="draft.budget" /></div>
             <div><small>יעד שנתי לפי התקציב</small><div class="summary-figure">{{ cents(annual) }}</div></div>
           </div>
           <div class="presets">
@@ -226,8 +242,8 @@
           </div>
         </div>
         <div class="plan-field">
-          <div class="heading-line"><h3>העדפות הנתינה הנוכחיות</h3><button class="link-btn" (click)="view = 'preferences'">עדכון ←</button></div>
-          <ng-container *ngTemplateOutlet="favorites" />
+          <div class="heading-line"><h3>העדפות הנתינה הנוכחיות</h3><button class="link-btn" (click)="openView('preferences')">עדכון ←</button></div>
+          <p class="muted">נבחרו {{ draft.preferences.size }} מטרות</p>
           @if (draft.preferences.size) { <button class="outline-btn" (click)="addPreferences()">הוספת המטרות לתיק</button> }
         </div>
         <div class="plan-field">
@@ -249,31 +265,34 @@
           <h3>כללי ניהול</h3>
           <label><input type="checkbox" [(ngModel)]="draft.includeExisting" [disabled]="committed === null"> לכלול הוראות קבע פעילות בשקלים בתקרה החודשית</label>
           @if (recurringError || recurringLoading) { <p role="status">{{ recurringError || 'טוען הוראות קבע…' }}</p> }
-          <p class="small-note">הוראות קיימות אינן משתנות. סכומים במטבעות אחרים מוצגים בנפרד בסקירה.</p>
+          <p class="small-note">סכומים במטבעות אחרים מוצגים בנפרד בסקירה.</p>
+        </div>
+        <div class="plan-field">
+          <h3>עריכת ההקצאות</h3>
+          <div class="alloc-rows">
+            @for (row of draft.allocations.values(); track keyOf(row.target)) {
+              <div class="alloc-row">
+                <div class="alloc-name"><b>{{ targetName(row.target) }}</b><small>{{ row.target.kind === 'campaign' ? 'קמפיין' : 'יעד תכנוני' }}</small></div>
+                <app-donor-amount [label]="'הקצאה בשקלים עבור ' + targetName(row.target)" [(cents)]="row.cents" />
+                <button class="remove" [attr.aria-label]="'הסרת ' + row.target.label" (click)="draft.allocations.delete(keyOf(row.target))">×</button>
+              </div>
+            } @empty { <p class="muted">הוסיפו יעד כדי להתחיל לחלק את התקציב.</p> }
+          </div>
+          <button class="equal-btn" [disabled]="!canDivide" (click)="draft.distribute(committed)">חלוקה שווה בין היעדים</button>
+          <p class="small-note">חלוקה שווה מחליפה את הסכומים שהוזנו בטיוטה.</p>
         </div>
       </section>
       <section class="plan-allocation">
         <h3>חלוקת התקציב החודשית</h3>
-        <div class="alloc-total"><span>תקציב</span><strong>{{ cents(draft.budget) }}</strong></div>
-        <div class="allocation-bar"><i [style.width.%]="allocatedPercent"></i></div>
+        <div class="alloc-total"><span>תקציב מתוכנן</span><strong>{{ draft.budget ? cents(draft.budget) : 'טרם נקבע' }}</strong></div>
         <div class="alloc-total"><span>הוראות קבע פעילות בשקלים</span><b>{{ cents(committed) }}</b></div>
-        <div class="alloc-rows">
-          @for (row of draft.allocations.values(); track keyOf(row.target)) {
-            <div class="alloc-row">
-              <div class="alloc-name"><b>{{ targetName(row.target) }}</b><small>{{ row.target.kind === 'campaign' ? 'קמפיין' : 'יעד תכנוני' }}</small></div>
-              <label class="alloc-amount"><input type="number" min="0" max="1000000" step="0.01" inputmode="decimal"
-                [attr.aria-label]="'הקצאה בשקלים עבור ' + targetName(row.target)"
-                [ngModel]="row.cents === null ? null : row.cents / 100" (ngModelChange)="row.cents = draftCents($event)"> ₪</label>
-              <button class="remove" [attr.aria-label]="'הסרת ' + row.target.label" (click)="draft.allocations.delete(keyOf(row.target))">×</button>
-            </div>
-          } @empty { <p class="muted">הוסיפו יעד כדי להתחיל לחלק את התקציב.</p> }
-        </div>
+        @if (planChart; as chart) {
+          <ng-container *ngTemplateOutlet="ring; context: { $implicit: chart, unit:'ILS' }" />
+        } @else if (!draft.budget) { <p class="muted">קבעו תקציב כדי לראות את החלוקה.</p> }
         <div class="alloc-balance" role="status" [class.over]="remaining === null || remaining < 0">
           @if (remaining === null) { {{ draft.includeExisting && committed === null ? 'סכום ההוראות אינו זמין' : 'יש להזין סכומים בין 0 למיליון ש״ח, עד שתי ספרות אחרי הנקודה' }} }
           @else { <span>{{ remaining < 0 ? 'חריגה מהתקציב' : 'נותר להקצאה' }}</span><strong>{{ cents(remaining) }}</strong> }
         </div>
-        <button class="equal-btn" [disabled]="!canDivide" (click)="draft.distribute(committed)">חלוקה שווה בין היעדים</button>
-        <p class="small-note">חלוקה שווה מחליפה את הסכומים שהוזנו בטיוטה. אין התחייבות לתשלום.</p>
       </section>
     </div>
   }
@@ -284,7 +303,7 @@
       <button [attr.aria-pressed]="!recurringView" (click)="recurringView = false">היסטוריית תרומות וקבלות</button>
       <button [attr.aria-pressed]="recurringView" (click)="recurringView = true">התרומות החודשיות שלי</button>
     </div>
-    <section class="section">
+    <section class="activity-section">
     @if (!recurringView) {
       <div class="heading-line">
         <h2>היסטוריית תרומות</h2>

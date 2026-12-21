@@ -1,12 +1,14 @@
+import { DonorAmountComponent } from './donor-amount.component';
+import { distribution, paymentCharts, Part } from './giving-charts';
 import { FormsModule } from '@angular/forms';
-import { GivingDraft, GivingTarget, TargetKind, draftCents, keyOf, paymentYear } from './giving-draft';
+import { GivingDraft, GivingTarget, TargetKind, keyOf, paymentYear } from './giving-draft';
 import { CampaignApiService, DiscoverCampaign } from '../../services/campaign-api.service';
 import { PortalSettingsService } from '../../../onboarding/pages/portal-home/portal-settings.service';
-import { isCurrentPortalCampaign } from '../../../onboarding/pages/portal-home/portal-campaign-card.component';
+import { isCurrentPortalCampaign, PortalCampaignCardComponent } from '../../../onboarding/pages/portal-home/portal-campaign-card.component';
 import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
-import { CATEGORY_CATALOG, categorySearchText } from '../../../../shared/config/shared-category-catalog';
+import { campaignCategoryId, CATEGORY_CATALOG, categorySearchText } from '../../../../shared/config/shared-category-catalog';
 import { canonicalCategoryLabel } from '../../../../shared/config/category-presentation';
-import { Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, QueryList, ViewChildren, afterNextRender, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -26,7 +28,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
 @Component({
   selector: 'app-my-donations',
   standalone: true,
-  imports: [FormsModule, CategoryLabelComponent, HmIconComponent, CommonModule, RouterLink],
+  imports: [DonorAmountComponent, PortalCampaignCardComponent, FormsModule, CategoryLabelComponent, HmIconComponent, CommonModule, RouterLink],
   templateUrl: './my-donations.component.html',
   styleUrl: './my-donations.component.css',
 })
@@ -49,12 +51,52 @@ export class MyDonationsComponent implements OnInit {
     ['recommendations', 'המלצות עבורי'], ['activity', 'תרומות וקבלות'],
   ] as const;
   view: typeof this.tabs[number][0] = 'overview';
+  @ViewChildren('viewButton') private viewButtons!: QueryList<ElementRef<HTMLButtonElement>>;
+  private readonly injector = inject(Injector);
+
+  openView(view: typeof this.view) {
+    this.view = view;
+    afterNextRender(() => {
+      const index = this.tabs.findIndex(([id]) => id === view);
+      const button = this.viewButtons.get(index)?.nativeElement;
+      button?.focus({preventScroll:true});
+      button?.scrollIntoView({block:'start', inline:'nearest'});
+    }, {injector:this.injector});
+  }
+
   recurringView = false;
   readonly draft = new GivingDraft({kind:'personal', userId: String(this.auth.currentUser()?.id ?? '')});
   readonly keyOf = keyOf;
-  readonly draftCents = draftCents;
+  readonly categoryId = campaignCategoryId;
+  readonly subcategories = new Map(CATEGORY_CATALOG.map(row => [row.id, row.campaign?.sub ?? []]));
+  preferenceType: TargetKind = 'category';
+  readonly preferences = [['category','תחומים'], ['organization','עמותות'], ['campaign','קמפיינים']] as const;
+  count(kind: TargetKind) {
+    return Array.from(this.draft.preferences.values()).filter(item => item.kind === kind).length;
+  }
+  get newDonor() {
+    return !this.loading && !this.error && !this.recurringLoading && !this.recurringError
+      && !this.donations.length && !this.recurringInstructions.length;
+  }
+  chartMode: 'months' | 'categories' = 'months';
+  currency = 'ILS';
+  charts = paymentCharts(this.donations, this.currency, new Date());
+  selectCurrency(currency: string) {
+    this.currency = currency;
+    this.charts = paymentCharts(this.donations, currency, new Date());
+  }
+  get planChart() {
+    const left = this.remaining;
+    if (!this.draft.budget || left === null || left < 0) return null;
+    const parts: Part[] = [];
+    if (this.draft.includeExisting && this.committed) parts.push({label:'הוראות קבע', cents:this.committed});
+    for (const row of this.draft.allocations.values()) {
+      if (row.cents) parts.push({label:this.targetName(row.target), cents:row.cents});
+    }
+    parts.push({label:'נותר להקצאה', cents:left});
+    return distribution(parts);
+  }
   readonly targetTypes = [['organization','עמותות'], ['campaign','קמפיינים'], ['category','תחומים']] as const;
-  readonly pickTypes = this.targetTypes.slice(0, 2);
   targetType: TargetKind = 'organization';
   targetSearch = '';
   query = {organization:'', campaign:'', category:''};
@@ -133,10 +175,6 @@ export class MyDonationsComponent implements OnInit {
   }
   cents(value: number | null) { return value === null ? 'לא זמין' : this.fmtMoney(value / 100); }
   get annual() { return this.draft.budget === null ? null : this.draft.budget * 12; }
-  get allocatedPercent() {
-    const balance = this.remaining;
-    return !this.draft.budget || balance === null ? 0 : Math.min(100, 100 * (1 - balance / this.draft.budget));
-  }
   get filtered() {
     const q = this.historyQuery.trim().toLowerCase();
     return this.donations.filter(d => (!this.historyYear || paymentYear(d.completed_at) === this.historyYear)
@@ -176,6 +214,7 @@ export class MyDonationsComponent implements OnInit {
     this.campaignsSupported = new Set(campaignSlugs.filter(slug => typeof slug === 'string' && slug.trim())).size;
 
     this.paidSummary = summarize(this.donations);
+    this.selectCurrency(this.paidSummary.totals[0]?.currency ?? 'ILS');
     this.years = [...new Set(this.donations.map(d => paymentYear(d.completed_at)).filter(Boolean))].sort().reverse();
     const year = String(new Date().getFullYear());
     this.yearSummary = summarize(this.donations.filter(d => paymentYear(d.completed_at) === year));
