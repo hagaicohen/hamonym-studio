@@ -15,8 +15,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 export class WelcomeComponent {
   private router = inject(Router);
   private auth = inject(AuthService);
-  get authenticated(): boolean { return !!this.auth.getToken(); }
-  get fullName(): string { return this.authenticated ? this.auth.currentUser()?.full_name || this._loadUserName() : ''; }
+  get fullName(): string { return this.auth.currentUser()?.full_name ?? ''; }
   get userName(): string { return this.fullName.trim().split(/\s+/)[0]; }
 
   readonly cards = [
@@ -66,14 +65,5 @@ export class WelcomeComponent {
     this.router.navigate([card.route], {
       queryParams: 'queryParams' in card ? card.queryParams : {},
     });
-  }
-
-  private _loadUserName(): string {
-    try {
-      const raw = localStorage.getItem('user');
-      return raw ? JSON.parse(raw)?.full_name ?? '' : '';
-    } catch {
-      return '';
-    }
   }
 }

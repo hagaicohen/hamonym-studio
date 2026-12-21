@@ -52,6 +52,7 @@ export class AccountMenuComponent implements OnDestroy {
  private previousOverflow = '';
  private previousPriority = '';
  constructor() {
+  this.auth.validateSession();
   effect(() => {
    const user = this.auth.currentUser();
    this.ctx.active();

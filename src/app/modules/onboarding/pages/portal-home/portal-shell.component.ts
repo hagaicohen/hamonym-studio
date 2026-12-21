@@ -1,11 +1,13 @@
 import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
+import { AccountMenuComponent } from '../../../../shared/components/account-menu/account-menu.component';
+import { AuthService } from '../../../../core/services/auth.service';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 ﻿import { Component } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   standalone:true,
-  imports:[HmIconComponent,PlatformFooterComponent,RouterLink,RouterLinkActive,RouterOutlet],
+  imports:[AccountMenuComponent,HmIconComponent,PlatformFooterComponent,RouterLink,RouterLinkActive,RouterOutlet],
   templateUrl:'./portal-shell.component.html',
   styleUrl:'./portal-shell.component.css',
 })
@@ -17,7 +19,7 @@ export class PortalShellComponent {
     this.mobileMenuOpen = false;
     toggle.focus();
   }
-  constructor(private readonly router: Router) {}
+  constructor(private readonly router: Router, protected readonly auth: AuthService) {}
 
   get privatePreview() {
     return this.router.isActive('/platform/portal/preview', {

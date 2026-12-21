@@ -92,6 +92,7 @@ export class MyDonationsComponent implements OnInit {
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('verification');
     if (token) {
+      const session = this.auth.getToken();
       this.verificationBusy = true;
       this.auth.verifyDonationOwnership(token).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => {
@@ -100,9 +101,7 @@ export class MyDonationsComponent implements OnInit {
         },
         error: (err) => {
           if (err.status === 401) {
-            const returnUrl = this.router.url;
-            localStorage.removeItem('token');
-            void this.router.navigate(['/login'], { queryParams: { returnUrl }, replaceUrl: true });
+            this.requireNewLogin(session);
             return;
           }
           this.verificationError = 'לא ניתן להשלים את האימות. בדקו שנכנסתם עם כתובת הדוא״ל שקיבלה את הקישור, או בקשו קישור חדש.';
@@ -139,7 +138,15 @@ export class MyDonationsComponent implements OnInit {
     this.loadAccount();
   }
 
+  private requireNewLogin(session: string | null): void {
+    const current = this.auth.getToken();
+    if (current && current !== session) return;
+    this.auth.expireSession(session);
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url }, replaceUrl: true });
+  }
+
   private loadAccount(): void {
+    const session = this.auth.getToken();
     this.auth.donationVerificationStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ email, verified }) => {
         this.verificationEmail = email;
@@ -147,7 +154,7 @@ export class MyDonationsComponent implements OnInit {
       },
       error: () => { this.verificationStatus = 'unavailable'; },
     });
-    this.donationService.getMyDonations().subscribe({
+    this.donationService.getMyDonations().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (donations) => {
         this.setPaidDonations(donations);
         this.loading = false;
@@ -155,10 +162,7 @@ export class MyDonationsComponent implements OnInit {
       error: (err) => {
         this.error = err.status === 401 ? null : 'שגיאה בטעינת התרומות';
         this.loading = false;
-        if (err.status === 401) {
-          localStorage.removeItem('token');
-          this.router.navigate(['/login']);
-        }
+        if (err.status === 401) this.requireNewLogin(session);
       },
     });
 
@@ -307,8 +311,6 @@ export class MyDonationsComponent implements OnInit {
   }
 
   logout(): void {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    this.router.navigate(['/login']);
+    this.auth.logout();
   }
 }

@@ -3,13 +3,32 @@
 .tax-notice { border-color: #d97706; background: #fffbeb; color: #92400e; }
 
 .entity-type-dropdown {
-  inline-size: 260px;
+  display: block;
+  width: 100%;
+  direction: rtl;
 }
 
-@media (max-width: 768px) {
-  .entity-type-dropdown {
-    inline-size: 100%;
-  }
+:host ::ng-deep .entity-type-dropdown .dropdown-trigger {
+  height: var(--hm-control-height, 48px);
+  padding-inline: 14px 12px;
+  text-align: right;
+  font-size: var(--hm-control-font-size, 14px);
+  border-radius: var(--hm-control-radius, 10px);
+}
+
+:host ::ng-deep .entity-type-dropdown .dropdown-chevron {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:host ::ng-deep .entity-type-dropdown .dropdown-panel:not([popover]) {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* The shared popover sets min-width to the measured trigger width. */
+:host ::ng-deep .entity-type-dropdown .dropdown-panel[popover] {
+  width: min-content;
 }
 
 @media (max-width: 768px) {

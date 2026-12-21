@@ -3,7 +3,7 @@ import { DOCUMENT } from '@angular/common';
 
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
-import { Observable, tap } from 'rxjs';
+import { finalize, Observable, tap, timeout } from 'rxjs';
 
 import { Router } from '@angular/router';
 
@@ -38,31 +38,56 @@ export class AuthService {
   // picture (topbar, settings page, ...) so an update in one place (e.g. the
   // settings page name edit) reflects everywhere without a full reload.
   readonly currentUser = signal<CurrentUser | null>(this._loadUserFromStorage());
+  private validatingToken: string | null = null;
 
   constructor(
     private http: HttpClient,
 
     private router: Router,
   ) {
-    const user = this.currentUser();
-    if (!user || user.picture?.trim()) return;
+    this.validateSession();
+  }
+
+  // This existing no-store endpoint runs requireAuth and checks the active account.
+  // A cached avatar must not suppress validation on refresh or entry to the portal.
+  validateSession(): void {
     const token = this.getToken();
-    if (!token) return;
+    if (!token) {
+      this.currentUser.set(null);
+      return;
+    }
+    if (this.validatingToken === token) return;
+    const user = this.currentUser();
+    this.validatingToken = token;
 
     this.http.get<{ picture: string | null }>(`${this.apiUrl}/auth/me/picture`, this.authHeaders())
+      .pipe(timeout(15000), finalize(() => {
+        if (this.validatingToken === token) this.validatingToken = null;
+      }))
       .subscribe({
         next: ({ picture }) => {
-          if (!picture || this.getToken() !== token || this.currentUser() !== user) return;
+          if (!user || !picture || user.picture === picture || this.getToken() !== token || this.currentUser() !== user) return;
           const updated = { ...user, picture };
           localStorage.setItem('user', JSON.stringify(updated));
           this.currentUser.set(updated);
         },
-        error: () => {},
+        error: error => {
+          // Offline, timeout and server errors do not establish that a session expired.
+          if (error.status === 401) this.expireSession(token);
+        },
       });
+  }
+
+  expireSession(token: string | null): void {
+    if (!token || this.getToken() !== token) return;
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    this.currentUser.set(null);
   }
 
   private _loadUserFromStorage(): CurrentUser | null {
     try {
+      if (!this.getToken()) return null;
       const raw = localStorage.getItem('user');
       return raw ? JSON.parse(raw) : null;
     } catch {

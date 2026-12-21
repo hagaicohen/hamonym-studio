@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
 import { CurrentContextService } from '../../../../core/services/current-context.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { adminReturnUrl } from '../../../../core/guards/super-admin.guard';
 
 @Component({
@@ -19,6 +20,7 @@ export class AdminLoginPageComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private ctx = inject(CurrentContextService);
+  private auth = inject(AuthService);
 
   email = '';
   password = '';
@@ -52,8 +54,7 @@ export class AdminLoginPageComponent implements OnInit {
           return;
         }
 
-        localStorage.setItem('token', res.token);
-        localStorage.setItem('user', JSON.stringify(res.user));
+        this.auth.setSession(res.token, res.user);
 
         this.ctx.setSuperAdmin(!!res.user?.is_super_admin);
         this.ctx.setPlatformPermissions(permissions);
