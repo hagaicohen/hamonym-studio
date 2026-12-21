@@ -2,7 +2,7 @@ import { CategoryLabelComponent } from './category-label.component';
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, signal } from '@angular/core';
 import { LucideAngularModule, Check, ChevronDown, Search, X } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
-import { categoryLabelOverride } from '../../config/shared-category-catalog';
+import { categoryLabelOverride, categorySearchText } from '../../config/shared-category-catalog';
 import { ENTITY_CATEGORIES } from '../../config/entity-categories';
 import { normalizeCategoryText } from './category-selection';
 import { CategoryOption, categoryLabel } from '../../config/category-presentation';
@@ -77,7 +77,7 @@ export class CategorySelectorComponent {
 
   get visible(): CategoryOption[] {
     const q = normalizeCategoryText(this.query());
-    const matches = q ? this.categories.filter(c => normalizeCategoryText([this.categoryLabel(c), c.label, ...(c.sub || [])].join(' ')).includes(q)) : this.categories;
+    const matches = q ? this.categories.filter(c => normalizeCategoryText([this.categoryLabel(c), c.label, categorySearchText(c.id), ...(c.sub || [])].join(' ')).includes(q)) : this.categories;
     return this.limit ? matches.slice(0, this.limit) : matches;
   }
 

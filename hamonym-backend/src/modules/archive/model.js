@@ -3,13 +3,15 @@
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const fs = require('node:fs');
-const path = require('node:path');
-const catalogPath = process.env.HAM_ARCHIVE_CATEGORY_CATALOG_FILE
-  || path.resolve(__dirname, '../../../../hamonym-app/src/app/shared/config/campaign-categories.ts');
+const catalogPath = process.env.HAM_ARCHIVE_CATEGORY_CATALOG_FILE;
 let catalog;
 const categories = {
   has(key) {
     if (!catalog) {
+      if (!catalogPath) {
+        catalog = new Set(require('../campaigns/catalog.generated.json').archive);
+        return catalog.has(key);
+      }
       const text = fs.readFileSync(catalogPath,'utf8');
       const declaration = /CAMPAIGN_CATEGORY_CATALOG[^=]*=\s*(\[[^\r\n]+\]);/.exec(text);
       if (!declaration) throw new Error('Canonical campaign category catalog is unavailable');

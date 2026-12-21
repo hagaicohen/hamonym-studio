@@ -142,7 +142,9 @@ export class PortalSettingsService {
     if (!this.publicRead) {
       const request = this.http.get<PortalSettings>(this.endpoint + '/home').pipe(
         tap(settings => {
-          if (this.publicRead === request) setCategoryPresentation(settings.categories);
+          if (this.publicRead === request) setCategoryPresentation(settings.categories.map(row => ({
+            ...row, customIcon: portalCategoryIconOverride(row) ?? undefined,
+          })));
         }),
         shareReplay({bufferSize:1,refCount:false}),
       );

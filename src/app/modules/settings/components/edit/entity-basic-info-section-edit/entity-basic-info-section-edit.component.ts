@@ -1,3 +1,4 @@
+import { sharedCategoryName } from '../../../../../shared/config/shared-category-catalog';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../../shared/ui/dropdown/dropdown.component';
 // entity-basic-info-section-edit.component.ts
 
@@ -191,7 +192,7 @@ export class EntityBasicInfoSectionEditComponent implements OnChanges {
   }
 
   getCategoryLabel(categoryId: string): string {
-    return this.categories.find((c) => c.id === categoryId)?.label || '-';
+    return sharedCategoryName(categoryId) || '-';
   }
 
   get entityTypeLabel(): string {

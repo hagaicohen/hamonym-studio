@@ -18,14 +18,12 @@
       } @else {
         <a routerLink="/login">התחברות</a>
       }
-      @if (donorPage) {
-        <a class="primary" routerLink="/campaigns/discover">גלו קמפיינים</a>
-      } @else {
+      @if (!donorPage) {
         <a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a>
       }
     </div>
   </header>
-  <main class="wrap"><router-outlet /></main>
+  <main class="wrap" [class.donor-content]="donorPage"><router-outlet /></main>
   <footer>
     <div class="wrap footer-grid">
       <div>

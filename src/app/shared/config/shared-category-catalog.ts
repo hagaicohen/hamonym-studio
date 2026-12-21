@@ -1,3 +1,4 @@
+import type { HmIconName } from '../ui/design-system/icon.component';
 import catalog from './category-catalog.json';
 import { signal } from '@angular/core';
 
@@ -10,8 +11,8 @@ export interface SharedCategory {
 /** Existing identifiers remain unchanged. Domain labels are retained for legacy documents. */
 export const CATEGORY_CATALOG: readonly SharedCategory[] = catalog;
 
-const presentation = signal<ReadonlyMap<string,{label:string;icon:string}>>(new Map());
-export function setCategoryPresentation(rows: ReadonlyArray<{id:string;label:string;icon:string}>): void {
+const presentation = signal<ReadonlyMap<string,{label:string;icon:string;customIcon?:HmIconName}>>(new Map());
+export function setCategoryPresentation(rows: ReadonlyArray<{id:string;label:string;icon:string;customIcon?:HmIconName}>): void {
   presentation.set(new Map(rows.map(row=>[row.id,row])));
 }
 export function categoryPresentation(id: string) {
@@ -30,4 +31,15 @@ export function categoryLabelOverride(id: string): string | undefined {
 export function campaignCategoryId(value: string | null): string | null {
   return CATEGORY_CATALOG.find(row=>row.id===value)?.id ??
     CATEGORY_CATALOG.find(row=>row.campaign?.label===value)?.id ?? null;
+}
+
+export function categorySearchText(id: string): string {
+  const row = CATEGORY_CATALOG.find(item => item.id === id);
+  return [row?.entityLabel, row?.campaign?.label, ...(row?.campaign?.sub ?? [])].join(' ');
+}
+
+/** Labels are for display only. The historical domain fields remain searchable. */
+export function sharedCategoryName(id: string): string {
+  const row = CATEGORY_CATALOG.find(item => item.id === id);
+  return categoryPresentation(id)?.label || row?.campaign?.label || row?.entityLabel || '';
 }

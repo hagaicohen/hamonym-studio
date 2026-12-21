@@ -4,7 +4,7 @@ import { Accessibility, Ambulance, BookOpen, Brain, Briefcase, FlaskConical, Glo
 import { solidIcon } from '../../modules/campaigns/simple-studio/vendor-v462/core/category-catalog';
 import { CAMPAIGN_CATEGORY_CATALOG } from './campaign-categories';
 import { ENTITY_CATEGORIES, EntityCategory } from './entity-categories';
-import { CATEGORY_CATALOG, campaignCategoryId, categoryLabelOverride } from './shared-category-catalog';
+import { CATEGORY_CATALOG, campaignCategoryId, sharedCategoryName } from './shared-category-catalog';
 export { ENTITY_CATEGORIES } from './entity-categories';
 export { CAMPAIGN_CATEGORY_CATALOG } from './campaign-categories';
 
@@ -35,7 +35,7 @@ const ICON_EMOJI: Record<string, string> = {
   palette: '🎨', 'book-open': '📚', seedling: '🌾', music: '🎵',
 };
 export function categoryLabel(category: CategoryOption): string {
-  return categoryLabelOverride(category.id) ?? (ENTITY_CATEGORIES.find(item => item.id === category.id)?.label || category.label);
+  return sharedCategoryName(category.id) || category.label;
 }
 export function categoryEmoji(category: CategoryOption): string {
   return EMOJI[category.id] || category.emoji || ICON_EMOJI[category.icon || ''] || '🏷️';

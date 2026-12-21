@@ -58,18 +58,22 @@ footer .footer-brand { inline-size:120px; max-inline-size:100%; margin-block-sta
   .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
+.donor-header .actions { margin-inline-start:auto; }
+main.donor-content { padding-inline:24px; padding-block-start:8px; }
+@media (max-width:750px) {
+  main.donor-content { padding-inline:16px; padding-block-start:6px; }
+}
+
 /* Keep the menu beside the logo and give only the actions the free space. */
 @media (max-width:768px) {
   .donor-header { gap:6px; }
   .donor-header .mobile-menu-toggle { order:0; margin-inline-start:0; }
   .donor-header .actions { flex-wrap:nowrap; min-inline-size:0; justify-content:flex-end; }
   .donor-header .brand { inline-size:80px; }
-  .donor-header .primary { font-size:12px; }
 }
 @media (max-width:360px) {
   .donor-header { gap:4px; }
   .donor-header .brand { inline-size:70px; }
-  .donor-header .primary { font-size:11px; }
 }
 
 footer .campaign-entry {

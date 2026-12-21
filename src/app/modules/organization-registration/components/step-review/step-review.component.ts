@@ -18,7 +18,7 @@ import { organizationHealthChecks, OrganizationCheck } from '../../../../shared/
 import { OrganizationChecklistComponent } from '../../../../shared/components/organization-checklist/organization-checklist.component';
 
 import { CAMPAIGN_TYPES } from '../../constants/campaign-types';
-import { ENTITY_CATEGORIES } from '../../../../shared/config/entity-categories';
+import { sharedCategoryName } from '../../../../shared/config/shared-category-catalog';
 
 import { Router } from '@angular/router';
 
@@ -154,7 +154,7 @@ export class StepReviewComponent implements OnInit {
   get selectedCategories(): string[] {
     const state = this.state();
     return [...new Set([state.primaryCategory, ...(state.selectedCategories || [])].filter(Boolean))].map(
-      id => ENTITY_CATEGORIES.find(category => category.id === id)?.label || id,
+      id => sharedCategoryName(id) || id,
     );
   }
 

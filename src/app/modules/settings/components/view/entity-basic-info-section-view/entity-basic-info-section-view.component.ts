@@ -1,3 +1,4 @@
+import { sharedCategoryName } from '../../../../../shared/config/shared-category-catalog';
 import {
   Component,
   EventEmitter,
@@ -96,6 +97,6 @@ export class EntityBasicInfoSectionViewComponent implements OnChanges {
   }
 
   getCategoryLabel(categoryId: string): string {
-    return this.categories.find((c) => c.id === categoryId)?.label || '-';
+    return sharedCategoryName(categoryId) || '-';
   }
 }

@@ -1,4 +1,12 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { GivingDraft, GivingTarget, TargetKind, draftCents, keyOf, paymentYear } from './giving-draft';
+import { CampaignApiService, DiscoverCampaign } from '../../services/campaign-api.service';
+import { PortalSettingsService } from '../../../onboarding/pages/portal-home/portal-settings.service';
+import { isCurrentPortalCampaign } from '../../../onboarding/pages/portal-home/portal-campaign-card.component';
+import { CategoryLabelComponent } from '../../../../shared/ui/category-picker/category-label.component';
+import { CATEGORY_CATALOG, categorySearchText } from '../../../../shared/config/shared-category-catalog';
+import { canonicalCategoryLabel } from '../../../../shared/config/category-presentation';
+import { Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -18,7 +26,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
 @Component({
   selector: 'app-my-donations',
   standalone: true,
-  imports: [HmIconComponent, CommonModule, RouterLink],
+  imports: [FormsModule, CategoryLabelComponent, HmIconComponent, CommonModule, RouterLink],
   templateUrl: './my-donations.component.html',
   styleUrl: './my-donations.component.css',
 })
@@ -36,7 +44,105 @@ export class MyDonationsComponent implements OnInit {
   }
 
   donations: MyDonation[] = [];
-  view: 'overview' | 'activity' | 'recurring' = 'overview';
+  readonly tabs = [
+    ['overview', 'סקירה אישית'], ['plan', 'תיק הנתינה'], ['preferences', 'העדפות הנתינה'],
+    ['recommendations', 'המלצות עבורי'], ['activity', 'תרומות וקבלות'],
+  ] as const;
+  view: typeof this.tabs[number][0] = 'overview';
+  recurringView = false;
+  readonly draft = new GivingDraft({kind:'personal', userId: String(this.auth.currentUser()?.id ?? '')});
+  readonly keyOf = keyOf;
+  readonly draftCents = draftCents;
+  readonly targetTypes = [['organization','עמותות'], ['campaign','קמפיינים'], ['category','תחומים']] as const;
+  readonly pickTypes = this.targetTypes.slice(0, 2);
+  targetType: TargetKind = 'organization';
+  targetSearch = '';
+  query = {organization:'', campaign:'', category:''};
+  historyQuery = '';
+  historyYear = '';
+  years: string[] = [];
+  yearSummary = summarize([]);
+  private readonly portalSettings = inject(PortalSettingsService);
+  private readonly api = inject(CampaignApiService);
+  get missingOrganizationIds() {
+    return this.campaigns.some(c => !c.entity_id);
+  }
+  private page = 0;
+  hasMore = true;
+  searching = false;
+  searchError = false;
+  settingsError = false;
+  campaigns: DiscoverCampaign[] = [];
+  organizations: GivingTarget[] = [];
+  campaignTargets: GivingTarget[] = [];
+
+  readonly categories = computed<GivingTarget[]>(() => {
+    const rows = CATEGORY_CATALOG.map(row => ({...row, label: canonicalCategoryLabel(row.id)}));
+    return rows.map(row => ({
+      kind: 'category', id: row.id, label: row.label, aliases: categorySearchText(row.id),
+      detail: rows.some(other => other.id !== row.id && other.label === row.label)
+        ? (row.campaign ? 'קמפיין' : 'עמותה') : '',
+    }));
+  });
+
+  targetName(item: GivingTarget) {
+    const row = item.kind === 'category' ? this.categories().find(c => c.id === item.id) : item;
+    return row ? row.label + (row.detail ? ' · ' + row.detail : '') : 'תחום לא זמין';
+  }
+
+  matches(kind: TargetKind, search: string) {
+    const rows = kind === 'category' ? this.categories() : kind === 'organization' ? this.organizations : this.campaignTargets;
+    const term = search.trim().toLocaleLowerCase();
+    return term ? rows.filter(t => [t.label,t.detail,t.aliases].join(' ').toLocaleLowerCase().includes(term)) : rows;
+  }
+
+  loadTargets() {
+    if (this.searching || !this.hasMore) return;
+    this.searching = true;
+    this.searchError = false;
+    this.api.discover({page:this.page, limit:50, sortBy:'newest'}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.searching = false;
+        this.page++;
+        this.hasMore = result.campaigns.length > 0 && this.page * result.limit < result.total;
+        this.campaigns = Array.from(new Map([...this.campaigns, ...result.campaigns]
+          .filter(c => c.id && isCurrentPortalCampaign(c)).map(c => [c.id, c])).values());
+        this.campaignTargets = this.campaigns.map(c => ({kind:'campaign', id:c.id, label:c.title, detail:c.entity_name}));
+        const orgs = new Map<string, GivingTarget>();
+        for (const c of this.campaigns) {
+          if (c.entity_id && c.entity_name) orgs.set(c.entity_id, {kind:'organization', id:c.entity_id, label:c.entity_name});
+        }
+        this.organizations = Array.from(orgs.values());
+      },
+      error: () => { this.searching = false; this.searchError = true; },
+    });
+  }
+
+  addPreferences() {
+    for (const item of this.draft.preferences.values()) this.draft.add(item);
+  }
+
+  get committed() {
+    if (this.recurringLoading || this.recurringError || this.monthlySummary.incomplete) return null;
+    return this.monthlySummary.totals.find(t => t.currency === 'ILS')?.cents ?? 0;
+  }
+  get remaining() { return this.draft.balance(this.committed); }
+  get canDivide() {
+    return this.draft.allocations.size > 0 && this.draft.budget !== null &&
+      (!this.draft.includeExisting || (this.committed !== null && this.committed <= this.draft.budget));
+  }
+  cents(value: number | null) { return value === null ? 'לא זמין' : this.fmtMoney(value / 100); }
+  get annual() { return this.draft.budget === null ? null : this.draft.budget * 12; }
+  get allocatedPercent() {
+    const balance = this.remaining;
+    return !this.draft.budget || balance === null ? 0 : Math.min(100, 100 * (1 - balance / this.draft.budget));
+  }
+  get filtered() {
+    const q = this.historyQuery.trim().toLowerCase();
+    return this.donations.filter(d => (!this.historyYear || paymentYear(d.completed_at) === this.historyYear)
+      && [d.campaign_title,d.entity_name].join(' ').toLowerCase().includes(q));
+  }
+  get filteredSummary() { return summarize(this.filtered); }
   paidSummary = summarize([]);
   monthlySummary = summarize([]);
   campaignsSupported = 0;
@@ -70,6 +176,9 @@ export class MyDonationsComponent implements OnInit {
     this.campaignsSupported = new Set(campaignSlugs.filter(slug => typeof slug === 'string' && slug.trim())).size;
 
     this.paidSummary = summarize(this.donations);
+    this.years = [...new Set(this.donations.map(d => paymentYear(d.completed_at)).filter(Boolean))].sort().reverse();
+    const year = String(new Date().getFullYear());
+    this.yearSummary = summarize(this.donations.filter(d => paymentYear(d.completed_at) === year));
   }
 
   private requireNewLogin(session: string | null): void {
@@ -80,6 +189,10 @@ export class MyDonationsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.portalSettings.publicSettings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: () => { this.settingsError = true; },
+    });
+    this.loadTargets();
     const session = this.auth.getToken();
     this.donationService.getMyDonations().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (donations) => {
@@ -87,7 +200,7 @@ export class MyDonationsComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.status === 401 ? null : 'שגיאה בטעינת התרומות';
+        this.error = err.status === 401 ? 'נדרשת התחברות מחדש' : 'שגיאה בטעינת התרומות';
         this.loading = false;
         if (err.status === 401) this.requireNewLogin(session);
       },
@@ -107,7 +220,7 @@ export class MyDonationsComponent implements OnInit {
       error: (err) => {
         // A 401 here is already handled by the donations call in ngOnInit
         // (same token, same redirect) — no need to duplicate that logic.
-        this.recurringError = err.status === 401 ? null : 'שגיאה בטעינת הוראות הקבע';
+        this.recurringError = err.status === 401 ? 'נדרשת התחברות מחדש' : 'שגיאה בטעינת הוראות הקבע';
         this.recurringLoading = false;
       },
     });

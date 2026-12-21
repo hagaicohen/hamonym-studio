@@ -8,6 +8,7 @@ import { resolveTheme } from '../builder/styles/campaign-styles';
 import { canonicalDraft, newOptionUid, normalizeContentI18n } from '../utils/content-i18n';
 
 export interface DiscoverCampaign {
+  entity_id?: string;
   id: string;
   title: string;
   slug: string;

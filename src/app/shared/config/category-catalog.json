@@ -42,7 +42,8 @@
         "בריאות הציבור"
       ]
     },
-    "entityLabel": "בריאות"
+    "entityLabel": "בריאות",
+    "legacyWriteOrder": 9
   },
   {
     "id": "mental",
@@ -87,7 +88,8 @@
         "אוריינות דיגיטלית"
       ]
     },
-    "entityLabel": "חינוך"
+    "entityLabel": "חינוך",
+    "legacyWriteOrder": 5
   },
   {
     "id": "youth",
@@ -130,7 +132,8 @@
         "סיוע לחסרי בית"
       ]
     },
-    "entityLabel": "דיור"
+    "entityLabel": "דיור",
+    "legacyWriteOrder": 43
   },
   {
     "id": "community",
@@ -246,7 +249,8 @@
         "שיקום מערכות אקולוגיות"
       ]
     },
-    "entityLabel": "סביבה"
+    "entityLabel": "סביבה",
+    "legacyWriteOrder": 6
   },
   {
     "id": "animals",
@@ -260,7 +264,8 @@
         "חיות בר"
       ]
     },
-    "entityLabel": "בעלי חיים"
+    "entityLabel": "בעלי חיים",
+    "legacyWriteOrder": 1
   },
   {
     "id": "agriculture",
@@ -275,7 +280,8 @@
         "מים ותשתיות"
       ]
     },
-    "entityLabel": "חקלאות"
+    "entityLabel": "חקלאות",
+    "legacyWriteOrder": 32
   },
   {
     "id": "arts",
@@ -356,7 +362,8 @@
         "פנאי ונופש"
       ]
     },
-    "entityLabel": "ספורט"
+    "entityLabel": "ספורט",
+    "legacyWriteOrder": 30
   },
   {
     "id": "jobs",
@@ -409,7 +416,8 @@
         "אחר"
       ]
     },
-    "entityLabel": "אחר"
+    "entityLabel": "אחר",
+    "legacyWriteOrder": 45
   },
   {
     "id": "songwriting-composition",
@@ -457,154 +465,192 @@
   },
   {
     "id": "aid-support",
-    "entityLabel": "סיוע לנזקקים"
+    "entityLabel": "סיוע לנזקקים",
+    "legacyWriteOrder": 0
   },
   {
     "id": "art",
-    "entityLabel": "אמנות"
+    "entityLabel": "אמנות",
+    "legacyWriteOrder": 2
   },
   {
     "id": "content-creators",
-    "entityLabel": "יוצרי תוכן"
+    "entityLabel": "יוצרי תוכן",
+    "legacyWriteOrder": 3
   },
   {
     "id": "culture",
-    "entityLabel": "תרבות"
+    "entityLabel": "תרבות",
+    "legacyWriteOrder": 4
   },
   {
     "id": "entrepreneurship",
-    "entityLabel": "יזמות"
+    "entityLabel": "יזמות",
+    "legacyWriteOrder": 7
   },
   {
     "id": "foreign-security",
-    "entityLabel": "ביטחון חוץ"
+    "entityLabel": "ביטחון חוץ",
+    "legacyWriteOrder": 8
   },
   {
     "id": "history",
-    "entityLabel": "היסטוריה"
+    "entityLabel": "היסטוריה",
+    "legacyWriteOrder": 10
   },
   {
     "id": "holocaust-memory",
-    "entityLabel": "שואה וזיכרון"
+    "entityLabel": "שואה וזיכרון",
+    "legacyWriteOrder": 11
   },
   {
     "id": "human-rights",
-    "entityLabel": "זכויות אדם"
+    "entityLabel": "זכויות אדם",
+    "legacyWriteOrder": 12
   },
   {
     "id": "independent-creators",
-    "entityLabel": "יוצרים עצמאיים"
+    "entityLabel": "יוצרים עצמאיים",
+    "legacyWriteOrder": 13
   },
   {
     "id": "independent-journalism",
-    "entityLabel": "עיתונאות עצמאית"
+    "entityLabel": "עיתונאות עצמאית",
+    "legacyWriteOrder": 14
   },
   {
     "id": "judaism",
-    "entityLabel": "יהדות"
+    "entityLabel": "יהדות",
+    "legacyWriteOrder": 15
   },
   {
     "id": "law-justice",
-    "entityLabel": "משפט וצדק"
+    "entityLabel": "משפט וצדק",
+    "legacyWriteOrder": 16
   },
   {
     "id": "lifestyle",
-    "entityLabel": "אורח חיים"
+    "entityLabel": "אורח חיים",
+    "legacyWriteOrder": 17
   },
   {
     "id": "literature-books",
-    "entityLabel": "ספרות וספרים"
+    "entityLabel": "ספרות וספרים",
+    "legacyWriteOrder": 18
   },
   {
     "id": "mental-health",
-    "entityLabel": "בריאות הנפש"
+    "entityLabel": "בריאות הנפש",
+    "legacyWriteOrder": 19
   },
   {
     "id": "military-security",
-    "entityLabel": "צבא וכוחות ביטחון"
+    "entityLabel": "צבא וכוחות ביטחון",
+    "legacyWriteOrder": 20
   },
   {
     "id": "nature",
-    "entityLabel": "טבע"
+    "entityLabel": "טבע",
+    "legacyWriteOrder": 21
   },
   {
     "id": "politics-government",
-    "entityLabel": "פוליטיקה וממשל"
+    "entityLabel": "פוליטיקה וממשל",
+    "legacyWriteOrder": 22
   },
   {
     "id": "political-system",
-    "entityLabel": "מערכת פוליטית"
+    "entityLabel": "מערכת פוליטית",
+    "legacyWriteOrder": 23
   },
   {
     "id": "public-policy",
-    "entityLabel": "מדיניות ציבורית"
+    "entityLabel": "מדיניות ציבורית",
+    "legacyWriteOrder": 24
   },
   {
     "id": "quality-of-life",
-    "entityLabel": "איכות חיים"
+    "entityLabel": "איכות חיים",
+    "legacyWriteOrder": 25
   },
   {
     "id": "religion",
-    "entityLabel": "דת"
+    "entityLabel": "דת",
+    "legacyWriteOrder": 26
   },
   {
     "id": "rescue-memory",
-    "entityLabel": "הצלה וזיכרון"
+    "entityLabel": "הצלה וזיכרון",
+    "legacyWriteOrder": 27
   },
   {
     "id": "science-technology",
-    "entityLabel": "מדע וטכנולוגיה"
+    "entityLabel": "מדע וטכנולוגיה",
+    "legacyWriteOrder": 28
   },
   {
     "id": "social-change",
-    "entityLabel": "שינוי חברתי"
+    "entityLabel": "שינוי חברתי",
+    "legacyWriteOrder": 29
   },
   {
     "id": "settlement",
-    "entityLabel": "התיישבות"
+    "entityLabel": "התיישבות",
+    "legacyWriteOrder": 31
   },
   {
     "id": "youth-movements",
-    "entityLabel": "תנועות נוער"
+    "entityLabel": "תנועות נוער",
+    "legacyWriteOrder": 33
   },
   {
     "id": "security-rescue",
-    "entityLabel": "ביטחון והצלה"
+    "entityLabel": "ביטחון והצלה",
+    "legacyWriteOrder": 34
   },
   {
     "id": "soldiers-reservists",
-    "entityLabel": "חיילים ומילואים"
+    "entityLabel": "חיילים ומילואים",
+    "legacyWriteOrder": 35
   },
   {
     "id": "bereaved-families",
-    "entityLabel": "משפחות שכולות"
+    "entityLabel": "משפחות שכולות",
+    "legacyWriteOrder": 36
   },
   {
     "id": "heritage-commemoration",
-    "entityLabel": "מורשת והנצחה"
+    "entityLabel": "מורשת והנצחה",
+    "legacyWriteOrder": 37
   },
   {
     "id": "communities",
-    "entityLabel": "קהילות ויישובים"
+    "entityLabel": "קהילות ויישובים",
+    "legacyWriteOrder": 38
   },
   {
     "id": "employment-training",
-    "entityLabel": "תעסוקה והכשרה מקצועית"
+    "entityLabel": "תעסוקה והכשרה מקצועית",
+    "legacyWriteOrder": 39
   },
   {
     "id": "immigrant-absorption",
-    "entityLabel": "קליטת עלייה"
+    "entityLabel": "קליטת עלייה",
+    "legacyWriteOrder": 40
   },
   {
     "id": "disabilities-accessibility",
-    "entityLabel": "מוגבלויות ונגישות"
+    "entityLabel": "מוגבלויות ונגישות",
+    "legacyWriteOrder": 41
   },
   {
     "id": "food-security",
-    "entityLabel": "מזון וביטחון תזונתי"
+    "entityLabel": "מזון וביטחון תזונתי",
+    "legacyWriteOrder": 42
   },
   {
     "id": "research-development",
-    "entityLabel": "מחקר ופיתוח"
+    "entityLabel": "מחקר ופיתוח",
+    "legacyWriteOrder": 44
   }
 ]
