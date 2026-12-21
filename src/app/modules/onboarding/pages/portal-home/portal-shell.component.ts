@@ -28,6 +28,12 @@ export class PortalShellComponent {
   constructor(private readonly router: Router, protected readonly auth: AuthService) {}
 
   readonly resumeCreation = RESUME_CREATION;
+  get registrationPage() {
+    return this.router.isActive('/organization-registration', {
+      paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored',
+    });
+  }
+
   get creationPage() {
     return this.router.isActive('/campaigns', {
       paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored',

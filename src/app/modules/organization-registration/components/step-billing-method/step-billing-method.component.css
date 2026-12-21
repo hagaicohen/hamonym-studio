@@ -1,44 +1,5 @@
-/* .step-card is intentionally NOT redefined here — it comes from the
-   shared global src/styles/onboarding.css (max-width: 760px), exactly like
-   every other wizard step (step-entity/profile/goals/payment). A local
-   override used to live here (max-width: 680px, its own padding/margin) and
-   silently diverged from that shared width, which is also what
-   organization-registration.component.css's .draft-save-bar/.draft-resume-
-   banner max-width is calibrated against — the "שמור טיוטה" bar only lined
-   up with THIS step's card, and every other step (using the real 760px
-   card) was the one actually misaligned. Found + fixed 2026-09-23. */
+@import '../registration-step.css';
 
-.icon-wrapper {
-  display: flex;
-
-  justify-content: center;
-
-  margin-bottom: 14px;
-}
-
-.wallet-icon {
-  width: 58px;
-
-  height: 58px;
-
-  border-radius: 18px;
-
-  background: #ffedd5;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  color: #ea580c;
-}
-
-.wallet-icon svg {
-  width: 28px;
-
-  height: 28px;
-}
 
 .page-title {
   margin: 0;
@@ -525,4 +486,14 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+}
+
+:host .payment-header { text-align:start; }
+:host .method-selector { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+:host .method-button { padding:14px; min-width:0; border-radius:8px; text-align:start; }
+:host .payment-footer { border:0; padding:0; margin-top:16px; }
+:host :is(.upload-box,.masav-alert,.hosted-info) { padding:14px; border-radius:8px; }
+:host :is(.upload-button,.download-button,.secondary-btn) { min-height:44px; max-width:100%; white-space:normal; }
+@media (max-width:768px) {
+  :host .method-selector { grid-template-columns:minmax(0,1fr); }
 }

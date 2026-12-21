@@ -223,8 +223,7 @@ export const routes: Routes = [
   },
 
   /* ========================================
-     AUTH — ללא Topbar/Sidebar
-     login | register | organization-registration
+     PORTAL — public pages and guarded account journeys
   ======================================== */
 
   {
@@ -248,6 +247,23 @@ export const routes: Routes = [
           .then(m => m.CampaignCreationEntryComponent) },
       { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
         .then(m => m.CampaignDiscoverComponent) },
+      {
+        // Every real entry point to this wizard (topbar, /welcome,
+        // Platform Admin quick action, Settings "add entity",
+        // no-organization-state) is already reached only while logged in --
+        // the backend's own POST /api/entities requires an authenticated
+        // user (entities.created_by_user_id). Without this guard an
+        // anonymous visitor to the bare URL could fill the entire 6-step
+        // wizard only to hit a raw, untranslated "Unauthorized" on final
+        // submit, with no explanation and no way back. 2026-09-10, Launch
+        // Closure live-walkthrough -- this is exactly how it was found.
+        path: 'organization-registration',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import(
+            './modules/organization-registration/pages/organization-registration/organization-registration.component'
+          ).then((m) => m.OrganizationRegistrationComponent),
+      },
       { path: 'my-donations', canActivate: [authGuard],
         loadComponent: () => import('./modules/campaigns/pages/my-donations/my-donations.component')
           .then(m => m.MyDonationsComponent) },
@@ -282,23 +298,6 @@ export const routes: Routes = [
           import('./modules/auth/pages/register/register.component').then(
             (m) => m.RegisterComponent,
           ),
-      },
-      {
-        // Every real entry point to this wizard (topbar, /welcome,
-        // Platform Admin quick action, Settings "add entity",
-        // no-organization-state) is already reached only while logged in --
-        // the backend's own POST /api/entities requires an authenticated
-        // user (entities.created_by_user_id). Without this guard an
-        // anonymous visitor to the bare URL could fill the entire 6-step
-        // wizard only to hit a raw, untranslated "Unauthorized" on final
-        // submit, with no explanation and no way back. 2026-09-10, Launch
-        // Closure live-walkthrough -- this is exactly how it was found.
-        path: 'organization-registration',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import(
-            './modules/organization-registration/pages/organization-registration/organization-registration.component'
-          ).then((m) => m.OrganizationRegistrationComponent),
       },
       {
         path: 'welcome',

@@ -1,81 +1,113 @@
-<div class="wizard-page">
-
-  <!-- Saving is only possible from the open draft's own row, or from the footer
-       while the registration is new and unsaved, so it can never target another draft. -->
-  <section class="drafts-card" aria-labelledby="drafts-title">
-    <div class="drafts-head">
-      <h2 id="drafts-title" class="drafts-title">טיוטות הרשמה שמורות</h2>
-      <span class="drafts-count">{{ drafts().length }} {{ drafts().length === 1 ? 'טיוטה' : 'טיוטות' }}</span>
+<div class="registration" dir="rtl">
+  <header class="intro">
+    <div>
+      <h1>{{ fromCampaign ? 'בואו נכיר את הארגון שלכם.' : 'הצטרפו לקהילת המונים.' }}</h1>
+      <p>{{ fromCampaign ? 'עוד כמה צעדים ונוכל להתחיל ליצור את הקמפיין שלכם.' : 'הכירו לנו את הארגון והכינו את התשתית לגיוס תרומות.' }}</p>
     </div>
+    @if (fromCampaign) {
+      <span class="journey">הצטרפות הארגון ← הקמת הקמפיין</span>
+    }
+  </header>
 
-    <ul class="drafts-list" [class.is-scrollable]="rows.length > 2" tabindex="-1">
-      @for (row of rows; track row.id) {
-        <li class="draft-row" [class.is-current]="isCurrent(row)" [class.is-loading]="isLoadingRow(row)" [attr.aria-current]="isCurrent(row) ? 'true' : null">
-          <div class="draft-info">
-            <div class="draft-name-line">
-              <span class="draft-name">{{ isCurrent(row) ? currentName : draftName(row) }}</span>
-              @if (isNewRow(row)) {
-                <span class="draft-badge">בעריכה</span>
-              }
-            </div>
-            <div class="draft-date">
-              @if (row.updated_at) { {{ draftDate(row) }} } @else { טרם נשמרה }
-              @if (isCurrent(row) && row.id && isDirty()) { <span class="draft-unsaved">· שינויים שלא נשמרו</span> }
-            </div>
-          </div>
-          <!-- RTL: DOM order trash, pencil, save renders save leftmost. -->
-          <div class="draft-actions">
-            <button
-              type="button"
-              class="draft-icon-btn draft-delete-btn"
-              [disabled]="busy"
-              title="מחק טיוטה"
-              [attr.aria-label]="'מחק טיוטה: ' + (isCurrent(row) ? currentName : draftName(row))"
-              (click)="askDeleteDraft(row)"
-            >
-              <lucide-icon [img]="Trash2" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
-            </button>
-            <button
-              type="button"
-              class="draft-icon-btn draft-resume-btn"
-              [disabled]="busy || isCurrent(row)"
-              [title]="isCurrent(row) ? 'הטיוטה פתוחה לעריכה' : 'המשך עריכה'"
-              [attr.aria-label]="'המשך עריכה: ' + (isCurrent(row) ? currentName : draftName(row))"
-              (click)="resumeDraft(row.id)"
-            >
-              @if (isLoadingRow(row)) {
-                <span class="draft-spinner" aria-hidden="true"></span>
-              } @else {
-                <lucide-icon [img]="Pencil" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
-              }
-            </button>
-            <button
-              type="button"
-              class="draft-icon-btn draft-save-btn"
-              [disabled]="!canSaveRow(row)"
-              [title]="saveTitle(row)"
-              [attr.aria-label]="'שמור שינויים: ' + (isCurrent(row) ? currentName : draftName(row))"
-              (click)="saveDraft()"
-            >
-              <lucide-icon [img]="Save" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
+  <div #progress class="registration-progress" tabindex="-1" role="group" aria-label="התקדמות ההצטרפות">
+    <ol class="stages">
+      @for (step of steps; track step.name; let index = $index) {
+        <li [class.past]="index + 1 < currentStep" [attr.aria-current]="index + 1 === currentStep ? 'step' : null">
+          <b>{{ index + 1 }}</b>{{ step.name }}
         </li>
       }
-    </ul>
+    </ol>
+    <div class="compact-progress" aria-live="polite">
+      <strong>{{ steps[currentStep - 1].name }}</strong>
+      <span>שלב {{ currentStep }} מתוך {{ steps.length }}</span>
+      <progress [value]="currentStep" [max]="steps.length" aria-label="שלב נוכחי"></progress>
+    </div>
+  </div>
 
-    @if (draftSaved()) {
-      <p class="draft-save-status draft-save-status--ok" role="status">הטיוטה נשמרה — אפשר לחזור אליה בכל שלב</p>
-    }
-    @if (draftSaveError() && !pendingSwitch()) {
-      <p class="draft-save-status draft-save-status--error" role="alert">{{ draftSaveError() }}</p>
-    }
+  <!-- Keep newly available save actions below the form so typing cannot move its fields. -->
+  <ng-template #registrationActions>
+    <div [class.drafts-card]="drafts().length > 0">
+      @if (rows.length) {
+        <section class="draft-section" aria-labelledby="drafts-title">
+          <div class="drafts-head">
+            <h2 id="drafts-title" class="drafts-title">{{ drafts().length ? 'טיוטות הרשמה שמורות' : 'הרשמה בעריכה' }}</h2>
+            @if (drafts().length) { <span class="drafts-count">{{ drafts().length }} {{ drafts().length === 1 ? 'טיוטה' : 'טיוטות' }}</span> }
+          </div>
 
-    <button type="button" class="draft-new-btn" [disabled]="!canStartNew" (click)="startNewRegistration()">
-      <lucide-icon [img]="Plus" [size]="16" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
-      התחלת הרשמה חדשה
-    </button>
-  </section>
+          <ul class="drafts-list" [class.is-scrollable]="rows.length > 2" tabindex="-1">
+            @for (row of rows; track row.id) {
+              <li class="draft-row" [class.is-current]="isCurrent(row)" [class.is-loading]="isLoadingRow(row)" [attr.aria-current]="isCurrent(row) ? 'true' : null">
+                <div class="draft-info">
+                  <div class="draft-name-line">
+                    <span class="draft-name">{{ isCurrent(row) ? currentName : draftName(row) }}</span>
+                    @if (isNewRow(row)) {
+                      <span class="draft-badge">בעריכה</span>
+                    }
+                  </div>
+                  <div class="draft-date">
+                    @if (row.updated_at) { {{ draftDate(row) }} } @else { טרם נשמרה }
+                    @if (isCurrent(row) && row.id && isDirty()) { <span class="draft-unsaved">· שינויים שלא נשמרו</span> }
+                  </div>
+                </div>
+                <!-- RTL: DOM order trash, pencil, save renders save leftmost. -->
+                <div class="draft-actions">
+                  <button
+                    type="button"
+                    class="draft-icon-btn draft-delete-btn"
+                    [disabled]="busy"
+                    title="מחק טיוטה"
+                    [attr.aria-label]="'מחק טיוטה: ' + (isCurrent(row) ? currentName : draftName(row))"
+                    (click)="askDeleteDraft(row)"
+                  >
+                    <lucide-icon [img]="Trash2" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="draft-icon-btn draft-resume-btn"
+                    [disabled]="busy || isCurrent(row)"
+                    [title]="isCurrent(row) ? 'הטיוטה פתוחה לעריכה' : 'המשך עריכה'"
+                    [attr.aria-label]="'המשך עריכה: ' + (isCurrent(row) ? currentName : draftName(row))"
+                    (click)="resumeDraft(row.id)"
+                  >
+                    @if (isLoadingRow(row)) {
+                      <span class="draft-spinner" aria-hidden="true"></span>
+                    } @else {
+                      <lucide-icon [img]="Pencil" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    class="draft-icon-btn draft-save-btn"
+                    [disabled]="!canSaveRow(row)"
+                    [title]="saveTitle(row)"
+                    [attr.aria-label]="'שמור שינויים: ' + (isCurrent(row) ? currentName : draftName(row))"
+                    (click)="saveDraft()"
+                  >
+                    <lucide-icon [img]="Save" [size]="15" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+      </section>
+      }
+
+      @if (draftSaved()) {
+        <p class="draft-save-status draft-save-status--ok" role="status">הטיוטה נשמרה — אפשר לחזור אליה בכל שלב</p>
+      }
+      @if (draftSaveError() && !pendingSwitch()) {
+        <p class="draft-save-status draft-save-status--error" role="alert">{{ draftSaveError() }}</p>
+      }
+
+      <button type="button" class="draft-new-btn" [disabled]="!canStartNew" (click)="startNewRegistration()">
+        <lucide-icon [img]="Plus" [size]="16" [strokeWidth]="iconStroke" aria-hidden="true"></lucide-icon>
+        התחלת הרשמה חדשה
+      </button>
+    </div>
+  </ng-template>
+  @if (drafts().length || draftSaveError()) {
+    <ng-container *ngTemplateOutlet="registrationActions" />
+  }
 
   <dialog #deleteDialog class="draft-dialog" aria-labelledby="draft-dialog-title" (cancel)="$event.preventDefault(); cancelDeleteDraft()">
     @if (draftToDelete(); as draft) {
@@ -119,35 +151,59 @@
 
   <!-- While another draft loads, the form is dimmed and inert so nothing can be
        typed into the registration that is about to be replaced. -->
-  <div class="wizard-steps" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
-    @if (currentStep === 1) {
-      <app-step-entity (continue)="nextStep()"> </app-step-entity>
-    }
+  <div class="registration-layout">
+    <div class="wizard-steps" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
+      @if (currentStep === 1) {
+        <app-step-entity (continue)="nextStep()"> </app-step-entity>
+      }
 
-    @if (currentStep === 2) {
-      <app-step-profile (back)="previousStep()" (continue)="nextStep()">
-      </app-step-profile>
-    }
+      @if (currentStep === 2) {
+        <app-step-profile (back)="previousStep()" (continue)="nextStep()">
+        </app-step-profile>
+      }
 
-    @if (currentStep === 3) {
-      <app-step-goals (back)="previousStep()" (continue)="nextStep()">
-      </app-step-goals>
-    }
+      @if (currentStep === 3) {
+        <app-step-goals (back)="previousStep()" (continue)="nextStep()">
+        </app-step-goals>
+      }
 
-    @if (currentStep === 4) {
-      <app-step-payment (back)="previousStep()" (continue)="nextStep()">
-      </app-step-payment>
-    }
+      @if (currentStep === 4) {
+        <app-step-payment (back)="previousStep()" (continue)="nextStep()">
+        </app-step-payment>
+      }
 
-    @if (currentStep === 5) {
-      <app-step-billing-method (back)="previousStep()" (continue)="nextStep()">
-      </app-step-billing-method>
-    }
+      @if (currentStep === 5) {
+        <app-step-billing-method (back)="previousStep()" (continue)="nextStep()">
+        </app-step-billing-method>
+      }
 
-    @if (currentStep === 6) {
-      <app-step-review (back)="previousStep()"> </app-step-review>
-    }
+      @if (currentStep === 6) {
+        <app-step-review (back)="previousStep()"> </app-step-review>
+      }
+    </div>
+
+    <aside class="guide">
+      <img src="/homebannernew.webp" alt="">
+      <div>
+        @if (fromCampaign && currentStep === 1) {
+          <h2>היעד נשאר הקמפיין שלכם.</h2>
+          <p>נכיר את הגוף שעומד מאחורי הקמפיין, כדי שהתרומות יגיעו לגוף הנכון והגיוס יתנהל בצורה מסודרת.</p>
+        } @else {
+          <h2>{{ steps[currentStep - 1].title }}</h2>
+          <p>{{ steps[currentStep - 1].text }}</p>
+        }
+        <ul>
+          <li>נכיר את הארגון</li>
+          <li>נגדיר את אופן קבלת התרומות</li>
+          <li>{{ fromCampaign ? 'לאחר אישור הארגון נמשיך ליצירת הקמפיין' : 'נגיש את פרטי הארגון לבדיקה' }}</li>
+        </ul>
+      </div>
+    </aside>
   </div>
+
+  @if (!drafts().length && !draftSaveError() && (rows.length || canStartNew || draftSaved())) {
+    <ng-container *ngTemplateOutlet="registrationActions" />
+  }
 
   @if (loadingDraftId()) {
     <div class="draft-loading" role="status" aria-live="polite">

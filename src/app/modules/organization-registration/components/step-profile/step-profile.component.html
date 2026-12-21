@@ -1,55 +1,8 @@
 <div class="step-card">
-  <!-- HEADER -->
-
-  <div class="step-header">
-    <h1>פרופיל {{ entityConfig.labels.entity }}</h1>
-
-    <div class="step-number">שלב 2 מתוך 6</div>
-  </div>
-
-  <!-- PROGRESS -->
-
-  <div class="progress-bar-wrapper">
-    <div class="progress-bar">
-      <div class="progress-fill" style="width: 33.33%"></div>
-    </div>
-
-    <div class="progress-steps">
-      <div class="progress-step done">1</div>
-
-      <div class="progress-step active">2</div>
-
-      <div class="progress-step">3</div>
-
-      <div class="progress-step">4</div>
-
-      <div class="progress-step">5</div>
-
-      <div class="progress-step">6</div>
-    </div>
-  </div>
-
-  <!-- BODY -->
+  <p class="step-context">פרופיל {{ entityConfig.labels.entity }}</p>
 
   <div class="step-body">
-    <!-- HERO -->
-
     <div class="profile-hero">
-      <div class="hero-icon">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10"></circle>
-          <circle cx="12" cy="12" r="4"></circle>
-        </svg>
-      </div>
-
       <h2>תחומי פעילות ואפשרויות</h2>
 
       <p>ניתן לבחור אפשרות אחת, כמה אפשרויות או להמשיך ללא בחירה. הבחירה אינה קובעת זכאות לסליקה או מגבילה את יכולות הקמפיין.</p>
@@ -108,9 +61,9 @@
       <!-- NAME -->
 
       <div class="field-block">
-        <label> שם להצגה * </label>
+        <label for="org-displayName"> שם להצגה * </label>
 
-        <input
+        <input id="org-displayName"
           type="text"
           class="base-input"
           [(ngModel)]="displayName"
@@ -133,9 +86,9 @@
       <!-- WEBSITE -->
 
       <div class="field-block">
-        <label> קישור לאתר {{ entityConfig.labels.entity }} (לא חובה) </label>
+        <label for="org-website"> קישור לאתר {{ entityConfig.labels.entity }} (לא חובה) </label>
 
-        <input
+        <input id="org-website"
           type="url"
           class="base-input"
           [(ngModel)]="website"

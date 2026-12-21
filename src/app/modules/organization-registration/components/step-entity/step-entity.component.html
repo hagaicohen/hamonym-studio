@@ -1,64 +1,8 @@
 <app-legal-notice context="organization" />
 <div class="step-card">
-  <!-- HEADER -->
-
-  <div class="step-header">
-    <h1 class="step-title">
-      {{ entityConfig.labels.onboardingTitle }}
-    </h1>
-
-    <div class="step-number">שלב 1 מתוך 6</div>
-  </div>
-
-  <!-- PROGRESS -->
-
-  <div class="progress-bar-wrapper">
-    <div class="progress-bar">
-      <div class="progress-fill"></div>
-    </div>
-
-    <div class="progress-steps">
-      <div class="progress-step active">1</div>
-
-      <div class="progress-step">2</div>
-
-      <div class="progress-step">3</div>
-
-      <div class="progress-step">4</div>
-
-      <div class="progress-step">5</div>
-
-      <div class="progress-step">6</div>
-    </div>
-  </div>
-
-  <!-- BODY -->
+  <p class="step-context">{{ entityConfig.labels.onboardingTitle }}</p>
 
   <div class="step-body">
-    <!-- ICON -->
-
-    <div class="entity-icon">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="34"
-        height="34"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
-        <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
-        <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
-        <path d="M10 6h4"></path>
-        <path d="M10 10h4"></path>
-        <path d="M10 14h4"></path>
-        <path d="M10 18h4"></path>
-      </svg>
-    </div>
-
     <h2>בואו נכיר</h2>
 
     <p>פרטי הישות ובדיקת תקינות</p>
@@ -118,9 +62,9 @@
         <!-- NAME -->
 
         <div class="field">
-          <label> {{ entityConfig.labels.entityName }} * </label>
+          <label for="org-organizationName"> {{ entityConfig.labels.entityName }} * </label>
 
-          <input
+          <input id="org-organizationName"
             type="text"
             [(ngModel)]="organizationName"
             placeholder="הקלד שם"
@@ -131,9 +75,9 @@
 
         @if (entityConfig.labels.registrationNumber) {
           <div class="field">
-            <label> {{ entityConfig.labels.registrationNumber }} * </label>
+            <label for="org-organizationNumber"> {{ entityConfig.labels.registrationNumber }} * </label>
 
-            <input
+            <input id="org-organizationNumber"
               type="text"
               inputmode="numeric"
               autocomplete="off"
@@ -199,9 +143,9 @@
         <!-- FULL NAME -->
 
         <div class="field">
-          <label> שם מלא * </label>
+          <label for="org-fullName"> שם מלא * </label>
 
-          <input
+          <input id="org-fullName"
             type="text"
             [(ngModel)]="fullName"
             placeholder="ישראל ישראלי"
@@ -212,9 +156,9 @@
           <!-- EMAIL -->
 
           <div class="field">
-            <label> אימייל * </label>
+            <label for="org-email"> אימייל * </label>
 
-            <input
+            <input id="org-email"
               type="email"
               [(ngModel)]="email"
               placeholder="contact@example.com"
@@ -229,9 +173,9 @@
           <!-- PHONE -->
 
           <div class="field">
-            <label> טלפון * </label>
+            <label for="org-phone"> טלפון * </label>
 
-            <input
+            <input id="org-phone"
               type="tel"
               inputmode="numeric"
               autocomplete="tel"

@@ -1,55 +1,6 @@
 <div class="step-card">
-  <!-- HEADER -->
-
-  <div class="step-header">
-    <h1>הקמת ארגון או עסק</h1>
-
-    <div class="step-number">שלב 3 מתוך 6</div>
-  </div>
-
-  <!-- PROGRESS -->
-
-  <div class="progress-bar-wrapper">
-    <div class="progress-bar">
-      <div class="progress-fill" style="width: 50%"></div>
-    </div>
-
-    <div class="progress-steps">
-      <div class="progress-step done">1</div>
-
-      <div class="progress-step done">2</div>
-
-      <div class="progress-step active">3</div>
-
-      <div class="progress-step">4</div>
-
-      <div class="progress-step">5</div>
-
-      <div class="progress-step">6</div>
-    </div>
-  </div>
-
-  <!-- BODY -->
-
   <div class="step-body">
-    <!-- HERO -->
-
     <div class="profile-hero">
-      <div class="hero-icon">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-          <polyline points="16 7 22 7 22 13"></polyline>
-        </svg>
-      </div>
-
       <h2>תכנון פעילות (לא חובה)</h2>
 
       <p>ניתן להוסיף יעדי פעילות כלליים או להמשיך ללא מילוי.</p>
@@ -62,14 +13,14 @@
       <!-- MONTHLY -->
 
       <div class="field-block">
-        <label> יעד פעילות חודשי (₪) </label>
+        <label for="org-monthlyGoal"> יעד פעילות חודשי (₪) </label>
 
         <div class="money-input-wrapper">
           <span class="money-symbol"> ₪ </span>
 
-          <input
+          <input id="org-monthlyGoal"
             type="text"
-            class="base-input money-input"
+            class="base-input money-input" inputmode="numeric"
             placeholder="50,000"
             [ngModel]="monthlyGoal | number"
             (ngModelChange)="monthlyGoal = cleanNumber($event)"
@@ -84,14 +35,14 @@
       <!-- YEARLY -->
 
       <div class="field-block">
-        <label> יעד פעילות שנתי (₪) </label>
+        <label for="org-yearlyGoal"> יעד פעילות שנתי (₪) </label>
 
         <div class="money-input-wrapper">
           <span class="money-symbol"> ₪ </span>
 
-          <input
+          <input id="org-yearlyGoal"
             type="text"
-            class="base-input money-input"
+            class="base-input money-input" inputmode="numeric"
             placeholder="600,000"
             [ngModel]="yearlyGoal | number"
             (ngModelChange)="yearlyGoal = cleanNumber($event)"

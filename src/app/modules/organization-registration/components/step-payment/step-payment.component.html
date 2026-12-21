@@ -1,55 +1,6 @@
 <div class="step-card">
-  <!-- HEADER -->
-
-  <div class="step-header">
-    <h1>הקמת ארגון או עסק</h1>
-
-    <div class="step-number">שלב 4 מתוך 6</div>
-  </div>
-
-  <!-- PROGRESS -->
-
-  <div class="progress-bar-wrapper">
-    <div class="progress-bar">
-      <div class="progress-fill" style="width: 66.66%"></div>
-    </div>
-
-    <div class="progress-steps">
-      <div class="progress-step done">1</div>
-
-      <div class="progress-step done">2</div>
-
-      <div class="progress-step done">3</div>
-
-      <div class="progress-step active">4</div>
-
-      <div class="progress-step">5</div>
-
-      <div class="progress-step">6</div>
-    </div>
-  </div>
-
-  <!-- BODY -->
-
   <div class="step-body">
-    <!-- HERO -->
-
     <div class="profile-hero">
-      <div class="hero-icon payment-hero-icon">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect width="20" height="14" x="2" y="5" rx="2"></rect>
-          <line x1="2" x2="22" y1="10" y2="10"></line>
-        </svg>
-      </div>
-
       <h2>חיבור מסוף אשראי</h2>
 
       <p>התחברות למסוף הסליקה שלכם</p>
@@ -76,9 +27,9 @@
 
       <div class="payment-section">
         <div class="field-block">
-          <label> בחר ספק </label>
+          <label for="org-provider"> בחר ספק </label>
 
-          <app-dropdown [(ngModel)]="provider">
+          <app-dropdown inputId="org-provider" [(ngModel)]="provider">
             <app-dropdown-option value="cardcom">קארדקום</app-dropdown-option>
 
             <app-dropdown-option value="tranzila">טרנזילה</app-dropdown-option>
@@ -97,9 +48,9 @@
         <!-- TERMINAL -->
 
         <div class="field-block">
-          <label> מספר מסוף * </label>
+          <label for="org-terminalNumber"> מספר מסוף * </label>
 
-          <input
+          <input id="org-terminalNumber"
             type="text"
             class="base-input"
             [(ngModel)]="terminalNumber"
@@ -110,9 +61,9 @@
         <!-- USERNAME -->
 
         <div class="field-block">
-          <label> משתמש API * </label>
+          <label for="org-apiUsername"> משתמש API * </label>
 
-          <input
+          <input id="org-apiUsername"
             type="text"
             class="base-input"
             [(ngModel)]="apiUsername"
@@ -123,9 +74,9 @@
         <!-- PASSWORD -->
 
         <div class="field-block">
-          <label> סיסמת API * </label>
+          <label for="org-apiPassword"> סיסמת API * </label>
 
-          <input
+          <input id="org-apiPassword"
             type="password"
             class="base-input"
             [(ngModel)]="apiPassword"

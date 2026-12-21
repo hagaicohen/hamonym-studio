@@ -1,3 +1,4 @@
+@import '../registration-step.css';
 
 .document-notice { padding: 12px 14px; border-inline-start: 3px solid #583cd6; border-radius: 8px; background: #f5f3ff; color: #334155; font-size: 13px; line-height: 1.8; }
 .tax-notice { border-color: #d97706; background: #fffbeb; color: #92400e; }
@@ -44,4 +45,20 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+}
+
+:host .form-section:has(> .field + .field), :host .contact-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px;
+}
+.form-section:has(> .field + .field) .section-header { grid-column:1/-1; margin:0; }
+:host .contact-grid { margin-top:14px; }
+:host .document-upload { border:0; background:none; padding:0; margin:12px 0; text-align:start; }
+:host .document-upload + .document-upload { border-top:1px solid var(--org-line); padding-top:14px; }
+:host .uploaded-file-row { flex-wrap:wrap; gap:8px; }
+:host :is(.upload-btn,.upload-success-btn,.remove-file-btn,.view-file-link) {
+  min-height:44px; height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; border-radius:8px;
+}
+:host .documents-info-row { min-width:0; }
+@media (max-width:768px) {
+  :host .form-section:has(> .field + .field), :host .contact-grid { grid-template-columns:minmax(0,1fr); }
 }

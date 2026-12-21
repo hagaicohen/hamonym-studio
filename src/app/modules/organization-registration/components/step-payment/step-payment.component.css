@@ -1,30 +1,5 @@
+@import '../registration-step.css';
 /* HERO */
-
-.payment-hero-icon {
-  width: 64px;
-
-  height: 64px;
-
-  margin: 0 auto 16px;
-
-  border-radius: 20px;
-
-  background: #dcfce7;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  color: #16a34a;
-}
-
-.payment-hero-icon svg {
-  width: 30px;
-
-  height: 30px;
-}
 
 /* SECTIONS */
 
@@ -303,20 +278,6 @@
     border-radius: 16px;
   }
 
-  .payment-hero-icon {
-    width: 58px;
-
-    height: 58px;
-
-    border-radius: 18px;
-  }
-
-  .payment-hero-icon svg {
-    width: 26px;
-
-    height: 26px;
-  }
-
   .wizard-actions {
     flex-direction: column-reverse;
 
@@ -482,4 +443,14 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+}
+
+:host .payment-section:has(> .field-block + .field-block) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start;
+}
+:host .payment-section > :not(.field-block), :host .field-block:has(#org-terminalNumber) { grid-column:1/-1; }
+:host .payment-section .field-block { margin:0; padding:0; }
+:host .test-connection-btn { margin:0; justify-self:start; }
+@media (max-width:768px) {
+  :host .payment-section:has(> .field-block + .field-block) { grid-template-columns:minmax(0,1fr); }
 }

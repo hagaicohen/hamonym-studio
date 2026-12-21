@@ -17,6 +17,7 @@ import {
   resumeStep,
 } from '../../services/organization-registration-state.service';
 import { EntitiesService } from '../../../../core/services/entities.service';
+import { CAMPAIGN_INTENT } from '../../../campaigns/pages/campaign-creation-entry/creation-flow';
 import { ActivatedRoute } from '@angular/router';
 
 // The part of the wizard state a draft save would persist, plus pending files.
@@ -61,6 +62,24 @@ export class OrganizationRegistrationComponent implements OnInit {
   protected stateService = inject(OrganizationRegistrationStateService);
   private entitiesService = inject(EntitiesService);
   private route = inject(ActivatedRoute);
+  get fromCampaign(): boolean {
+    return this.route.snapshot.queryParamMap.get('intent') === CAMPAIGN_INTENT;
+  }
+
+  readonly steps = [
+    { name: 'פרטי הארגון', title: 'בונים תשתית לנתינה.', text: 'נכיר את הארגון ואת הפעילות שלו, כדי להכין אותו לגיוס ולחיבור לקהילת המונים.' },
+    { name: 'פרופיל הארגון', title: 'כך יכירו אתכם.', text: 'שם התצוגה, התיאור והלוגו יעזרו לתורמים לזהות את הארגון ולהכיר את הפעילות שלכם.' },
+    { name: 'יעדי הגיוס', title: 'מתכננים את הגיוס.', text: 'היעדים כאן מיועדים לתכנון הפעילות של הארגון. את היעד של כל קמפיין קובעים בנפרד.' },
+    { name: 'חיבור סליקה', title: 'קבלת תרומות.', text: 'כאן מגדירים את מסוף הסליקה של הארגון לקבלת תרומות. את אמצעי התשלום לעמלות השירות תבחרו בשלב הבא.' },
+    { name: 'תשלום עבור השירות', title: 'תשלום עמלות השירות.', text: 'אמצעי הגבייה בשלב הזה מיועד לעמלות השימוש בהמונים. התרומות מתקבלות דרך מסוף הסליקה של הארגון.' },
+    { name: 'סיכום והמשך', title: 'לפני השליחה.', text: 'בדקו את הפרטים ואת רשימת ההשלמות. אפשר לחזור לשלבים הקודמים כדי לתקן פרטים לפני ההגשה.' },
+  ];
+  @ViewChild('progress') private progress?: ElementRef<HTMLElement>;
+
+  private focusStep(): void {
+    this.progress?.nativeElement.focus({ preventScroll: true });
+    this.progress?.nativeElement.scrollIntoView({ block: 'start' });
+  }
 
   currentStep = 1;
 
@@ -164,6 +183,7 @@ export class OrganizationRegistrationComponent implements OnInit {
 
   private afterSwitch(step = 1): void {
     this.currentStep = step;
+    this.focusStep();
     this.savedStep = step;
     this.draftSaveError.set('');
     this.draftSaved.set(false);
@@ -348,9 +368,11 @@ export class OrganizationRegistrationComponent implements OnInit {
 
   nextStep(): void {
     this.currentStep++;
+    this.focusStep();
   }
 
   previousStep(): void {
     this.currentStep--;
+    this.focusStep();
   }
 }

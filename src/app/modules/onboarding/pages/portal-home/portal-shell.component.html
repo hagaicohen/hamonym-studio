@@ -1,5 +1,5 @@
 ﻿<div class="portal" dir="rtl">
-  <header class="wrap top" [class.donor-header]="donorPage || creationPage" (keydown.escape)="closeMobileMenu(menuToggle)">
+  <header class="wrap top" [class.donor-header]="donorPage || creationPage || registrationPage" (keydown.escape)="closeMobileMenu(menuToggle)">
     <a [routerLink]="privatePreview ? '/platform/portal/preview' : '/'" [queryParams]="draftQuery" aria-label="המונים, דף הבית"><img class="brand" src="/logo-hamonym.svg" alt="המונים"></a>
     <button #menuToggle type="button" class="mobile-menu-toggle" aria-label="תפריט ניווט" aria-controls="portal-navigation"
       [attr.aria-expanded]="mobileMenuOpen" (click)="mobileMenuOpen=!mobileMenuOpen">
@@ -18,12 +18,12 @@
       } @else {
         <a routerLink="/login" [queryParams]="creationPage ? {returnUrl: resumeCreation} : null">התחברות</a>
       }
-      @if (!donorPage && !creationPage) {
+      @if (!donorPage && !creationPage && !registrationPage) {
         <a class="primary" routerLink="/campaigns" [queryParams]="{entry:'first'}">להקמת קמפיין</a>
       }
     </div>
   </header>
-  <main class="wrap" [class.donor-content]="donorPage || creationPage"><router-outlet /></main>
+  <main class="wrap" [class.donor-content]="donorPage || creationPage || registrationPage"><router-outlet /></main>
   <footer>
     <div class="wrap footer-grid">
       <div>

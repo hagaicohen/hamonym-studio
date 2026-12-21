@@ -1,3 +1,4 @@
+@import '../registration-step.css';
 /* =========================================================
    HERO
 ========================================================= */
@@ -12,26 +13,6 @@
   text-align: center;
 
   margin-bottom: 34px;
-}
-
-.hero-icon {
-  width: 72px;
-
-  height: 72px;
-
-  border-radius: 22px;
-
-  background: linear-gradient(180deg, #f3e8ff 0%, #ede9fe 100%);
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  color: #9333ea;
-
-  margin-bottom: 22px;
 }
 
 .profile-hero h2 {
@@ -465,16 +446,6 @@
     margin-bottom: 26px;
   }
 
-  .hero-icon {
-    width: 64px;
-
-    height: 64px;
-
-    border-radius: 20px;
-
-    margin-bottom: 18px;
-  }
-
   .profile-hero h2 {
     font-size: 28px;
   }
@@ -573,4 +544,15 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+}
+
+:host .campaign-type-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+:host .campaign-type-row { gap:10px; padding:12px; border-radius:8px; text-align:start; min-width:0; overflow-wrap:anywhere; }
+:host .campaign-type-name { font-size:15px; }
+:host .campaign-type-description { font-size:13px; line-height:1.5; }
+:host .base-section .field-block + .field-block { margin-top:14px; }
+:host .modern-logo-upload { padding:12px; gap:12px; flex-wrap:wrap; border-radius:8px; }
+:host .modern-upload-btn { min-height:44px; }
+@media (max-width:768px) {
+  :host .campaign-type-list { grid-template-columns:minmax(0,1fr); }
 }

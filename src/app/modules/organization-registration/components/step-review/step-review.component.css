@@ -1,3 +1,4 @@
+@import '../registration-step.css';
 /* step-review.component.css */
 
 .review-step {
@@ -15,32 +16,6 @@
   text-align: center;
 
   margin-bottom: 32px;
-}
-
-.review-hero-icon {
-  width: 64px;
-
-  height: 64px;
-
-  margin: 0 auto 16px;
-
-  border-radius: 20px;
-
-  background: linear-gradient(135deg, #14b8a6 0%, #2563eb 100%);
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  color: white;
-}
-
-.review-hero-icon svg {
-  width: 32px;
-
-  height: 32px;
 }
 
 .review-hero h2 {
@@ -764,4 +739,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+}
+
+:host .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+:host .summary-value { overflow-wrap:anywhere; white-space:normal; }
+:host .summary-card-header { display:flex; flex-wrap:wrap; }
+:host .summary-card-icon { width:32px; height:32px; border-radius:8px; }
+:host .summary-card-icon svg { width:18px; height:18px; }
+:host :is(.document-status,.summary-tags) { flex-wrap:wrap; }
+:host .info-box { margin-top:16px; }
+@media (max-width:768px) {
+  :host .summary-grid { grid-template-columns:minmax(0,1fr); }
+  :host .summary-item.full-width { grid-column:1/-1; }
 }
