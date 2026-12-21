@@ -77,7 +77,7 @@ exports.getMyDonations = async (req, res) => {
 };
 
 exports.donationTerms = (req, res, next) => {
-  if (!legalReview.enabled() || !req.headers.authorization) return next();
+  if (req.headers.authorization === undefined) return next();
   return requireAuth(req, res, next);
 };
 
@@ -90,8 +90,8 @@ exports.createDonation = async (req, res) => {
     }
 
     let guestTermsVersion;
+    if (req.user?.impersonatedBy) return res.sendStatus(403);
     if (legalReview.enabled()) {
-      if (req.user?.impersonatedBy) return res.sendStatus(403);
       if (req.user) {
         if (!await legalReview.hasAccepted(req.user.id)) return res.status(409).json({ error: 'TERMS_ACCEPTANCE_REQUIRED' });
       } else {
@@ -107,6 +107,7 @@ exports.createDonation = async (req, res) => {
     const userAgent = req.headers['user-agent'] || null;
 
     const result = await donationsService.createDonation({
+      checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
       utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion,
     });

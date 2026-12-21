@@ -1,3 +1,4 @@
+const donationAccess = require('./donation-access');
 ﻿const db    = require('../../db/db');
 const { getDonationProvider } = require('../payment/donation-provider');
 const { exposurePolicy, sandboxTestCredentials } = require('../../middleware/sandbox-access');
@@ -118,12 +119,20 @@ async function finalizeSuccessfulRecurringCharge(instruction, { amount, provider
   let receipt = null;
   const donationId = await withTransaction(async (client) => {
     const donationRes = await client.query(
-      `INSERT INTO donations (
+      `WITH checkout_owner AS (
+         SELECT DISTINCT checkout_user_id FROM donations
+         WHERE recurring_instruction_id = $7 AND checkout_user_id IS NOT NULL
+           AND status = 'paid'
+       )
+       INSERT INTO donations (
          campaign_id, entity_id, amount, donor_name, donor_email, donor_phone,
          rewards, status, recurring_instruction_id, provider_reference,
          provider_row_id, provider_status_code, completed_at,
-         currency, fx_status, fx_rate, fx_rate_source, fx_rate_date
-       ) VALUES ($1,$2,$3,$4,$5,$6,'[]','paid',$7,$8,$9,$10,NOW(),$11,$12,$13,$14,$15)
+         currency, fx_status, fx_rate, fx_rate_source, fx_rate_date,
+         donor_user_id, checkout_user_id
+       ) VALUES ($1,$2,$3,$4,$5,$6,'[]','paid',$7,$8,$9,$10,NOW(),$11,$12,$13,$14,$15,
+                 (SELECT checkout_user_id FROM checkout_owner),
+                 (SELECT checkout_user_id FROM checkout_owner))
        RETURNING id, amount_ils`,
       [
         instruction.campaign_id, instruction.entity_id, amount,
@@ -224,7 +233,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion }) => {
+exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -454,11 +463,11 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
        donor_name, donor_email, donor_phone, donor_id_number, donor_address,
        postal_code, is_anonymous,
        rewards, status,
-       utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18)
+       utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency, donor_user_id, checkout_user_id
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18,$19,$19)
      RETURNING id${guestTermsVersion ? `)
        INSERT INTO legal_terms_acceptances (version, donation_id)
-       SELECT $19, id FROM new_donation RETURNING donation_id AS id` : ''}`,
+       SELECT $20, id FROM new_donation RETURNING donation_id AS id` : ''}`,
     [
       campaignId,
       campaign.entity_id,
@@ -481,6 +490,7 @@ exports.createDonation = async ({ campaignId, donor, amount, currency, rewards =
       // flow); this is its first donor-facing use.
       note || null,
       donationCurrency,
+      checkoutUserId,
       ...(guestTermsVersion ? [guestTermsVersion] : []),
     ]
   );
@@ -918,9 +928,7 @@ exports.getMyDonations = async (userId, proof = null) => {
      JOIN campaigns c ON c.id = d.campaign_id
      JOIN entities  e ON e.id = d.entity_id
      LEFT JOIN receipts r ON r.donation_id = d.id
-     WHERE d.donor_user_id = $1
-       AND EXISTS(SELECT 1 FROM users u WHERE u.id=$1 AND u.donation_proof_version::text=$2 AND u.email_verified_at IS NOT NULL AND LOWER(u.donation_verified_email)=LOWER(u.email)
-         AND LOWER(u.email)=LOWER(d.donor_email) AND u.is_active=true AND u.deleted_at IS NULL)
+     WHERE ${donationAccess.ownList}
      ORDER BY d.completed_at DESC`,
     [userId, proof]
   );

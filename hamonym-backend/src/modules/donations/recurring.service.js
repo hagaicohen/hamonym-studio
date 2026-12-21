@@ -1,3 +1,4 @@
+const donationAccess = require('./donation-access');
 const db = require('../../db/db');
 const clock = require('../../lib/clock');
 const { getDonationProvider } = require('../payment/donation-provider');
@@ -373,12 +374,8 @@ exports.cancelRecurring = async (instructionId) => {
 
 /* ─────────────────────────────────────────
    DONOR-FACING (Personal Area) — read-only
-   recurring_instructions has no donor_user_id column (only donor_name/
-   donor_email/donor_phone, snapshotted at signup) — every donor-facing
-   query here goes through donations.donor_user_id instead, the same
-   column getMyDonations already trusts. Deliberately not by donor_email:
-   that snapshot can go stale if the account's email ever changes, donor_user_id
-   can't.
+   The signup and its charges use the same donation owner checks as receipts.
+   A donor email on the instruction itself is not an ownership grant.
 ───────────────────────────────────────── */
 
 // ⚠️ Found empirically (2026-08-16, browser verification) — `pg`'s DATE
@@ -411,10 +408,8 @@ function toDateOnlyIsoString(value) {
 // because nothing HTTP-reachable called them before.
 exports.verifyOwnership = async (instructionId, userId, proof = null) => {
   const res = await db.query(
-    `SELECT 1 FROM donations
-     WHERE recurring_instruction_id = $1 AND donor_user_id = $2
-       AND EXISTS(SELECT 1 FROM users u WHERE u.id=$2 AND u.donation_proof_version::text=$3 AND u.email_verified_at IS NOT NULL AND LOWER(u.donation_verified_email)=LOWER(u.email)
-         AND LOWER(u.email)=LOWER(donations.donor_email) AND u.is_active=true AND u.deleted_at IS NULL)
+    `SELECT 1 FROM donations d
+     WHERE d.recurring_instruction_id = $1 AND ${donationAccess.ownItem}
      LIMIT 1`,
     [instructionId, userId, proof]
   );
@@ -437,16 +432,14 @@ exports.getMyRecurringInstructions = async (userId, proof = null) => {
             ri.billing_anchor_day, ri.cancelled_at, ri.created_at,
             c.title AS campaign_title, c.slug AS campaign_slug, c.cover_image_url,
             e.display_name AS entity_name, e.logo_url AS entity_logo,
-            (SELECT COUNT(*)::int FROM donations dd
-              WHERE dd.recurring_instruction_id = ri.id AND dd.status = 'paid') AS paid_count
+            (SELECT COUNT(*)::int FROM donations d
+              WHERE d.recurring_instruction_id = ri.id AND d.status = 'paid' AND ${donationAccess.ownList}) AS paid_count
      FROM recurring_instructions ri
      JOIN campaigns c ON c.id = ri.campaign_id
      JOIN entities  e ON e.id = ri.entity_id
      WHERE ri.id IN (
-       SELECT DISTINCT recurring_instruction_id FROM donations
-       WHERE donor_user_id = $1 AND recurring_instruction_id IS NOT NULL
-         AND EXISTS(SELECT 1 FROM users u WHERE u.id=$1 AND u.donation_proof_version::text=$2 AND u.email_verified_at IS NOT NULL AND LOWER(u.donation_verified_email)=LOWER(u.email)
-           AND LOWER(u.email)=LOWER(donations.donor_email) AND u.is_active=true AND u.deleted_at IS NULL)
+       SELECT DISTINCT d.recurring_instruction_id FROM donations d
+       WHERE d.recurring_instruction_id IS NOT NULL AND ${donationAccess.ownList}
      )
      ORDER BY ri.created_at DESC`,
     [userId, proof]
@@ -467,19 +460,17 @@ exports.getMyRecurringInstructions = async (userId, proof = null) => {
   }));
 };
 
-// Charges under one instruction — ownership already verified by the caller
-// (controller calls verifyOwnership first; this function trusts it, same
-// pattern as every other *ById internal function in this codebase). Only
+// Check individual charges too, even after authorizing the instruction. Only
 // 'paid' rows, matching getMyDonations' own filter — a failed billing
 // attempt has no receipt and isn't part of what a donor reviews here.
-exports.getRecurringDonationHistory = async (instructionId) => {
+exports.getRecurringDonationHistory = async (instructionId, userId, proof = null) => {
   const res = await db.query(
     `SELECT d.id, d.amount, d.currency, d.completed_at, r.id AS receipt_id
      FROM donations d
      LEFT JOIN receipts r ON r.donation_id = d.id
-     WHERE d.recurring_instruction_id = $1 AND d.status = 'paid'
+     WHERE d.recurring_instruction_id = $1 AND d.status = 'paid' AND ${donationAccess.ownItem}
      ORDER BY d.completed_at DESC`,
-    [instructionId]
+    [instructionId, userId, proof]
   );
   return res.rows;
 };

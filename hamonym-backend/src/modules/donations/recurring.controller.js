@@ -21,7 +21,7 @@ exports.getHistory = async (req, res) => {
     const owns = await recurringService.verifyOwnership(req.params.id, req.user.id, req.user.donationProofVersion);
     if (!owns) return res.status(404).json({ error: 'הוראת הקבע לא נמצאה' });
 
-    const history = await recurringService.getRecurringDonationHistory(req.params.id);
+    const history = await recurringService.getRecurringDonationHistory(req.params.id, req.user.id, req.user.donationProofVersion);
     res.json({ history });
   } catch (err) {
     console.error('[recurring.controller.getHistory]', safeErrorMeta(err));

@@ -4,7 +4,7 @@ const controller  = require('./donations.controller');
 const requireAuth = require('../../middleware/require-auth');
 const { requireEntityOwnership } = require('../../middleware/entity-permission.middleware');
 
-// Public — donors are not logged in
+// Public checkout accepts guests and validates any supplied account token.
 router.post('/',                          controller.donationTerms, controller.createDonation);
 router.get('/return',                     controller.handleReturn);
 router.get('/currencies',                 controller.getCurrencies);

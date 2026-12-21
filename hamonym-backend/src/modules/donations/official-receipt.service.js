@@ -1,3 +1,4 @@
+const donationAccess = require('./donation-access');
 const db = require('../../db/db');
 const { evaluateGateV1 } = require('../payment/verification-gate');
 const client = require('../payment/cardcom/document.client');
@@ -12,8 +13,7 @@ async function authorize(receiptId, userId, proof = null) {
      WHERE r.id=$1 AND (
        u.is_super_admin=true OR
        EXISTS(SELECT 1 FROM user_entities ue WHERE ue.user_id=u.id AND ue.entity_id=d.entity_id) OR
-       (d.donor_user_id=u.id AND u.donation_proof_version::text=$3 AND u.email_verified_at IS NOT NULL AND LOWER(u.donation_verified_email)=LOWER(u.email)
-        AND LOWER(d.donor_email)=LOWER(u.email))
+       ${donationAccess.ownItem}
      )`, [receiptId, userId, proof]);
   if (!rows[0]) throw unavailable();
   return rows[0];
