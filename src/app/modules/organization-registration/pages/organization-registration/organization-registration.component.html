@@ -11,14 +11,14 @@
 
   <div #progress class="registration-progress" tabindex="-1" role="group" aria-label="התקדמות ההצטרפות">
     <ol class="stages">
-      @for (step of steps; track step.name; let index = $index) {
+      @for (step of steps; track step; let index = $index) {
         <li [class.past]="index + 1 < currentStep" [attr.aria-current]="index + 1 === currentStep ? 'step' : null">
-          <b>{{ index + 1 }}</b>{{ step.name }}
+          <b>{{ index + 1 }}</b>{{ step }}
         </li>
       }
     </ol>
     <div class="compact-progress" aria-live="polite">
-      <strong>{{ steps[currentStep - 1].name }}</strong>
+      <strong>{{ steps[currentStep - 1] }}</strong>
       <span>שלב {{ currentStep }} מתוך {{ steps.length }}</span>
       <progress [value]="currentStep" [max]="steps.length" aria-label="שלב נוכחי"></progress>
     </div>
@@ -151,54 +151,34 @@
 
   <!-- While another draft loads, the form is dimmed and inert so nothing can be
        typed into the registration that is about to be replaced. -->
-  <div class="registration-layout">
-    <div class="wizard-steps" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
-      @if (currentStep === 1) {
-        <app-step-entity (continue)="nextStep()"> </app-step-entity>
-      }
+  <div class="wizard-steps" [attr.data-step]="currentStep" [class.is-loading]="!!loadingDraftId()" [attr.inert]="loadingDraftId() ? '' : null" [attr.aria-busy]="!!loadingDraftId()">
+    @if (currentStep === 1) {
+      <app-step-entity (continue)="nextStep()"> </app-step-entity>
+    }
 
-      @if (currentStep === 2) {
-        <app-step-profile (back)="previousStep()" (continue)="nextStep()">
-        </app-step-profile>
-      }
+    @if (currentStep === 2) {
+      <app-step-profile (back)="previousStep()" (continue)="nextStep()">
+      </app-step-profile>
+    }
 
-      @if (currentStep === 3) {
-        <app-step-goals (back)="previousStep()" (continue)="nextStep()">
-        </app-step-goals>
-      }
+    @if (currentStep === 3) {
+      <app-step-goals (back)="previousStep()" (continue)="nextStep()">
+      </app-step-goals>
+    }
 
-      @if (currentStep === 4) {
-        <app-step-payment (back)="previousStep()" (continue)="nextStep()">
-        </app-step-payment>
-      }
+    @if (currentStep === 4) {
+      <app-step-payment (back)="previousStep()" (continue)="nextStep()">
+      </app-step-payment>
+    }
 
-      @if (currentStep === 5) {
-        <app-step-billing-method (back)="previousStep()" (continue)="nextStep()">
-        </app-step-billing-method>
-      }
+    @if (currentStep === 5) {
+      <app-step-billing-method (back)="previousStep()" (continue)="nextStep()">
+      </app-step-billing-method>
+    }
 
-      @if (currentStep === 6) {
-        <app-step-review (back)="previousStep()"> </app-step-review>
-      }
-    </div>
-
-    <aside class="guide">
-      <img src="/homebannernew.webp" alt="">
-      <div>
-        @if (fromCampaign && currentStep === 1) {
-          <h2>היעד נשאר הקמפיין שלכם.</h2>
-          <p>נכיר את הגוף שעומד מאחורי הקמפיין, כדי שהתרומות יגיעו לגוף הנכון והגיוס יתנהל בצורה מסודרת.</p>
-        } @else {
-          <h2>{{ steps[currentStep - 1].title }}</h2>
-          <p>{{ steps[currentStep - 1].text }}</p>
-        }
-        <ul>
-          <li>נכיר את הארגון</li>
-          <li>נגדיר את אופן קבלת התרומות</li>
-          <li>{{ fromCampaign ? 'לאחר אישור הארגון נמשיך ליצירת הקמפיין' : 'נגיש את פרטי הארגון לבדיקה' }}</li>
-        </ul>
-      </div>
-    </aside>
+    @if (currentStep === 6) {
+      <app-step-review (back)="previousStep()"> </app-step-review>
+    }
   </div>
 
   @if (!drafts().length && !draftSaveError() && (rows.length || canStartNew || draftSaved())) {

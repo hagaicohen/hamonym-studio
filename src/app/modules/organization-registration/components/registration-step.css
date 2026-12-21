@@ -55,3 +55,25 @@
   :host .wizard-actions .continue-btn { flex:1 1 135px; }
   :host .info-box { flex-wrap:wrap; }
 }
+
+/* Keep host context selectors separate for Angular view encapsulation. */
+@media (max-width: 768px) {
+  :host-context(.admin-mobile-optin) input:not([type=checkbox]):not([type=radio]),
+  :host-context(.admin-mobile-optin) select,
+  :host-context(.admin-mobile-optin) textarea,
+  :host-context(.admin-mobile-optin) app-dropdown,
+  :host-context(.admin-mobile-optin) app-entity-combobox {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+  }
+  :host-context(.admin-mobile-optin) .form-grid,
+  :host-context(.admin-mobile-optin) .fields-grid,
+  :host-context(.admin-mobile-optin) .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
