@@ -27,7 +27,7 @@ describe('Login critical-path performance', () => {
     donations = new Subject<any[]>();
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), FormBuilder,
       { provide: EntitiesService, useValue: { getMyEntities: () => of({ entities: [{ id: 'org', display_name: 'Org', role: 'owner' }] }) } },
-      { provide: CurrentEntityService, useValue: { currentEntity: signal(null), setRole: () => {} } },
+      { provide: CurrentEntityService, useValue: { currentEntity: signal(null), setRole: () => {}, clear: () => {} } },
       { provide: AmbassadorService, useValue: { getMyCampaigns: () => of([]) } },
       { provide: DonationService, useValue: { getMyDonations: () => donations } },
     ] });
@@ -38,10 +38,11 @@ describe('Login critical-path performance', () => {
   });
   afterEach(() => { donations.complete(); http.verify(); });
   for (const method of ['password', 'google']) {
-    it(`${method}: navigates without waiting for slow donation history and later restores donor role`, () => {
+    it(`${method}: navigates without waiting for slow donation history and later restores donor role`, fakeAsync(() => {
       if (method === 'password') component.submit(); else component.handleGoogleLogin('google-test');
       http.expectOne(`${environment.apiUrl}/auth/${method === 'password' ? 'login' : 'google'}`).flush({ token: 'new-token', user: { id: 1 }, hasEntities: true });
       expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+      tick();
       expect(component.loading).toBeFalse();
       const context = TestBed.inject(CurrentContextService);
       expect(context.active()?.context?.id).toBe('org');
@@ -51,7 +52,7 @@ describe('Login critical-path performance', () => {
       expect(context.roles().filter(group => group.role === 'donor').length).toBe(1);
       expect(context.active()?.context?.id).toBe('org');
       expect(navigate.calls.count()).toBe(1);
-    });
+    }));
   }
   it('ignores late donation results after logout or account switch', () => {
     component.submit(); http.expectOne(`${environment.apiUrl}/auth/login`).flush({ token: 'new-token', user: { id: 1 } });
@@ -95,6 +96,17 @@ describe('Login critical-path performance', () => {
   for (const method of ['password', 'google']) {
     const start = (c: LoginComponent) => method === 'password' ? c.submit() : c.handleGoogleLogin('google-test');
     const url = `${environment.apiUrl}/auth/${method === 'password' ? 'login' : 'google'}`;
+    it(`${method}: opens welcome for a new account and reports cancelled navigation`, fakeAsync(() => {
+      spyOn(TestBed.inject(EntitiesService), 'getMyEntities').and.returnValue(of({ entities: [] }));
+      navigate.and.resolveTo(false);
+      start(component);
+      http.expectOne(url).flush({ token: 'new-token', user: { id: 1 }, hasEntities: false });
+      expect(navigate).toHaveBeenCalledOnceWith(['/welcome'], jasmine.any(Object));
+      expect(component.loading).toBeTrue();
+      tick();
+      expect(component.loading).toBeFalse();
+      expect(component.errorMessage).toContain('התחברת בהצלחה');
+    }));
     it(`${method}: bounds an unresponsive authentication request and allows retry`, fakeAsync(() => {
       start(component);
       const pending = http.expectOne(url);

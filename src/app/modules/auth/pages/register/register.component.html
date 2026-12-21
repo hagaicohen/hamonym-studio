@@ -117,13 +117,13 @@
 
       <!-- SERVER ERROR -->
 
-      <div class="server-error" *ngIf="errorMessage">
+      <div class="server-error" *ngIf="errorMessage" role="alert">
         {{ errorMessage }}
       </div>
 
       <!-- SUBMIT -->
 
-      <button type="submit" [disabled]="loading">הרשמה</button>
+      <button type="submit" [disabled]="loading">{{ navigationFailed ? 'ניסיון נוסף לפתיחת העמוד' : 'הרשמה' }}</button>
     </form>
 
     <!-- FOOTER -->

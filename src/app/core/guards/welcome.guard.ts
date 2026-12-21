@@ -2,7 +2,8 @@ import { registeredOrganizations, registrationDrafts } from '../utils/organizati
 import { OrganizationEntryService } from '../services/organization-entry.service';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, map, of, timeout } from 'rxjs';
+import { WELCOME_AFTER_ACCOUNT_CHECK } from '../../modules/auth/auth-navigation';
 import { AuthService } from '../services/auth.service';
 import { EntitiesService } from '../services/entities.service';
 import { CurrentContextService } from '../services/current-context.service';
@@ -17,12 +18,14 @@ export const welcomeGuard: CanActivateFn = () => {
   const router = inject(Router);
   const context = inject(CurrentContextService);
   if (context.adminMode()) return router.createUrlTree(['/platform']);
+  if (router.getCurrentNavigation()?.extras.info === WELCOME_AFTER_ACCOUNT_CHECK) return true;
 
   const entry = inject(OrganizationEntryService);
   const interactiveEntry = router.navigated && router.getCurrentNavigation()?.trigger === 'imperative';
   const entitiesApi = inject(EntitiesService);
   const currentEntity = inject(CurrentEntityService);
   return entitiesApi.getMyEntities().pipe(
+    timeout(15000),
     map(result => {
       const allEntities: any[] = result.entities || [];
       const entities = registeredOrganizations(allEntities);

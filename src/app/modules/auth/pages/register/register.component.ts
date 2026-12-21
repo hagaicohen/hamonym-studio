@@ -10,6 +10,9 @@ import {
 } from '@angular/forms';
 
 import { AuthService } from '../../../../core/services/auth.service';
+import { CurrentContextService } from '../../../../core/services/current-context.service';
+import { authReturnUrl, navigateAfterAuth } from '../../auth-navigation';
+import { timeout } from 'rxjs';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
 
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
@@ -37,10 +40,12 @@ export class RegisterComponent implements OnInit {
   showConfirmPassword = false;
 
   private returnUrl: string | null = null;
+  protected navigationFailed = false;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
+    private context: CurrentContextService,
     private router: Router,
     private route: ActivatedRoute,
   ) {
@@ -61,7 +66,7 @@ export class RegisterComponent implements OnInit {
     const qp = this.route.snapshot.queryParamMap;
     const email = qp.get('email');
     const name = qp.get('name');
-    this.returnUrl = qp.get('returnUrl');
+    this.returnUrl = authReturnUrl(qp.get('returnUrl'));
 
     if (email) this.form.patchValue({ email });
     if (name) this.form.patchValue({ fullName: name });
@@ -90,7 +95,22 @@ export class RegisterComponent implements OnInit {
     this.showConfirmPassword = !this.showConfirmPassword;
   }
 
+  private async continueRegistration(newAccount = false): Promise<void> {
+    this.loading = true;
+    this.errorMessage = '';
+    this.navigationFailed = !await navigateAfterAuth(this.router, this.returnUrl || '/welcome', newAccount && !this.returnUrl);
+    if (this.navigationFailed) {
+      this.errorMessage = 'החשבון נוצר בהצלחה, אך לא הצלחנו לפתוח את העמוד. אפשר לנסות שוב ללא הרשמה נוספת.';
+    }
+    this.loading = false;
+  }
+
   submit(): void {
+    if (this.loading) return;
+    if (this.navigationFailed) {
+      void this.continueRegistration();
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
 
@@ -115,29 +135,28 @@ export class RegisterComponent implements OnInit {
 
         password: this.form.value.password,
       })
+      .pipe(timeout(30000))
       .subscribe({
         next: (response) => {
-          this.loading = false;
-
-          if (response.token) {
-            this.authService.saveToken(response.token);
+          try {
+            if (!response?.token || !response.user?.id) throw new Error('Missing registration session');
+            this.authService.setSession(response.token, response.user);
+            this.context.setAdminMode(false);
+            this.context.setSuperAdmin(false);
+            this.context.initFromLogin({});
+            void this.continueRegistration(response.hasEntities === false);
+          } catch {
+            this.loading = false;
+            this.errorMessage = 'לא ניתן לשמור את פרטי הכניסה. נסו להתחבר עם החשבון שיצרתם.';
           }
-
-          if (response.user) {
-            localStorage.setItem('user', JSON.stringify(response.user));
-            this.authService.currentUser.set(response.user);
-          }
-
-          // '/onboarding' is behind contextGuard, which always redirects a
-          // fresh account (no entity/admin context yet) to '/welcome' --
-          // navigating there directly avoids the extra redirect hop and
-          // matches login.component.ts's own fallback destination for a
-          // new user with no entities/ambassador campaigns.
-          this.router.navigateByUrl(this.returnUrl || '/welcome');
         },
 
         error: (error) => {
           this.loading = false;
+          if (error?.name === 'TimeoutError') {
+            this.errorMessage = 'שרת ההרשמה לא השיב בזמן. נסו להתחבר כדי לבדוק אם החשבון נוצר.';
+            return;
+          }
 
           const backendError = error?.error?.error;
 

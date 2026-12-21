@@ -1,4 +1,5 @@
-import { AuthService } from '../../../../core/services/auth.service';
+import { authReturnUrl, loginDestination, navigateAfterAuth } from '../../auth-navigation';
+import { AuthService, CurrentUser } from '../../../../core/services/auth.service';
 import { registeredOrganizations, registrationDrafts } from '../../../../core/utils/organization-registration-status';
 import { OrganizationEntryService } from '../../../../core/services/organization-entry.service';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
@@ -11,8 +12,8 @@ import { CommonModule } from '@angular/common';
 
 import { inject } from '@angular/core';
 
-import { forkJoin, of } from 'rxjs';
-import { catchError, finalize, timeout } from 'rxjs/operators';
+import { defer, forkJoin, of, switchMap, first } from 'rxjs';
+import { catchError, timeout } from 'rxjs/operators';
 
 import { EntitiesService } from '../../../../core/services/entities.service';
 
@@ -81,10 +82,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   errorMessage = '';
 
-  // Populated from ?returnUrl= (e.g. arriving via a Partner invite link) —
-  // additive, existing hardcoded /campaigns|/welcome navigation below is
-  // untouched when absent.
-  private returnUrl: string | null = null;
+  protected returnUrl: string | null = null;
+  protected retryTarget: string | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -120,7 +119,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
-    this.returnUrl = qp.get('returnUrl');
+    this.returnUrl = authReturnUrl(qp.get('returnUrl'));
     const email = qp.get('email');
     if (email) this.loginForm.patchValue({ email });
   }
@@ -259,6 +258,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loading = true;
 
     this.errorMessage = '';
+    this.retryTarget = null;
 
     this.http
       .post<any>(
@@ -270,72 +270,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .pipe(timeout(30000))
       .subscribe({
-        next: (res) => {
-          this.auth.setSession(res.token, res.user);
-
-          localStorage.setItem('hasEntities', String(res.hasEntities));
-
-          this.currentContextService.setSuperAdmin(!!res.user?.is_super_admin);
-          this.currentContextService.setAdminMode(false);
-
-          forkJoin({
-            entitiesRes: this.entitiesService.getMyEntities(),
-            ambassadorCampaigns: this.ambassadorService.getMyCampaigns(),
-          }).pipe(timeout(15000), finalize(() => { this.loading = false; })).subscribe({
-            next: ({ entitiesRes, ambassadorCampaigns }) => {
-              const allEntities: any[] = entitiesRes.entities || [];
-              const entities = registeredOrganizations(allEntities);
-
-              this.currentContextService.initFromLogin({ entities, ambassadorCampaigns });
-              const selected = entities.find((entity: any) => entity.id === this.currentContextService.active()?.context?.id);
-              if (selected) {
-                this.currentEntityService.currentEntity.set(selected);
-                localStorage.setItem('currentEntity', JSON.stringify(selected));
-                this.currentEntityService.setRole(selected.role);
-              } else {
-                this.currentEntityService.currentEntity.set(null);
-                localStorage.removeItem('currentEntity');
-              }
-              this.loadDonorRole(res.token);
-              this.loading = false;
-
-              // =========================
-              // NAVIGATION FLOW
-              // =========================
-
-              if (this.returnUrl) {
-                this.router.navigateByUrl(this.returnUrl);
-
-                return;
-              }
-
-              if (entities.length > 0) {
-                const selectedId = this.currentContextService.active()?.role === 'entity-manager' ? this.currentContextService.active()?.context?.id : null;
-                if (selectedId) this.organizationEntry.enter(selectedId);
-                this.router.navigate(['/dashboard']);
-                return;
-              }
-
-              if (ambassadorCampaigns?.length) {
-                this.router.navigate(['/campaigns']);
-
-                return;
-              }
-
-              // Only incomplete registrations: continue them in the wizard.
-              if (registrationDrafts(allEntities).length) {
-                this.router.navigate(['/organization-registration']);
-                return;
-              }
-
-              this.router.navigate(['/welcome']);
-            },
-            error: () => {
-              this.errorMessage = 'ההתחברות הצליחה, אך טעינת נתוני החשבון נכשלה. נסו להתחבר שוב.';
-            },
-          });
-        },
-
+        next: res => this.completeLogin(res),
         error: (err) => {
           this.errorMessage = err?.name === 'TimeoutError'
             ? 'שרת ההתחברות לא השיב בזמן. נסו להתחבר שוב.'
@@ -346,6 +281,64 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  // Password and Google share the same session, role lookup and destination rules.
+  private completeLogin(res: {token: string; user: CurrentUser & {is_super_admin?: boolean}; hasEntities: boolean}): void {
+    if (this.destroyed) return;
+    defer(() => {
+      if (!res?.token || !res.user?.id) throw new Error('Missing login session');
+      this.auth.setSession(res.token, res.user);
+      localStorage.setItem('hasEntities', String(res.hasEntities));
+      this.currentContextService.setSuperAdmin(!!res.user.is_super_admin);
+      this.currentContextService.setAdminMode(false);
+      return forkJoin({
+        entitiesRes: this.entitiesService.getMyEntities(),
+        ambassadorCampaigns: this.ambassadorService.getMyCampaigns(),
+      });
+    }).pipe(
+      timeout(15000),
+      first(),
+      switchMap(({ entitiesRes, ambassadorCampaigns }) => {
+        if (this.destroyed || this.auth.getToken() !== res.token) throw new Error('Login superseded');
+        if (!Array.isArray(entitiesRes?.entities)) throw new Error('Invalid organization response');
+        const allEntities: any[] = entitiesRes.entities;
+        const entities = registeredOrganizations(allEntities);
+        this.currentContextService.initFromLogin({ entities, ambassadorCampaigns });
+        const active = this.currentContextService.active();
+        const selected = entities.find(entity => entity.id === active?.context?.id);
+        if (selected) {
+          this.currentEntityService.currentEntity.set(selected);
+          localStorage.setItem('currentEntity', JSON.stringify(selected));
+          this.currentEntityService.setRole(selected.role);
+        } else {
+          this.currentEntityService.clear();
+        }
+        this.loadDonorRole(res.token);
+        const target = loginDestination(this.returnUrl, !!entities.length, !!ambassadorCampaigns.length,
+          !!registrationDrafts(allEntities).length);
+        if (!this.returnUrl && selected && active?.role === 'entity-manager') {
+          this.organizationEntry.enter(selected.id);
+        }
+        return this.continueTo(target, !this.returnUrl);
+      }),
+    ).subscribe({
+      error: () => {
+        this.loading = false;
+        this.errorMessage = 'ההתחברות הצליחה, אך טעינת נתוני החשבון נכשלה. נסו להתחבר שוב.';
+      },
+    });
+  }
+
+  protected async continueTo(target: string, fromAccountCheck = false): Promise<void> {
+    this.loading = true;
+    this.errorMessage = '';
+    this.retryTarget = null;
+    if (!await navigateAfterAuth(this.router, target, fromAccountCheck)) {
+      this.errorMessage = 'התחברת בהצלחה, אך לא הצלחנו לפתוח את העמוד.';
+      this.retryTarget = target;
+    }
+    this.loading = false;
+  }
+
   togglePassword(): void {
     this.showPassword = !this.showPassword;
   }
@@ -354,6 +347,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.loading) return;
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
+      this.errorMessage = 'יש להזין כתובת אימייל תקינה וסיסמה בת 6 תווים לפחות.';
 
       return;
     }
@@ -361,6 +355,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loading = true;
 
     this.errorMessage = '';
+    this.retryTarget = null;
 
     this.http
       .post<any>(
@@ -370,72 +365,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .pipe(timeout(30000))
       .subscribe({
-        next: (res) => {
-          this.auth.setSession(res.token, res.user);
-
-          localStorage.setItem('hasEntities', String(res.hasEntities));
-
-          this.currentContextService.setSuperAdmin(!!res.user?.is_super_admin);
-          this.currentContextService.setAdminMode(false);
-
-          forkJoin({
-            entitiesRes: this.entitiesService.getMyEntities(),
-            ambassadorCampaigns: this.ambassadorService.getMyCampaigns(),
-          }).pipe(timeout(15000), finalize(() => { this.loading = false; })).subscribe({
-            next: ({ entitiesRes, ambassadorCampaigns }) => {
-              const allEntities: any[] = entitiesRes.entities || [];
-              const entities = registeredOrganizations(allEntities);
-
-              this.currentContextService.initFromLogin({ entities, ambassadorCampaigns });
-              const selected = entities.find((entity: any) => entity.id === this.currentContextService.active()?.context?.id);
-              if (selected) {
-                this.currentEntityService.currentEntity.set(selected);
-                localStorage.setItem('currentEntity', JSON.stringify(selected));
-                this.currentEntityService.setRole(selected.role);
-              } else {
-                this.currentEntityService.currentEntity.set(null);
-                localStorage.removeItem('currentEntity');
-              }
-              this.loadDonorRole(res.token);
-              this.loading = false;
-
-              // =========================
-              // NAVIGATION FLOW
-              // =========================
-
-              if (this.returnUrl) {
-                this.router.navigateByUrl(this.returnUrl);
-
-                return;
-              }
-
-              if (entities.length > 0) {
-                const selectedId = this.currentContextService.active()?.role === 'entity-manager' ? this.currentContextService.active()?.context?.id : null;
-                if (selectedId) this.organizationEntry.enter(selectedId);
-                this.router.navigate(['/dashboard']);
-                return;
-              }
-
-              if (ambassadorCampaigns?.length) {
-                this.router.navigate(['/campaigns']);
-
-                return;
-              }
-
-              // Only incomplete registrations: continue them in the wizard.
-              if (registrationDrafts(allEntities).length) {
-                this.router.navigate(['/organization-registration']);
-                return;
-              }
-
-              this.router.navigate(['/welcome']);
-            },
-            error: () => {
-              this.errorMessage = 'ההתחברות הצליחה, אך טעינת נתוני החשבון נכשלה. נסו להתחבר שוב.';
-            },
-          });
-        },
-
+        next: res => this.completeLogin(res),
         error: (err) => {
           const backendError = err?.error?.error;
 

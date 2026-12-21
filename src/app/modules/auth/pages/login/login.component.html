@@ -91,8 +91,11 @@
 
       <!-- ERROR MESSAGE -->
 
-      <div *ngIf="errorMessage" class="error-message">
+      <div *ngIf="errorMessage" class="error-message" role="alert">
         {{ errorMessage }}
+        @if (retryTarget; as target) {
+          <button type="button" class="submit-btn" (click)="continueTo(target)">ניסיון נוסף לפתיחת העמוד</button>
+        }
       </div>
     </form>
 
@@ -124,7 +127,7 @@
     <div class="register-link">
       עדיין אין לך חשבון?
 
-      <a routerLink="/register"> הרשמה </a>
+      <a routerLink="/register" [queryParams]="returnUrl ? { returnUrl } : null"> הרשמה </a>
     </div>
   </div>
 
