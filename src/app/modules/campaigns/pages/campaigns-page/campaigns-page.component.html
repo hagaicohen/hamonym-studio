@@ -64,26 +64,8 @@
   } @else {
 
   @if (showWelcome) {
-  <section class="first-campaign" aria-labelledby="first-campaign-title">
-    <span class="fc-mark" aria-hidden="true">
-      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="24" cy="24" r="23" fill="#f5f3ff"/>
-        <path d="M15 31.5c3.2-1.6 5.2-4.4 6.4-8.4M33 31.5c-3.2-1.6-5.2-4.4-6.4-8.4" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M24 13.5v17" stroke="#583cd6" stroke-width="1.8" stroke-linecap="round"/>
-        <circle cx="24" cy="13.5" r="2.6" fill="#583cd6"/>
-        <path d="M14 34.5h20" stroke="#ddd6fe" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <h1 id="first-campaign-title" class="fc-title">הסיפור שלכם מתחיל כאן</h1>
-    <p class="fc-subtitle">כל שינוי משמעותי מתחיל בצעד אחד. צרו את הקמפיין הראשון שלכם, ספרו על המטרה וצרפו אנשים לדרך.</p>
-    <button type="button" class="fc-cta" (click)="createCampaign()">יצירת הקמפיין הראשון</button>
-    @if (entityAwaitingApproval) { <p class="fc-reassure">הקמפיין יישמר כטיוטה, ויוכל להתפרסם לאחר אישור העמותה.</p> }
-    <ol class="fc-steps" aria-label="שלבי יצירת קמפיין">
-      <li><span class="fc-step-num" aria-hidden="true">1</span><span><strong>מספרים את הסיפור</strong> מה המטרה שלכם?</span></li>
-      <li><span class="fc-step-num" aria-hidden="true">2</span><span><strong>מגדירים יעד</strong> כמה רוצים לגייס?</span></li>
-      <li><span class="fc-step-num" aria-hidden="true">3</span><span><strong>יוצאים לדרך</strong> משתפים ומגייסים.</span></li>
-    </ol>
-  </section>
+    <p role="status">מעבר להקמת קמפיין…</p>
+    <button type="button" class="fc-cta" (click)="createCampaign()">המשך להקמת קמפיין</button>
   } @else {
 
     <header class="org-campaign-heading">

@@ -10,7 +10,12 @@
 
       <p>ברוכים הבאים להמונים</p>
 
-      <span> מעבירים אותך למסך הקמפיינים... </span>
+      @if (returnFailed) {
+        <span role="alert">הבקשה התקבלה, אך המעבר לא הושלם.</span>
+        <button type="button" (click)="continueCreation()">המשך להקמת הקמפיין</button>
+      } @else {
+        <span>{{ creatingCampaign ? 'בודקים את מצב ההצטרפות כדי להמשיך להקמת הקמפיין…' : 'מעבירים אותך למסך הקמפיינים...' }}</span>
+      }
     </div>
   </div>
 }

@@ -20,7 +20,7 @@
       <div class="tile"><app-icon name="coins" /><div><h3>גיוס גמיש</h3><p>גיוס בהתאם למסלול הקמפיין.</p></div></div>
       <div class="tile"><app-icon name="calendar" /><div><h3>תרומה קבועה</h3><p>תמיכה לאורך זמן.</p></div></div>
     </div>
-    <div class="actions"><a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a><a routerLink="/support">שאלות ותמיכה</a></div>
+    <div class="actions"><a class="primary" routerLink="/campaigns" [queryParams]="{entry:'first'}">להקמת קמפיין</a><a routerLink="/support">שאלות ותמיכה</a></div>
   }
   @case ('organizations') {
     @if (organization) {
@@ -64,7 +64,7 @@
     <h2>שאלות נפוצות</h2>
     <details><summary>איך מוצאים קמפיין?</summary><p>אפשר לחפש לפי שם או לסנן לפי קטגוריה בדף <a routerLink="/campaigns/discover">גילוי קמפיינים</a>.</p></details>
     <details><summary>האם אפשר לתרום לקמפיין היסטורי?</summary><p>קמפיינים היסטוריים מוצגים לצפייה בלבד.</p></details>
-    <details><summary>איך מתחילים קמפיין?</summary><p>מתחילים בתהליך <a routerLink="/campaigns/create">הקמת קמפיין</a>.</p></details>
+    <details><summary>איך מתחילים קמפיין?</summary><p>מתחילים בתהליך <a routerLink="/campaigns" [queryParams]="{entry:'first'}">הקמת קמפיין</a>.</p></details>
     <details><summary>איפה רואים תרומות וקבלות?</summary><p>אפשר לפתוח את <a routerLink="/my-donations">אזור התרומות שלי</a> לאחר התחברות.</p></details>
   }
 }

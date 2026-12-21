@@ -12,7 +12,7 @@ import { OrganizationEntryService } from '../../../core/services/organization-en
 import { registeredOrganizations } from '../../../core/utils/organization-registration-status';
 import { ActiveContext } from '../../../core/models/user-context.model';
 import { AmbassadorCampaignSummary, AmbassadorService } from '../../../modules/campaigns/services/ambassador.service';
-import { campaignCreatePath } from '../../../modules/campaigns/campaign-editor-route';
+import { CAMPAIGN_ENTRY } from '../../../modules/campaigns/pages/campaign-creation-entry/creation-flow';
 import { HmIconComponent } from '../../ui/design-system/icon.component';
 
 type Organization = { id: string; display_name: string; legal_name?: string; entity_type?: string; status?: string };
@@ -33,7 +33,6 @@ export class AccountMenuComponent implements OnDestroy {
  private readonly cdr = inject(ChangeDetectorRef);
  @Input() publicPage = false;
  @Input() donorPage = false;
- choosingCampaignOrganization = false;
  @ViewChild('panel', { static: true }) private panel!: ElementRef<HTMLDialogElement>;
  @ViewChild('trigger', { static: true }) private trigger!: ElementRef<HTMLButtonElement>;
  open = false;
@@ -95,7 +94,6 @@ export class AccountMenuComponent implements OnDestroy {
  close(): void {
   if (!this.open) return;
   this.open = false;
-  this.choosingCampaignOrganization = false;
   this.panel.nativeElement.close();
   document.documentElement.style.setProperty('overflow', this.previousOverflow, this.previousPriority);
   this.refresh();
@@ -122,43 +120,16 @@ export class AccountMenuComponent implements OnDestroy {
    this.organizations = registeredOrganizations<Organization>(result.organizations?.entities || []);
    this.campaigns = result.campaigns;
    if (!result.organizations) this.error = 'לא ניתן לטעון את כל סביבות העבודה. אפשר לנסות שוב.';
-   else if (this.open && this.donorPage && this.choosingCampaignOrganization) this.resolveCampaignEntry();
    this.refresh();
   }, error: () => { this.loading = false; this.error = 'לא ניתן לטעון סביבות עבודה. יש לנסות שוב.'; this.refresh(); }});
  }
  startCampaign(event: MouseEvent): void {
   if (!this.donorPage || !this.auth.currentUser() || this.navigating) return;
-  if (!this.open) {
-   this.choosingCampaignOrganization = true;
-   this.toggle(event);
-   return;
-  }
-  if (!this.loading && this.error) {
-   this.choosingCampaignOrganization = true;
-   this.loadMemberships();
-  } else if (!this.loading) this.resolveCampaignEntry();
- }
-
- private resolveCampaignEntry(): void {
-  this.choosingCampaignOrganization = false;
-  if (!this.organizations.length) {
-   void this.navigate('/organization-registration');
-   return;
-  }
-  const current = this.ctx.active();
-  const selected = current?.role === 'entity-manager'
-   ? this.organizations.find(org => org.id === current.context?.id) : undefined;
-  this.choosingCampaignOrganization = true;
-  if (selected || this.organizations.length === 1) {
-   this.selectOrganization(selected ?? this.organizations[0]);
-   return;
-  }
-  this.search = '';
-  this.mode = 'organizations';
+  event.stopPropagation();
+  void this.navigate(CAMPAIGN_ENTRY);
  }
 
  choose(kind: 'organizations' | 'ambassadors'): void {
-  this.choosingCampaignOrganization = false;
   this.search = '';
   this.mode = this.mode === kind ? 'root' : kind;
   this.refresh();
@@ -167,17 +138,12 @@ export class AccountMenuComponent implements OnDestroy {
  selectOrganization(organization: Organization): void {
   if (this.navigating) return;
   const previous = this.ctx.active();
-  const creating = this.donorPage && this.choosingCampaignOrganization;
   this.ctx.addEntityContext(organization);
   this.navigating = true; this.error = ''; this.refresh();
   this.navigation = this.currentEntity.selectEntity(organization.id).subscribe({
    next: () => {
-    if (creating) {
-     void this.navigate(this.router.serializeUrl(this.router.createUrlTree(campaignCreatePath())), previous);
-    } else {
-     this.entry.enter(organization.id);
-     void this.navigate('/dashboard', previous);
-    }
+    this.entry.enter(organization.id);
+    void this.navigate('/dashboard', previous);
    },
    error: () => { this.navigating = false; this.error = 'לא ניתן לעבור לארגון. יש לבדוק הרשאה ולנסות שוב.'; this.refresh(); },
   });

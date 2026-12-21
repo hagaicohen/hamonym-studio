@@ -28,7 +28,7 @@
     }
    }
    @if (organizations.length) {
-    <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'entity-manager'" [attr.aria-expanded]="mode === 'organizations'" [disabled]="navigating || loading" (click)="choose('organizations')"><app-icon name="building" /><span><strong>{{ organizationLabel }}</strong><small>{{ choosingCampaignOrganization ? 'בחירת ארגון להקמת קמפיין' : 'הארגונים שלי' }}</small></span><span class="submenu-chevron" [class.expanded]="mode === 'organizations'" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button>
+    <button type="button" class="account-workspace-option" [class.account-option-selected]="selectedWorkspace === 'entity-manager'" [attr.aria-expanded]="mode === 'organizations'" [disabled]="navigating || loading" (click)="choose('organizations')"><app-icon name="building" /><span><strong>{{ organizationLabel }}</strong><small>הארגונים שלי</small></span><span class="submenu-chevron" [class.expanded]="mode === 'organizations'" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></button>
     @if (mode === 'organizations') {
      <div class="workspace-submenu" role="group" aria-label="הארגונים שלי">
       @if (organizations.length > 5) { <label class="account-search"><app-icon name="search" /><input type="search" [ngModel]="search" (ngModelChange)="searchChanged($event)" placeholder="חיפוש ארגון…" aria-label="חיפוש ארגון"></label> }

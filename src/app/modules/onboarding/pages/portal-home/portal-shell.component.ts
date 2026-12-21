@@ -1,3 +1,4 @@
+import { RESUME_CREATION } from '../../../campaigns/pages/campaign-creation-entry/creation-flow';
 import { PlatformFooterComponent } from '../../../../shared/ui/platform-footer.component';
 import { AccountMenuComponent } from '../../../../shared/components/account-menu/account-menu.component';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -25,6 +26,13 @@ export class PortalShellComponent {
     toggle.focus();
   }
   constructor(private readonly router: Router, protected readonly auth: AuthService) {}
+
+  readonly resumeCreation = RESUME_CREATION;
+  get creationPage() {
+    return this.router.isActive('/campaigns', {
+      paths:'exact', queryParams:'ignored', fragment:'ignored', matrixParams:'ignored',
+    });
+  }
 
   get donorPage() {
     return this.router.isActive('/my-donations', {

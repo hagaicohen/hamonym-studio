@@ -18,7 +18,8 @@ import { CampaignPublicationService } from '../../services/campaign-publication.
 import { ToastService } from '../../../../core/services/toast.service';
 
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-import { campaignCreatePath, campaignEditPath } from '../../campaign-editor-route';
+import { CAMPAIGN_ENTRY, RESUME_CREATION } from '../campaign-creation-entry/creation-flow';
+import { campaignEditPath } from '../../campaign-editor-route';
 import { MediaStoreService } from '../../simple-studio/vendor-v462/media/media-store.service';
 
 @Component({
@@ -170,8 +171,10 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
       untracked(() => this.loadCampaigns(active));
     });
     effect(() => {
-      this.welcome.visible.set(this.showWelcome);
-    });
+      const empty = this.showWelcome;
+      this.welcome.visible.set(empty);
+      if (empty) untracked(() => void this.router.navigateByUrl(CAMPAIGN_ENTRY, {replaceUrl:true}));
+    }, {allowSignalWrites:true});
   }
 
   retryCampaigns(): void { this.loadCampaigns(this.currentContext.active()); }
@@ -318,7 +321,7 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
   }
 
   createCampaign(): void {
-    this.router.navigate(campaignCreatePath());
+    void this.router.navigateByUrl(RESUME_CREATION);
   }
 
   createCampaignWithAi(): void {

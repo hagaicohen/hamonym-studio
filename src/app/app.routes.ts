@@ -1,3 +1,4 @@
+import { CAMPAIGN_INTENT } from './modules/campaigns/pages/campaign-creation-entry/creation-flow';
 import archiveAliases from './modules/onboarding/pages/portal-home/portal-archive-aliases.json';
 import { environment } from '../environments/environment';
 // app.routes.ts
@@ -8,7 +9,7 @@ import { AppLayoutComponent } from './core/layout/app-layout/app-layout.componen
 import { AuthLayoutComponent } from './modules/auth/layouts/auth-layout/auth-layout.component';
 import { AnalyticsRangeService, CAMPAIGN_RANGE_DEFAULT } from './core/services/analytics-range.service';
 import { CampaignWorkspaceShellComponent } from './modules/campaigns/shared/components/campaign-workspace-shell/campaign-workspace-shell.component';
-import { contextGuard } from './core/guards/context.guard';
+import { contextGuard, hasSavedContext } from './core/guards/context.guard';
 import { campaignEditorGuard } from './core/guards/campaign-editor.guard';
 import { superAdminGuard, portalAdminGuard, platformSectionGuard } from './core/guards/super-admin.guard';
 import { authGuard } from './core/guards/auth.guard';
@@ -234,6 +235,17 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./modules/onboarding/pages/portal-home/portal-home.component')
         .then(m => m.PortalHomeComponent) },
+      // Only the creation journey uses the public shell. Ordinary workspace
+      // visits continue to the existing guarded list (including ambassadors).
+      { path: 'campaigns', pathMatch: 'full',
+        canMatch: [() => {
+          const params = inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap;
+          return params?.get('entry') === 'first' || params?.get('intent') === CAMPAIGN_INTENT
+            || !localStorage.getItem('token')
+            || !hasSavedContext();
+        }],
+        loadComponent: () => import('./modules/campaigns/pages/campaign-creation-entry/campaign-creation-entry.component')
+          .then(m => m.CampaignCreationEntryComponent) },
       { path: 'campaigns/discover', loadComponent: () => import('./modules/campaigns/pages/campaign-discover/campaign-discover.component')
         .then(m => m.CampaignDiscoverComponent) },
       { path: 'my-donations', canActivate: [authGuard],

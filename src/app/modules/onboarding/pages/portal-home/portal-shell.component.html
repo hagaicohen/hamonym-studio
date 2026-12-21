@@ -1,5 +1,5 @@
 ﻿<div class="portal" dir="rtl">
-  <header class="wrap top" [class.donor-header]="donorPage" (keydown.escape)="closeMobileMenu(menuToggle)">
+  <header class="wrap top" [class.donor-header]="donorPage || creationPage" (keydown.escape)="closeMobileMenu(menuToggle)">
     <a [routerLink]="privatePreview ? '/platform/portal/preview' : '/'" [queryParams]="draftQuery" aria-label="המונים, דף הבית"><img class="brand" src="/logo-hamonym.svg" alt="המונים"></a>
     <button #menuToggle type="button" class="mobile-menu-toggle" aria-label="תפריט ניווט" aria-controls="portal-navigation"
       [attr.aria-expanded]="mobileMenuOpen" (click)="mobileMenuOpen=!mobileMenuOpen">
@@ -16,14 +16,14 @@
       @if (auth.currentUser()) {
         <app-account-menu [publicPage]="true" [donorPage]="donorPage" />
       } @else {
-        <a routerLink="/login">התחברות</a>
+        <a routerLink="/login" [queryParams]="creationPage ? {returnUrl: resumeCreation} : null">התחברות</a>
       }
-      @if (!donorPage) {
-        <a class="primary" routerLink="/campaigns/create">להקמת קמפיין</a>
+      @if (!donorPage && !creationPage) {
+        <a class="primary" routerLink="/campaigns" [queryParams]="{entry:'first'}">להקמת קמפיין</a>
       }
     </div>
   </header>
-  <main class="wrap" [class.donor-content]="donorPage"><router-outlet /></main>
+  <main class="wrap" [class.donor-content]="donorPage || creationPage"><router-outlet /></main>
   <footer>
     <div class="wrap footer-grid">
       <div>
@@ -39,9 +39,9 @@
         @if (donorPage && auth.currentUser()) {
           <button class="campaign-entry" type="button" (click)="startCampaign($event)">הקמת קמפיין</button>
         } @else {
-          <a routerLink="/campaigns/create">הקמת קמפיין</a>
+          <a routerLink="/campaigns" [queryParams]="{entry:'first'}">הקמת קמפיין</a>
         }
-        @if (!auth.currentUser()) { <a routerLink="/login">התחברות</a> }
+        @if (!auth.currentUser()) { <a routerLink="/login" [queryParams]="creationPage ? {returnUrl: resumeCreation} : null">התחברות</a> }
       </div>
     </div>
   </footer>

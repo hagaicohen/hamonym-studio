@@ -6,7 +6,7 @@ import {
   OnInit,
   Output,
   computed,
-  inject,
+  inject, DestroyRef,
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -20,7 +20,8 @@ import { OrganizationChecklistComponent } from '../../../../shared/components/or
 import { CAMPAIGN_TYPES } from '../../constants/campaign-types';
 import { sharedCategoryName } from '../../../../shared/config/shared-category-catalog';
 
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { CAMPAIGN_INTENT } from '../../../campaigns/pages/campaign-creation-entry/creation-flow';
 
 import {
   ENTITY_CONFIGS,
@@ -50,7 +51,25 @@ export class StepReviewComponent implements OnInit {
   readonly successIconSize = HM_ICON_SIZE.xl;
   readonly iconStroke = HM_ICON_STROKE;
 
+  private readonly destroy = inject(DestroyRef);
+  private submittedOrganization?: string;
+  returnFailed = false;
+
+  async continueCreation(): Promise<void> {
+    this.returnFailed = false;
+    try {
+      this.returnFailed = !await this.router.navigate(['/campaigns'], {
+        queryParams: {intent: CAMPAIGN_INTENT},
+        state: {campaignOrganization: this.submittedOrganization},
+        replaceUrl: true,
+      });
+    } catch {
+      this.returnFailed = true;
+    }
+  }
+
   private router = inject(Router);
+  readonly creatingCampaign = inject(ActivatedRoute).snapshot.queryParamMap.get('intent') === CAMPAIGN_INTENT;
 
   private sanitizer = inject(DomSanitizer);
 
@@ -313,8 +332,11 @@ export class StepReviewComponent implements OnInit {
 
     this.success = true;
 
-    setTimeout(() => {
-      this.router.navigate(['/campaigns']);
+    this.submittedOrganization = entity.id;
+    const timer = setTimeout(() => {
+      if (this.creatingCampaign) void this.continueCreation();
+      else void this.router.navigate(['/campaigns']);
     }, 1800);
+    this.destroy.onDestroy(() => clearTimeout(timer));
   }
 }

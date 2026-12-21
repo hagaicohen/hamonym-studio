@@ -77,7 +77,7 @@
 <ng-template #ctaSection>
   <section class="cta">
     <h2>{{ sectionText('cta','title','יש לכם מטרה חשובה?') }}</h2><p>{{ sectionText('cta','description','הקהילה שלכם יכולה לעשות שינוי.') }}</p>
-    <a class="button primary" routerLink="/campaigns/create">להקמת קמפיין</a>
+    <a class="button primary" routerLink="/campaigns" [queryParams]="{entry:'first'}">להקמת קמפיין</a>
   </section>
 
 </ng-template>

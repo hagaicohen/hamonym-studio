@@ -1,0 +1,98 @@
+@if (busy) {
+  <p class="flow" role="status">בודקים את פרטי הארגון וההרשאות…</p>
+} @else if (stage === 'landing') {
+
+
+    <div class="hero"><img alt="קהל מתגייס יחד למטרה" src="/homebannernew.webp"/>
+    <div class="hero-content">
+    <h1>הסיפור שלכם<br/>מתחיל כאן.</h1>
+    <p>יש לכם מטרה שחשובה לכם? הגיע הזמן להפוך אותה למציאות. ספרו את הסיפור שלכם, גייסו אנשים שיאמינו בו וצאו יחד לדרך.</p>
+    <button type="button" class="btn" [disabled]="busy" (click)="begin()">צרו את הקמפיין הראשון שלכם ←</button><span class="note">אנחנו נלווה אתכם, צעד אחר צעד, עד שהקמפיין יהיה מוכן לצאת לעולם.</span></div></div>
+
+    <section class="how">
+    <h2>מרעיון לקמפיין. יחד, צעד אחר צעד.</h2>
+    <p>כל מה שתצטרכו כדי להתחיל, במקום אחד.</p>
+    <div class="steps">
+    <article class="step"><span aria-hidden="true" class="step-icon"><lucide-angular [img]="icons[0]" [size]="24" /></span>
+    <h3>ספרו את הסיפור</h3>
+    <p>מה אתם רוצים לשנות? למי אתם רוצים לעזור? תנו לאנשים להכיר את המטרה שלכם.</p></article>
+    <article class="step"><span aria-hidden="true" class="step-icon"><lucide-angular [img]="icons[1]" [size]="24" /></span>
+    <h3>הגדירו יעד ולוח זמנים</h3>
+    <p>כמה כסף תרצו לגייס, ובאיזה פרק זמן? בנו יעד ברור שאפשר להתגייס למענו.</p></article>
+    <article class="step"><span aria-hidden="true" class="step-icon"><lucide-angular [img]="icons[2]" [size]="24" /></span>
+    <h3>צאו לדרך</h3>
+    <p>עצבו את דף הקמפיין, שתפו את הקהילה שלכם וגייסו תורמים ושגרירים.</p></article></div></section>
+
+    <section class="ready">
+    <div>
+    <h2>כל שינוי גדול מתחיל בצעד אחד.</h2>
+    <p>בין אם זו הפעם הראשונה שלכם ובין אם כבר יש לכם ארגון — אנחנו כאן כדי לעזור לכם להתחיל.</p></div>
+    <button type="button" class="btn" [disabled]="busy" (click)="begin()">בואו ניצור קמפיין ←</button></section>
+
+} @else {
+  <section class="flow">
+    <div class="flow-top">
+      <div class="progress"><b>בואו נכיר</b><span class="line"></span><span>הקמת הקמפיין</span></div>
+      <button class="link" (click)="back()">חזרה ←</button>
+    </div>
+    <div class="flow-layout">
+      <div class="flow-content">
+        @switch (stage) {
+          @case ('join') {
+            <h1>רגע לפני שנתחיל, בואו נכיר.</h1>
+            <p>כדי שתוכלו לגייס תרומות, עלינו להכיר את הגוף שעומד מאחורי הקמפיין. נגדיר את העמותה או הארגון שלכם, ומיד לאחר השלמת הדרישות נמשיך ליצירת הקמפיין.</p>
+            <div class="notice">אם יש לכם כבר עמותה או ארגון רשום, נקים עבורם פרופיל בהמונים. רישום פרופיל במערכת אינו הקמה משפטית של עמותה.</div>
+            <p>הארגון כבר מופיע בהמונים? בקשו ממנהל הארגון לצרף אתכם לפני פתיחת פרופיל נוסף.</p>
+          }
+          @case ('choose') {
+            <h1>עבור מי אתם יוצרים את הקמפיין?</h1>
+            <p>בחרו את הארגון שעבורו תרצו לגייס. לאחר הבחירה נמשיך ישירות ליצירת הקמפיין.</p>
+          }
+          @case ('resume') {
+            <h1>אתם כבר בדרך לקמפיין.</h1>
+            <p>הצטרפות הארגון שלכם עדיין לא הושלמה. תוכלו לחזור לתהליך הקיים ולחדש אותו, כדי להמשיך בהקמת הקמפיין כשהארגון יהיה מורשה.</p>
+            <div class="notice">אין צורך להתחיל רישום נוסף. המשיכו מהטיוטה השמורה.</div>
+          }
+          @case ('waiting') {
+            <h1>אתם כבר בדרך לקמפיין.</h1>
+            <p>בקשת ההצטרפות ממתינה לבדיקה. לאחר האישור תוכלו להמשיך מכאן להקמת הקמפיין.</p>
+            @for (org of options; track org.id) { <div class="notice">{{ name(org) }} · ממתין לאישור</div> }
+          }
+          @case ('blocked') {
+            <h1>נדרשת גישה לארגון פעיל</h1>
+            <p>בדקו את מצב ההצטרפות ואת ההרשאות מול מנהל הארגון. אין צורך לרשום את אותו ארגון שוב.</p>
+            @for (org of options; track org.id) {
+              <div class="notice">{{ name(org) }} · {{ org.status === 'changes_requested' ? 'נדרשת השלמת פרטים' : 'לא זמין להקמת קמפיין' }}</div>
+            }
+          }
+          @case ('error') {
+            <h1>לא הצלחנו להמשיך להקמת הקמפיין</h1>
+            <p role="alert">לא ניתן להשלים את הבדיקה כרגע. נסו שוב כדי להמשיך.</p>
+          }
+        }
+        @if (stage === 'choose' || stage === 'resume') {
+          <div class="org-choice" role="radiogroup" aria-label="בחירת ארגון">
+            @for (org of options; track org.id) {
+              <label class="option">
+                <input type="radio" name="organization" [checked]="selected === org.id" (change)="selected = org.id">
+                <span><b>{{ name(org) }}</b><small>{{ stage === 'resume' ? 'טיוטת הצטרפות' : 'הרשאת יצירת קמפיין' }}</small></span>
+              </label>
+            }
+          </div>
+        }
+        <div class="action-row">
+          @if (stage === 'choose') {
+            <button class="btn" [disabled]="!selected" (click)="begin(selected)">המשך ליצירת הקמפיין ←</button>
+          } @else if (stage === 'join' || stage === 'resume') {
+            <button class="btn" [disabled]="stage === 'resume' && !selected" (click)="register()">{{ stage === 'join' ? 'בואו נכיר את הארגון שלכם ←' : 'המשך תהליך ההצטרפות ←' }}</button>
+          } @else {
+            <button class="btn" (click)="begin()">בדיקה חוזרת</button>
+          }
+          @if (stage === 'blocked' || stage === 'join') { <a class="link" routerLink="/support">מידע ותמיכה</a> }
+          <button class="link" (click)="back()">אולי מאוחר יותר</button>
+        </div>
+      </div>
+      <aside class="flow-side"><img alt="" src="/homebannernew.webp"/><div class="flow-side-copy"><h2>היעד נשאר הקמפיין שלכם.</h2><p>אנחנו רק מוודאים שהתרומות יגיעו לגוף הנכון, ושאפשר לנהל את הגיוס באופן מסודר.</p><ul><li>נכיר את הגוף המגייס</li><li>נמשיך לסיפור וליעד הגיוס</li><li>נכין את הקמפיין לפרסום</li></ul></div></aside>
+    </div>
+  </section>
+}

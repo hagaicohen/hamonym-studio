@@ -75,11 +75,11 @@ describe('Welcome user controls', () => {
     header().logout();
     expect(logout).toHaveBeenCalledOnceWith('/');
   });
-  it('retains the three original option destinations', () => {
+  it('starts fundraising with the campaign and retains donation and ambassador destinations', () => {
     render();
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     for (const card of fixture.componentInstance.cards) fixture.componentInstance.select(card);
-    expect(navigate).toHaveBeenCalledWith(['/organization-registration'], { queryParams: {} });
+    expect(navigate).toHaveBeenCalledWith(['/campaigns'], { queryParams: {entry:'first'} });
     expect(navigate).toHaveBeenCalledWith(['/campaigns/discover'], { queryParams: {} });
     expect(navigate).toHaveBeenCalledWith(['/campaigns/discover'], { queryParams: { mode: 'ambassador' } });
   });
