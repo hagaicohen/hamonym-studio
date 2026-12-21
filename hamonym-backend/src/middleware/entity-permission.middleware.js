@@ -18,10 +18,10 @@ const db = require('../db/db');
 // be able to act on any entity). Impersonation is safe here by construction:
 // the impersonation JWT carries the impersonated user's real id, so this
 // check behaves exactly as it would for that user acting directly.
-async function isEntityMember(userId, entityId) {
+async function isEntityMember(userId, entityId, client = db) {
   if (!userId || !entityId) return false;
-  const { rows } = await db.query(
-    `SELECT 1 FROM user_entities WHERE user_id = $1 AND entity_id = $2 LIMIT 1`,
+  const { rows } = await client.query(
+    `SELECT 1 FROM user_entities WHERE user_id = $1 AND entity_id = $2 LIMIT 1${client === db ? '' : ' FOR SHARE'}`,
     [userId, entityId]
   );
   return rows.length > 0;

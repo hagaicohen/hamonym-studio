@@ -650,7 +650,6 @@ exports.getOrganizationDetail = async (entityId) => {
 async function setStatus(entityId, superAdminUserId, status, action, notes, reasonTags, ip) {
   const client = await db.connect();
   let auditLogId = null;
-  let autoPublishedCount = 0;
   let updatedEntity = null;
   try {
     await client.query('BEGIN');
@@ -694,22 +693,6 @@ async function setStatus(entityId, superAdminUserId, status, action, notes, reas
     );
     auditLogId = auditRes.rows[0].id;
 
-    // Publication intent (2026-09-24) — ONLY the entity's initial approval
-    // auto-publishes anything it was asked to. Deliberately gated on
-    // action === 'approve', not just status === 'active': a suspend→
-    // reactivate cycle also lands on status:'active' via the exact same
-    // setStatus() function (see exports.reactivate below), and a draft
-    // sitting untouched since before the suspension must never resurface
-    // as published just because the entity came back — publish_requested_at
-    // means "finished and asked to publish, waiting on the ENTITY'S FIRST
-    // approval", not "publish whenever the entity is next active for any
-    // reason". Runs inside this same transaction — see
-    // campaigns.service.js#publishRequestedCampaigns's own doc comment.
-    if (status === 'active' && action === 'approve') {
-      const publishedIds = await require('../campaigns/campaigns.service').publishRequestedCampaigns(entityId, client);
-      autoPublishedCount = publishedIds?.length || 0;
-    }
-
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
@@ -729,7 +712,7 @@ async function setStatus(entityId, superAdminUserId, status, action, notes, reas
   // failed. Logged, not raised. emailService.queue is itself
   // fire-and-forget and swallows provider errors (see email.service.js).
   if (action === 'approve' || action === 'reject') {
-    await notifyEntityDecision({ entity, entityId, action, auditLogId, autoPublishedCount });
+    await notifyEntityDecision({ entity, entityId, action, auditLogId });
   }
 
   // Billing-account provisioning (FIN-01, 2026-10) — AFTER COMMIT, its own
@@ -783,7 +766,7 @@ async function setStatus(entityId, superAdminUserId, status, action, notes, reas
 // once; reading the decision row by its own id can't repeat that. If the
 // note is empty, nothing is passed and the template falls back to a neutral
 // "requires attention / contact us" wording instead of inventing a reason.
-async function notifyEntityDecision({ entity, entityId, action, auditLogId, autoPublishedCount }) {
+async function notifyEntityDecision({ entity, entityId, action, auditLogId }) {
   try {
     const { resolveEntityAdmins } = require('../billing-engine/billing-setup-notification.service');
     const admins = await resolveEntityAdmins(entityId);
@@ -801,7 +784,6 @@ async function notifyEntityDecision({ entity, entityId, action, auditLogId, auto
       data = {
         entityName,
         dashboardUrl: `${frontBase}/dashboard`,
-        hadPendingCampaigns: autoPublishedCount > 0,
       };
     } else {
       const decisionRes = await db.query(
@@ -1076,6 +1058,15 @@ async function campaignAction(campaignId, superAdminUserId, action, notes, ip, m
     const result = await mutate(client);
     if (!result.rows[0]) throw new Error('Campaign not found');
 
+    // Restoring or moving a live campaign must never attach a published
+    // record to an unapproved organization. Roll back the whole action.
+    if (['restore', 'transfer_ownership'].includes(action) && result.rows[0].status === 'published') {
+      const entity = await client.query(
+        "SELECT 1 FROM entities WHERE id = $1 AND status = 'active' AND deleted_at IS NULL FOR SHARE",
+        [result.rows[0].entity_id]);
+      if (!entity.rows.length) throw lifecycleError('Entity is not approved to fundraise yet', 409, 'INVALID_TRANSITION');
+    }
+
     await client.query(
       `INSERT INTO platform_audit_log (super_admin_user_id, campaign_id, action, notes, ip_address)
        VALUES ($1, $2, $3, $4, $5)`,
@@ -1093,12 +1084,22 @@ async function campaignAction(campaignId, superAdminUserId, action, notes, ip, m
 }
 
 exports.setCampaignStatus = (campaignId, superAdminUserId, status, notes, ip) =>
-  campaignAction(campaignId, superAdminUserId, `status_change:${status}`, notes, ip, (client) =>
-    client.query(
-      `UPDATE campaigns SET status = $1, updated_at = NOW() WHERE id = $2 AND deleted_at IS NULL RETURNING *`,
+  campaignAction(campaignId, superAdminUserId, `status_change:${status}`, notes, ip, async (client) => {
+    if (status === 'published') {
+      try {
+        await require('../campaigns/campaigns.service').lockForPublication(client, campaignId);
+      } catch (err) {
+        if (err.message === 'Campaign not found' || err.code) throw err;
+        throw lifecycleError(err.message, 409, 'INVALID_TRANSITION');
+      }
+    }
+    return client.query(
+      `UPDATE campaigns SET status = $1, updated_at = NOW(),
+              published_at = CASE WHEN $1 = 'published' THEN COALESCE(published_at, NOW()) ELSE published_at END
+        WHERE id = $2 AND deleted_at IS NULL RETURNING *`,
       [status, campaignId]
-    )
-  );
+    );
+  });
 
 exports.setCampaignFeatured = (campaignId, superAdminUserId, featured, ip) =>
   campaignAction(campaignId, superAdminUserId, featured ? 'feature' : 'unfeature', null, ip, (client) =>
@@ -1192,6 +1193,7 @@ exports.duplicateCampaign = async (campaignId, superAdminUserId, notes, ip) => {
     const values = columns.map((k) => {
       if (k === 'slug') return newSlug;
       if (k === 'status') return 'draft';
+      if (k === 'publish_requested_at') return null;
       if (k === 'current_amount' || k === 'supporters_count') return 0;
       return toInsertValue(k, src[k]);
     });

@@ -234,8 +234,7 @@ exports.createManualRegistration = async (entityId, { campaignId, registrationOp
   if (!participantName?.trim()) throw new Error('שם משתתף חסר');
   if (!MANUAL_SOURCES.includes(source)) throw new Error('מקור תרומה לא תקין');
 
-  const campRes = await db.query(`SELECT id FROM campaigns WHERE id = $1 AND entity_id = $2`, [campaignId, entityId]);
-  if (campRes.rows.length === 0) throw new Error('הקמפיין לא נמצא עבור ישות זו');
+  await require('../campaigns/fundraising-access').requireManualCollection(db, entityId, campaignId);
 
   const option = await loadActiveOption(campaignId, registrationOptionId);
   if (!option) throw new Error('קטגוריית הרשמה לא תקינה עבור קמפיין זה');
@@ -254,8 +253,7 @@ exports.createManualRegistration = async (entityId, { campaignId, registrationOp
 // UUIDs; payer defaults to the participant themself (bulk imports are
 // typically "people who signed up on paper", no separate payer per row).
 exports.importBulk = async (entityId, campaignId, rows, source, enteredByUserId) => {
-  const campRes = await db.query(`SELECT id FROM campaigns WHERE id = $1 AND entity_id = $2`, [campaignId, entityId]);
-  if (campRes.rows.length === 0) throw new Error('הקמפיין לא נמצא עבור ישות זו');
+  await require('../campaigns/fundraising-access').requireManualCollection(db, entityId, campaignId);
   if (!MANUAL_SOURCES.includes(source)) throw new Error('מקור תרומה לא תקין');
 
   const { rows: options } = await db.query(

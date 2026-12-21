@@ -248,7 +248,7 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
             e.cardcom_connection_status
      FROM campaigns c
      JOIN entities  e ON e.id = c.entity_id
-     WHERE c.id = $1`,
+     WHERE c.id = $1 AND e.deleted_at IS NULL`,
     [campaignId]
   );
 
@@ -1530,11 +1530,7 @@ exports.createManualDonation = async (entityId, { campaignId, amount, source, su
   // requireEntityOwnership already confirmed the acting user manages
   // entityId — this closes the gap where campaignId in the body could
   // belong to a DIFFERENT entity.
-  const campRes = await db.query(
-    `SELECT id FROM campaigns WHERE id = $1 AND entity_id = $2`,
-    [campaignId, entityId]
-  );
-  if (campRes.rows.length === 0) throw new Error('הקמפיין לא נמצא עבור ישות זו');
+  await require('../campaigns/fundraising-access').requireManualCollection(db, entityId, campaignId);
 
   // Fast path — a sequential retry of an already-committed intent. Not
   // sufficient alone for correctness (a concurrent request could still race

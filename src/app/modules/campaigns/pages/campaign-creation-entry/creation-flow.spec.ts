@@ -17,10 +17,10 @@ describe('Campaign creation entry', () => {
     expect(decideCreation([{id:'x', status:'unknown'}]).kind).toBe('blocked');
   });
   it('opens the only active membership once', () => {
-    expect(decideCreation([a, draft, pending, a])).toEqual({kind:'open', organization:a});
+    expect(decideCreation([a, draft, a])).toEqual({kind:'open', organization:a});
   });
-  it('offers only active choices and honors a rechecked selection', () => {
-    expect(decideCreation([a, pending, b])).toEqual({kind:'choose', options:[a,b]});
+  it('offers eligible choices and honors a rechecked selection', () => {
+    expect(decideCreation([a, pending, b])).toEqual({kind:'choose', options:[a,pending,b]});
     expect(decideCreation([a,b], b.id)).toEqual({kind:'open', organization:b});
   });
   it('never substitutes another organization after loss of access', () => {
@@ -31,10 +31,17 @@ describe('Campaign creation entry', () => {
   it('resumes saved drafts without enrolling again', () => {
     expect(decideCreation([draft])).toEqual({kind:'resume', options:[draft]});
   });
-  it('waits for the submitted organization, then continues with that organization', () => {
-    expect(decideCreation([pending]).kind).toBe('waiting');
-    expect(decideCreation([a,pending], pending.id).kind).toBe('waiting');
+  it('opens the submitted organization before and after approval without changing the selection', () => {
+    expect(decideCreation([pending,draft])).toEqual({kind:'open', organization:pending});
+    expect(decideCreation([a,pending], pending.id)).toEqual({kind:'open', organization:pending});
     const approved = {...pending, status:'active'};
     expect(decideCreation([a,approved], pending.id)).toEqual({kind:'open', organization:approved});
+  });
+  it('rejects revoked or unsubmitted selections even when another entity is active', () => {
+    for (const status of ['rejected','suspended','changes_requested','deleted']) {
+      expect(decideCreation([a,{...pending,status}],pending.id).kind).toBe('blocked');
+    }
+    expect(decideCreation([a,draft],draft.id).kind).toBe('resume');
+    expect(decideCreation([pending,{...pending,id:'p2'}]).kind).toBe('choose');
   });
 });

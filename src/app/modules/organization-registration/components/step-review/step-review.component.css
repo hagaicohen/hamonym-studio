@@ -737,3 +737,13 @@
   :host .summary-grid { grid-template-columns:minmax(0,1fr); }
   :host .summary-item.full-width { grid-column:1/-1; }
 }
+
+.success-card.pending-review {
+  box-sizing:border-box;
+  max-inline-size:min(570px, 94vw);
+  max-block-size:92dvh;
+  overflow:auto;
+  padding:clamp(16px, 4vw, 32px);
+}
+.pending-review .wizard-actions { justify-content:center; }
+.pending-review .wizard-actions .continue-btn { margin-inline-start:0; }

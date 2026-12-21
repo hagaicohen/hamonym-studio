@@ -1,27 +1,15 @@
 const { wrapHtml } = require('./_layout');
 
-// Deliberately says nothing about which specific campaigns were published.
-// platform.service.js#setStatus's initial approval may auto-publish any
-// campaign whose publish_requested_at was set (campaigns.service.js
-// #publishRequestedCampaigns) — enumerating them here would duplicate
-// campaign-lifecycle knowledge in a template and would need updating every
-// time that gating changes. One approval email, one neutral sentence.
 module.exports = (data) => {
-  const { entityName, dashboardUrl, hadPendingCampaigns } = data;
-
-  const pendingLineHtml = hadPendingCampaigns
-    ? `<p style="color:#475569;line-height:1.6;">קמפיינים שהוגשו לפרסום לפני האישור יכולים לעלות לאוויר מעתה.</p>`
-    : '';
-  const pendingLineText = hadPendingCampaigns
-    ? '\nקמפיינים שהוגשו לפרסום לפני האישור יכולים לעלות לאוויר מעתה.\n'
-    : '';
+  const { entityName, dashboardUrl } = data;
+  const publication = 'טיוטות הקמפיינים נשמרו. כדי לפרסם קמפיין יש להשלים את דרישות הפרסום ולבחור בפרסום מתוך הקמפיין.';
 
   const html = wrapHtml(`
     <h2 style="margin:0 0 12px;color:#0f172a;">הבקשה אושרה</h2>
     <p style="color:#475569;line-height:1.6;">
       החשבון של <strong>${entityName}</strong> אושר במערכת המונים ופעיל מעתה.
     </p>
-    ${pendingLineHtml}
+    <p style="color:#475569;line-height:1.6;">${publication}</p>
     <p style="color:#475569;line-height:1.6;">
       אפשר להיכנס לאזור הניהול ולהתחיל לעבוד.
     </p>
@@ -33,7 +21,7 @@ module.exports = (data) => {
   const text = `הבקשה אושרה — ${entityName}
 
 החשבון של ${entityName} אושר במערכת המונים ופעיל מעתה.
-${pendingLineText}
+${publication}
 אפשר להיכנס לאזור הניהול ולהתחיל לעבוד:
 ${dashboardUrl}`;
 

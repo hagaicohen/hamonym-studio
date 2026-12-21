@@ -55,16 +55,23 @@ export class StepReviewComponent implements OnInit {
   private submittedOrganization?: string;
   returnFailed = false;
 
-  async continueCreation(): Promise<void> {
+  pendingReview = false;
+  navigating = false;
+
+  async continueCreation(toCampaign = true): Promise<void> {
+    if (this.navigating) return;
+    this.navigating = true;
     this.returnFailed = false;
     try {
-      this.returnFailed = !await this.router.navigate(['/campaigns'], {
+      this.returnFailed = !await (toCampaign ? this.router.navigate(['/campaigns'], {
         queryParams: {intent: CAMPAIGN_INTENT},
         state: {campaignOrganization: this.submittedOrganization},
         replaceUrl: true,
-      });
+      }) : this.router.navigate(['/dashboard'], {replaceUrl: true}));
     } catch {
       this.returnFailed = true;
+    } finally {
+      this.navigating = false;
     }
   }
 
@@ -296,7 +303,7 @@ export class StepReviewComponent implements OnInit {
   submitError = '';
 
   submitApplication(): void {
-    if (this.loading) {
+    if (this.loading || this.success) {
       return;
     }
 
@@ -333,6 +340,8 @@ export class StepReviewComponent implements OnInit {
     this.success = true;
 
     this.submittedOrganization = entity.id;
+    this.pendingReview = entity.status === 'pending_review';
+    if (this.pendingReview) return;
     const timer = setTimeout(() => {
       if (this.creatingCampaign) void this.continueCreation();
       else void this.router.navigate(['/campaigns']);

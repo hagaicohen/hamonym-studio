@@ -64,7 +64,6 @@ function makeApi(opts: { failPublish?: boolean; failSave?: boolean } = {}) {
     create: jasmine.createSpy('create').and.callFake((entityId: string, d: CampaignDraft) => { calls.push(['create', entityId, d.title]); return opts.failSave ? throwError(() => ({ error: { error: 'שגיאת שמירה מהשרת' } })) : of({ id: 'new-1' }); }),
     update: jasmine.createSpy('update').and.callFake((id: string, d: CampaignDraft) => { calls.push(['update', id, d.title]); return opts.failSave ? throwError(() => ({ error: { error: 'שגיאת שמירה מהשרת' } })) : of({ id }); }),
     publish: jasmine.createSpy('publish').and.callFake((id: string) => { calls.push(['publish', id]); return opts.failPublish ? throwError(() => ({ error: { error: 'A hero image or video is required to publish' } })) : of({}); }),
-    requestPublish: jasmine.createSpy('requestPublish').and.callFake((id: string) => { calls.push(['requestPublish', id]); return of({ success: true, publish_requested_at: 'now' }); }),
     generateMetadata: jasmine.createSpy('generateMetadata').and.returnValue(of({ suggestedTitle: null, suggestedShortDescription: null })),
   };
   return api;
@@ -135,7 +134,7 @@ describe('Studio vs wizard — step 10 publishing, identical outcomes', () => {
     { name: 'publish with missing fields → error, no server call', entity: 'active', draft: () => ({ coverImageUrl: null, targetAmount: 0 }), act: c => c.publishCampaign() },
     { name: 'publish while the organization awaits approval → error, no server call', entity: 'pending_review', draft: () => ({}), act: c => c.publishCampaign() },
     { name: 'publish rejected by the server → its message, status unchanged', entity: 'active', draft: () => ({}), act: c => c.publishCampaign(), api: { failPublish: true } },
-    { name: 'confirm and continue, ready, awaiting approval → save, publish request, dashboard', entity: 'pending_review', draft: () => ({}), act: c => c.confirmAndGoToCampaign() },
+    { name: 'confirm and continue, ready, awaiting approval → save only, dashboard', entity: 'pending_review', draft: () => ({}), act: c => c.confirmAndGoToCampaign() },
     { name: 'confirm and continue, not ready → save only, no publish request', entity: 'pending_review', draft: () => ({ title: '' }), act: c => c.confirmAndGoToCampaign() },
     { name: 'confirm and continue, approved → save, no publish request', entity: 'active', draft: () => ({}), act: c => c.confirmAndGoToCampaign() },
     { name: 'confirm and continue, save fails → server message', entity: 'pending_review', draft: () => ({}), act: c => c.confirmAndGoToCampaign(), api: { failSave: true } },
@@ -182,7 +181,7 @@ describe('Studio vs wizard — step 10 publishing, identical outcomes', () => {
       // Sanity: the scenario exercised what it says.
       if (sc.name.startsWith('publish with missing') || sc.name.includes('awaits approval')) expect(wizard.calls).toEqual([]);
       if (sc.name.includes('ready, approved organization')) expect(wizard.calls.map(c => c[0])).toEqual(['update', 'publish']);
-      if (sc.name.includes('publish request, dashboard')) expect(wizard.calls.map(c => c[0])).toEqual(['update', 'requestPublish']);
+      if (sc.name.includes('save only, dashboard')) expect(wizard.calls.map(c => c[0])).toEqual(['update']);
       if (sc.name.includes('unsaved')) expect(wizard.calls).toEqual([['create', 'e-1', 'קמפיין מוכן'], ['publish', 'new-1']]);
       if (sc.name.includes('rejected')) expect(wizard.error).toBe('A hero image or video is required to publish');
     });

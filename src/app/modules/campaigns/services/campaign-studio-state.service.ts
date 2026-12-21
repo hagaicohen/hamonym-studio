@@ -934,10 +934,7 @@ export interface CampaignDraft {
   createdAt?:   string;  // ISO timestamp
   updatedAt?:   string;  // ISO timestamp
   publishedAt?: string;  // ISO timestamp
-  // Publication intent (2026-09-24) — set once the manager finished the
-  // campaign and asked to publish while blocked only on entity approval;
-  // null = ordinary in-progress draft. See campaigns.service.js#
-  // publishRequestedCampaigns for what happens once the entity is approved.
+  // Historical metadata only. Approval never triggers publication.
   publishRequestedAt?: string | null;  // ISO timestamp
   entityGaMeasurementId?: string | null;  // owning entity's optional GA4 property (public campaign page only)
   entityName?: string;         // owning entity's display name (public campaign page only)

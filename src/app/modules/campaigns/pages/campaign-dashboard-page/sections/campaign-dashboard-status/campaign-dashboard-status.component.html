@@ -21,7 +21,6 @@
         @else { קמפיין תרומות }
       </p>
       <p class="cds-subtitle" *ngIf="draft.isHidden">הקמפיין מוסתר מהציבור</p>
-      <p class="cds-subtitle" *ngIf="draft.publishRequestedAt && isDraft">ממתין לאישור פרסום</p>
       <p class="cds-subtitle" *ngIf="!isOngoing && draft.endDate">קמפיין עד {{ formatDate(draft.endDate) }}</p>
       <p class="cds-subtitle" *ngIf="isOngoing"><app-icon name="repeat" /> קמפיין מתמשך</p>
       <!-- Publish-gate explanation — small and secondary on purpose (see the

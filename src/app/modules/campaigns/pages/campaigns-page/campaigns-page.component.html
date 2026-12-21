@@ -76,6 +76,9 @@
       </div>
     </header>
 
+    @if (currentEntity.currentEntity()?.status === 'pending_review') {
+      <p class="org-campaign-notice">הארגון ממתין לאישור. אפשר לערוך ולשמור טיוטות ולצפות בהן באופן פרטי. פרסום וקבלת תרומות יתאפשרו לאחר אישור הארגון והשלמת הדרישות.</p>
+    }
     <div class="org-campaign-notice">
       <app-icon name="card" />
       <span><strong>מסוף סליקה ייעודי:</strong> כל קמפיין דורש מסוף סליקה משלו. לפתיחת קמפיין נוסף ייתכן שתידרש הגדרת מסוף נוסף אצל ספק הסליקה.</span>
@@ -147,7 +150,6 @@
               <div class="org-campaign-meta org-campaign-extra">
                 @if (isDraft) {
                   <small>{{ blocker || 'מוכן לפרסום' }}</small>
-                  @if (c.publishRequestedAt && currentEntity.currentEntity()?.status !== 'active') { <small>ממתין לאישור העמותה</small> }
                   @if (c.createdAt) { <small>נוצרה {{ fmtDate(c.createdAt) }}</small> }
                 } @else {
                   <span>{{ c.campaignLifecycle === 'ongoing' ? 'מתמשך' : daysRemaining(c.endDate) + ' ימים' }}</span>

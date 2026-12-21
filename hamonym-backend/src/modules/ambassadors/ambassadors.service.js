@@ -421,6 +421,7 @@ exports.selfRegister = async (campaignSlug, { goal_amount, personal_message, pho
       `SELECT c.id, c.slug FROM campaigns c
        JOIN entities e ON e.id = c.entity_id
        WHERE c.slug = $1 AND c.status = 'published' AND c.deleted_at IS NULL
+         AND e.status = 'active' AND e.deleted_at IS NULL
          AND c.is_hidden = false AND e.is_hidden = false
        LIMIT 1 FOR UPDATE OF c`,
       [campaignSlug]

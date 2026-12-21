@@ -34,7 +34,7 @@ function load(file, dependencies) {
    '../billing-engine/billing-setup-notification.service':{resolveEntityAdmins:async()=>[]},
   });
   await service.approve('entity',9,'Approved');
-  assert.equal(billing,policy.isCommercialEntity(type)?0:1);assert.equal(publication,1);
+  assert.equal(billing,policy.isCommercialEntity(type)?0:1);assert.equal(publication,0);
   assert(queries.includes('COMMIT'));count++;
  }
  const verified={entity_id:'entity',entity_type:'company',cardcom_connection_status:'success',cardcom_terminal_number:'test',cardcom_api_username:'test',cardcom_api_password_encrypted:'test'};

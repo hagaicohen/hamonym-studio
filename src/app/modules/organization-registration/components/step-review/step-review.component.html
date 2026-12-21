@@ -3,18 +3,30 @@
 
 @if (success) {
   <div class="success-overlay">
-    <div class="success-card">
+    <div class="success-card" [class.pending-review]="pendingReview" aria-live="polite">
       <div class="success-icon" aria-hidden="true"><lucide-icon [img]="Check" [size]="successIconSize" [strokeWidth]="iconStroke"></lucide-icon></div>
 
-      <h2>הגוף נוצר בהצלחה</h2>
-
-      <p>ברוכים הבאים להמונים</p>
-
-      @if (returnFailed) {
-        <span role="alert">הבקשה התקבלה, אך המעבר לא הושלם.</span>
-        <button type="button" (click)="continueCreation()">המשך להקמת הקמפיין</button>
+      @if (pendingReview) {
+        <h2 id="submitted-title">אתם כבר בדרך לקמפיין שלכם!</h2>
+        <p>בקשת ההצטרפות של הארגון שלכם התקבלה וממתינה לאישור.</p>
+        <p>בינתיים, אתם מוזמנים להתחיל ליצור את הקמפיין, לספר את הסיפור שלכם ולהכין אותו ליום ההשקה.</p>
+        <p>פרסום הקמפיין וקבלת תרומות יתאפשרו לאחר אישור הארגון והשלמת הדרישות.</p>
+        <div class="wizard-actions">
+          @if (!creatingCampaign) {
+            <button type="button" class="secondary-btn" [disabled]="navigating" (click)="continueCreation(false)">לאזור הארגון</button>
+          }
+          <button type="button" class="continue-btn" [disabled]="navigating" (click)="continueCreation()">בואו ניצור את הקמפיין שלכם ←</button>
+        </div>
+        @if (returnFailed) { <span role="alert">הבקשה התקבלה. המעבר לא הושלם, נסו שוב.</span> }
       } @else {
-        <span>{{ creatingCampaign ? 'בודקים את מצב ההצטרפות כדי להמשיך להקמת הקמפיין…' : 'מעבירים אותך למסך הקמפיינים...' }}</span>
+        <h2>הגוף נוצר בהצלחה</h2>
+        <p>ברוכים הבאים להמונים</p>
+        @if (returnFailed) {
+          <span role="alert">הבקשה התקבלה, אך המעבר לא הושלם.</span>
+          <button type="button" (click)="continueCreation()">המשך להקמת הקמפיין</button>
+        } @else {
+          <span>{{ creatingCampaign ? 'בודקים את מצב ההצטרפות כדי להמשיך להקמת הקמפיין…' : 'מעבירים אותך למסך הקמפיינים...' }}</span>
+        }
       }
     </div>
   </div>

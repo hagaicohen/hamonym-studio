@@ -9,7 +9,7 @@ import { CurrentContextService } from '../../../../core/services/current-context
 import { CurrentEntityService } from '../../../../core/services/current-entity.service';
 import { EntitiesService } from '../../../../core/services/entities.service';
 import { campaignCreatePath } from '../../campaign-editor-route';
-import { CAMPAIGN_ENTRY, CAMPAIGN_INTENT, RESUME_CREATION, decideCreation, Decision, Membership } from './creation-flow';
+import { CAMPAIGN_ENTRY, CAMPAIGN_INTENT, RESUME_CREATION, canPrepareCampaign, decideCreation, Decision, Membership } from './creation-flow';
 
 @Component({
   standalone:true,
@@ -82,7 +82,7 @@ export class CampaignCreationEntryComponent implements OnInit {
       const entity = await firstValueFrom(this.current.selectEntity(org.id).pipe(
         timeout(15000), takeUntilDestroyed(this.destroy),
       ));
-      if (session !== this.auth.getToken() || entity.id !== org.id || entity.status !== 'active') {
+      if (session !== this.auth.getToken() || entity.id !== org.id || !canPrepareCampaign(entity.status)) {
         this.stage = 'blocked';
         this.options = [];
         return;

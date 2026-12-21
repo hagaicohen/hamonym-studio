@@ -457,18 +457,6 @@ export class CampaignApiService {
     );
   }
 
-  // Publication intent (2026-09-24) — a genuinely dedicated endpoint (not a
-  // PATCH field), same as visibility/lock above: records that the manager
-  // finished and asked to publish while blocked only on entity approval.
-  // Never actually publishes anything itself — see campaigns.service.js#
-  // publishRequestedCampaigns for what happens once the entity is approved.
-  requestPublish(campaignId: string): Observable<{ success: boolean; publish_requested_at: string }> {
-    return this.http.post<{ success: boolean; publish_requested_at: string }>(
-      `${this.apiUrl}/${campaignId}/request-publish`, {},
-      { headers: this.headers() }
-    );
-  }
-
   setVisibility(campaignId: string, isHidden: boolean): Observable<any> {
     return this.http.patch<any>(
       `${this.apiUrl}/${campaignId}/visibility`,

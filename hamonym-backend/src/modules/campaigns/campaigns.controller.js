@@ -10,6 +10,8 @@ function getStatusCode(
 
   switch (error.message) {
 
+    case 'Explicit publication required': return 409;
+    case 'Invalid campaign status': return 400;
     case 'Unauthorized':
     case 'Entity is not approved to fundraise yet':
       return 403;
@@ -58,6 +60,8 @@ function getErrorMessage(
 
     case 'Invalid campaign slug':
       return 'Invalid campaign slug: use 3-70 letters, numbers and single hyphens.';
+    case 'Explicit publication required': return 'יש לשמור את הטיוטה ולפרסם אותה בפעולה נפרדת לאחר אישור הארגון';
+    case 'Invalid campaign status': return 'מצב קמפיין לא תקין';
     case 'Unauthorized':
       return 'אין לך הרשאה לבצע פעולה זו';
 
@@ -447,11 +451,11 @@ exports.setCampaignVisibility =
 
 exports.requestPublish = async (req, res) => {
   try {
-    const result = await service.requestPublish({
+    await service.requestPublish({
       userId: req.user.id,
       campaignId: req.params.id,
     });
-    res.json({ success: true, publish_requested_at: result.publish_requested_at });
+    res.status(409).json({ error: getErrorMessage(new Error('Explicit publication required')) });
   } catch (err) {
     console.error(err);
     res

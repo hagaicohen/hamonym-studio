@@ -57,13 +57,6 @@ export class CampaignPublishStepComponent implements OnInit {
 
     this.isSaving = true;
     const draft = this.draft;
-    // Publication intent (2026-09-24) — captured at click time, before the
-    // save resolves: this is exactly the "finished, ready, only entity
-    // approval is blocking me" moment described in the lifecycle fix. Never
-    // set outside this exact condition (e.g. the canPublish branch's own
-    // "מעבר לקמפיין" call to this same method doesn't need it — the entity
-    // is already approved there, so there's nothing to wait for).
-    const shouldRequestPublish = this.isReady && !this.entityApproved;
     const save$ = draft.id
       ? this.campaignApi.update(draft.id, draft)
       : this.campaignApi.create(entityId, draft);
@@ -73,13 +66,6 @@ export class CampaignPublishStepComponent implements OnInit {
         const id = (draft.id ?? res?.id) as string;
         if (!draft.id && id) this.campaignState.patch({ id });
         this.isSaving = false;
-        // Fire-and-forget — never blocks navigation, never surfaces its own
-        // error. This just records intent for campaigns.service.js#
-        // publishRequestedCampaigns to act on once the entity is approved;
-        // the campaign itself already saved successfully regardless.
-        if (shouldRequestPublish && id) {
-          this.campaignApi.requestPublish(id).subscribe({ error: () => {} });
-        }
         this.router.navigate(['/campaigns', id, 'dashboard']);
       },
       error: (err) => {

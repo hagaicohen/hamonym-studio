@@ -50,13 +50,8 @@
           }
           @case ('resume') {
             <h1>אתם כבר בדרך לקמפיין.</h1>
-            <p>הצטרפות הארגון שלכם עדיין לא הושלמה. תוכלו לחזור לתהליך הקיים ולחדש אותו, כדי להמשיך בהקמת הקמפיין כשהארגון יהיה מורשה.</p>
+            <p>הצטרפות הארגון שלכם עדיין לא הושלמה. תוכלו לחזור לתהליך הקיים ולחדש אותו, כדי להתחיל להכין את הקמפיין מיד לאחר הגשת הבקשה.</p>
             <div class="notice">אין צורך להתחיל רישום נוסף. המשיכו מהטיוטה השמורה.</div>
-          }
-          @case ('waiting') {
-            <h1>אתם כבר בדרך לקמפיין.</h1>
-            <p>בקשת ההצטרפות ממתינה לבדיקה. לאחר האישור תוכלו להמשיך מכאן להקמת הקמפיין.</p>
-            @for (org of options; track org.id) { <div class="notice">{{ name(org) }} · ממתין לאישור</div> }
           }
           @case ('blocked') {
             <h1>נדרשת גישה לארגון פעיל</h1>
@@ -75,7 +70,7 @@
             @for (org of options; track org.id) {
               <label class="option">
                 <input type="radio" name="organization" [checked]="selected === org.id" (change)="selected = org.id">
-                <span><b>{{ name(org) }}</b><small>{{ stage === 'resume' ? 'טיוטת הצטרפות' : 'הרשאת יצירת קמפיין' }}</small></span>
+                <span><b>{{ name(org) }}</b><small>{{ stage === 'resume' ? 'טיוטת הצטרפות' : org.status === 'pending_review' ? 'ממתין לאישור · הכנת טיוטות בלבד' : 'הרשאת יצירת קמפיין' }}</small></span>
               </label>
             }
           </div>

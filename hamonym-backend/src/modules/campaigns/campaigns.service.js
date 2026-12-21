@@ -159,20 +159,7 @@ function buildUpdateQuery(
 
 }
 
-// Shared publish-readiness check (2026-09-24, extracted from updateCampaign
-// so both the manual "פרסום לציבור" path and the entity-approval auto-
-// publish path — see exports.publishRequestedCampaigns below — run through
-// the EXACT same rules, never two copies that can drift). Mirrors
-// campaign-publish-step.component.ts's own missingFields getter. Does NOT
-// include the entity-approval check itself — callers decide separately
-// whether/how that's checked (updateCampaign checks it inline right after
-// calling this; publishRequestedCampaigns is only ever invoked once the
-// entity JUST became active, so it's true by construction there).
-// `overrides` layers pending PATCH values on top of `row` (the currently-
-// persisted campaign) — updateCampaign's PATCH may only send
-// {status:'published'}, so every field here falls back to whatever's
-// already saved, same "effective value" pattern as before.
-// Returns an array of blocker messages — empty = ready to publish.
+// Shared by explicit manager and platform publication, never by entity approval.
 function getPublishBlockers(row, overrides = {}) {
   const blockers = [];
 
@@ -189,7 +176,7 @@ function getPublishBlockers(row, overrides = {}) {
   // side already got. Found while extracting this function: any minimal-
   // format campaign hitting the real publish PATCH would have been
   // rejected here even though its own Builder never asks for a hero at
-  // all — fixed here since both the manual and auto-publish paths share
+  // all — fixed here since both manual publication paths share
   // this function now.
   const effectiveLayout = overrides.layout ?? row.layout ?? {};
   const isMinimalFormat = effectiveLayout?.pageFormat === 'minimal';
@@ -216,6 +203,26 @@ function getPublishBlockers(row, overrides = {}) {
 
   return blockers;
 }
+
+// Caller holds the transaction through the status write. Platform authorization
+// comes from its existing route. Manager publication also checks membership here.
+exports.lockForPublication = async (client, campaignId, manager) => {
+  const { rows: [row] } = await client.query(
+    `SELECT c.id, c.entity_id, c.is_locked, c.title, c.slug, c.cover_image_url,
+            c.video_url, c.hero_type, c.target_amount, c.start_date, c.end_date,
+            c.campaign_lifecycle, c.layout, e.status AS entity_status
+       FROM campaigns c JOIN entities e ON e.id = c.entity_id
+      WHERE c.id = $1 AND c.deleted_at IS NULL AND e.deleted_at IS NULL
+      FOR UPDATE OF c FOR SHARE OF e`, [campaignId]);
+  if (!row) throw new Error('Campaign not found');
+  if (manager && (row.entity_id !== manager.entityId ||
+      !await isEntityMember(manager.userId, row.entity_id, client))) throw new Error('Unauthorized');
+  if (row.entity_status !== 'active') throw new Error('Entity is not approved to fundraise yet');
+  if (row.is_locked) throw new Error('Campaign is locked');
+  const blockers = getPublishBlockers(row);
+  if (blockers.length) throw new Error(blockers[0]);
+  validateCampaignSlug(row.slug);
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -276,7 +283,8 @@ exports.createCampaign =
       [data.entity_id]
     );
     if (!entity) throw new Error('Unauthorized');
-    if (entity.status === 'draft') {
+    if (!['active', 'pending_review'].includes(entity.status)) {
+      if (entity.status !== 'draft') throw new Error('Entity is not approved to fundraise yet');
       const err = new Error('Organization registration is incomplete');
       err.code = 'ORGANIZATION_REGISTRATION_INCOMPLETE';
       throw err;
@@ -960,7 +968,7 @@ exports.updateCampaign =
       await db.query(
 
         `
-        SELECT c.entity_id, c.is_locked, c.title, c.slug, c.cover_image_url, c.video_url,
+        SELECT c.entity_id, c.status, c.is_locked, c.title, c.slug, c.cover_image_url, c.video_url,
                c.hero_type, c.target_amount, c.start_date, c.end_date, c.campaign_lifecycle,
                c.published_at, c.layout, e.status AS entity_status
         FROM campaigns c
@@ -981,28 +989,6 @@ exports.updateCampaign =
         'Campaign not found'
       );
 
-    }
-
-    // Server-side mirror of the frontend's own publish gate
-    // (campaign-publish-step.component.ts#missingFields) — that check only
-    // ever ran client-side, so a direct PATCH {status:'published'} could
-    // publish a campaign missing a slug/hero/goal or with an invalid date
-    // range. This PATCH-based publish call (campaign-api.service.ts#publish)
-    // only ever sends {status:'published'}, never the whole draft, so each
-    // field checked here falls back to whichever value is already saved in
-    // the DB row fetched above. See DECISIONS.md (2026-08-02) for the
-    // original title-only version of this backstop.
-    if (data.status === 'published') {
-      const row = campaignResult.rows[0];
-      // The owning entity must be an approved, fundraising-eligible organization
-      // (pending_review/draft/rejected/suspended entities can build and preview
-      // a campaign, but may not take it public — see the matching gate already
-      // in place for donation creation and public campaign visibility).
-      if (row.entity_status !== 'active') {
-        throw new Error('Entity is not approved to fundraise yet');
-      }
-      const blockers = getPublishBlockers(row, data);
-      if (blockers.length) throw new Error(blockers[0]);
     }
 
     const hasAccess =
@@ -1032,8 +1018,22 @@ exports.updateCampaign =
 
     }
 
+    // A stale document save is never a publish action. The publish API sends
+    // exactly {status:'published'}. Existing live edits retain their status.
+    if (data.status !== undefined && !['draft','published','paused','ended'].includes(data.status)) {
+      throw new Error('Invalid campaign status');
+    }
+    if (data.status === 'published' && Object.keys(data).length > 1) {
+      if (campaignResult.rows[0].status !== 'published') throw new Error('Explicit publication required');
+      data = { ...data };
+      const live = campaignResult.rows[0];
+      if (live.entity_status !== 'active') throw new Error('Entity is not approved to fundraise yet');
+      const blockers = getPublishBlockers(live, data);
+      if (blockers.length) throw new Error(blockers[0]);
+      delete data.status;
+    }
+
     if (data.slug !== undefined && data.slug !== campaignResult.rows[0].slug) validateCampaignSlug(data.slug);
-    if (data.status === 'published') validateCampaignSlug(data.slug ?? campaignResult.rows[0].slug);
 
     // Slug immutability (2026-09-22) — once a campaign has ever been
     // published, its address is live: shared donor/ambassador links, past
@@ -1152,9 +1152,12 @@ exports.updateCampaign =
       ) ELSE blocks END`);
     }
 
-    const transaction = registrationOptions !== undefined || protectLayout ? await db.connect() : null;
+    const transaction = registrationOptions !== undefined || protectLayout || data.status === 'published' ? await db.connect() : null;
     try {
       if(transaction)await transaction.query('BEGIN');
+      if (data.status === 'published') {
+        await exports.lockForPublication(transaction, campaignId, { userId, entityId: campaignResult.rows[0].entity_id });
+      }
       if (protectLayout) {
         const { rows: [latest] } = await transaction.query(
           'SELECT entity_id, is_locked, layout FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
@@ -1299,7 +1302,7 @@ exports.getCampaignBySlugPublic = async (slug) => {
             CASE WHEN ${SHOW_PUBLIC_AMBASSADOR_COUNT} THEN ${AMBASSADOR_COUNT} END AS ambassador_count
      FROM campaigns c
      JOIN entities e ON e.id = c.entity_id
-     WHERE c.slug = $1 AND c.status = 'published' AND e.status = 'active' AND c.deleted_at IS NULL
+     WHERE c.slug = $1 AND c.status = 'published' AND e.status = 'active' AND e.deleted_at IS NULL AND c.deleted_at IS NULL
        AND c.is_hidden = false AND e.is_hidden = false
      LIMIT 1`,
     [slug]
@@ -1331,7 +1334,7 @@ const DISCOVER_SORT_COLUMNS = {
 };
 
 exports.discoverCampaigns = async ({ search, category, sortBy, page = 0, limit = 12 }) => {
-  const where = [`c.status = 'published'`, `e.status = 'active'`, `c.deleted_at IS NULL`, `c.is_hidden = false`, `e.is_hidden = false`];
+  const where = [`c.status = 'published'`, `e.status = 'active'`, `e.deleted_at IS NULL`, `c.deleted_at IS NULL`, `c.is_hidden = false`, `e.is_hidden = false`];
   const params = [];
   let idx = 1;
 
@@ -1540,75 +1543,14 @@ exports.setCampaignVisibility =
 
   };
 
-// Publication intent (2026-09-24) — deliberately NOT part of the generic
-// updateCampaign/UPDATABLE_CAMPAIGN_COLUMNS path (same reasoning as
-// setCampaignVisibility above: a dedicated endpoint for a dedicated action,
-// not a client-writable content field). Records that the manager finished
-// the campaign and asked to publish, but was blocked only by entity
-// approval — the campaign itself stays exactly as it was (still 'draft',
-// not publicly visible). COALESCE — first intent wins; revisiting this
-// screen again later doesn't reset the original "when did they finish"
-// timestamp.
+// Old clients may still request deferred publication. Never enqueue or consume
+// an intent, and leave historical publish_requested_at values untouched.
 exports.requestPublish = async ({ userId, campaignId }) => {
-  const campaignResult = await db.query(
-    `SELECT entity_id FROM campaigns WHERE id = $1 LIMIT 1`,
-    [campaignId]
-  );
-  if (!campaignResult.rows.length) throw new Error('Campaign not found');
-
-  const hasAccess = await validateOwnership(userId, campaignResult.rows[0].entity_id);
-  if (!hasAccess) throw new Error('Unauthorized');
-
-  const result = await db.query(
-    `UPDATE campaigns SET publish_requested_at = COALESCE(publish_requested_at, NOW())
-     WHERE id = $1 RETURNING publish_requested_at`,
-    [campaignId]
-  );
-  return result.rows[0];
-};
-
-// Auto-publish on entity approval (2026-09-24) — called from
-// platform.service.js#setStatus, inside its own entity-approval
-// transaction, ONLY for the 'approve' action (never 'reactivate' — see
-// that call site's own comment: a campaign resurfacing after a
-// suspend→reactivate cycle must never auto-publish just because status
-// flipped back to 'active'). `client` defaults to the shared pool but is
-// meant to be passed the caller's own transaction client, so this
-// participates in the SAME atomic transaction as the entity status change
-// rather than being a separate, later, non-atomic step.
-//
-// Finds every campaign that finished setup and asked to publish while
-// blocked only on entity approval, and re-validates each one against its
-// CURRENT saved data — through the exact same getPublishBlockers() the
-// manual publish path uses, never a bespoke/duplicated check — before
-// actually publishing it. A campaign that's no longer valid (something
-// changed since intent was expressed) is silently left as a draft; its
-// publish_requested_at is deliberately NOT cleared, so it remains eligible
-// if the entity's status changes again later (e.g. a future re-approval).
-exports.publishRequestedCampaigns = async (entityId, client = db) => {
-  const { rows } = await client.query(
-    `SELECT id, title, slug, cover_image_url, video_url, hero_type,
-            target_amount, start_date, end_date, campaign_lifecycle, layout, published_at
-     FROM campaigns
-     WHERE entity_id = $1 AND status = 'draft' AND publish_requested_at IS NOT NULL AND deleted_at IS NULL`,
-    [entityId]
-  );
-
-  const publishedIds = [];
-  for (const row of rows) {
-    if (getPublishBlockers(row).length > 0) continue; // still not ready — leave as draft
-    await client.query(
-      `UPDATE campaigns SET status = 'published', published_at = COALESCE(published_at, NOW()), updated_at = NOW()
-       WHERE id = $1`,
-      [row.id]
-    );
-    publishedIds.push(row.id);
-  }
-
-  if (publishedIds.length) {
-    require('../dashboard/dashboard.service').invalidateDashboard(entityId);
-  }
-  return publishedIds;
+  const { rows: [row] } = await db.query(
+    'SELECT entity_id FROM campaigns WHERE id = $1 AND deleted_at IS NULL', [campaignId]);
+  if (!row) throw new Error('Campaign not found');
+  if (!await validateOwnership(userId, row.entity_id)) throw new Error('Unauthorized');
+  throw new Error('Explicit publication required');
 };
 
 // Compatibility entry point: resolve an authenticated membership, never an email match.
