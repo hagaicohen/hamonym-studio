@@ -1,3 +1,7 @@
+import { CampaignStateService } from '../core/campaign-state.service';
+import { separateLogos } from '../core/hero-options';
+import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
+import { storyMarkup } from '../public-page/parts/story-node';
 import { activeStoryBlocks, hasLegacyStorySections, sectionNodes } from '../story-builder/story-sections';
 import { Injectable, inject, signal } from '@angular/core';
 import { MediaStoreService } from '../media/media-store.service';
@@ -13,7 +17,7 @@ const SLUG_VALID = /^[\p{L}\p{N}][\p{L}\p{N}-]{1,68}[\p{L}\p{N}]$/u;
 
 export const htmlToText = (s: string | undefined): string => {
   const d = document.createElement('div');
-  d.innerHTML = s || '';
+  d.innerHTML = sanitizeStudioRichHtml(storyMarkup(s) ?? s ?? '');
   return (d.textContent || '').trim();
 };
 
@@ -27,6 +31,7 @@ export const htmlToText = (s: string | undefined): string => {
  */
 @Injectable({ providedIn: 'root' })
 export class WizardService {
+  private readonly campaignState = inject(CampaignStateService);
   private readonly store = inject(MediaStoreService);
   private readonly processor = inject(ImageProcessorService);
 
@@ -75,8 +80,7 @@ export class WizardService {
     this.step.set(Number.isInteger(wiz.step) ? Math.max(-1, Math.min(5, wiz.step)) : -1);
     this.expanded = new Set();
     this.warning.set('');
-    this.ctx.setDevice('mobile');
-    this.device.set('mobile');
+    this.device.set(this.ctx.device());
     return true;
   }
 
@@ -226,7 +230,11 @@ export class WizardService {
     return node;
   }
 
-  storyHtml(): string { return String(this.storyTextNode().value || '').replace(/&(?:amp;)?nbsp;/gi, ' '); }
+  storyHtml(): string {
+    const raw = String(this.storyTextNode().value || '');
+    const html = storyMarkup(raw) ?? raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return sanitizeStudioRichHtml(html.replace(/&(?:amp;)?nbsp;/gi, ' '));
+  }
 
   private storyImageEntries(items: StoryNode[] = this.state().content.story.blocks || [], path: number[] = []): Array<{ node: StoryNode; path: number[] }> {
     const found: Array<{ node: StoryNode; path: number[] }> = [];
@@ -532,9 +540,14 @@ export class WizardService {
 
   formatAmount(value: unknown): string { return this.ctx.huFormatAmount(value); }
 
-  setLayout(layout: 'panorama' | 'heroCard'): void {
+  setLayout(layout: 'panorama' | 'heroCard' | 'split'): void {
     const s = this.state();
     if (s.management?.campaignKind === 'simple') return;
+    this.campaignState.snapshot();
+    if (s.content.hero.splitEnabled || layout === 'split') {
+      separateLogos(s.content.hero);
+      s.content.hero.splitEnabled = layout === 'split';
+    }
     s.template = 'panorama';
     s.management.fullCampaignTemplate = 'panorama';
     (s.management.heroStatsCard ||= {}).enabled = layout === 'heroCard';

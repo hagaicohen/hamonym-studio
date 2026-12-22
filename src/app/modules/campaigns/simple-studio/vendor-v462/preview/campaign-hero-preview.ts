@@ -125,7 +125,7 @@ function metric(value: unknown): number | null {
 
 export function collapsingHeroFrame(
   offset: number, width: number, summary: number, collapsed: number,
-  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false,
+  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false, openingHeight?: number,
 ) {
   const mobile = width <= (ambassador ? 680 : 570);
   const gutter = mobile ? 14 : 28;
@@ -138,7 +138,9 @@ export function collapsingHeroFrame(
   const thumbHeight = mobile ? 42 : 52;
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
   const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
-  const fullMediaHeight = hasImage ? Math.min(ambassador ? 430 : 465, contentWidth / (ambassador ? (mobile ? 1.8 : 2.45) : (mobile ? 1.6 : 2.28))) : 0;
+  const fullMediaHeight = !hasImage ? 0 : openingHeight !== undefined
+    ? (mobile ? Math.min(340, Math.max(180, openingHeight * .56)) : openingHeight)
+    : Math.min(ambassador ? 430 : 465, contentWidth / (ambassador ? (mobile ? 1.8 : 2.45) : (mobile ? 1.6 : 2.28)));
   const fullMediaTop = summary + (hasImage ? gap : 0);
   const splitMediaWidth = Math.max(0, (contentWidth - gap) * (ambassador ? .62 : .66));
   const splitDataWidth = mobile || !hasImage ? contentWidth : contentWidth - gap - splitMediaWidth;

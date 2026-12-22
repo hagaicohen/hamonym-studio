@@ -34,8 +34,19 @@ let nextSummaryId = 0;
   imports: [CanvasTextComponent],
   host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title', '[attr.tabindex]': 'canvasTabIndex' },
   template: `@if (parts.layout.splitHero) {
+    @if (parts.campaign['content'].hero.contentLogo; as slot) {
+      @if (slot.visible && slot.logo && !besideLogo) {
+        <div [style.text-align]="slot.position === 'beside-left' ? 'left' : slot.position === 'left' || slot.position === 'center' ? slot.position : 'right'">
+          <img class="ham-split-logo" [src]="parts.safe(slot.logo)" alt="לוגו הקמפיין">
+        </div>
+      }
+    }
     @if (parts.layout.splitIdentity) {
       <div class="ham-split-identity" [class.ham-archive-summary-logo]="archiveDefaultSummaryLogo">
+        @if (besideLogo) {
+          <img class="ham-split-logo" [style.order]="besideLogo.position === 'beside-left' ? 1 : 0"
+               [src]="parts.safe(besideLogo.logo)" alt="לוגו הקמפיין">
+        }
         @if (splitLogo) {<img class="ham-split-logo" [src]="splitLogo" alt="לוגו הקמפיין">}
         <div>
           @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {@if (canEditBodyText(splitTitleTarget)) {<ham-canvas-text tag="h1" textClass="ham-split-heading" [target]="splitTitleTarget" [headingStyle]="splitHeadingFont ? 'font-family:' + splitHeadingFont : ''" [value]="text(parts.campaign['content'].hero.title || t['title'])" />} @else {<h1 class="ham-split-heading" [style.font-family]="splitHeadingFont">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}}
@@ -153,8 +164,14 @@ export class TitlePartComponent extends PagePart {
   get archiveDefaultSummaryLogo(): boolean {
     return !!this.archiveSummary && !this.summaryLogoPosition;
   }
+  get besideLogo() {
+    const slot = this.parts.campaign['content'].hero.contentLogo;
+    return this.parts.layout.splitIdentity && slot?.visible && slot.logo &&
+      ['beside-left','beside-right'].includes(slot.position) ? slot : null;
+  }
   get splitLogo(): string {
     const hero = this.parts.campaign['content'].hero;
+    if (hero.contentLogo) return '';
     const position = this.summaryLogoPosition;
     if (hero.showOrgLogo === false || (this.archiveSummary && (position === 'hidden' ||
         (position === 'overlay' && hero.mediaType !== 'video' && this.parts.device() !== 'mobile')))) return '';

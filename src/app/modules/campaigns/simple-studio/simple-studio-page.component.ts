@@ -1,3 +1,4 @@
+import { ORGANIZATION_LOGO } from './vendor-v462/core/hero-options.component';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { AfterViewInit, Component, ComponentRef, EmbeddedViewRef, EnvironmentInjector, OnDestroy, TemplateRef, ViewChild, ViewContainerRef, ViewEncapsulation, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -352,7 +353,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       document.body.classList.add('hamonym-simple-studio-active');
       // v4.62 provides its services per component/session. Bind that exact
       // storage instance before Angular runs Studio's ngAfterViewInit.
+      const organizationLogo = this.campaign.entityLogo;
       this.publicationInjector = createEnvironmentInjector([
+        { provide: ORGANIZATION_LOGO, useValue: () => this.campaign.entityLogo || organizationLogo || '' },
         { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
         { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
@@ -465,6 +468,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         desktopAppearance: 'meter', mobileAppearance: 'meter',
         desktopAnimate: true, mobileAnimate: true,
       });
+      doc.content.hero.mediaRadius = 0;
       doc.content.hero.logoAnchor = 'bottom-right';
       doc.content.hero.logoBelowText = false;
       doc.content.hero.logoWidth = 64;
@@ -592,22 +596,28 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       if (business.endDate && business.endDate < business.startDate!) throw new PublicationValidationError('תאריך הסיום אינו יכול להיות לפני תאריך ההתחלה.');
       if (content?.stats?.goal !== undefined && Number.isFinite(goal) && goal >= 0) business.targetAmount = goal;
       if (hero?.mediaType === 'video' && hero.video) { business.videoUrl = hero.video; business.heroType = 'video'; }
-      if (typeof hero?.image === 'string' && hero.image) {
-        let image = hero.image;
-        if (isMediaRef(image)) {
-          const cached = this.uploadedHeroImages.get(image);
-          if (cached) image = cached;
-          else {
-            const media = await this.studioRef!.injector.get(MediaStoreService).read(image);
-            if (!media) throw new Error('תמונת הפתיחה אינה זמינה במכשיר הזה. יש לבחור אותה מחדש ולשמור לפני הפרסום.');
-            const blob = media instanceof Blob ? media : await (await fetch(media)).blob();
-            const extension = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'webp';
-            const url = await firstValueFrom(this.uploads.upload(new File([blob], `campaign-hero.${extension}`, { type: blob.type }), 'campaigns'));
-            if (!/^https?:\/\//i.test(url)) throw new Error('לא התקבלה כתובת תקינה לתמונת הפתיחה מהשרת.');
-            this.uploadedHeroImages.set(image, url);
-            image = url;
-          }
+      const portableImage = async (image: string): Promise<string> => {
+        if (!isMediaRef(image)) return image;
+        const cached = this.uploadedHeroImages.get(image);
+        if (cached) image = cached;
+        else {
+          const media = await this.studioRef!.injector.get(MediaStoreService).read(image);
+          if (!media) throw new Error('תמונת הקמפיין אינה זמינה במכשיר הזה. יש לבחור אותה מחדש ולשמור לפני הפרסום.');
+          const blob = media instanceof Blob ? media : await (await fetch(media)).blob();
+          const extension = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'webp';
+          const url = await firstValueFrom(this.uploads.upload(new File([blob], `campaign-hero.${extension}`, { type: blob.type }), 'campaigns'));
+          if (!/^https?:\/\//i.test(url)) throw new Error('לא התקבלה כתובת תקינה לתמונת הפתיחה מהשרת.');
+          this.uploadedHeroImages.set(image, url);
+          image = url;
         }
+        return image;
+      };
+      if (hero?.orgLogo && isMediaRef(hero.orgLogo)) hero.orgLogo = await portableImage(hero.orgLogo);
+      if (hero?.contentLogo?.logo && isMediaRef(hero.contentLogo.logo)) {
+        hero.contentLogo.logo = await portableImage(hero.contentLogo.logo);
+      }
+      if (typeof hero?.image === 'string' && hero.image) {
+        const image = await portableImage(hero.image);
         business.coverImageUrl = image;
         if (hero.mediaType !== 'video') business.heroType = 'image';
         // Persist a portable media URL; keep the live/local snapshot intact until save succeeds.

@@ -1,3 +1,4 @@
+import { separateLogos } from '../core/hero-options';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { blankCampaign, ensureComponentDefaults } from '../core/campaign-defaults';
@@ -189,7 +190,7 @@ export class StudioToolbarService implements OnDestroy {
   applyLayout(choice: LayoutChoice): void {
     const doc = this.state.current as any;
     if (choice === 'split') { this.chooseSplit(doc); return; }
-    this.state.change(() => { if (doc.content.hero.splitEnabled === true) doc.content.hero.splitEnabled = false; doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = choice === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = false; });
+    this.state.change(() => { if (doc.content.hero.splitEnabled === true) { separateLogos(doc.content.hero); doc.content.hero.splitEnabled = false; } doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = choice === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = false; });
     this.h.toast(choice === 'heroCard' ? 'כרטיס נתוני הגיוס הועבר ל־Hero' : 'נתוני הגיוס הוחזרו לסיידבר');
   }
   openTemplates(layoutMenuVisible: boolean): void {
@@ -202,6 +203,7 @@ export class StudioToolbarService implements OnDestroy {
   private chooseSplit(doc: any): void {
     this.state.change(() => {
       doc.template = 'panorama';
+      separateLogos(doc.content.hero);
       doc.content.hero.splitEnabled = true;
     });
   }
@@ -214,7 +216,7 @@ export class StudioToolbarService implements OnDestroy {
   chooseTemplate(id: string): void {
     const doc = this.state.current as any;
     if (id === 'split') { this.chooseSplit(doc); this.modalOpen.set(false); return; }
-    this.state.change(() => { if (doc.content.hero.splitEnabled === true) doc.content.hero.splitEnabled = false; doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = id === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = id === 'sidebarCard'; });
+    this.state.change(() => { if (doc.content.hero.splitEnabled === true) { separateLogos(doc.content.hero); doc.content.hero.splitEnabled = false; } doc.template = 'panorama'; doc.management ||= {}; doc.management.fullCampaignTemplate = 'panorama'; doc.management.heroStatsCard ||= {}; doc.management.heroStatsCard.enabled = id === 'heroCard'; doc.management.heroStatsCard.sidebarStyled = id === 'sidebarCard'; });
     this.modalOpen.set(false);
     this.h.toast('מיקום נתוני הגיוס עודכן — התוכן נשמר');
   }

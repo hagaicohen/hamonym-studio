@@ -1,3 +1,4 @@
+import { mediaRadius, openingHeight } from '../../core/hero-options';
 import { canvasRecordId } from '../../preview/canvas-section-targets';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
 import { CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
@@ -118,6 +119,22 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     #preview.preview .ham-hero-catalog-frame > [data-part="campaignInfo"] {margin:0!important;border:0!important;border-radius:0!important;border-top:1px solid #e4ebe7!important}
     #preview.preview .ham-hero-catalog-frame .catalog-info-strip {border:0!important;border-radius:0!important;margin:0!important}
 
+    #preview.preview [data-part="hero"][data-media-radius],
+    #preview.preview [data-part="hero"][data-media-radius] > .hero,
+    #preview.preview .cex-panel-media:has([data-media-radius]) {
+      border-radius:var(--hm-media-radius)!important; overflow:hidden;
+    }
+    #preview.preview [data-opening-height] { --hm-display-height:var(--hm-opening-height) }
+    #preview.preview.mobile [data-opening-height] { --hm-display-height:clamp(180px,calc(var(--hm-opening-height) * .56),340px) }
+    @media (max-width:767px) {
+      #preview.preview [data-opening-height] { --hm-display-height:clamp(180px,calc(var(--hm-opening-height) * .56),340px) }
+    }
+    #preview.preview [data-part="hero"][data-opening-height]:not(.cex-panel-media > *, .ham-split-panels > *) > .hero {
+      height:var(--hm-display-height)!important; max-height:none!important; min-height:0!important; aspect-ratio:auto;
+    }
+    #preview.preview .ham-split-panels > [data-part="hero"][data-opening-height]::before {
+      height:var(--hm-display-height); aspect-ratio:auto;
+    }
     /* The visible media fills its panel; both panels are sized by one grid row. */
     #preview.preview .ham-split-opening {
       display:grid; box-sizing:border-box; min-inline-size:0; padding:6px; gap:6px;
@@ -206,7 +223,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   `],
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
-  host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
+  host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--hm-media-radius]': 'heroRadius', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
   imports: [CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
@@ -353,7 +370,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     </div>
 </ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
-  @case ('hero') {<section ham-hero-part [attr.data-split-image]="layout.splitHero && !archiveParts && !c['stats']?.archiveMetrics && c['hero']?.mediaType !== 'video' ? '' : null" [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('hero') {<section ham-hero-part [style.--hm-media-radius]="heroRadius" [attr.data-media-radius]="heroRadius" [style.--hm-opening-height]="presetHeight" [attr.data-opening-height]="presetHeight" [attr.data-split-image]="layout.splitHero && !archiveParts && !c['stats']?.archiveMetrics && c['hero']?.mediaType !== 'video' ? '' : null" [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('cexIntro') { <ng-container *ngTemplateOutlet="cexIdentity; context: { split: false }" /> }
   @case ('cexAction') {
     @if (layout.dynamicHero && cexActionMode === 'cards' && cexDonationAvailable && cexDonationCards.length) {
@@ -481,6 +498,14 @@ export class PublicPageComponent implements OnDestroy {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private campaign!: CardData;
   c!: CardData;
+  get heroRadius(): string | null {
+    const value = mediaRadius(this.c?.['hero'] ?? {});
+    return value === undefined ? null : value + 'px';
+  }
+  get presetHeight(): string | null {
+    const value = openingHeight(this.c?.['hero'] ?? {});
+    return value === undefined ? null : value + 'px';
+  }
   device = '';
   race = false;
   /** The blocks after the donors, in the markup's order. */
@@ -742,7 +767,7 @@ export class PublicPageComponent implements OnDestroy {
       const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth,
         summary?.offsetHeight ?? 0, collapsedHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
-        normal?.offsetHeight, tight?.offsetHeight, ambassador);
+        normal?.offsetHeight, tight?.offsetHeight, ambassador, openingHeight(this.c['hero'] ?? {}));
       if (this.actions && this.cexOpeningV3) {
         const key = publicHeroSessionKey(win.location);
         const raised = this.c['stats']?.['raised'];

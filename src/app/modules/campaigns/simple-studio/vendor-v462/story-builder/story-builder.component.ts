@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Directive, Eleme
 import { NgTemplateOutlet } from '@angular/common';
 import { SB_TYPES, StoryBuilderService } from './story-builder.service';
 import { StorySlidesService } from '../public-page/parts/story-slides.service';
-import { StoryNode, clamp, nodeStyle, storyColumns, storyDivider, storyEqual, storyFit, storyInline, storyImageSizing, storyRich, storySpacer, storyVpos } from '../public-page/parts/story-node';
+import { StoryNode, clamp, nodeStyle, storyColumns, storyDivider, storyEqual, storyFit, storyInline, storyImageSizing, storyMarkup, storySpacer, storyVpos } from '../public-page/parts/story-node';
 
 type MediaWindow = Window & { hamonymMediaFix?: { src?(ref: string): string } };
 /** Old `sbSafeUrl`. */
@@ -173,7 +173,7 @@ export class StoryBuilderComponent {
   label(n: StoryNode): string { return SB_TYPES[n['type']]?.[0] || 'טקסט'; }
   typeLabel(n: StoryNode, fallback?: string): string { const type = n['type'] || 'text'; return SB_TYPES[type]?.[0] || fallback || type; }
   /** The text node's markup as the old canvas wrote it: the rich HTML, or the plain text escaped. */
-  richHtml(n: StoryNode): string { return storyRich(n) ? n['value'] : String(n['value'] || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]); }
+  richHtml(n: StoryNode): string { return storyMarkup(n['value']) ?? String(n['value'] || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]); }
   url(u: unknown): string { return safeUrl(u); }
   fit(n: StoryNode): string { return storyFit(n); }
   vpos(n: StoryNode): number { return storyVpos(n, this.device()); }

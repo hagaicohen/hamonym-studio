@@ -11,7 +11,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
 import { PagePart } from './page-part';
 import { StorySlidesService } from './story-slides.service';
-import { clamp, storyLink, storyColumns, storyDivider, storyEqual, storyFit, storyInline, storyImageSizing, storyRich, storySpacer, storyVpos } from './story-node';
+import { clamp, storyLink, storyColumns, storyDivider, storyEqual, storyFit, storyInline, storyImageSizing, storyRich, storyMarkup, storySpacer, storyVpos } from './story-node';
 
 type Node = CardData;
 const fit = storyFit;
@@ -221,7 +221,7 @@ export class StorySectionsViewComponent implements OnChanges {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.class]': 'parts.partClass("story", cls)', 'data-part': 'story', '[attr.tabindex]': 'canvasTabIndex' },
   template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.data-studio-item]="directText?.canvasEnabled ? n.id : null" [attr.class]="'story-block ' + (n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
-  @case ('text') {@if (link(n.linkUrl); as href) {<a class="sb-block-link" [href]="href">{{ linkLabel(n) }}</a>} @else if (n.presentation === 'badge') {<span class="sb-text-badge" [style.background-color]="parts.campaign.theme?.primary">{{ linkLabel(n) }}</span>} @else if (rich(n)) {<div class="sb-rich" [hamStoryHtml]="parts.safe(n.value)"></div>} @else {<div class="sb-rich">{{ n.value || '' }}</div>}}
+  @case ('text') {@let html = markup(n.value); @if (link(n.linkUrl); as href) {<a class="sb-block-link" [href]="href">{{ linkLabel(n) }}</a>} @else if (n.presentation === 'badge') {<span class="sb-text-badge" [style.background-color]="parts.campaign.theme?.primary">{{ linkLabel(n) }}</span>} @else if (html) {<div class="sb-rich" [hamStoryHtml]="parts.safe(html)"></div>} @else {<div class="sb-rich">{{ n.value || '' }}</div>}}
   @case ('image') {@if (url(n.value); as src) {<div class="sb-image-frame" [attr.style]="'--image-fit:' + fit(n) + imageSizing(n, true)"><img class="sb-image" [attr.loading]="deferImages ? 'lazy' : null" [attr.style]="'object-fit:' + fit(n) + ';object-position:center ' + vpos(n) + '%' + imageSizing(n, false)" [attr.src]="src" alt="תמונת סיפור"></div>} @else {<div class="sb-empty">בחרו תמונה במאפיינים</div>}}
   @case ('sections') {<ham-story-sections-view [sections]="sectionList(n)" [config]="n" [content]="nodes" [device]="device" />}
   @case ('gallery') {<div ham-story-gallery [n]="n"></div>}
@@ -257,7 +257,7 @@ export class StoryPartComponent extends PagePart {
   }
 
   // v4.54: the node's presentation is story-node.ts, shared with the Story Builder's canvas.
-  rich(n: Node): boolean { return storyRich(n); }
+  readonly markup = storyMarkup;
   url(u: unknown): string { return this.parts.storyUrl(u); }
   fit(n: Node): string { return storyFit(n); }
   vpos(n: Node): number { return storyVpos(n, this.device); }
@@ -269,7 +269,7 @@ export class StoryPartComponent extends PagePart {
     const value = typeof n.value === 'string' ? n.value : '';
     if ((!storyRich(n) && !value.includes('&')) || typeof document === 'undefined') return value;
     const template = document.createElement('template');
-    template.innerHTML = value;
+    template.innerHTML = sanitizeStudioRichHtml(storyMarkup(value) ?? value);
     return template.content.textContent?.trim() ?? '';
   }
   columns(n: Node): string | null { return storyColumns(n, this.device); }

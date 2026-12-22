@@ -1,3 +1,4 @@
+import { initialPreviewDevice } from './hero-options';
 import { ManagementEditService } from '../management/management-edit.service';
 import { ManagementViewService } from '../management/management-view.service';
 import { Injectable, Injector, OnDestroy, inject, signal } from '@angular/core';
@@ -60,7 +61,7 @@ export class EditorService implements OnDestroy {
 
   // ---- editor state ----
   selected = 'header';
-  readonly device = signal<Device>('mobile');
+  readonly device = signal<Device>(initialPreviewDevice(typeof window === 'undefined' ? 0 : window.innerWidth));
   highlight = false;
   /** On a phone, a block placed only in the navigation menu and opened from it. */
   activeNavSection: string | null = null;
@@ -90,6 +91,7 @@ export class EditorService implements OnDestroy {
 
   /** Loads the draft and renders the Studio (formerly the core's start-up sequence, same order). */
   start(): void {
+    this.inspector.cardSizeDevice = this.device();
     this.state.load(CAMPAIGN_TEMPLATES);
     this.state.attach({ persist: () => this.persist(), render: () => this.render(), renderPreview: () => this.renderPreview() });
     this.startPageRendering(true);

@@ -1,12 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-/**
- * MIGRATED TO ANGULAR: original wizard desktop/mobile + layout selector.
- * HTML and existing class names remain aligned with v0.1.301.
- * State writes are forwarded to the legacy wizard through ONE temporary event,
- * since the remaining preview renderer still owns the historical campaign state.
- * BACKEND-WRITE: Future CampaignDraft adapter, NOT a direct API call here.
- */
 @Component({
   selector: 'ham-wizard-preview-controls',
   standalone: true,
@@ -16,13 +9,15 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 export class WizardPreviewControlsComponent {
   @Input() device: 'desktop' | 'mobile' = 'mobile';
   @Input() simple = false;
+  @Input() split = false;
+  @Input() allowSplit = false;
   @Input() heroCard = false;
   @Output() deviceChange = new EventEmitter<'desktop' | 'mobile'>();
-  @Output() layoutChange = new EventEmitter<'panorama' | 'heroCard'>();
+  @Output() layoutChange = new EventEmitter<'panorama' | 'heroCard' | 'split'>();
   menuOpen = false;
 
   get layoutText(): string {
-    return 'פריסה: ' + (this.simple ? 'דף תרומה פשוט' : this.heroCard ? 'כרטיס על ה־Hero' : 'פריסה רגילה');
+    return 'פריסה: ' + (this.simple ? 'דף תרומה פשוט' : this.split ? 'HERO מפוצל' : this.heroCard ? 'כרטיס על ה־Hero' : 'פריסה רגילה');
   }
 
   chooseDevice(device: 'desktop' | 'mobile'): void {
@@ -31,7 +26,7 @@ export class WizardPreviewControlsComponent {
     this.dispatch('device', device);
   }
 
-  chooseLayout(layout: 'panorama' | 'heroCard'): void {
+  chooseLayout(layout: 'panorama' | 'heroCard' | 'split'): void {
     if (this.simple) return;
     this.menuOpen = false;
     this.dispatch('layout', layout);
@@ -42,6 +37,6 @@ export class WizardPreviewControlsComponent {
 
   private dispatch(action: 'device' | 'layout', value: string): void {
     if (action === 'device') this.deviceChange.emit(value as 'desktop' | 'mobile');
-    else this.layoutChange.emit(value as 'panorama' | 'heroCard');
+    else this.layoutChange.emit(value as 'panorama' | 'heroCard' | 'split');
   }
 }

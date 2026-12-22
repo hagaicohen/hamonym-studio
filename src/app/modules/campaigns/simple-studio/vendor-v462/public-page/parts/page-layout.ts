@@ -353,7 +353,7 @@ function splitHero(input: LayoutInput, layout: PageLayout, page: PageNode, body:
   const title = page.find('title');
   if (title) intro.append(title);
   // A missing title box must not remove the former Hero identity.
-  else if (layout.splitIdentity) intro.append(new PageNode('part', 'title'));
+  else if (layout.splitIdentity || settings.contentLogo?.visible) intro.append(new PageNode('part', 'title'));
   const stats = page.find('stats');
   if (stats && settings.splitStats !== false) intro.append(stats);
   const share = page.find('share');

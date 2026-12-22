@@ -1,3 +1,4 @@
+import { HeroOptionsComponent } from '../core/hero-options.component';
 import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -45,7 +46,7 @@ const CALENDAR_PICK = '#huCalendarPortal [data-hu-day],#huCalendarPortal [data-h
 @Component({
   selector: 'ham-wizard',
   standalone: true,
-  imports: [
+  imports: [HeroOptionsComponent,
     NgTemplateOutlet, WelcomeComponent, WelcomeActionsComponent, WizardHeaderComponent, WizardProgressComponent, WizardFooterComponent,
     WizardPreviewControlsComponent, WizardKindComponent, WizardChoiceComponent, WizardFieldComponent, WizardSlugComponent,
     WizardDescriptionComponent, WizardCategorySearchComponent, WizardSubcategoryComponent, WizardLogoComponent, WizardHeroSourceComponent,

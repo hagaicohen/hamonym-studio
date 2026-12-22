@@ -1,3 +1,4 @@
+import { separateLogos } from '../core/hero-options';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
 import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
@@ -405,6 +406,8 @@ export class InspectorService implements OnDestroy {
         if (font) obj[key] = font;
         else delete obj[key];
       } else {
+        if (el.dataset.scope === 'hero' && key === 'orgLogo') separateLogos(obj);
+        if (el.dataset.scope === 'hero' && key === 'height') obj.customOpeningHeight = true;
         obj[key] = key === 'count' ? Math.min(30, Math.max(1, val)) : val;
         if (el.dataset.scope === 'hero' || el.dataset.scope === 'title' || ['donors', 'ambassadors', 'rewards', 'updates'].includes(el.dataset.scope)) obj.typographyPreset = '';
       }

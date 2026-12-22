@@ -79,7 +79,21 @@ export function storyInline(n: StoryNode, device: string): string {
   if (type === 'container') css += `border:${clamp(Number(x['borderWidth']) || 0, 0, 20)}px solid ${/^#[0-9a-fA-F]{6}$/.test(x['borderColor'] || '') ? x['borderColor'] : '#d4ded9'};border-radius:${clamp(Number(x['borderRadius']) || 0, 0, 80)}px;`;
   return css;
 }
-export const storyRich = (n: StoryNode): boolean => typeof n['value'] === 'string' && n['value'].startsWith('<');
+// Normalize only at the rendering boundary. Never decode entities inside
+// already formatted HTML, where they may represent intentional literal text.
+const richTag = /<(?:p|br|div|span|h[1-6]|strong|em|u|s|mark|ul|ol|li|blockquote|a|b|i|strike|font|hr)(?=[\s/>])[^>]*>/i;
+export function storyMarkup(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  if (richTag.test(value)) return value;
+  let decoded = value;
+  for (let pass = 0; pass < 2 && /&(?:amp;)?(?:lt|#60|#x3c);/i.test(decoded); pass++) {
+    decoded = decoded.replace(/&(amp|lt|gt|quot|apos|#39|#60|#62|#x3c|#x3e);/gi, (_, key: string) =>
+      ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'",'#60':'<','#62':'>','#x3c':'<','#x3e':'>'} as Record<string,string>)[key.toLowerCase()]);
+    if (richTag.test(decoded)) return decoded;
+  }
+  return null;
+}
+export const storyRich = (n: StoryNode): boolean => storyMarkup(n['value']) !== null;
 
 export function storyLink(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2048 || !/^https:\/\//i.test(value) || /[\s\\\u0000-\u001f\u007f]/u.test(value)) return null;

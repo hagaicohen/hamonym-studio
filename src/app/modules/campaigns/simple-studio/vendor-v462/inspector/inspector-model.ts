@@ -241,6 +241,7 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
   const heroDesign = selected === 'hero' && supportsCampaignHeroPreview(st) ? campaignHeroDesign(st) : null;
   const dynamicTitle = heroDesign?.wide && heroDesign.compact;
   const base = (s[tab] || [])
+    .filter((f: any) => !(selected === 'hero' && ['showOrgLogo','logoAnchor'].includes(f[0])))
     .filter((f: any) => !dynamicTitle || !HERO_TITLE_FIELDS.includes(f[0]))
     .filter((f: any) => !(selected === 'rewards' && tab === 'design' && ['mobileViewMode', 'mobileTextMode', 'carouselNavStyle'].includes(f[0])))
     .filter((f: any) => !(selected === 'donors' && f[0] === 'subtitle' && !obj.showSubtitle))
@@ -265,7 +266,7 @@ function pane(env: InspectorEnv, tab: string, out: { title?: string; desc?: stri
       splitSummaryLines: 5, splitStats: true, splitCta: true, splitRegularSummaryDesktop: false, ...obj};
     const options = [
       ['splitRatio', 'יחס מדיה ותקציר', 'select', [['two-one','⅔–⅓'],['60-40','60%–40%'],['equal','50%–50%']]],
-      ['splitIdentity', 'מיקום זהות ולוגו בתמונה', 'select', [['intro','בעמודת התקציר'],['overlay','על גבי המדיה']]],
+      ['splitIdentity', obj.contentLogo ? 'מיקום הכותרת' : 'מיקום זהות ולוגו בתמונה', 'select', [['intro','בעמודת התקציר'],['overlay','על גבי המדיה']]],
       ['splitSummaryDesktop', 'תקציר בדסקטופ', 'select', [['visible','בעמודת התקציר'],['hidden','מוסתר']]],
       ['splitSummaryLines', 'שורות בתקציר, 0 להצגה מלאה', 'slider', [0,12,1]],
       ['splitStats', 'הצג נתונים בעמודת התקציר', 'boolean'],

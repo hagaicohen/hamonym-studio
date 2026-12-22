@@ -46,7 +46,7 @@
         <div class="hw-preview-title"><strong>כך הקמפיין שלך נראה</strong><small>כל שינוי מתעדכן מיד · הקמפיין עדיין טיוטה</small></div>
         <div class="hw-preview-actions hw-studio-actions">
           <!-- Host is display:contents: device switch + layout dropdown must be direct flex items of the row. -->
-          <ham-wizard-preview-controls [device]="wizard.device()" [simple]="previewSimple()" [heroCard]="previewHeroCard()"
+          <ham-wizard-preview-controls [device]="wizard.device()" [simple]="previewSimple()" [heroCard]="previewHeroCard()" [split]="!!c.hero.splitEnabled" [allowSplit]="state().management.campaignKind !== 'race'"
             (deviceChange)="wizard.setDevice($event)" (layoutChange)="wizard.setLayout($event)" />
           <span class="hw-toolbar-separator" aria-hidden="true"></span>
           <button type="button" data-hw-demo-existing class="ham-wizard-existing hw-icon-tool" [hidden]="!demoLoaded()" [disabled]="!demoLoaded()" [title]="demoTitle()" aria-label="עריכת נתוני קמפיין קיים" (click)="openDemoAsExisting()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
@@ -123,7 +123,7 @@
 
 <ng-template #hero>
   <div class="hw-fields">
-    <ham-wizard-logo mode="regular" [src]="logoSrc()" [organizationSrc]="wizard.organizationLogo()" (remove)="wizard.removeLogo()" (restore)="wizard.restoreLogo()" (upload)="wizard.upload($event, 'logo')" />
+    <ham-hero-options (changed)="wizard.refreshPreview()" />
     <ham-wizard-choice choice="media" [mode]="c.hero.mediaType === 'video' ? 'video' : 'image'" (chosen)="wizard.setHeroMedia($any($event))" />
     @if (state().template === 'slider') {
       <ham-wizard-slider [images]="sliderImages()" (remove)="wizard.removeSlide($event)" (upload)="wizard.upload($event, 'slide')" />

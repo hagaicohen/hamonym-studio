@@ -150,12 +150,12 @@
 :host ::ng-deep app-simple-studio-public-page #preview.preview [data-part="hero"],
 :host ::ng-deep app-simple-studio-public-page #preview.preview [data-part="hero"] > .hero,
 :host ::ng-deep app-simple-studio-public-page #preview.preview :is(.cex-panel-media, .cex-panel-poster) {
-  border-radius: 0;
+  border-radius: var(--hm-media-radius, 0);
 }
 /* Panorama sets an important radius on both the media and its clipping parent. */
 :host ::ng-deep app-simple-studio-public-page #preview.preview.desktop.layout-panorama > [data-part="hero"],
 :host ::ng-deep app-simple-studio-public-page #preview.preview.desktop.layout-panorama > [data-part="hero"] > .hero {
-  border-radius: 0 !important;
+  border-radius: var(--hm-media-radius, 0) !important;
 }
 :host ::ng-deep app-simple-studio-public-page #preview.preview .ham-hero-catalog-frame {
   border-start-start-radius: 0;
