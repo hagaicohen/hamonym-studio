@@ -903,7 +903,7 @@ async function getDonationPublicRow(donationId) {
   const res = await db.query(
     `SELECT d.id, d.amount, d.currency, d.created_at, d.status,
             CASE WHEN d.is_anonymous IS TRUE THEN NULL ELSE d.donor_name END AS donor_name,
-            (d.donor_user_id IS NOT NULL) AS has_account,
+            (d.is_anonymous IS FALSE AND d.donor_user_id IS NOT NULL) AS has_account,
             c.id AS campaign_id, c.title AS campaign_title, c.slug AS campaign_slug,
             c.cover_image_url, e.display_name AS entity_name, e.logo_url AS entity_logo,
             e.ga_measurement_id AS entity_ga_measurement_id,
@@ -1015,7 +1015,7 @@ exports.getCampaignDonors = async (slug, period) => {
          ORDER BY COALESCE(NULLIF(donor_email, ''), NULLIF(donor_phone, ''), id::text), completed_at ASC
        )
        SELECT
-         CASE WHEN camp.is_anonymous THEN 'תורם/ת אנונימי/ת' ELSE camp.donor_name END AS name,
+         CASE WHEN camp.is_anonymous THEN 'תורם אנונימי' ELSE camp.donor_name END AS name,
          camp.amount,
          camp.currency,
          camp.completed_at,
