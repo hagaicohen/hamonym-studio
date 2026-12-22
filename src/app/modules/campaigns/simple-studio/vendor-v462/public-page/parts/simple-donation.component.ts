@@ -162,7 +162,7 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(h.email.trim())) h.error = 'נא להזין כתובת אימייל תקינה';
       else if (!validId) h.error = 'מספר תעודת הזהות אינו תקין';
       else if(this.platform){
-        this.cart.entries.update(entries=>[...entries.filter(entry=>!entry.selectionBased),{uid:'simple-donation-'+Date.now(),kind:'donation',title:'תרומה',info:'',price:this.value,qty:1,recurring:h.frequency==='monthly',selectionBased:true}]);
+        this.cart.setSimpleDonation(this.value, h.frequency === 'monthly');
         this.cartUi.open(true,{name:h.fullName.trim(),email:h.email.trim(),phone:h.phone.trim(),idNumber:id,isAnonymous:h.anonymous},undefined,h.dedication);
       } else h.step = 3;
     } else h.error = 'יש לחבר מסוף סליקה של Cardcom לפני שניתן לבצע תשלום';

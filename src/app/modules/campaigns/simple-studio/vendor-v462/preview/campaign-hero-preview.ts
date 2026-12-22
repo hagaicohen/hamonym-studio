@@ -128,7 +128,7 @@ export function collapsingHeroFrame(
   hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false, openingHeight?: number,
 ) {
   const mobile = width <= (ambassador ? 680 : 570);
-  const gutter = mobile ? 14 : 28;
+  const gutter = mobile ? 10 : 28;
   const contentWidth = Math.max(1, Math.min(1130, width - 2 * gutter));
   const margin = (width - contentWidth) / 2;
   const gap = 16;

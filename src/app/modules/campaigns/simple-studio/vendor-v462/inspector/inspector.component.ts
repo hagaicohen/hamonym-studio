@@ -60,6 +60,13 @@ const EMOJIS = ['♡', '♥', '✦', '✧', '☆', '★', '✓', '＋', '○', '
       </label>
     </div>
     @if (ui.heroDesign.wide && ui.heroDesign.compact) {
+      <label class="cex-action-mode">
+        <span>סדר הפתיחה</span>
+        <select [value]="ui.heroOpeningOrder" (change)="ui.setHeroOpeningOrder($any($event.target).value)">
+          <option value="summary">נתוני גיוס תחילה</option>
+          <option value="media">תמונה תחילה</option>
+        </select>
+      </label>
       <button type="button" class="ham-unified-preset" (click)="ui.resetCampaignTitleStyle()">איפוס כותרת לברירת המחדל של הפתיחה</button>
       @if (ui.campaignTitleNeedsContrast) {
         <p class="ham-unified-feature-note">צבע הכותרת השמור יוצר ניגודיות נמוכה לרקע הפתיחה. אפשר להשאיר אותו, לבחור צבע קריא יותר או לאפס לברירת המחדל.</p>

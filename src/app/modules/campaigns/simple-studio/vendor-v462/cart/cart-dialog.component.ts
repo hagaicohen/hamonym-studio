@@ -63,7 +63,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
                   <strong>{{ x.title }}</strong>
                   <button type="button" [attr.data-ham-cart-remove]="i" [attr.aria-label]="'הסר ' + x.title" title="הסר" (click)="cart.remove(i); render()">×</button>
                 </div>
-                @if (x.ambassadorName) { <small class="ham-cart-attribution">דרך {{ x.ambassadorName }}</small> }
+                @if (x.ambassadorName) { <small class="ham-cart-attribution">התרומה משויכת לשגריר {{ x.ambassadorName }}</small> }
                 <small>{{ x.info || '' }}{{ x.kind === 'race' ? ' · ' + x.qty + ' משתתפים' : '' }}</small>
                 <div class="ham-cart-row-bottom">
                   @if (x.kind === 'reward') {
@@ -104,7 +104,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
           <button type="button" class="ham-cart-back" data-ham-cart-back (click)="setMode('cart')">→ חזרה לסל</button>
           @if(paymentGroups().length>1){<p>הסל כולל חיובים נפרדים. משלימים כל חיוב בנפרד:</p><div class="ham-payment-groups">@for(group of paymentGroups();track group.id){<button type="button" [attr.aria-pressed]="selectedGroup()===group.id" (click)="chooseGroup(group.id)">{{group.title}} · {{money(group.amount)}}</button>}</div>}
           @for (entry of selectedEntries(); track entry.uid) {
-            @if (entry.ambassadorName) { <p class="ham-cart-attribution">{{ entry.title }} · דרך {{ entry.ambassadorName }}</p> }
+            @if (entry.ambassadorName) { <p class="ham-cart-attribution">התרומה משויכת לשגריר {{ entry.ambassadorName }} · {{ money(entry.price * entry.qty) }}</p> }
           }
           <p>פרטי הקשר להזמנה</p>
           <form #checkoutForm id="hamCartCheckoutForm" class="ham-cart-form" (submit)="$event.preventDefault(); finish()">
@@ -221,7 +221,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedGroup(): string {
     const groups = this.paymentGroups();
     const selected = this.group();
-    return groups.some(group => group.id === selected) ? selected : groups[0]?.id ?? '';
+    if (groups.some(group => group.id === selected)) return selected;
+    const current = this.cart.entries().find(entry => entry.currentDonation && entry.kind === 'donation')
+      ?? this.cart.entries().find(entry => entry.currentDonation);
+    return current?.ambassadorId ? this.entryPaymentGroup(current) : groups[0]?.id ?? '';
   }
   private entryPaymentGroup(entry: CartEntry): string {
     return entry.recurring ? entry.uid : 'once:' + (entry.ambassadorId ?? '');

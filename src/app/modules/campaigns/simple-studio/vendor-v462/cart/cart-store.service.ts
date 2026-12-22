@@ -19,11 +19,42 @@ export class CartStoreService {
   private readonly ambassador = signal<string | undefined>(undefined);
   private get pageAmbassadorId() { return this.ambassador(); }
   private selectedAmbassadorId?: string;
-  setPageAmbassador(id?: string): void {
+  private pageName?: string;
+  setPageAmbassador(id?: string, name?: string): void {
+    this.pageName = id ? name : undefined;
     this.ambassador.set(id);
     this.selectedAmbassadorId = undefined;
   }
   selectDonationAmbassador(id?: string): void { this.selectedAmbassadorId = id; }
+  private currentDonation() {
+    const entries = this.entries();
+    return entries.find(x => x.kind === 'donation' && x.currentDonation)
+      ?? entries.find(x => x.kind === 'reward' && x.currentDonation)
+      ?? entries.find(x => x.kind === 'donation' && x.selectionBased && !x.ambassadorId);
+  }
+
+  /** Explicit card action only. Page navigation must never rewrite existing lines. */
+  attributeCurrent(person: DonationAmbassador): boolean {
+    if (!person.id || !person.name) return false;
+    const current = this.currentDonation();
+    const rewardsOnly = !current && this.entries().some(x => x.kind === 'reward' && !x.ambassadorId && x.price > 0);
+    if (!current && !rewardsOnly) return false;
+    this.update(list => list.map(x => x === current ||
+      (!current?.recurring && x.kind === 'reward' && (!x.ambassadorId || (x.currentDonation && x.ambassadorId === current?.ambassadorId)))
+      ? { ...x, ambassadorId: person.id, ambassadorName: person.name, currentDonation: true }
+      : x));
+    return true;
+  }
+
+  setSimpleDonation(price: number, recurring: boolean): void {
+    const current = this.currentDonation();
+    const id = this.pageAmbassadorId ?? current?.ambassadorId;
+    const name = this.pageAmbassadorId ? this.pageName : current?.ambassadorName;
+    this.update(list => [...list.filter(entry => !(entry.kind === 'donation' && entry.selectionBased && entry.ambassadorId === id))
+      .map(entry => entry.currentDonation ? { ...entry, currentDonation: false } : entry),
+      { uid: newId(), kind: 'donation', title: 'תרומה', info: '', price, qty: 1, recurring,
+        selectionBased: true, currentDonation: true, ambassadorId: id, ambassadorName: name }]);
+  }
   private get donationAmbassadorId(): string | undefined { return this.selectedAmbassadorId ?? this.pageAmbassadorId; }
   private publicCampaign?: CartCampaign;
   usePublicCampaign(campaign: CartCampaign): void { this.publicCampaign = campaign; }
@@ -92,7 +123,7 @@ export class CartStoreService {
     if (reward.stockEnabled && selectedQty >= Number(reward.quantity || 0)) { this.notify('לא נותר מלאי לתשורה הזו'); return false; }
     this.update(list => match
       ? list.map(x => x === match ? { ...x, qty: x.qty + 1 } : x)
-      : [...list, { uid: newId(), kind: 'reward', ambassadorId: this.pageAmbassadorId, businessId:reward.businessId || reward.id, sourceIndex: index, title: String(reward.name || 'תשורה'), info: String(reward.description || ''), price, qty: 1 }]);
+      : [...list, { uid: newId(), kind: 'reward', ambassadorId: this.pageAmbassadorId, ambassadorName: this.pageName, businessId:reward.businessId || reward.id, sourceIndex: index, title: String(reward.name || 'תשורה'), info: String(reward.description || ''), price, qty: 1 }]);
     this.notify('התשורה נוספה לסל');
     return true;
   }
@@ -123,15 +154,32 @@ export class CartStoreService {
       months = recurring ? Math.max(1, Math.floor(Number(preset.months) || 1)) : 1;
     }
     if (!Number.isFinite(amount) || amount <= 0) { this.notify('יש להזין סכום תרומה תקין'); customInput?.focus(); return false; }
+    return this.saveDonation(amount, recurring, months, ambassador);
+  }
+
+  addPreset(key: string): boolean {
+    if (!/^\d+$/.test(key)) return false;
+    const preset = this.campaign().content?.donate?.boxAmounts?.[Number(key)];
+    if (!preset || !Number.isFinite(Number(preset.amount)) || Number(preset.amount) <= 0) return false;
+    const recurring = preset.kind === 'recurring';
+    return this.saveDonation(Number(preset.amount), recurring, recurring ? Math.max(1, Math.floor(Number(preset.months) || 1)) : 1);
+  }
+
+  private saveDonation(amount: number, recurring: boolean, months: number, ambassador?: DonationAmbassador): boolean {
+    const current = this.currentDonation();
+    const retained = !ambassador && !this.pageAmbassadorId && current?.currentDonation ? current : undefined;
     const line = {
-      kind: 'donation' as const, ambassadorId: ambassador?.id ?? this.donationAmbassadorId, ambassadorName: ambassador?.name, price: amount, qty: 1, recurring, months,
+      currentDonation: true,
+      kind: 'donation' as const, ambassadorId: ambassador?.id ?? retained?.ambassadorId ?? this.donationAmbassadorId, ambassadorName: ambassador?.name ?? retained?.ambassadorName ?? this.pageName, price: amount, qty: 1, recurring, months,
       title: recurring ? 'תרומה חודשית' : 'תרומה חד־פעמית',
       info: recurring ? `${months} חודשים · ${formatCurrency(amount)} לחודש` : 'למען הקמפיין'
     };
     this.update(list => {
-      const i = ambassador ? -1 : list.findIndex(x => x.kind === 'donation' && x.selectionBased === true && x.ambassadorId === line.ambassadorId);
+      list = list.map(x => x.currentDonation && x.kind === 'donation' ? { ...x, currentDonation: false } : x);
+      const i = ambassador ? -1 : list.findIndex(x => x.kind === 'donation' && x.selectionBased &&
+        (retained ? x.uid === retained.uid : x.ambassadorId === line.ambassadorId));
       if (i >= 0) list[i] = { ...list[i], ...line };
-      else list.push({ uid: newId(), selectionBased: !ambassador, ...line });
+      else list.push({ uid: newId(), selectionBased: true, ...line });
       return list;
     });
     this.notify('התרומה נכללה בסל');
@@ -169,7 +217,8 @@ export class CartStoreService {
   }
 
   reset(): void { this.entries.set([]); }
-  removeSelectedDonation(): void { this.update(list => list.filter(x => !(x.kind === 'donation' && x.selectionBased === true && x.ambassadorId === this.donationAmbassadorId))); }
+  removeSelectedDonation(): void { this.update(list => list.filter(x => !(x.kind === 'donation' && x.selectionBased &&
+    (this.donationAmbassadorId ? x.ambassadorId === this.donationAmbassadorId : x.currentDonation || !x.ambassadorId)))); }
 
   exportCart(): CartEntry[] {
     return this.entries().map(x => ({ ...x, participants: x.participants?.map(p => ({ ...p })), contact: x.contact ? { ...x.contact } : null }));

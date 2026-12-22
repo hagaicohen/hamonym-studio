@@ -33,6 +33,20 @@ export interface StudioPublication {
 }
 export const STUDIO_PUBLICATION = new InjectionToken<StudioPublication>('HAMONYM platform publication');
 
+// Display only. Never decode separators, the query or the fragment.
+export function readableCampaignUrl(url: string): string[] {
+  const [, origin, path, suffix] = url.match(/^((?:https?:)?\/\/[^/?#]*)?([^?#]*)(.*)$/i) ?? [];
+  if (!path) return [url];
+  try {
+    decodeURIComponent(path); // reject malformed UTF-8 before changing any segment
+    const decoded = path.replace(/%D[67]%[89AB][0-9A-F]/gi, pair => {
+      const char = decodeURIComponent(pair);
+      return /[\u0590-\u05ff]/.test(char) ? char : pair;
+    });
+    return ((origin ?? '') + decoded + suffix).split(/([\u0590-\u05ff]+(?:[-_][\u0590-\u05ff]+)*)/);
+  } catch { return [url]; }
+}
+
 @Component({
   selector: 'ham-publication-checks',
   standalone: true,
@@ -120,13 +134,14 @@ export const STUDIO_PUBLICATION = new InjectionToken<StudioPublication>('HAMONYM
           <button class="hu-action" type="button" (click)="p.refresh()">בדוק מחדש</button>
         </div>
         @if (s.publicUrl) {
-          <div class="publication-url"><span class="publication-url-text" dir="ltr">{{s.publicUrl}}</span><button class="hu-action" (click)="p.copyUrl()">העתק קישור</button></div>
+          <div class="publication-url"><span class="publication-url-text" dir="ltr">@for (part of displayUrl(s.publicUrl); track $index) {<bdi [dir]="$odd ? 'rtl' : 'ltr'">{{part}}</bdi>}</span><button class="hu-action" (click)="p.copyUrl()">העתק קישור</button></div>
         }
       }
     </div>
   } @else { <p class="publication-error" role="alert">חיבור הפרסום למערכת אינו זמין. יש לפתוח מחדש את Studio מתוך HAMONYM.</p> }`,
 })
 export class PublicationChecksComponent implements OnInit {
+  readonly displayUrl = readableCampaignUrl;
   @Input() wizardMode=false;
   @Output() stepSelected=new EventEmitter<number>();
   private readonly view=inject(ManagementViewService);

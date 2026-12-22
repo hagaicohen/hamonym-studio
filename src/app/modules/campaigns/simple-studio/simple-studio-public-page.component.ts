@@ -159,18 +159,24 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
         navigate: (section:string) => this.navigate(section), share: (action:string) => { if (!this.archiveReadOnly) this.share(action); },
+        selectHeroAmount: (key: string) => {
+          if (!this.checkoutContext || this.ambassadorRouteBlocked || this.draft.status !== 'published') return;
+          this.environment?.get(CartStoreService).addPreset(key);
+        },
         donateThroughAmbassador: (id: string) => {
           const instance = this.environment;
-          if (!instance || this.draft.status !== 'published' || !this.checkoutContext) return;
+          if (!instance || !id || this.ambassadorRouteBlocked || this.draft.status !== 'published' || !this.checkoutContext) return;
           const ambassador = instance.get(CampaignStateService).current.management?.modules?.ambassadors?.items
             ?.find((item: { id?: string }) => item.id === id);
           if (!ambassador?.name) {
             this.toast.show('error', 'לא ניתן לתרום דרך השגריר שנבחר', 'בחרו שגריר פעיל ונסו שוב.');
             return;
           }
-          instance.get(CampaignCartService).open(false, undefined, {
+          const person = {
             id, name: String(ambassador.name), campaignTitle: this.draft.title, photo: ambassador.photo ? String(ambassador.photo) : undefined,
-          });
+          };
+          const attributed = instance.get(CartStoreService).attributeCurrent(person);
+          instance.get(CampaignCartService).open(false, undefined, attributed ? undefined : person);
         },
         campaignDeadline: () => this.draft.campaignLifecycle === 'ongoing' ? null : this.draft.endDateTime ?? null,
         isAmbassadorPage: () => {
@@ -209,7 +215,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         this.environment.get(CampaignCartService).start();
         this.environment.get(RaceRegistrationService).start();
         const cart=this.environment.get(CartStoreService);
-        cart.setPageAmbassador(this.ambassadorId);
+        cart.setPageAmbassador(this.ambassadorId, this.ambassador?.fullName);
         const cartKey=`hamonym-public-cart:${this.draft.id}`;
         try { const saved=JSON.parse(sessionStorage.getItem(cartKey)||'null'); if(Array.isArray(saved))cart.entries.set(saved); } catch {}
         effect(()=>{try{sessionStorage.setItem(cartKey,JSON.stringify(cart.entries()));}catch{}},{injector:this.environment});
@@ -249,8 +255,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.environment) return;
-    if (changes['ambassadorId'] || changes['ambassadorRouteBlocked']) {
-      this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId);
+    if (changes['ambassador'] || changes['ambassadorId'] || changes['ambassadorRouteBlocked']) {
+      this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId, this.ambassador?.fullName);
     }
     if (changes['draft'] && this.archiveReadOnly && this.draft.layout.simpleStudio) {
       // Archive inputs contain the updated read-only projection as protected assets arrive.

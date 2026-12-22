@@ -17,6 +17,8 @@ export interface CartEntry {
   months?: number;
   /** The single donation line driven by the donation box selection. */
   selectionBased?: boolean;
+  /** Current editable donation within this campaign's cart, never a payment identifier. */
+  currentDonation?: boolean;
   ambassadorId?: string;
   ambassadorName?: string;
   participants?: CartParticipant[];

@@ -221,6 +221,11 @@ export class InspectorService implements OnDestroy {
     });
   }
 
+  get heroOpeningOrder() { return this.doc.content.hero.openingOrder === 'media' ? 'media' : 'summary'; }
+  setHeroOpeningOrder(order: string): void {
+    if (order !== 'media' && order !== 'summary') return;
+    this.change(() => { this.doc.content.hero.openingOrder = order; });
+  }
   get campaignHeroAction(): HeroActionMode { return heroActionMode(this.doc.content.donate); }
   get campaignHeroAmounts() { return heroDonationAmounts(this.doc.content.donate); }
   get campaignHeroFeatured() { return featuredHeroAmounts(this.doc.content.donate).map(({ amount }) => amount); }

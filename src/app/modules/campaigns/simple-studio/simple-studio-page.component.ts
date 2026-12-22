@@ -30,7 +30,7 @@ import { StudioToolbarService } from './vendor-v462/layout/studio-toolbar.servic
 import { ManagementViewService } from './vendor-v462/management/management-view.service';
 import { CampaignMediaEngineService } from './vendor-v462/media/campaign-media-engine.service';
 import { WizardService } from './vendor-v462/wizard/wizard.service';
-import { PublicationCheck, PublicationState, STUDIO_PUBLICATION, StudioPublication } from './vendor-v462/management/pages/publication-checks.component';
+import { readableCampaignUrl, PublicationCheck, PublicationState, STUDIO_PUBLICATION, StudioPublication } from './vendor-v462/management/pages/publication-checks.component';
 import { CampaignPublicationService } from '../services/campaign-publication.service';
 import { STUDIO_CHECKOUT } from './studio-checkout';
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
@@ -166,7 +166,7 @@ const STUDIO_DESIGN_SECTIONS: Record<string, 'hero' | 'donate'> = {
       <dialog class="ham-studio-exit-dialog ham-publication-dialog" dir="rtl" aria-labelledby="publication-confirm-title" (cancel)="$event.preventDefault(); cancelPublicationConfirmation()">
         <h2 id="publication-confirm-title">לפרסם את הקמפיין עכשיו?</h2>
         <p><strong>{{ publicationCampaignName() }}</strong></p>
-        <span class="ham-publication-url" dir="ltr">{{ publication.publicUrl }}</span>
+        <span class="ham-publication-url" dir="ltr">@for (part of displayCampaignUrl(publication.publicUrl); track $index) {<bdi [dir]="$odd ? 'rtl' : 'ltr'">{{part}}</bdi>}</span>
         @if (publication.error) { <p class="ham-exit-error" role="alert">{{ publication.error }}</p> }
         <div class="ham-exit-actions">
           <button class="ham-exit-save" type="button" [disabled]="publication.publishing || publication.loading" [attr.aria-busy]="publication.publishing" (click)="confirmStudioPublication()">{{ publication.publishing ? 'מפרסם…' : 'אישור ופרסום' }}</button>
@@ -193,6 +193,7 @@ const STUDIO_DESIGN_SECTIONS: Record<string, 'hero' | 'donate'> = {
     </dialog></ng-template>`,
 })
 export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
+  readonly displayCampaignUrl = readableCampaignUrl;
   @ViewChild('studio', { read: ViewContainerRef, static: true }) private host!: ViewContainerRef;
   @ViewChild('exitAction', { static: true }) private exitAction!: TemplateRef<unknown>;
   @ViewChild('exitDialog', { static: true }) private exitDialog!: TemplateRef<unknown>;

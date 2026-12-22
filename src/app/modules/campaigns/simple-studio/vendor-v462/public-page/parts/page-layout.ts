@@ -293,10 +293,9 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
     const header = page.child('header');
     if (header) header.after(panel);
     else page.prepend(panel);
-    panel.append(summary);
     const row = new PageNode('cexRow', 'cex-row');
     const media = campaign['content']?.hero;
-    if (media?.mediaType !== 'video' && media?.image) {
+    if (media?.mediaType === 'video' ? media.openingOrder === 'media' : media?.image) {
       const wrapper = new PageNode('box', 'cex-panel-media', 'div', ['cex-panel-media']);
       wrapper.append(hero);
       row.append(wrapper);
@@ -306,7 +305,8 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
     } else {
       hero.detach();
     }
-    panel.append(row);
+    if (media?.openingOrder === 'media') panel.append(row, summary);
+    else panel.append(summary, row);
     panel.after(new PageNode('part', 'cexReserve'));
     opening.addClass('cex-opening-actions');
     const info = page.find('campaignInfo');

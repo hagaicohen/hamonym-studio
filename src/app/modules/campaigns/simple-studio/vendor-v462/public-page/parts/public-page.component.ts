@@ -286,7 +286,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
-    <div class="cex-anchor" [class.cex-v3]="cexOpeningV3" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
+    <div class="cex-anchor" [class.cex-v3]="cexOpeningV3" [class.cex-media-first]="c['hero']?.openingOrder === 'media'" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
       <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="cexCompactVisible()" [class.cex-compact-intermediate]="cexFrame()?.compactIntermediate">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       </section>
@@ -331,7 +331,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     @case ('aside') {<aside [attr.class]="n.cls"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></aside>}
     @case ('section') {<section [attr.class]="n.cls" [attr.style]="n.style" [attr.aria-label]="n.label"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
     @default {<div [attr.class]="n.cls" [attr.style]="n.style"
-      [attr.inert]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? '' : null"
+      [attr.inert]="(n.id === 'cex-summary' && cexMode() !== 'immersive') || (n.id === 'cex-panel-media' && cexMode() === 'compact') ? '' : null"
       [attr.aria-hidden]="n.id === 'cex-summary' && cexMode() !== 'immersive' ? 'true' : null"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       @if (n.id === 'cex-summary' && dynamicAmbassador) {
         <ng-container *ngTemplateOutlet="cexAmbassadorSummary" />
@@ -737,6 +737,7 @@ export class PublicPageComponent implements OnDestroy {
     if (!box || (key === 'other' && !box.allowOther)) return;
     box.choose(key);
     box.showEntry(key === 'other');
+    if (key !== 'other') this.actions?.selectHeroAmount?.(key);
     this.focusSplitDonation();
     if (key === 'other') this.host.querySelector<HTMLElement>('[data-part="donationBox"] [data-donation-custom-input]')?.focus({ preventScroll: true });
   }
@@ -861,7 +862,7 @@ export class PublicPageComponent implements OnDestroy {
       // The final correction uses the actual header/anchor edges in the same viewport.
       const anchorTop = element.getBoundingClientRect().top;
       const dock = headerBottom !== null && (summary || nextMode === 'compact')
-        && (!ambassador || headerBottom >= anchorTop)
+        && (!ambassador || nextMode === 'compact' || headerBottom >= anchorTop)
         ? headerBottom - anchorTop : 0;
       if (dock !== this.cexPanelDock()) {
         this.cexPanelDock.set(dock);

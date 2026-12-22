@@ -140,3 +140,16 @@
   .ham-amb-row-actions { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; }
   .ham-amb-row-numbers { flex-wrap:nowrap; }
 }
+
+#preview article[ham-ambassador-card]:focus-within {
+  outline: 2px solid var(--ham-campaign-accent, #16775b);
+  outline-offset: -2px;
+}
+@media (hover:hover) {
+  #preview article[ham-ambassador-card]:hover {
+    background: #eef7f2 !important;
+    border-color: var(--ham-campaign-accent, #16775b) !important;
+    box-shadow: 0 3px 12px #154e381a !important;
+    transform: none !important;
+  }
+}

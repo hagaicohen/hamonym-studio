@@ -437,7 +437,7 @@
   #preview .cex-ambassador-name strong { font-size: 13px; }
   #preview .cex-ambassador-name small { font-size: 10px; }
   #preview .cex-ambassador-raised .cex-money { font-size: min(19px, calc(47cqw / var(--cex-money-length))); }
-  #preview .cex-ambassador-raised progress { display: none; }
+  #preview .cex-ambassador-raised progress { inline-size: min(80px, 24cqw); height: 4px; }
   #preview .cex-ambassador-compact .cex-donate { font-size: 12px; padding: 8px; }
 }
 
@@ -768,7 +768,7 @@
 }
 #preview[data-studio-canvas] .cex-panel-media > [data-part="hero"] > .hero { aspect-ratio: auto; }
 @container cex-frame (max-width: 570px) {
-  #preview[data-studio-canvas] > .cex-anchor .cex-fluid-row { display: block; margin-inline: 14px; }
+  #preview[data-studio-canvas] > .cex-anchor .cex-fluid-row { display: block; margin-inline: 10px; }
   #preview[data-studio-canvas] .cex-panel-media { aspect-ratio: 1.8; }
 }
 
@@ -851,3 +851,52 @@
   max-inline-size: none;
   margin-inline: 0;
 }
+
+/* Keep the same measured reserve and collapse thresholds in both opening orders. */
+#preview .cex-media-first[data-cex-mode="immersive"]:has(.cex-panel-media) .cex-panel-media {
+  margin-block-start: 0;
+}
+#preview .cex-media-first[data-cex-mode="immersive"]:has(.cex-panel-media) .cex-panel > .cex-summary {
+  top: var(--cex-media-height, 0px);
+  padding-block: 10px 6px;
+}
+#preview .cex-media-first.cex-v3 .cex-raised-summary-v3 .cex-raised {
+  font-size: min(42px, 9cqw, calc(80cqw / var(--cex-money-length)));
+  line-height: 1.1;
+}
+#preview .cex-media-first.cex-v3 .cex-summary :is(.cex-indicators, .cex-goal, .cex-headline p) {
+  margin-block: 6px;
+}
+#preview.preview:has(> .cex-ambassador-anchor) > [data-part="header"],
+#preview.preview:has(> .cex-ambassador-anchor) > [data-part="header"] .campaign-header {
+  background-color: #fff;
+  margin-block-end: 0 !important;
+  box-shadow: none !important;
+}
+#preview.preview > .cex-ambassador-anchor[data-cex-mode="compact"] .cex-panel {
+  background: #fff;
+  box-shadow: inset 0 1px #e4e8e3;
+}
+#preview.preview.mobile:not(.ham-kind-simple) > .campaign-body {
+  padding-inline: 0 !important;
+}
+#preview.preview.mobile:not(.ham-kind-simple) .campaign-body > [data-part="donationBox"],
+#preview.preview.mobile.layout-panorama .ham-mobile-tab-panel,
+#preview.preview.mobile .cex-panel > .cex-summary {
+  padding-inline: 10px !important;
+}
+#preview.preview.mobile.layout-panorama .campaign-body .ham-mobile-content {
+  margin: 10px !important;
+}
+#preview.preview.mobile.layout-panorama .ham-mobile-content .ham-mobile-tab-panel {
+  padding: 10px 0 !important;
+}
+#preview.preview.mobile .cex-summary .cex-headline :is(h1,p) { overflow-wrap: anywhere; }
+
+#preview.preview.mobile .cex-opening {
+  --cex-opening-gutter: 10px;
+  padding-block-end: 10px;
+}
+#preview.preview.mobile .cex-context { margin-inline: 10px; }
+#preview.preview.mobile .cex-opening .cex-give-section { padding-block: 10px; }
+#preview.preview.mobile .cex-ambassador-compact .cex-donate { max-inline-size: none; }

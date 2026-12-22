@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 
+const seenByDocument = new WeakMap<Document, Set<string>>();
 const OPENING_DURATION = 1500;
 
 export function publicHeroSessionKey(location: Location): string | null {
@@ -18,7 +19,6 @@ export class HeroOpeningAnimation {
   private settle?: (showFinal: boolean) => void;
   private activeKey?: string;
   private target?: number;
-  private readonly seen = new Set<string>();
 
   constructor(private readonly render: () => void) {}
 
@@ -28,16 +28,12 @@ export class HeroOpeningAnimation {
       return;
     }
     this.finish();
-    if (this.seen.has(key)) return;
-    try {
-      if (win.sessionStorage.getItem(key)) return;
-    } catch { /* Instance guard remains available. */ }
-    this.seen.add(key);
-    const record = () => {
-      try { win.sessionStorage.setItem(key, '1'); } catch { /* Storage is optional. */ }
-    };
-    if (!atTop || raised <= 0 || win.document.hidden || win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      record();
+    if (!Number.isFinite(raised) || raised <= 0) return;
+    const seen = seenByDocument.get(win.document) ?? new Set<string>();
+    if (seen.has(key)) return;
+    seen.add(key);
+    seenByDocument.set(win.document, seen);
+    if (!atTop || win.document.hidden || win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
     const started = win.performance.now();
@@ -56,7 +52,6 @@ export class HeroOpeningAnimation {
       this.amount.set(null);
       if (showFinal) {
         this.render();
-        record();
       }
     };
     this.settle = settle;
