@@ -401,23 +401,22 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
   // see loadRegistrationOptions above.
   const registrationOptionsById = await loadRegistrationOptions(campaignId, participants);
 
-  // Server-side ambassador attribution validation (2026-09-22) — never
-  // trust ambassadorId merely because the client sent it. Attribution is
-  // metadata about the donation's SOURCE (which ambassador page/action the
-  // donor entered the flow through), not about donor identity — an
-  // anonymous donation may still carry it. v1 is deliberately simple: only
-  // a donation opened explicitly through an ambassador's own context is
-  // attributed; no cookies, no last-touch/session tracking. An
-  // ambassadorId that doesn't resolve to a real, same-campaign, active
-  // ambassador is silently dropped (donation still proceeds normally) —
-  // attribution failing must never block a real donation.
+  // Explicit attribution must resolve before creating a signup or a donation.
+  // Keep anonymous donors eligible and never infer attribution from identity.
   let attributedAmbassadorId = null;
-  if (ambassadorId) {
-    const ambassadorRes = await db.query(
-      `SELECT id FROM campaign_ambassadors WHERE id = $1 AND campaign_id = $2 AND status = 'active'`,
-      [ambassadorId, campaignId]
-    );
-    if (ambassadorRes.rows[0]) attributedAmbassadorId = ambassadorRes.rows[0].id;
+  if (ambassadorId != null) {
+    if (typeof ambassadorId === 'string' && UUID_RE.test(ambassadorId)) {
+      const result = await db.query(
+        `SELECT id FROM campaign_ambassadors WHERE id = $1 AND campaign_id = $2 AND status = 'active'`,
+        [ambassadorId, campaignId]
+      );
+      attributedAmbassadorId = result.rows[0]?.id;
+    }
+    if (!attributedAmbassadorId) {
+      const error = new Error('Invalid donation ambassador');
+      error.code = 'INVALID_DONATION_AMBASSADOR';
+      throw error;
+    }
   }
 
   // Donor-chosen installment count (2026-09-24) — a donation-level choice

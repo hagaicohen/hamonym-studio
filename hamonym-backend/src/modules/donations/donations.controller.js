@@ -9,6 +9,7 @@ const { getDonationProvider } = require('../payment/donation-provider');
 // (e.g. "Entity not approved"), which is both untranslated and leaks an
 // internal admin-approval detail no donor needs to know about.
 function getDonationErrorMessage(error) {
+  if (error.code === 'INVALID_DONATION_AMBASSADOR') return 'לא ניתן לשייך את התרומה לשגריר שנבחר. בחרו שגריר פעיל בקמפיין ונסו שוב.';
   if (error.code === 'CAMPAIGN_NOT_PUBLISHED') return 'לא ניתן לתרום לקמפיין שטרם פורסם.';
 
   if (error.code === 'COMMERCIAL_PAYMENT_NOT_READY') {

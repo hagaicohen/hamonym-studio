@@ -5,8 +5,8 @@
 // ambassador_adjustments. v1 is deliberately simple -- no cookies/session
 // tracking, only an ambassadorId the donor's own checkout request explicitly
 // carried -- and the server never trusts it as-is: it must resolve to a
-// real, SAME-campaign, active ambassador or it is silently dropped (the
-// donation itself must never be blocked by a bad/stale attribution value).
+// real, SAME-campaign, active ambassador or the request is refused
+// before creating a donation or recurring signup.
 //
 // Real-DB fixture. Every donation created here stays 'pending' (axios.post
 // is monkey-patched, matching test-donation-server-validation.js's
@@ -130,38 +130,18 @@ async function main() {
     assert.strictEqual(row.ambassador_id, null);
   });
 
-  await check('C. ambassador belongs to a DIFFERENT campaign -> cannot be attributed, donation still succeeds', async () => {
-    mockCardcomSuccess();
-    const result = await createDonation({
-      campaignId: campaignAId, donor: baseDonor(), amount: 30, rewards: [], participants: [],
-      ambassadorId: ambassadorOtherCampaignId,
+  for (const [label, ambassadorId] of [
+    ['C. different campaign', ambassadorOtherCampaignId],
+    ['D. missing ambassador', '00000000-0000-0000-0000-000000000000'],
+    ['E. inactive ambassador', ambassadorInactiveId],
+    ['E2. malformed ambassador', 'invalid'],
+  ]) {
+    await check(label + ' -> refuse explicit attribution', async () => {
+      await assert.rejects(createDonation({
+        campaignId: campaignAId, donor: baseDonor(), amount: 40, rewards: [], participants: [], ambassadorId,
+      }), { code: 'INVALID_DONATION_AMBASSADOR' });
     });
-    createdDonationIds.push(result.donationId);
-    const row = (await pool.query('SELECT ambassador_id FROM donations WHERE id = $1', [result.donationId])).rows[0];
-    assert.strictEqual(row.ambassador_id, null, 'cross-campaign ambassador must never be attributed');
-  });
-
-  await check('D. nonexistent ambassador id -> cannot be attributed, donation still succeeds', async () => {
-    mockCardcomSuccess();
-    const result = await createDonation({
-      campaignId: campaignAId, donor: baseDonor(), amount: 25, rewards: [], participants: [],
-      ambassadorId: '00000000-0000-0000-0000-000000000000',
-    });
-    createdDonationIds.push(result.donationId);
-    const row = (await pool.query('SELECT ambassador_id FROM donations WHERE id = $1', [result.donationId])).rows[0];
-    assert.strictEqual(row.ambassador_id, null);
-  });
-
-  await check('E. inactive/deactivated ambassador -> cannot receive new attribution', async () => {
-    mockCardcomSuccess();
-    const result = await createDonation({
-      campaignId: campaignAId, donor: baseDonor(), amount: 20, rewards: [], participants: [],
-      ambassadorId: ambassadorInactiveId,
-    });
-    createdDonationIds.push(result.donationId);
-    const row = (await pool.query('SELECT ambassador_id FROM donations WHERE id = $1', [result.donationId])).rows[0];
-    assert.strictEqual(row.ambassador_id, null);
-  });
+  }
 
   await check('F. anonymous donor through an ambassador -> attribution is still allowed (source, not donor identity)', async () => {
     mockCardcomSuccess();
