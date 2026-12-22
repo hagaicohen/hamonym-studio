@@ -5,7 +5,7 @@ import { separateLogos } from '../core/hero-options';
 import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
 import { storyMarkup } from '../public-page/parts/story-node';
 import { activeStoryBlocks, hasLegacyStorySections, sectionNodes } from '../story-builder/story-sections';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { MediaStoreService } from '../media/media-store.service';
 import { ImageProcessorService } from '../media/image-processor.service';
 import { MediaKind } from '../media/media.types';
@@ -44,6 +44,14 @@ export class WizardService {
 
   readonly step = signal(-1);
   readonly renderToken = signal(0);
+  readonly readinessChecked = signal(false);
+  readonly progress = computed(() => {
+    // The draft is mutable. The preview revision follows field edits as well as navigation.
+    this.previewToken();
+    const checks = this.checks();
+    const done = [0, 1, 2, 3, 4].map(step => !checks.some(item => item.step === step && !item.ok));
+    return { done, count: done.filter(Boolean).length };
+  });
   readonly warning = signal('');
   readonly device = signal<Device>('mobile');
   /** Bumped after state changes that the preview-pane controls depend on. */
@@ -81,6 +89,7 @@ export class WizardService {
     if (wiz.noEndDate === undefined) wiz.noEndDate = !s.content.campaignInfo.endAt;
     if (!s.content.campaignInfo.endAt) this.setManagement('funding.duration', wiz.noEndDate || this.isSimple() ? 'ongoing' : 'one-time');
     this.step.set(Number.isInteger(wiz.step) ? Math.max(-1, Math.min(5, wiz.step)) : -1);
+    this.readinessChecked.set(this.step() === 5);
     this.expanded = new Set();
     this.warning.set('');
     this.device.set(this.ctx.device());
@@ -355,8 +364,8 @@ export class WizardService {
   /** @returns true when the wizard finished. */
   next(): boolean {
     const step = this.step();
-    if (step === -1) { this.step.set(0); this.display(); return false; }
-    if (step < 5 && !this.stepOK(step)) {
+    if (step === -1) { this.goTo(0); return false; }
+    if (this.isSimple() && step < 5 && !this.stepOK(step)) {
       const item = this.checks().find(x => x.step === step && !x.ok);
       this.setWarning(`כדי להמשיך צריך להשלים: ${item?.label || 'שדות חובה'}`);
       return false;
@@ -366,21 +375,32 @@ export class WizardService {
       this.finish();
       return true;
     }
-    this.step.set(this.isSimple() ? (step === 0 ? 3 : 5) : step + 1);
-    this.display();
+    this.goTo(this.isSimple() ? (step === 0 ? 3 : 5) : step + 1);
     return false;
   }
 
   back(): void {
     const step = this.step();
     if (step < 0) return;
-    this.step.set(this.isSimple() ? (step === 5 ? 3 : step === 3 ? 0 : -1) : Math.max(-1, step - 1));
+    if (step === 0) {
+      this.step.set(-1);
+      this.setWarning('');
+      this.display();
+      return;
+    }
+    this.goTo(this.isSimple() ? (step === 5 ? 3 : 0) : step - 1);
+  }
+
+  goTo(step: number): void {
+    if (!Number.isInteger(step) || step < 0 || step > 5 || step === this.step()) return;
+    if (this.isSimple() && ![0, 3, 5].includes(step)) return;
+    if (step === 5) this.readinessChecked.set(true);
+    this.setWarning('');
+    this.step.set(step);
     this.display();
   }
 
-  goTo(step: number): void { this.step.set(step); this.display(); }
-
-  resetToWelcome(): void { this.step.set(-1); this.wiz.step = -1; this.wiz.status = 'draft'; this.display(); }
+  resetToWelcome(): void { this.readinessChecked.set(false); this.step.set(-1); this.wiz.step = -1; this.wiz.status = 'draft'; this.display(); }
 
   /** Marks the wizard complete; the component then leaves the wizard UI. */
   finish(asExistingDemo = false): void {

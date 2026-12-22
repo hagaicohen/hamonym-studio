@@ -6,19 +6,28 @@
   </nav>
   <div class="hw-layout">
     <section class="hw-form-pane">
-      <div #formContent id="hwFormContent">
+      @if (step() >= 0 && !simple()) {
+        <ham-wizard-progress class="campaign-nav" [step]="step()" (navigate)="goTo($event)" />
+      }
+      <div #formContent id="hwFormContent" [class.campaign-form]="step() >= 0 && !simple()">
         @for (token of [wizard.renderToken()]; track token) {
           @if (step() < 0) {
             <ham-welcome [organizationName]="organizerName()" />
           } @else {
-            <ham-wizard-progress [step]="step()" [simple]="simple()" [title]="parts[step()].title" [subtitle]="parts[step()].sub" />
             @if (simple()) {
+              <ham-wizard-progress [step]="step()" [simple]="true" />
               @switch (step()) {
                 @case (0) { <ng-container *ngTemplateOutlet="simpleBasics" /> }
                 @case (3) { <ng-container *ngTemplateOutlet="simpleFunding" /> }
                 @default { <ng-container *ngTemplateOutlet="ready" /> }
               }
             } @else {
+              @if (step() < 5) {
+                <header class="step-heading">
+                  <h1>{{ parts[step()].title }}</h1>
+                  <p>{{ parts[step()].sub }}</p>
+                </header>
+              }
               @switch (step()) {
                 @case (0) { <ng-container *ngTemplateOutlet="basics" /> }
                 @case (1) { <ng-container *ngTemplateOutlet="hero" /> }
@@ -36,7 +45,7 @@
         @if (step() < 0) {
           <ham-welcome-actions (begin)="next()" />
         } @else {
-          <ham-wizard-footer [step]="step()" [simple]="simple()" (next)="next()" (back)="wizard.back()" />
+          <ham-wizard-footer [step]="step()" [simple]="simple()" (next)="next()" (back)="back()" />
         }
       </div>
     </section>
@@ -102,18 +111,18 @@
 <ng-template #basics>
   <div class="hw-fields hw-basics">
     <ham-wizard-kind [kind]="wizard.kind()" (kindChange)="wizard.changeKind($event)" />
-    <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">01</span><div><strong>המסר בתמונת הפתיחה</strong><small>שם הקמפיין ותת־הכותרת על התמונה או הסרטון</small></div></div>
+    <section class="hw-form-card"><div class="hw-card-head"><div><strong>המסר בתמונת הפתיחה</strong><small>שם הקמפיין ותת־הכותרת על התמונה או הסרטון</small></div></div>
       <ham-wizard-field fieldId="campaignName" [required]="true" [error]="wizard.fieldError('campaignName')" title="שם הקמפיין" [value]="c.hero.title" placeholder="לדוגמה: בונים בית חם לילדים" (valueChange)="write('campaignName', $event)" />
       <ham-wizard-field fieldId="hwHeroSubtitle" title="תת־כותרת על ה־Hero" [value]="c.hero.subtitle" placeholder="משפט קצר מתחת לכותרת (לא חובה)" (valueChange)="write('hwHeroSubtitle', $event)" />
       <label class="hw-toggle-card"><span class="hw-toggle-copy"><strong>להציג את השם ותת־הכותרת על התמונה?</strong><small>אפשר להסתיר אותן בלי למחוק את הטקסטים</small></span><input #heroText class="hw-toggle-input" type="checkbox" role="switch" [checked]="c.hero.showText !== false && c.hero.showName !== false" (change)="wizard.setHeroText(heroText.checked)" aria-label="הצגת שם הקמפיין ותת־הכותרת"></label>
     </section>
-    <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">02</span><div><strong>בקצרה על הקמפיין</strong><small>הפרטים שיופיעו מתחת לתמונת הפתיחה</small></div></div>
+    <section class="hw-form-card"><div class="hw-card-head"><div><strong>בקצרה על הקמפיין</strong><small>הפרטים שיופיעו מתחת לתמונת הפתיחה</small></div></div>
       <ham-wizard-slug [simple]="false" [slug]="wizard.displaySlug()" [title]="c.hero.title" (slugChange)="write('hwCampaignSlug', $event)" />
       <ham-wizard-field fieldId="hwStoryHeading" title="כותרת אזור התיאור" [value]="c.title.title" placeholder="לדוגמה: נותנים תקווה לילדים" (valueChange)="write('hwStoryHeading', $event)" />
       <ham-wizard-field fieldId="hwStorySubtitle" title="תת־כותרת לתיאור (לא חובה)" [value]="c.title.subtitle" placeholder="משפט נוסף שמסביר את המטרה" (valueChange)="write('hwStorySubtitle', $event)" />
       <ham-wizard-description [error]="wizard.fieldError('campaignDescription')" [description]="c.title.description" (descriptionChange)="write('campaignDescription', $event)" />
     </section>
-    <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">03</span><div><strong>תחום ומיקום</strong><small>הסיווג מסייע בחיפוש; המיקום יוצג רק אם תבחרו לציינו</small></div></div>
+    <section class="hw-form-card"><div class="hw-card-head"><div><strong>תחום ומיקום</strong><small>הסיווג מסייע בחיפוש; המיקום יוצג רק אם תבחרו לציינו</small></div></div>
       <ham-wizard-field fieldId="hwLocation" title="איפה מתקיים הפרויקט? (לא חובה)" [value]="c.campaignInfo.location || ''" placeholder="לדוגמה: ירושלים, ארצי או אונליין" (valueChange)="write('hwLocation', $event)" />
       <ham-wizard-category-search [attr.aria-invalid]="!wizard.chosenCategory()" #categorySearch (changed)="categoryVersion.set(categoryVersion() + 1)" />
       <ham-wizard-subcategory [version]="categoryVersion()" (changed)="categorySearch.refresh()" />
@@ -200,7 +209,7 @@
     <p>{{ ok ? 'יצרנו טיוטת קמפיין עם תוכן ראשוני ודף שניתן להמשיך לעצב.' : 'צריך להשלים רק את הפרטים המסומנים. כל מה שכבר מילאתם נשמר.' }}</p>
     <div class="hw-checks">
       @for (x of all; track x.label) {
-        <button type="button" class="hw-check" (click)="wizard.goTo(x.step)"><span [class]="x.ok ? 'good' : 'missing'">{{ x.ok ? '✓' : '○' }}</span>{{ x.label }}<span class="hw-check-arrow">עריכה ←</span></button>
+        <button type="button" class="hw-check" (click)="goTo(x.step)"><span [class]="x.ok ? 'good' : 'missing'">{{ x.ok ? '✓' : '○' }}</span>{{ x.label }}<span class="hw-check-arrow">עריכה ←</span></button>
       }
     </div>
     <div class="hw-ready-note">מסלול ירוק כאן = מוכן לעיצוב בלבד. אישור עמותה, סליקה ופרסום מטופלים במסלול אישור נפרד.</div>

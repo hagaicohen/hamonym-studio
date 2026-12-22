@@ -71,7 +71,7 @@ const CALENDAR_PICK = '#huCalendarPortal [data-hu-day],#huCalendarPortal [data-h
     .end-modes button {flex:1;min-height:36px;background:transparent;border:none;border-radius:7px;color:inherit;font:inherit;cursor:pointer}
     .end-modes button[aria-pressed=true] {background:white;color:var(--accent,#216c60);font-weight:700;box-shadow:0 1px 4px #0002}
   `, ':host{display:block} [aria-invalid="true"]{display:block;border-radius:10px;outline:1px solid #dc6b6b;outline-offset:3px}'],
-  styleUrls: ['../management/fields/no-end-switch.css'],
+  styleUrls: ['../management/fields/no-end-switch.css', './wizard.component.css'],
   templateUrl: './wizard.component.html'
 })
 export class WizardComponent implements AfterViewInit {
@@ -196,7 +196,21 @@ export class WizardComponent implements AfterViewInit {
 
   onFormInteraction(): void { queueMicrotask(() => this.wizard.clearResolvedWarning()); }
 
-  next(): void { if (this.wizard.next()) this.leave(false); }
+  goTo(step: number): void {
+    this.wizard.goTo(step);
+    this.formContent().nativeElement.scrollTop = 0;
+  }
+
+  back(): void {
+    this.wizard.back();
+    this.formContent().nativeElement.scrollTop = 0;
+  }
+
+  next(): void {
+    const from = this.step();
+    if (this.wizard.next()) this.leave(false);
+    else if (from !== this.step()) this.formContent().nativeElement.scrollTop = 0;
+  }
 
   openDemoAsExisting(): void { if (this.wizard.openDemoAsExisting()) this.leave(true); }
 

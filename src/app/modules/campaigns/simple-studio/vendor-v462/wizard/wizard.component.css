@@ -1,0 +1,16 @@
+:host(#hwWizard) #hwFormContent.campaign-form {
+  min-height:0; overflow:auto; padding:18px 20px 22px;
+}
+.step-heading {margin-bottom:16px}
+.step-heading h1 {font-size:23px; line-height:1.25; color:#254d40; margin:0}
+.step-heading p {font-size:13px; line-height:1.5; margin:5px 0 0; color:#597367}
+#hwFormContent.campaign-form .hw-fields {gap:14px; grid-template-columns:minmax(0,1fr)}
+#hwFormContent.campaign-form .hw-form-card {
+  padding:14px 0 0; border:0; border-top:1px solid #dce5df;
+  border-radius:0; box-shadow:none; gap:12px; grid-template-columns:minmax(0,1fr);
+}
+#hwFormContent.campaign-form .hw-card-head {border:0; padding:0}
+@media (max-width:700px) {
+  .step-heading h1 {font-size:20px}
+  .step-heading {margin-bottom:12px}
+}
