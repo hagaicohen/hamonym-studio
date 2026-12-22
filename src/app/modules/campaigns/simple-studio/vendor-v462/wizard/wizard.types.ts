@@ -43,7 +43,7 @@ export interface WizardCampaign {
   content: {
     hero: {
       title: string; subtitle: string; image?: string; video?: string; mediaType?: string;
-      splitEnabled?: boolean; showText?: boolean; showTextMobile?: boolean; orgLogo?: string; showOrgLogo?: boolean; slides?: string[];
+      splitEnabled?: boolean; splitDescription?: boolean; splitIdentity?: string; showName?: boolean; showText?: boolean; showTextMobile?: boolean; orgLogo?: string; showOrgLogo?: boolean; slides?: string[];
     };
     title: { title: string; subtitle: string; description: string; showSubtitleMobile?: boolean };
     campaignInfo: {

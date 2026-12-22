@@ -469,6 +469,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         desktopAnimate: true, mobileAnimate: true,
       });
       doc.content.hero.mediaRadius = 0;
+      doc.content.hero.splitIdentity = 'overlay';
+      doc.content.hero.splitDescription = true;
       doc.content.hero.logoAnchor = 'bottom-right';
       doc.content.hero.logoBelowText = false;
       doc.content.hero.logoWidth = 64;

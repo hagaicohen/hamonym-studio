@@ -119,6 +119,10 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     #preview.preview .ham-hero-catalog-frame > [data-part="campaignInfo"] {margin:0!important;border:0!important;border-radius:0!important;border-top:1px solid #e4ebe7!important}
     #preview.preview .ham-hero-catalog-frame .catalog-info-strip {border:0!important;border-radius:0!important;margin:0!important}
 
+    /* The legacy desktop panorama clips the image at both levels. Only an
+       explicit campaign radius takes precedence over that frame. */
+    #preview.preview.desktop.layout-panorama > [data-part="hero"][data-media-radius],
+    #preview.preview.desktop.layout-panorama > [data-part="hero"][data-media-radius] > .hero,
     #preview.preview [data-part="hero"][data-media-radius],
     #preview.preview [data-part="hero"][data-media-radius] > .hero,
     #preview.preview .cex-panel-media:has([data-media-radius]) {

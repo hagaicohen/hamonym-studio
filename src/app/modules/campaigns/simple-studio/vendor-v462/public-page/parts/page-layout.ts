@@ -336,7 +336,8 @@ function splitHero(input: LayoutInput, layout: PageLayout, page: PageNode, body:
   if (!hero) return;
   const settings = input.campaign['content'].hero;
   layout.splitHero = true;
-  layout.splitIdentity = settings.mediaType === 'video' || settings.splitIdentity !== 'overlay';
+  layout.splitIdentity = settings.splitIdentity !== 'overlay' ||
+    (settings.mediaType === 'video' && !settings.splitDescription);
   const opening = new PageNode('box', 'split-opening', 'section', ['ham-split-opening']);
   if (input.campaign['content'].stats?.archiveMetrics) opening.addClass('ham-archive-split-opening');
   if (input.campaign['content'].campaignInfo?.attachToHero === true) opening.addClass('ham-hero-catalog-frame');

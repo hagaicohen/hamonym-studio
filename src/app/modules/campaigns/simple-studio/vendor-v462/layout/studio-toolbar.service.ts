@@ -142,6 +142,9 @@ export class StudioToolbarService implements OnDestroy {
     const doc = this.state.current as any;
     ensureComponentDefaults(doc);
     const c = doc.content;
+    c.hero.mediaRadius = 0;
+    c.hero.splitIdentity = 'overlay';
+    c.hero.splitDescription = true;
     c.hero.title = ''; c.hero.subtitle = ''; c.hero.tag = ''; c.hero.image = ''; c.hero.video = ''; c.hero.videoPoster = ''; c.hero.orgLogo = ''; c.hero.slides = [];
     c.title.title = ''; c.title.subtitle = ''; c.title.description = '';
     c.campaignInfo.manager = ''; c.campaignInfo.role = ''; c.campaignInfo.photo = ''; c.campaignInfo.location = ''; c.campaignInfo.category = ''; c.campaignInfo.subcategory = ''; c.campaignInfo.endAt = '';

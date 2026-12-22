@@ -519,8 +519,10 @@ export class ManagementModelService {
         }
       };
       if (m?.readinessTrackingV0111 && !m?.suppressPreviewGuidanceAfterReset) {
-        guide(c.title, 'title', GUIDANCE.belowTitle, demo.title.title, 'content.belowTitle');
-        guide(c.title, 'subtitle', GUIDANCE.belowSubtitle, demo.title.subtitle, 'content.belowSubtitle');
+        if (!(hero.splitEnabled && hero.splitDescription)) {
+          guide(c.title, 'title', GUIDANCE.belowTitle, demo.title.title, 'content.belowTitle');
+          guide(c.title, 'subtitle', GUIDANCE.belowSubtitle, demo.title.subtitle, 'content.belowSubtitle');
+        }
         guide(c.title, 'description', GUIDANCE.shortText, demo.title.description, 'content.shortText');
         guide(c.hero, 'title', GUIDANCE.heroTitle, demo.hero.title, 'meta.name');
         guide(c.hero, 'subtitle', GUIDANCE.heroSubtitle, demo.hero.subtitle, 'content.heroSubtitle');

@@ -41,7 +41,7 @@ let nextSummaryId = 0;
         </div>
       }
     }
-    @if (parts.layout.splitIdentity) {
+    @if (parts.layout.splitIdentity || splitDescription) {
       <div class="ham-split-identity" [class.ham-archive-summary-logo]="archiveDefaultSummaryLogo">
         @if (besideLogo) {
           <img class="ham-split-logo" [style.order]="besideLogo.position === 'beside-left' ? 1 : 0"
@@ -49,8 +49,25 @@ let nextSummaryId = 0;
         }
         @if (splitLogo) {<img class="ham-split-logo" [src]="splitLogo" alt="לוגו הקמפיין">}
         <div>
+          @if (splitDescription) {
+            @if (t['title'] && t['title'] !== parts.campaign['content'].hero.title) {
+              @if (directTitleEnabled) {
+                <ham-canvas-text tag="h2" textClass="ham-split-heading" [target]="bodyTitleTarget" [headingStyle]="headingStyle" [value]="text(t['title'])" />
+              } @else {
+                <h2 class="ham-split-heading" [attr.style]="headingStyle">{{ text(t['title']) }}</h2>
+              }
+            }
+            @if (showSubtitle) {
+              @if (canEditBodyText('subtitle')) {
+                <ham-canvas-text tag="p" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle" [value]="text(t['subtitle'])" />
+              } @else {
+                <p [attr.style]="subtitleStyle">{{ text(t['subtitle']) }}</p>
+              }
+            }
+          } @else {
           @if (parts.campaign['content'].hero.showText !== false || parts.campaign['content'].hero.showTextMobile !== false) {@if (canEditBodyText(splitTitleTarget)) {<ham-canvas-text tag="h1" textClass="ham-split-heading" [target]="splitTitleTarget" [headingStyle]="splitHeadingFont ? 'font-family:' + splitHeadingFont : ''" [value]="text(parts.campaign['content'].hero.title || t['title'])" />} @else {<h1 class="ham-split-heading" [style.font-family]="splitHeadingFont">{{ parts.campaign['content'].hero.title || t['title'] }}</h1>}}
           @if (parts.campaign['content'].hero.subtitle) {@if (canEditBodyText(textTargets.heroSubtitle)) {<ham-canvas-text tag="p" [target]="textTargets.heroSubtitle" [headingStyle]="splitSubtitleFont ? 'font-family:' + splitSubtitleFont : ''" [value]="text(parts.campaign['content'].hero.subtitle)" />} @else {<p [style.font-family]="splitSubtitleFont">{{ parts.campaign['content'].hero.subtitle }}</p>}}
+          }
         </div>
       </div>
     }
@@ -164,9 +181,13 @@ export class TitlePartComponent extends PagePart {
   get archiveDefaultSummaryLogo(): boolean {
     return !!this.archiveSummary && !this.summaryLogoPosition;
   }
+  get splitDescription(): boolean {
+    return !this.parts.layout.splitIdentity && this.parts.campaign['content'].hero.splitDescription === true
+      && (!!this.t['title'] || this.showSubtitle);
+  }
   get besideLogo() {
     const slot = this.parts.campaign['content'].hero.contentLogo;
-    return this.parts.layout.splitIdentity && slot?.visible && slot.logo &&
+    return (this.parts.layout.splitIdentity || this.splitDescription) && slot?.visible && slot.logo &&
       ['beside-left','beside-right'].includes(slot.position) ? slot : null;
   }
   get splitLogo(): string {

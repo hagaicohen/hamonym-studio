@@ -102,10 +102,10 @@
 <ng-template #basics>
   <div class="hw-fields hw-basics">
     <ham-wizard-kind [kind]="wizard.kind()" (kindChange)="wizard.changeKind($event)" />
-    <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">01</span><div><strong>המסר בתמונת הפתיחה</strong><small>שני המשפטים שיופיעו על תמונת ה־Hero או על הסרטון</small></div></div>
-      <ham-wizard-field fieldId="campaignName" [required]="true" [error]="wizard.fieldError('campaignName')" title="איך קוראים לקמפיין?" [value]="c.hero.title" placeholder="לדוגמה: בונים בית חם לילדים" (valueChange)="write('campaignName', $event)" />
+    <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">01</span><div><strong>המסר בתמונת הפתיחה</strong><small>שם הקמפיין ותת־הכותרת על התמונה או הסרטון</small></div></div>
+      <ham-wizard-field fieldId="campaignName" [required]="true" [error]="wizard.fieldError('campaignName')" title="שם הקמפיין" [value]="c.hero.title" placeholder="לדוגמה: בונים בית חם לילדים" (valueChange)="write('campaignName', $event)" />
       <ham-wizard-field fieldId="hwHeroSubtitle" title="תת־כותרת על ה־Hero" [value]="c.hero.subtitle" placeholder="משפט קצר מתחת לכותרת (לא חובה)" (valueChange)="write('hwHeroSubtitle', $event)" />
-      <label class="hw-toggle-card"><span class="hw-toggle-copy"><strong>להציג את הכותרת ותת־הכותרת על התמונה?</strong><small>אפשר להסתיר אותן בלי למחוק את הטקסטים</small></span><input #heroText class="hw-toggle-input" type="checkbox" role="switch" [checked]="c.hero.showText !== false" (change)="wizard.setHeroText(heroText.checked)" aria-label="הצגת הכותרת ותת־הכותרת על תמונת הקמפיין"></label>
+      <label class="hw-toggle-card"><span class="hw-toggle-copy"><strong>להציג את השם ותת־הכותרת על התמונה?</strong><small>אפשר להסתיר אותן בלי למחוק את הטקסטים</small></span><input #heroText class="hw-toggle-input" type="checkbox" role="switch" [checked]="c.hero.showText !== false && c.hero.showName !== false" (change)="wizard.setHeroText(heroText.checked)" aria-label="הצגת שם הקמפיין ותת־הכותרת"></label>
     </section>
     <section class="hw-form-card"><div class="hw-card-head"><span class="hw-card-symbol">02</span><div><strong>בקצרה על הקמפיין</strong><small>הפרטים שיופיעו מתחת לתמונת הפתיחה</small></div></div>
       <ham-wizard-slug [simple]="false" [slug]="wizard.displaySlug()" [title]="c.hero.title" (slugChange)="write('hwCampaignSlug', $event)" />

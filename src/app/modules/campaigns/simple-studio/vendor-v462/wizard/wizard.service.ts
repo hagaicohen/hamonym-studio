@@ -412,6 +412,12 @@ export class WizardService {
 
   writeField(key: string, val: string): void {
     const s = this.state(), c = s.content;
+    if (['campaignName', 'hwStoryHeading', 'hwStorySubtitle'].includes(key) && !c.hero.splitDescription) {
+      // Adopt separate headings on an explicit edit, never when loading a legacy draft.
+      if (c.hero.splitEnabled) separateLogos(c.hero);
+      c.hero.splitIdentity = 'overlay';
+      c.hero.splitDescription = true;
+    }
     switch (key) {
       case 'hwCampaignSlug': c.share.url = 'https://hamonym.com/campaign/' + encodeURIComponent(this.cleanSlug(val) || 'demo'); break;
       case 'campaignName': c.hero.title = val; break;
@@ -468,7 +474,14 @@ export class WizardService {
   }
 
   setHeroMedia(type: 'image' | 'video'): void { this.state().content.hero.mediaType = type; this.display(); }
-  setHeroText(show: boolean): void { const h = this.state().content.hero; h.showText = show; h.showTextMobile = show; this.saveDraft(); this.refreshPreview(); }
+  setHeroText(show: boolean): void {
+    const hero = this.state().content.hero;
+    hero.showName = show;
+    hero.showText = show;
+    hero.showTextMobile = show;
+    this.saveDraft();
+    this.refreshPreview();
+  }
 
   setSimpleIdentity(mode: 'avatar' | 'logo'): void {
     if (!this.isSimple()) return;
