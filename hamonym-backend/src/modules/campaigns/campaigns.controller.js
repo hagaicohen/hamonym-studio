@@ -213,6 +213,7 @@ exports.getCampaignById =
 
       const campaign =
         await service.getCampaignById({
+          includeDisplayManager: req.query?.displayManager === '1',
 
           userId:
             req.user.id,
@@ -222,6 +223,7 @@ exports.getCampaignById =
 
         });
 
+      if (req.query?.displayManager === '1') res.set('Cache-Control','private, no-store');
       res.json(
         campaign
       );

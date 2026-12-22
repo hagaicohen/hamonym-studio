@@ -1,3 +1,4 @@
+const displayManager = require('./display-manager');
 const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const { sanitizeStoryLayout } = require('./studio-rich-text');
@@ -290,10 +291,15 @@ exports.createCampaign =
       throw err;
     }
 
+    displayManager.checkLayout(data.layout);
+    if (data.layout?.simpleStudio?.management?.managerRevision && !data.display_manager) {
+      throw designError(400, 'Manager details required');
+    }
+    const transaction = data.display_manager !== undefined ? await db.connect() : null;
     try {
-
+      if (transaction) await transaction.query('BEGIN');
       const result =
-        await db.query(
+        await (transaction || db).query(
 
           `
           INSERT INTO campaigns (
@@ -502,14 +508,16 @@ exports.createCampaign =
         );
 
       const campaign = result.rows[0];
-      await syncAmbassadors(campaign.id, data.ambassadors);
-      await syncRegistrationOptions(campaign.id, data.registration_options);
-      campaign.registration_options = await getRegistrationOptions(campaign.id);
+      await displayManager.save(transaction, campaign, null, data.display_manager, userId);
+      await syncAmbassadors(campaign.id, data.ambassadors, transaction || db);
+      await syncRegistrationOptions(campaign.id, data.registration_options, transaction);
+      campaign.registration_options = await getRegistrationOptions(campaign.id, transaction);
+      if (transaction) await transaction.query('COMMIT');
       require('../dashboard/dashboard.service').invalidateDashboard(campaign.entity_id);
       return campaign;
 
     } catch (err) {
-
+      if (transaction) await transaction.query('ROLLBACK');
       if (
         err.code === '23505'
       ) {
@@ -521,8 +529,7 @@ exports.createCampaign =
       }
 
       throw err;
-
-    }
+    } finally { transaction?.release(); }
 
   };
 
@@ -532,7 +539,7 @@ exports.createCampaign =
 |--------------------------------------------------------------------------
 */
 
-async function syncAmbassadors(campaignId, ambassadors) {
+async function syncAmbassadors(campaignId, ambassadors, client = db) {
   if (!Array.isArray(ambassadors) || ambassadors.length === 0) return;
 
   // The Builder submits each ambassador's personal link straight from client
@@ -562,19 +569,19 @@ async function syncAmbassadors(campaignId, ambassadors) {
 
   // Delete rows whose slugs are no longer in the list
   if (incomingSlugs.length > 0) {
-    await db.query(
+    await client.query(
       `DELETE FROM campaign_ambassadors
        WHERE campaign_id = $1
          AND slug NOT IN (${incomingSlugs.map((_, i) => `$${i + 2}`).join(',')})`,
       [campaignId, ...incomingSlugs]
     );
   } else {
-    await db.query('DELETE FROM campaign_ambassadors WHERE campaign_id = $1', [campaignId]);
+    await client.query('DELETE FROM campaign_ambassadors WHERE campaign_id = $1', [campaignId]);
   }
 
   for (const a of ambassadors) {
     if (!a.slug || !(a.fullName || a.full_name)) continue;
-    await db.query(
+    await client.query(
       `INSERT INTO campaign_ambassadors
          (campaign_id, full_name, phone, email, goal_amount, personal_message, slug)
        VALUES ($1,$2,$3,$4,$5,$6,$7)
@@ -720,6 +727,7 @@ exports.getMyCampaigns =
 
 exports.getCampaignById =
   async ({
+    includeDisplayManager = false,
     userId,
     campaignId
   }) => {
@@ -760,6 +768,7 @@ exports.getCampaignById =
 
     const campaign = result.rows[0] || null;
     if (campaign) {
+      if (includeDisplayManager) campaign.display_manager = await displayManager.editor(db, campaign, userId);
       if (campaign.ambassador_count == null) delete campaign.ambassador_count;
       if (studioDesignEnabled(campaign)) campaign.studio_design_enabled = true;
       campaign.registration_options = await getRegistrationOptions(campaign.id);
@@ -886,6 +895,7 @@ function studioDocumentFingerprint(document) {
 }
 
 const studioSaveColumns = new Set([
+  'display_manager',
   'layout', 'slug', 'title', 'target_amount', 'cover_image_url', 'video_url', 'hero_type',
   'start_date', 'end_date', 'campaign_lifecycle', 'rewards', 'registration_options',
 ]);
@@ -1107,6 +1117,8 @@ exports.updateCampaign =
       throw new Error('Invalid campaign location');
     }
     data = { ...data };
+    const managerUpdate = data.display_manager;
+    if (managerUpdate !== undefined && !data.layout?.simpleStudio) throw designError(400, 'Campaign document required');
     delete data.registration_options;
 
     data =
@@ -1158,12 +1170,14 @@ exports.updateCampaign =
       if (data.status === 'published') {
         await exports.lockForPublication(transaction, campaignId, { userId, entityId: campaignResult.rows[0].entity_id });
       }
+      let previousLayout;
       if (protectLayout) {
         const { rows: [latest] } = await transaction.query(
           'SELECT entity_id, is_locked, layout FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
         if (!latest) throw new Error('Campaign not found');
         if (latest.is_locked) throw new Error('Campaign is locked');
         if (latest.entity_id !== campaignResult.rows[0].entity_id) throw new Error('Unauthorized');
+        previousLayout = latest.layout;
         let incomingLayout = data.layout;
         if (studioHeroChanges) {
           if (studioDocumentFingerprint(latest.layout?.simpleStudio) !== studioBaseFingerprint) {
@@ -1213,8 +1227,9 @@ exports.updateCampaign =
         );
 
       const campaign = result.rows[0];
+      if (protectLayout) await displayManager.save(transaction, campaign, previousLayout, managerUpdate, userId);
       if (data.ambassadors !== undefined) {
-        await syncAmbassadors(campaignId, data.ambassadors);
+        await syncAmbassadors(campaignId, data.ambassadors, transaction || db);
       }
       await syncRegistrationOptions(campaignId, registrationOptions, transaction);
       campaign.registration_options = await getRegistrationOptions(campaignId, transaction);
@@ -1309,6 +1324,13 @@ exports.getCampaignBySlugPublic = async (slug) => {
   );
   const campaign = result.rows[0] || null;
   if (campaign) {
+    const studio = campaign.layout?.simpleStudio;
+    if (studio?.management?.managerRevision) {
+      // Legacy public consumers also read manager_name. Never change the underlying owner.
+      campaign.manager_name = studio.content.campaignInfo.manager;
+    }
+    const contact = await displayManager.published(db, campaign);
+    if (contact) campaign.manager_contact = contact;
     // Published public donation pages use the configured donation rail, independently of transaction availability.
     campaign.donation_provider = getDonationProvider().name;
     // internal-only fields -- SELECT c.* pulls the whole row for the
