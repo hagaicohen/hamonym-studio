@@ -1,3 +1,4 @@
+const recurringAttribution = require('./recurring-attribution');
 const donationAccess = require('./donation-access');
 ﻿const db    = require('../../db/db');
 const { getDonationProvider } = require('../payment/donation-provider');
@@ -123,16 +124,18 @@ async function finalizeSuccessfulRecurringCharge(instruction, { amount, provider
          SELECT DISTINCT checkout_user_id FROM donations
          WHERE recurring_instruction_id = $7 AND checkout_user_id IS NOT NULL
            AND status = 'paid'
-       )
+       ), ${recurringAttribution.signup}
        INSERT INTO donations (
          campaign_id, entity_id, amount, donor_name, donor_email, donor_phone,
          rewards, status, recurring_instruction_id, provider_reference,
          provider_row_id, provider_status_code, completed_at,
          currency, fx_status, fx_rate, fx_rate_source, fx_rate_date,
-         donor_user_id, checkout_user_id
+         donor_user_id, checkout_user_id, is_anonymous, ambassador_id
        ) VALUES ($1,$2,$3,$4,$5,$6,'[]','paid',$7,$8,$9,$10,NOW(),$11,$12,$13,$14,$15,
                  (SELECT checkout_user_id FROM checkout_owner),
-                 (SELECT checkout_user_id FROM checkout_owner))
+                 (SELECT checkout_user_id FROM checkout_owner),
+                 COALESCE((SELECT is_anonymous FROM signup), TRUE),
+                 (SELECT ambassador_id FROM signup))
        RETURNING id, amount_ils`,
       [
         instruction.campaign_id, instruction.entity_id, amount,

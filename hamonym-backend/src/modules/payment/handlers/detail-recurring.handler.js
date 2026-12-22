@@ -1,3 +1,4 @@
+const recurringAttribution = require('../../donations/recurring-attribution');
 const { safeErrorMeta } = require('../../../middleware/safe-log');
 const db = require('../../../db/db');
 const emailService = require('../../email/email.service');
@@ -144,11 +145,14 @@ exports.handle = async (payload) => {
   // invented human description — see the Hamonym decision this implements.
   const rawStatus = payload.Status ? String(payload.Status).toLowerCase() : 'unknown';
   const failedRes = await db.query(
-    `INSERT INTO donations (
+    `WITH ${recurringAttribution.signup}
+     INSERT INTO donations (
        campaign_id, entity_id, amount, donor_name, donor_email, donor_phone,
        rewards, status, recurring_instruction_id, provider_reference,
-       provider_row_id, provider_status_code, failure_reason, completed_at, currency
-     ) VALUES ($1,$2,$3,$4,$5,$6,'[]','failed',$7,$8,$9,$10,$11,NOW(),$12)
+       provider_row_id, provider_status_code, failure_reason, completed_at, currency, is_anonymous, ambassador_id
+     ) VALUES ($1,$2,$3,$4,$5,$6,'[]','failed',$7,$8,$9,$10,$11,NOW(),$12,
+               COALESCE((SELECT is_anonymous FROM signup), TRUE),
+               (SELECT ambassador_id FROM signup))
      RETURNING id`,
     [
       instruction.campaign_id, instruction.entity_id, amount,
