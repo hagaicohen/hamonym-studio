@@ -1,3 +1,4 @@
+import { DISPLAY_MANAGER, ManagerProfile } from './manager-profile';
 import { parseIsoDate } from '../management/management-model.service';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { separateLogos } from '../core/hero-options';
@@ -522,10 +523,22 @@ export class WizardService {
     this.saveDraft();
   }
 
+  managerPhoto():string {
+    return this.store.resolve(this.state().content.campaignInfo.photo || '');
+  }
+
+  chooseDisplayManager(profile:ManagerProfile):void {
+    const s=this.state();
+    Object.assign(s.content.campaignInfo,profile);
+    s.management.managerSource=DISPLAY_MANAGER;
+    this.saveDraft();
+    this.refreshPreview();
+  }
+
   chooseManager(name:string): void {
     const s=this.state();
     const info=s.content.campaignInfo;
-    if (info.manager===name) return;
+    if (info.manager===name && s.management.managerSource!==DISPLAY_MANAGER) return;
     info.manager=name;
     info.photo='';
     info.role='';

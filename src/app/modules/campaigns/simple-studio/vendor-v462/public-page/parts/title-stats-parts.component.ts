@@ -1,3 +1,9 @@
+import { AdminMobileDetailsComponent } from '../../../../../../shared/components/admin-mobile/admin-mobile-presentation';
+import { StoryHtmlDirective } from './story-part.component';
+import { storyMarkup } from './story-node';
+import { StoryContent, activeStoryBlocks, sectionNodes } from '../../story-builder/story-sections';
+import { sanitizeStudioRichHtml } from '../../../../../../shared/utils/sanitize-rich-html';
+import { DISPLAY_MANAGER } from '../../wizard/manager-profile';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
 import { CanvasTextTarget, CANVAS_TEXT_TARGETS, STUDIO_DIRECT_EDIT } from '../../preview/canvas-edit-targets';
 import { STUDIO_CANVAS_SELECTION } from '../../preview/canvas-edit-targets';
@@ -19,7 +25,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HmIconComponent } from '../../../../../../shared/ui/design-system/icon.component';
 import { STUDIO_AMBASSADOR_COUNT, visibleStudioAmbassadorCount } from '../../../../utils/ambassador-count';
 
-let nextSummaryId = 0;
+
 
 /**
  * The campaign's title block below the Hero (old core `renderPreview`, part `title`): the title, the
@@ -31,7 +37,7 @@ let nextSummaryId = 0;
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CanvasTextComponent],
+  imports: [CanvasTextComponent, AdminMobileDetailsComponent, StoryHtmlDirective],
   host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title', '[attr.tabindex]': 'canvasTabIndex' },
   template: `@if (parts.layout.splitHero) {
     @if (parts.campaign['content'].hero.contentLogo; as slot) {
@@ -73,15 +79,26 @@ let nextSummaryId = 0;
     }
     @if (summaryVisible) {
       @if (canEditBodyText('description')) {
-        <ham-canvas-text tag="p" textClass="ham-split-summary" [target]="textTargets.description" [headingStyle]="descriptionStyle" [value]="text(t['description'])" />
+        <ham-canvas-text #summary tag="p" [textClass]="summaryLines>0 ? 'ham-split-summary ham-text-clamped' : 'ham-split-summary'"
+          [style.--ham-summary-lines]="summaryLines" [target]="textTargets.description" [headingStyle]="descriptionStyle" [value]="editableSummary" />
+      } @else if (richSummary) {
+        <div #summary class="ham-split-summary" [class.ham-text-clamped]="summaryLines>0"
+          [style.--ham-summary-lines]="summaryLines" [hamStoryHtml]="richSummary"></div>
       } @else {
-      <p #summary [id]="summaryId" class="ham-split-summary"
-        [class.ham-text-clamped]="!expanded && summaryLines > 0" [style.--ham-summary-lines]="summaryLines" data-reward-clamp>{{ text(t['description']) }}</p>
-        <button [hidden]="!summaryTruncated && !expanded" type="button" class="ham-summary-expand" [attr.aria-controls]="summaryId" [attr.aria-expanded]="expanded"
-          (click)="toggleSummary($event)">{{ expanded ? 'קראו פחות' : 'קראו עוד' }}</button>
+        <p #summary class="ham-split-summary" [class.ham-text-clamped]="summaryLines>0"
+          [style.--ham-summary-lines]="summaryLines" data-reward-clamp>{{description}}</p>
+      }
+      @if (summaryTruncated && summaryLines>0) {
+        <hm-admin-mobile-details #details [centered]="true" triggerLabel="קראו עוד" heading="על הקמפיין">
+          @if (richSummary) {<div class="ham-summary-copy" [hamStoryHtml]="richSummary"></div>}
+          @else {<div class="ham-summary-copy">{{description}}</div>}
+          @if (hasFullStory) {
+            <button type="button" class="ham-full-story" (click)="details.close(); goToStory()">לסיפור הקמפיין המלא</button>
+          }
+        </hm-admin-mobile-details>
       }
     }
-  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {@if (canEditBodyText('subtitle')) {<ham-canvas-text tag="p" textClass="campaign-short-subtitle" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'" [value]="text(t['subtitle'])" />} @else {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong></div></div>}@if (summaryVisible) {@if (canEditBodyText('description')) {<ham-canvas-text tag="p" textClass="campaign-short-description" [target]="textTargets.description" [headingStyle]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'" [value]="text(t['description'])" />} @else {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}}</div></div></div>}`
+  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {@if (canEditBodyText('subtitle')) {<ham-canvas-text tag="p" textClass="campaign-short-subtitle" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'" [value]="text(t['subtitle'])" />} @else {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong>@if (displayProfile && ci['role']) {<small>{{ci['role']}}</small>}</div></div>}@if (summaryVisible) {@if (canEditBodyText('description')) {<ham-canvas-text tag="p" textClass="campaign-short-description" [target]="textTargets.description" [headingStyle]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'" [value]="text(t['description'])" />} @else {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}}</div></div></div>}`
 })
 export class TitlePartComponent extends PagePart {
   readonly textTargets = CANVAS_TEXT_TARGETS;
@@ -124,27 +141,33 @@ export class TitlePartComponent extends PagePart {
   descriptionAlign = '';
   showSubtitle = false;
   showManager = false;
+  displayProfile = false;
   photo = '';
-  get expanded(): boolean { return !!this.description && this.parts.openSummaryCopy === this.description; }
   summaryTruncated = false;
-  readonly summaryId = 'ham-split-summary-' + ++nextSummaryId;
-  private summaryElement?: HTMLParagraphElement;
+  richSummary:string|null=null;
+  hasFullStory=false;
+  private readonly titleHost = inject(ElementRef<HTMLElement>);
+  private summaryElement?: HTMLElement;
   private summaryObserver?: ResizeObserver;
   private summaryFrame?: number;
   private measuredWidth = 0;
-  private description = '';
+  private measuredHeight = 0;
+  description = '';
+  editableSummary = '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly fontsChanged = () => this.scheduleSummaryMeasurement();
 
-  @ViewChild('summary') set summary(element: ElementRef<HTMLParagraphElement> | undefined) {
+  @ViewChild('summary',{read:ElementRef}) set summary(element: ElementRef<HTMLElement> | undefined) {
     this.summaryObserver?.disconnect();
-    this.summaryElement = element?.nativeElement;
+    const node=element?.nativeElement;
+    this.summaryElement=node?.matches('ham-canvas-text') ? node.querySelector('p') ?? undefined : node;
     this.measuredWidth = 0;
     if (!this.summaryElement) return;
     if (typeof ResizeObserver !== 'undefined') {
       this.summaryObserver = new ResizeObserver(([entry]) => {
         const width = entry.contentRect.width;
-        if (width !== this.measuredWidth) {
+        if (width !== this.measuredWidth || entry.contentRect.height !== this.measuredHeight) {
+          this.measuredHeight=entry.contentRect.height;
           this.measuredWidth = width;
           this.scheduleSummaryMeasurement();
         }
@@ -158,7 +181,7 @@ export class TitlePartComponent extends PagePart {
     if (!this.summaryElement || this.summaryFrame !== undefined) return;
     this.summaryFrame = requestAnimationFrame(() => {
       this.summaryFrame = undefined;
-      if (this.expanded) return;
+
       const truncated = !!this.summaryElement && this.summaryLines > 0 && isClippedText(this.summaryElement);
       if (this.summaryTruncated !== truncated) {
         this.summaryTruncated = truncated;
@@ -166,12 +189,18 @@ export class TitlePartComponent extends PagePart {
       }
     });
   }
-  toggleSummary(event: Event): void {
-    event.stopPropagation();
-    this.parts.openSummaryCopy = this.expanded ? '' : this.description;
-    // The shared public page is mounted outside Angular's application view tree.
-    this.update();
-    this.scheduleSummaryMeasurement();
+  goToStory():void {
+    const root:Element|null=this.titleHost.nativeElement.closest('#preview');
+    const story=root?.querySelector<HTMLElement>('[data-part="story"]');
+    if (!story || !this.hasFullStory) return;
+    if (this.parts.layout.mobileTabs?.some(t=>t.id==='story')) {
+      this.parts.setMobileTab('story');
+      this.parts.selectMobileTab('story');
+    } else if (this.parts.layout.tabs?.some(t=>t.id==='story')) {
+      this.parts.setPanoramaTab('story');
+      this.parts.selectPanoramaTab('story');
+    }
+    requestAnimationFrame(()=>{ if (story.isConnected) story.scrollIntoView({block:'start'}); });
   }
   get summaryLines(): number { return Number(this.parts.campaign['content'].hero.splitSummaryLines ?? 5); }
   private readonly archiveSummary = inject(ARCHIVE_READ_ONLY, {optional:true});
@@ -200,7 +229,7 @@ export class TitlePartComponent extends PagePart {
   }
   get summaryVisible(): boolean {
     const hero = this.parts.campaign['content'].hero;
-    if (!this.t['description']) return false;
+    if (!this.t['description'] || (this.parts.layout.splitHero && !this.editableSummary.trim())) return false;
     if (this.parts.device() === 'mobile') return true;
     if (this.parts.layout.splitHero) return hero.splitSummaryDesktop !== 'hidden';
     return hero.splitEnabled === undefined || hero.splitRegularSummaryDesktop === true;
@@ -226,9 +255,13 @@ export class TitlePartComponent extends PagePart {
     const description = this.text(this.t['description']);
     if (description !== this.description) {
       this.description = description;
-      if (this.description && this.parts.openSummaryCopy !== this.description) this.parts.openSummaryCopy = '';
+      this.richSummary = storyMarkup(description);
+      this.editableSummary = this.richSummary ? summaryText(description) : description;
       this.summaryTruncated = false;
     }
+    const layout=this.parts.layout;
+    this.hasFullStory=layout.splitHero && layout.top.some(n=>(n.t==='part' && n.id==='story') || !!n.find('story'))
+      && hasSeparateStory(campaign['content'].story,description);
     this.scheduleSummaryMeasurement();
     this.ci = campaign['content'].campaignInfo;
     this.headingStyle = titleStyle(this.t);
@@ -236,6 +269,7 @@ export class TitlePartComponent extends PagePart {
     this.descriptionStyle = titleDescriptionStyle(this.t);
     this.descriptionAlign = this.text(this.t['descriptionAlign'] || this.t['textAlign'] || 'right');
     this.showSubtitle = !!this.t['subtitle'] && (this.parts.device() !== 'mobile' || this.t['showSubtitleMobile'] !== false);
+    this.displayProfile = campaign['management']?.managerSource===DISPLAY_MANAGER;
     this.showManager = this.ci['layout'] === 'story' && !!this.ci['showManager'] && !!campaign['visible'].campaignInfo;
     this.photo = this.parts.safe(this.ci['photo']);
   }
@@ -532,4 +566,22 @@ export class StatsPartComponent extends PagePart {
     this.donorDetails = (s['showDonors'] ? `${asText(s['donors'] ?? 0)} תורמים` : '');
     this.dayDetails = (s['showDays'] ? `${asText(s['days'])} ימים נותרו` : '');
   }
+}
+
+function summaryText(raw:unknown):string {
+  const text=String(raw??'');
+  const markup=storyMarkup(text);
+  if (!markup && !text.includes('&')) return text.replace(/\s+/g,' ').trim();
+  const template=document.createElement('template');
+  template.innerHTML=sanitizeStudioRichHtml(markup??text);
+  return (template.content.textContent??'').replace(/\s+/g,' ').trim();
+}
+
+export function hasSeparateStory(story:StoryContent|undefined,description:string):boolean {
+  if (!story) return false;
+  const nodes=sectionNodes(activeStoryBlocks(story));
+  const body=nodes.filter(n=>n.type==='text').map(n=>summaryText(n.value)).filter(Boolean).join(' ');
+  return (!!body && body!==summaryText(description)) || nodes.some(n=>
+    ((n.type==='image'||n.type==='video') && !!String(n.value??'').trim()) ||
+    (n.type==='gallery' && Array.isArray(n['images']) && n['images'].some(Boolean)));
 }

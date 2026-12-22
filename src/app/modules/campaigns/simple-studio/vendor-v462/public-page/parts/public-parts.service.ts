@@ -109,7 +109,6 @@ export class PublicPartsService implements OnDestroy {
 
   /** Disclosure state belongs to the current campaign page, including responsive re-renders. */
   readonly openRewardCopy = new Set<string>();
-  openSummaryCopy = '';
 
   /** The block under the editor's pointer (the core's contextual edit launcher: `ham-preview-edit-hover`). */
   private hover: string | null = null;

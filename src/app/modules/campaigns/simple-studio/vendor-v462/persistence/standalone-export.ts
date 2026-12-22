@@ -3,6 +3,27 @@ import { rewardCardLayout } from '../public-page/cards/reward-display';
 
 function bindStandaloneRead(root: ParentNode, isClipped: typeof isClippedText, layoutFor: typeof rewardCardLayout): void {
   for (const button of Array.from(root.querySelectorAll<HTMLButtonElement>('.ham-reward-expand, .ham-summary-expand'))) {
+    // An exported snapshot has no Angular event bindings. Keep its existing disclosure
+    // handler for older exports and reward cards, and use the split summary's dialog when present.
+    const dialog=button.classList.contains('ham-summary-expand') && button.parentElement?.querySelector('dialog');
+    if (dialog) {
+      const summary=button.parentElement?.previousElementSibling;
+      const field=summary?.matches('ham-canvas-text') ? summary.querySelector('p') : summary;
+      if (field instanceof HTMLElement) {
+        const measure=()=>{ button.hidden=!isClipped(field); };
+        new ResizeObserver(measure).observe(field);
+        void button.ownerDocument.fonts?.ready.then(measure);
+        measure();
+      }
+      button.addEventListener('click',()=>dialog.showModal());
+      dialog.querySelector('header button')?.addEventListener('click',()=>dialog.close());
+      dialog.querySelector('.ham-full-story')?.addEventListener('click',()=>{
+        dialog.close();
+        root.querySelector<HTMLElement>('[data-ham-panorama-tab="story"],[data-ham-mobile-tab="story"]')?.click();
+        root.querySelector<HTMLElement>('[data-part="story"]')?.scrollIntoView({block:'start'});
+      });
+      continue;
+    }
     const fields = Array.from(button.parentElement?.querySelectorAll<HTMLElement>('[data-reward-clamp]') ?? []);
     const measure = () => {
       if (button.getAttribute('aria-expanded') === 'true') return;

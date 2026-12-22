@@ -1,3 +1,4 @@
+import { DISPLAY_MANAGER } from '../../wizard/manager-profile';
 import { activeStoryBlocks, isSectionsNode, sectionNodes } from '../../story-builder/story-sections';
 import { ChangeDetectionStrategy, Component, computed, inject , effect, untracked } from '@angular/core';
 import { ManagementModelService, ManagementCategory, publicFriendlyUrl } from '../management-model.service';
@@ -38,7 +39,7 @@ export class IdentityPageComponent {
     if (this.model.context.categoryByLabel(String(this.model.get('meta.category') || ''))?.id !== category.id) this.edit.commit('meta.category', category.label, { rebuild: subcategory === undefined });
     if (subcategory !== undefined) this.edit.commit('meta.subcategory', subcategory, { rebuild: true });
   }
-  private readonly media = inject(MediaStoreService);
+  readonly media = inject(MediaStoreService);
 
   /**
    * Everything the template shows, read from the campaign state once per redraw. Like the old
@@ -61,6 +62,8 @@ export class IdentityPageComponent {
       categoryHint: this.model.externalCategoryCatalog ? 'קטגוריות המערכת, ממוינות וניתנות לחיפוש.' : 'בחרו את הקטגוריה המתאימה לקמפיין.',
       mobileHeroEnabled: !!this.model.nget('mobileHero')?.enabled,
       storyBlocks: activeStoryBlocks(this.state()['content'].story).reduce((count, node) => count + (isSectionsNode(node) ? sectionNodes([node]).length : 1), 0) as number,
+      campaignProfile:this.state()['management']?.managerSource===DISPLAY_MANAGER,
+      profileRole:String(this.state()['content'].campaignInfo.role || ''),
       managerPhoto: photo,
       hasSessionManager: !!this.model.linkedSessionManager?.name,
       managerName: String(get('meta.manager') || 'לא הוגדר מנהל')

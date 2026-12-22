@@ -1,3 +1,4 @@
+import { DISPLAY_MANAGER, hasCampaignCredit } from './vendor-v462/wizard/manager-profile';
 import { CAMPAIGN_MANAGERS } from './vendor-v462/wizard/wizard.component';
 import { ORGANIZATION_LOGO } from './vendor-v462/core/hero-options.component';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
@@ -340,8 +341,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       studioDocument['management'].funding.duration ??= this.campaign.campaignLifecycle || (this.campaign.endDate ? 'one-time' : 'ongoing');
       // A later editor must never replace the original responsible manager.
       const campaignInfo = studioDocument['content']?.campaignInfo;
-      if (campaignInfo && this.campaign.managerName && studioDocument['management'].managerSource !== 'member') campaignInfo.manager = this.campaign.managerName;
-      if (!id && campaignInfo) {
+      if (campaignInfo && this.campaign.managerName && !hasCampaignCredit(studioDocument['management'].managerSource)) campaignInfo.manager = this.campaign.managerName;
+      if (!id && campaignInfo && !hasCampaignCredit(studioDocument['management'].managerSource)) {
         campaignInfo.photo = this.auth.currentUser()?.picture || '';
         studioDocument['management'].managerSource = 'account';
       }
@@ -622,6 +623,10 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         }
         return image;
       };
+      if ((document as Record<string,any>)['management']?.managerSource===DISPLAY_MANAGER &&
+          content?.campaignInfo?.photo && isMediaRef(content.campaignInfo.photo)) {
+        content.campaignInfo.photo=await portableImage(content.campaignInfo.photo);
+      }
       for (const reward of content?.rewards?.items ?? []) {
         if (reward?.image && isMediaRef(reward.image)) reward.image = await portableImage(reward.image);
       }

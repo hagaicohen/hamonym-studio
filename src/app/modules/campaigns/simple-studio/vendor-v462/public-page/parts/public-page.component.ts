@@ -101,7 +101,30 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       }
     }
     #preview.preview :is(.reward-tile,.ham-donor-card-v3,.ambassador-card):focus-within {outline:2px solid var(--primary,#216c60)}
-    #preview .ham-logo-strip {display:flex;direction:rtl;grid-column:1/-1;min-width:0;padding:7px 0 12px}
+    /* The strip is a sibling so the sticky opening keeps its existing scroll geometry. */
+    #preview.preview > .ham-logo-strip {
+      display:flex; direction:rtl; align-items:center; grid-column:1/-1;
+      box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
+      flex:none; block-size:fit-content; padding-block:12px;
+    }
+    #preview.preview.mobile > .ham-logo-strip {padding-block:10px}
+    #preview.preview > .ham-logo-strip img {display:block;flex:0 1 auto;min-inline-size:0;margin:0}
+    /* Match the existing panorama frame and remove only its extra top margin. */
+    #preview.preview.desktop.layout-panorama > .ham-logo-strip:has(+ [data-part="hero"]) {
+      width:calc(100% - clamp(20px,4cqw,48px)); margin-inline:auto;
+    }
+    #preview.preview.desktop.layout-panorama > .ham-logo-strip + [data-part="hero"] {
+      margin-top:0!important;
+    }
+    #preview.preview > .ham-logo-strip + .ham-split-opening {margin-block-start:0}
+    #preview.preview > .ham-logo-strip:has(+ .cex-anchor) {
+      margin-inline:var(--logo-frame-margin, 14px);
+    }
+    #preview.preview > .ham-logo-strip:has(+ .cex-opening) {
+      width:100%; max-width:1190px; margin-inline:auto; padding-inline:clamp(16px,3.2%,40px);
+    }
+    #preview.preview.mobile > .ham-logo-strip:has(+ .cex-opening) {padding-inline:14px}
+    #preview.preview > .ham-logo-strip + .cex-opening {padding-block-start:0}
     #preview .ham-logo-strip img,
     #preview.preview .hero .hero-logo .hero-logo-frame.custom-logo,
     #preview.preview.desktop.layout-panorama .hero .hero-logo .hero-logo-frame.custom-logo {
@@ -205,7 +228,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 
     #preview .ham-split-opening [data-historical-layout="r2"] .ham-split-cover{object-fit:contain}
     #preview .ham-split-opening [data-historical-layout="r3"] .ham-split-cover{object-fit:cover;object-position:center;display:block;width:100%;height:100%}
-    #preview .ham-split-opening{margin:14px 20px 10px}
+    #preview .ham-split-opening {margin-block:14px 10px}
+    #preview .ham-split-opening,
+    #preview > .ham-logo-strip:has(+ .ham-split-opening) {margin-inline:20px}
     #preview.desktop .ham-split-body .ham-desktop-content-columns{grid-template-columns:var(--ham-split-tracks)}
     #preview .ham-split-opening .hero{height:auto!important;min-height:0!important;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background-size:contain;background-repeat:no-repeat}
     #preview.preview .ham-split-panels > [data-split-image] > .hero {
@@ -228,9 +253,16 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     }
     #preview .ham-summary-expand[hidden]{display:none}
     #preview .ham-summary-expand::after{content:'⌄'}
-    #preview .ham-summary-expand[aria-expanded="true"]::after{transform:rotate(180deg)}
+    #preview .ham-split-summary .canvas-text-entry:not([contenteditable]) {display:inline}
+    #preview .ham-split-summary:has([contenteditable]) {display:block;overflow:visible}
+    #preview .ham-summary-copy {white-space:pre-line;line-height:1.65;text-align:start;overflow-wrap:anywhere}
+    #preview .ham-summary-copy a {text-decoration:underline}
+    #preview .ham-full-story {margin-top:16px;padding:9px 14px;font:inherit;cursor:pointer;border:0;
+      border-radius:8px;background:var(--ham-campaign-accent,var(--primary,#246f65));color:white}
     #preview .ham-split-cta{width:100%;background:var(--primary);color:white;border:0;border-radius:8px;padding:9px}
-    #preview.mobile .ham-split-opening{margin:12px}
+    #preview.mobile .ham-split-opening {margin-block:12px}
+    #preview.mobile .ham-split-opening,
+    #preview.mobile > .ham-logo-strip:has(+ .ham-split-opening) {margin-inline:12px}
     #preview .ham-donation-focus {
       min-width: 0; width: 100%; margin-block-end: 16px;
     }
@@ -394,9 +426,13 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 </ng-template><ng-template #part let-n>@switch (n.id) {
   @case ('aboveLogo') {
     @let h = c['hero'];
-    <div class="ham-logo-strip" [attr.style]="n.style" [style.justify-content]="h.logoAnchor==='above-center'?'center':h.logoAnchor==='above-left'?'end':'start'">
-      <img [src]="aboveLogoSrc" [attr.style]="logoStyle(h,device==='mobile')" alt="לוגו הקמפיין">
-    </div>
+    @if (aboveLogoSrc; as src) {
+      <div class="ham-logo-strip" [attr.style]="n.style"
+           [style.--logo-frame-margin.px]="cexFrame()?.margin"
+           [style.justify-content]="h.logoAnchor==='above-center'?'center':h.logoAnchor==='above-left'?'end':'start'">
+        <img [src]="src" [attr.style]="logoStyle(h,device==='mobile')" alt="לוגו הקמפיין">
+      </div>
+    }
   }
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('hero') {<section ham-hero-part [style.--hm-media-radius]="heroRadius" [attr.data-media-radius]="heroRadius" [style.--hm-opening-height]="presetHeight" [attr.data-opening-height]="presetHeight" [attr.data-split-image]="layout.splitHero && !archiveParts && !c['stats']?.archiveMetrics && c['hero']?.mediaType !== 'video' ? '' : null" [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
