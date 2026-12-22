@@ -1,6 +1,6 @@
 import { Component, inject, InjectionToken, output, signal } from '@angular/core';
 import { CampaignStateService } from './campaign-state.service';
-import { legacyIntro, MEDIA_RADII, OPENING_HEIGHTS, editLogo, type LogoSlot as Slot } from './hero-options';
+import { ABOVE, ANCHORS, ANCHOR_NAMES, legacyIntro, MEDIA_RADII, OPENING_HEIGHTS, editLogo, type LogoSlot as Slot } from './hero-options';
 import { ImageProcessorService } from '../media/image-processor.service';
 import { MediaStoreService } from '../media/media-store.service';
 
@@ -31,7 +31,7 @@ export const ORGANIZATION_LOGO = new InjectionToken<() => string>('Organization 
     <h3>לוגואים בקמפיין</h3>
     @for (slot of slots; track slot) {
       @if (slot === 'media' || hero.splitEnabled) {
-        @let label = slot === 'media' ? 'לוגו על התמונה' : 'לוגו באזור התוכן';
+        @let label = slot === 'media' ? 'לוגו ראשי' : 'לוגו באזור התוכן';
         <section [attr.aria-label]="label">
           <label class="toggle">
             <strong>{{ label }}</strong>
@@ -51,13 +51,31 @@ export const ORGANIZATION_LOGO = new InjectionToken<() => string>('Organization 
             <input hidden style="display:none" type="file" #file accept="image/png,image/jpeg,image/webp,image/svg+xml" (change)="upload(slot,file)">
             @if (source(slot)) { <button type="button" class="remove" (click)="setLogo(slot,{logo:'',visible:false})">הסרה</button> }
           </div>
-          <label class="placement">מיקום
-            <select #pos [attr.aria-label]="'מיקום ' + label" (change)="setLogo(slot,{position:pos.value})">
+          <div class="placement">
+            <div class="logo-grid" role="group" [attr.aria-label]="'מיקום ' + label">
               @for (p of slot === 'media' ? anchors : contentPositions; track p[0]) {
-                <option [value]="p[0]" [selected]="position(slot) === p[0]">{{ p[1] }}</option>
+                <button type="button" [class.above]="p[0].startsWith('above-')" [class.side]="p[0]==='beside-left'"
+                  [attr.title]="p[1]" [attr.aria-label]="p[1]" [attr.aria-pressed]="position(slot)===p[0]"
+                  (click)="setLogo(slot,{position:p[0]})"></button>
               }
-            </select>
-          </label>
+            </div>
+            <small>{{ positionName(slot) }}</small>
+          </div>
+          @if (slot === 'media') {
+            <div class="logo-design">
+              @for (key of hero.logoResponsive === false ? ['logoWidth'] : ['logoWidth','logoWidthMobile']; track key) {
+                <label class="wide">{{ key==='logoWidthMobile' ? 'גודל במובייל' : 'גודל' }} · {{ hero[key] || 110 }}px
+                  <input type="range" min="40" [max]="key==='logoWidthMobile'?200:280" [value]="hero[key] || 110" (input)="design(key,+$any($event.target).value)">
+                </label>
+              }
+              <label>מסגרת<select [value]="frame" (change)="design('logoBorderStyle',$any($event.target).value)">
+                <option value="none">ללא מסגרת</option><option value="solid">קו רציף</option><option value="dashed">קו מקווקו</option><option value="dotted">נקודות</option><option value="double">קו כפול</option>
+              </select></label>
+              <label>צבע מסגרת<input type="color" [disabled]="frame==='none'" [value]="hero.logoBorderColor || '#ffffff'" (input)="design('logoBorderColor',$any($event.target).value)"></label>
+              <label>עובי מסגרת · {{frame==='none' ? 0 : hero.logoBorderWidth}}px<input type="range" min="1" max="16" [disabled]="frame==='none'" [value]="hero.logoBorderWidth || 1" (input)="design('logoBorderWidth',+$any($event.target).value)"></label>
+              <label>עיגול פינות · {{hero.logoRadius ?? 12}}px<input type="range" min="0" max="80" [value]="hero.logoRadius ?? 12" (input)="design('logoRadius',+$any($event.target).value)"></label>
+            </div>
+          }
           @if (visible(slot) && !source(slot)) { <small>בחרו לוגו להצגה</small> }
         </section>
       }
@@ -86,7 +104,19 @@ export const ORGANIZATION_LOGO = new InjectionToken<() => string>('Organization 
     .thumb img { width:54px; height:38px; object-fit:contain }
     :host .actions button { color:#21695e; padding:7px; min-height:34px; font-size:13px }
     :host .actions .remove { color:#65746f; border:0; padding:4px }
-    :host .placement select { height:36px; min-height:36px; padding:5px 10px; font-size:14px }
+    .placement {display:grid;gap:10px}
+    .logo-grid {display:grid;direction:rtl;grid-template-columns:repeat(3,34px);gap:3px}
+    :host .logo-grid button {padding:0;min-width:0;height:29px;display:grid;place-items:center;border-radius:5px}
+    .logo-grid button:before {content:'';width:11px;height:8px;border-radius:2px;background:#a7b9b4}
+    .logo-grid button.above {background:#edf5f0;margin-bottom:4px}
+    .logo-grid button.side {grid-column:3}
+    :host .logo-grid button[aria-pressed=true] {background:var(--accent,#216c60)}
+    .logo-grid button[aria-pressed=true]:before {background:white}
+    .logo-design {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .logo-design .wide {grid-column:1/-1}
+    :host .logo-design label {display:grid;gap:4px;font-size:13px;min-width:0}
+    :host .logo-design input {width:100%;min-width:0;box-sizing:border-box;height:36px;padding:2px}
+    :host .logo-design select { height:36px; min-height:36px; padding:5px 10px; font-size:14px }
     .sizes label { flex:1 1 125px }
     select,button { font:inherit; font-size:13px; border:1px solid #d8dfeb; border-radius:8px; padding:8px; background:white; color:inherit; cursor:pointer }
     select { width:100%; min-width:0 }
@@ -110,11 +140,26 @@ export class HeroOptionsComponent {
   readonly corners = ['ישרות','מעוגלות קלות','מעוגלות'];
   readonly alignments = [['right','ימין'],['center','מרכז'],['left','שמאל']];
   readonly contentPositions = [
-    ['beside-right','לצד הכותרת מימין'],['beside-left','לצד הכותרת משמאל'],
-    ...this.alignments.map(([x,label]) => [x,'מעל הכותרת · '+label])
+    ...this.alignments.map(([x,label]) => [x,'מעל הכותרת · '+label]),
+    ['beside-right','לצד הכותרת מימין'],['beside-left','לצד הכותרת משמאל']
   ];
-  readonly anchors = [['top','למעלה'],['middle','באמצע'],['bottom','למטה']].flatMap(([y,name]) =>
-    this.alignments.map(([x,label]) => [y+'-'+x,name+' '+(x === 'center' ? 'ב' : 'מ')+label]));
+  readonly anchors = [
+    ...ABOVE.map((x,i)=>[x,'מעל ה־HERO · '+this.alignments[i][1]]),
+    ...ANCHORS.map((x,i)=>[x,ANCHOR_NAMES[i]])
+  ];
+  positionName(slot: Slot) {
+    return (slot==='media'?this.anchors:this.contentPositions).find(p=>p[0]===this.position(slot))?.[1];
+  }
+  get frame() { return this.hero.logoBorderWidth ? this.hero.logoBorderStyle || 'solid' : 'none'; }
+  design(key: string, value: number|string) {
+    this.state.change(()=>{
+      this.hero[key]=value;
+      this.hero.customLogoStyle=true;
+      if (key==='logoBorderStyle' && value!=='none') this.hero.logoBorderWidth ||= 1;
+      if (key==='logoRadius') this.hero.logoShape='square';
+    },false);
+    this.changed.emit();
+  }
   get hero(): any { return this.state.current.content.hero; }
   get organization(): string {
     const m = this.state.current.management;

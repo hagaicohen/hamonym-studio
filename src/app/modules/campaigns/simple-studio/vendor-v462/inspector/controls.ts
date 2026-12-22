@@ -1,3 +1,4 @@
+import { ANCHORS, ANCHOR_NAMES } from '../core/hero-options';
 import { StudioColorComponent } from '../preview/studio-color.component';
 import { ChangeDetectionStrategy, Component, Directive, ElementRef, Input, OnChanges, OnDestroy, ViewEncapsulation, inject , HostListener } from '@angular/core';
 import { InspectorService } from './inspector.service';
@@ -84,8 +85,6 @@ export class SelectFieldComponent extends FieldControl {
   template: `<label>{{ f.label }}</label><div class="ham-simple-choice-grid" role="group" [attr.aria-label]="f.label">@for (o of f.options; track $index) {<button type="button" [attr.data-choice-field]="f.key" [attr.data-choice-scope]="f.scope" [attr.data-choice-value]="o.value" [attr.aria-pressed]="o.selected + ''" class="ham-simple-choice" [class.active]="o.selected">{{ o.label }}</button>}</div>` })
 export class ChoiceFieldComponent extends FieldControl {}
 
-const ANCHORS = ['top-right', 'top-center', 'top-left', 'middle-right', 'middle-center', 'middle-left', 'bottom-right', 'bottom-center', 'bottom-left'];
-const ANCHOR_NAMES = ['למעלה מימין', 'למעלה במרכז', 'למעלה משמאל', 'באמצע מימין', 'באמצע', 'באמצע משמאל', 'למטה מימין', 'למטה במרכז', 'למטה משמאל'];
 @Component({ standalone: true, encapsulation: ViewEncapsulation.None, changeDetection: ChangeDetectionStrategy.Default, imports: DIRECTIVES, selector: 'div[ham-anchor-field]',
   template: `<label>{{ f.label }}</label><div class="anchor-grid" role="group" [attr.aria-label]="f.label">@for (a of anchors; track a; let i = $index) {<button type="button" class="anchor-cell" [class.active]="f.value === a" [attr.data-choice-field]="f.key" [attr.data-choice-scope]="f.scope" [attr.data-choice-value]="a" [attr.aria-label]="names[i]" [attr.aria-pressed]="(f.value === a) + ''"><span></span></button>}</div>` })
 export class AnchorFieldComponent extends FieldControl { readonly anchors = ANCHORS; readonly names = ANCHOR_NAMES; }

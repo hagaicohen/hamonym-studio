@@ -143,7 +143,7 @@ export class CampaignCartService {
     }
     if (b.hasAttribute('data-ham-detail-select')) {
       const index = Number(b.dataset['hamDetailIndex']);
-      if (Number.isInteger(index) && this.store.addReward(index)) { try { win.hamCloseRewardDetails?.(); } catch { /* dialog already gone */ } }
+      if (Number.isInteger(index) && this.store.toggleReward(index)) { try { win.hamCloseRewardDetails?.(); } catch { /* dialog already gone */ } }
       stop();
       return;
     }

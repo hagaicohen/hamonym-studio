@@ -244,6 +244,13 @@ export class EntitiesService {
   }
 
   // Partner Invite — Phase 4 (Epic 3)
+  campaignManagers(entityId: string) {
+    return this.http.get<{ managers: { id:string; name:string }[] }>(
+      `${environment.apiUrl}/api/entities/${encodeURIComponent(entityId)}/campaign-managers`,
+      { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+    );
+  }
+
   createInvite(entityId: string, email: string): Observable<{ email: string; expiresAt: string }> {
     return this.http.post<{ email: string; expiresAt: string }>(
       `${environment.apiUrl}/api/entities/${entityId}/invites`,

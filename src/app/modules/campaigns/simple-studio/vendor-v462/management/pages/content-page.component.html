@@ -6,8 +6,8 @@
       <label ham-switch [title]="'הצג תשורות בקמפיין'" [hint]="'הסתרה אינה מוחקת את התשורות או את המלאי'" [path]="'visibility.rewards'"></label>
       <div class="hu-callout">כאן מנהלים את פרטי התשורה: שם, סכום, תיאור, תמונה ומלאי. את הפריסה, הצבעים והמראה של כרטיסי התשורות משנים במסך העיצוב.</div>
       <div class="hu-reward-design-box"><div class="hu-reward-design-copy"><strong>עיצוב התשורות</strong><small>הגדירו איך כרטיסי התשורות ייראו לציבור: פריסה, צבעים, תמונות, תיאורים וכפתור הבחירה.</small></div><button class="hu-action primary" data-hu-edit="rewards" type="button">עצב את התשורות ב־Simple Studio</button></div>
-      @if (items.length) {<section ham-collection [type]="'rewards'" [items]="items" [editor]="rewardEditor"></section>}
-      <div class="hu-row"><button class="hu-action" type="button" data-hu-add-item="rewards">＋ הוסף תשורה</button></div>
+      <section ham-collection #rewards [type]="'rewards'" [items]="items" [editor]="rewardEditor"></section>
+      <div class="hu-row"><button class="hu-action" type="button" (click)="rewards.drawer.open()">＋ הוסף תשורה</button></div>
     }
     @case ('sponsors') {
       <label ham-switch [title]="'הצג חסויות בקמפיין'" [hint]="'הנתונים והלוגואים יישמרו גם כשהחסויות מוסתרות'" [path]="'visibility.sponsors'"></label>

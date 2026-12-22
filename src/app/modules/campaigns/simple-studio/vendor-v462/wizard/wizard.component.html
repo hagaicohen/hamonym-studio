@@ -151,17 +151,31 @@
   <div class="hw-fields">
     <ham-wizard-field fieldId="hwGoal" [required]="true" [error]="wizard.fieldError('hwGoal')" title="יעד גיוס (₪)" [value]="wizard.formatAmount(c.stats.goal || '')" placeholder="לדוגמה 100,000" (valueChange)="write('hwGoal', $event)" />
     <ham-wizard-amounts [attr.aria-invalid]="!!wizard.fieldError('hwAmounts')" [simple]="false" [value]="amountsText()" (valueChange)="write('hwAmounts', $event)" />
-    <ham-wizard-rewards [rewards]="wizard.rewards()" (add)="wizard.addReward()" (remove)="wizard.removeReward($event)" (toggle)="wizard.toggleReward($event)"
-      (edit)="wizard.editReward($event.index, $event.key, $event.value)" (upload)="wizard.upload($event.input, { reward: $event.index })" />
+    <ham-wizard-rewards [rewards]="wizard.rewards()" (remove)="wizard.removeReward($event)" (save)="wizard.saveReward($event)" />
   </div>
 </ng-template>
 
 <ng-template #manager>
   <div class="hw-fields">
+    <div class="hw-field">
+      <label class="hw-label" for="campaignManager">מנהל הקמפיין · {{c.campaignInfo.manager || 'טרם נבחר'}}</label>
+      @if (managers().length) {
+        <select id="campaignManager" #managerPick (change)="chooseManager(managerPick.value)">
+          <option value="" disabled selected>בחירת מנהל מהארגון</option>
+          @for (m of managers(); track m.id) { <option [value]="m.id">{{m.name}}</option> }
+        </select>
+      } @else if (managerError()) { <small role="alert">רשימת המנהלים לא נטענה. המנהל הנוכחי נשמר.</small> }
+      <small>הבחירה מעדכנת את פרטי המנהל המוצגים בקמפיין ואינה משנה הרשאות.</small>
+    </div>
     <div class="hw-field"><span class="hw-label">משך הקמפיין</span>
       <div class="hw-end-date-picker"><span class="hw-label">תאריך התחלה <span class="hw-required">*</span></span><div style="display:contents" [innerHTML]="calendarField('funding.start')"></div></div>
-      <div class="hw-end-date-picker" [class.ham-disabled-date]="!wizard.hasEndDate()"><span class="hw-label">מועד סיום</span><div style="display:contents" [innerHTML]="calendarField()"></div></div>
-      <label class="ham-no-end-toggle"><input #noEnd type="checkbox" role="switch" [checked]="!wizard.hasEndDate()" (change)="wizard.setNoEndDate(noEnd.checked)"> ללא מועד סיום</label>
+      <div class="end-modes" role="group" aria-label="מועד סיום">
+        <button type="button" [attr.aria-pressed]="wizard.hasEndDate()" (click)="wizard.setNoEndDate(false)">עם מועד סיום</button>
+        <button type="button" [attr.aria-pressed]="!wizard.hasEndDate()" (click)="wizard.setNoEndDate(true)">ללא מועד סיום</button>
+      </div>
+      @if (wizard.hasEndDate()) {
+        <div class="hw-end-date-picker"><span class="hw-label">מועד סיום <span class="hw-required">*</span></span><div style="display:contents" [innerHTML]="calendarField()"></div></div>
+      }
     </div>
     <div class="hw-manager-note">פרטי העמותה, אישורי הסליקה וההרשאות נשארים במערכת הארגון. כאן אוספים רק פרטים הקשורים לקמפיין הזה.</div>
   </div>

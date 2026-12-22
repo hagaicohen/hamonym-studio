@@ -10,17 +10,17 @@ const SEED_ELEMENT_ID = 'ham-cart-seed';
 const newId = () => String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
 
 /**
- * Local demonstration cart (donations, rewards, race registrations).
- * Nothing here charges cards or creates real registrations.
+ * Session cart shared by reward cards and checkout. Selection itself never charges.
  */
 @Injectable({ providedIn: 'root' })
 export class CartStoreService {
   private readonly campaignState = inject(CampaignStateService);
   private seedCampaign?: CartCampaign;
-  private pageAmbassadorId?: string;
+  private readonly ambassador = signal<string | undefined>(undefined);
+  private get pageAmbassadorId() { return this.ambassador(); }
   private selectedAmbassadorId?: string;
   setPageAmbassador(id?: string): void {
-    this.pageAmbassadorId = id;
+    this.ambassador.set(id);
     this.selectedAmbassadorId = undefined;
   }
   selectDonationAmbassador(id?: string): void { this.selectedAmbassadorId = id; }
@@ -34,13 +34,21 @@ export class CartStoreService {
   readonly grandTotal = computed(() => this.entries().reduce((a, x) => a + lineTotal(x), 0));
   readonly dueNow = computed(() => this.entries().reduce((a, x) => a + (+x.price || 0) * lineQty(x), 0));
   readonly hasRecurring = computed(() => this.entries().some(x => x.recurring));
-  readonly selectedRewards = computed(() => new Set(
-    this.entries().filter(x => x.kind === 'reward' && Number(x.qty) > 0).map(x => Number(x.sourceIndex))));
-  /**
-   * v4.51: the page's reward tiles show the selection (RewardTileComponent `live`) once a sync has come after they
-   * were rendered: after each render, a change of the selection and `hamUnifiedCart.refresh()`, as the old DOM sync
-   * (`syncRewardTiles`) did. A tile rendered in between (a collection rendered again from its toolbar) waits for the next.
-   */
+  rewardIndex(entry: CartEntry): number {
+    if (!entry || entry.kind !== 'reward') return -1;
+    const rows = this.campaign().content?.rewards?.items ?? [];
+    if (entry.businessId) return rows.findIndex(r => (r.businessId || r.id) === entry.businessId);
+    const i = entry.sourceIndex ?? -1;
+    return rows[i] && !rows[i].businessId && !rows[i].id ? i : -1;
+  }
+  rewardQuantity(index: number): number {
+    return this.entries().reduce((sum,item)=>sum + (item.ambassadorId===this.pageAmbassadorId &&
+      this.rewardIndex(item)===index && item.qty>0 ? item.qty : 0),0);
+  }
+  readonly selectedRewards = computed(() => new Set(this.entries()
+    .filter(x=>x.qty>0 && x.ambassadorId===this.pageAmbassadorId)
+    .map(x=>this.rewardIndex(x)).filter(i=>i>=0)));
+  /** Refresh OnPush tiles after external cart updates as well as after rendering. */
   readonly tileSync = signal(0);
   private readonly tiles = new Set<{ refresh(): void }>();
   /** A live tile of the page (until it is destroyed). */
@@ -73,12 +81,13 @@ export class CartStoreService {
   private update(fn: (list: CartEntry[]) => CartEntry[]): void { this.entries.update(list => fn([...list])); }
 
   addReward(index: number): boolean {
+    if (!Number.isInteger(index) || index<0) return false;
     const reward = this.campaign().content?.rewards?.items?.[index];
     if (!reward) return false;
     const price = Number(reward.amount);
     if (!Number.isFinite(price) || price < 0) { this.notify('מחיר התשורה אינו תקין'); return false; }
-    const match = this.entries().find(x => x.kind === 'reward' && x.sourceIndex === index && x.ambassadorId === this.pageAmbassadorId);
-    const selectedQty = this.entries().filter(x => x.kind === 'reward' && x.sourceIndex === index)
+    const match = this.entries().find(x => this.rewardIndex(x) === index && x.ambassadorId === this.pageAmbassadorId);
+    const selectedQty = this.entries().filter(x => this.rewardIndex(x) === index)
       .reduce((total, x) => total + x.qty, 0);
     if (reward.stockEnabled && selectedQty >= Number(reward.quantity || 0)) { this.notify('לא נותר מלאי לתשורה הזו'); return false; }
     this.update(list => match
@@ -89,7 +98,8 @@ export class CartStoreService {
   }
 
   toggleReward(index: number): boolean {
-    const isReward = (x: CartEntry) => x.kind === 'reward' && Number(x.sourceIndex) === index && x.ambassadorId === this.pageAmbassadorId;
+    if (!Number.isInteger(index) || index<0) return false;
+    const isReward = (x: CartEntry) => this.rewardIndex(x) === index && x.ambassadorId === this.pageAmbassadorId;
     if (!this.entries().some(isReward)) return this.addReward(index);
     this.update(list => list.filter(x => !isReward(x)));
     this.notify('בחירת התשורה בוטלה');
@@ -148,10 +158,13 @@ export class CartStoreService {
     if (!item) return;
     const qty = Math.max(0, (item.qty || 1) + delta);
     if (qty === 0) { this.remove(index); return; }
-    const original = item.kind === 'reward' ? this.campaign().content?.rewards?.items?.[item.sourceIndex ?? -1] : undefined;
+    const original = item.kind === 'reward' ? this.campaign().content?.rewards?.items?.[this.rewardIndex(item)] : undefined;
     const otherQty = item.kind === 'reward' ? this.entries().filter(x =>
-      x.uid !== item.uid && x.kind === 'reward' && x.sourceIndex === item.sourceIndex).reduce((total, x) => total + x.qty, 0) : 0;
-    if (original?.stockEnabled && qty + otherQty > Number(original.quantity || 0)) { this.notify('לא ניתן לעבור את המלאי הזמין'); return; }
+      x.uid !== item.uid && x.kind === 'reward' && this.rewardIndex(x) === this.rewardIndex(item)).reduce((total, x) => total + x.qty, 0) : 0;
+    if (item.kind==='reward' && delta>0 && (!original || Number(original.amount)!==item.price)) {
+      this.notify('התשורה השתנתה. יש לבחור אותה מחדש.'); return;
+    }
+    if (delta>0 && original?.stockEnabled && qty + otherQty > Number(original.quantity || 0)) { this.notify('לא ניתן לעבור את המלאי הזמין'); return; }
     this.update(list => list.map((x, i) => i === index ? { ...x, qty } : x));
   }
 

@@ -260,6 +260,8 @@ router.patch(
   controller.updateDraft
 );
 
+router.get('/:id/campaign-managers', requireAuth, requireEntityOwnership(), controller.campaignManagers);
+
 // Partner Invite — Phase 4 (Partner Management, Epic 3). Only an existing
 // editor (user_entities row) can invite another one.
 router.post(

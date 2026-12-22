@@ -1,5 +1,8 @@
+import { Observable } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { HeroOptionsComponent } from '../core/hero-options.component';
-import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, computed, inject, signal, viewChild } from '@angular/core';
+import { InjectionToken, AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { WizardService } from './wizard.service';
@@ -30,6 +33,9 @@ import { WizardAmountsComponent } from './wizard-amounts.component';
 import { WizardRewardsComponent } from './wizard-rewards.component';
 
 import { studioListen } from '../core/studio-session';
+export type ManagerChoice = {id:string; name:string};
+export const CAMPAIGN_MANAGERS = new InjectionToken<Observable<{managers:ManagerChoice[]}>>('Campaign managers');
+
 type WizardWindow = Window & {
   hamDemoKind?: string;
 };
@@ -54,11 +60,27 @@ const CALENDAR_PICK = '#huCalendarPortal [data-hu-day],#huCalendarPortal [data-h
     WizardRewardsComponent
   ],
   host: { id: 'hwWizard', dir: 'rtl', '[attr.data-ham-mobile-pane]': 'pane()' },
-  styles: [':host{display:block} [aria-invalid="true"]{display:block;border-radius:10px;outline:1px solid #dc6b6b;outline-offset:3px}'],
+  styles: [`
+    #campaignManager {width:100%;min-height:36px;padding:6px 10px;border:1px solid #d8dfeb;border-radius:8px;font:inherit;background:white}
+    .end-modes {display:flex;background:#f1f4f3;border-radius:9px;padding:3px;margin-block:10px}
+    .end-modes button {flex:1;min-height:36px;background:transparent;border:none;border-radius:7px;color:inherit;font:inherit;cursor:pointer}
+    .end-modes button[aria-pressed=true] {background:white;color:var(--accent,#216c60);font-weight:700;box-shadow:0 1px 4px #0002}
+  `, ':host{display:block} [aria-invalid="true"]{display:block;border-radius:10px;outline:1px solid #dc6b6b;outline-offset:3px}'],
   styleUrls: ['../management/fields/no-end-switch.css'],
   templateUrl: './wizard.component.html'
 })
 export class WizardComponent implements AfterViewInit {
+  readonly managers = signal<ManagerChoice[]>([]);
+  readonly managerError = signal(false);
+  readonly managerList = inject(CAMPAIGN_MANAGERS,{optional:true})?.pipe(takeUntilDestroyed()).subscribe({
+    next:result=>this.managers.set(result.managers),
+    error:()=>this.managerError.set(true)
+  });
+  chooseManager(id:string) {
+    const choice=this.managers().find(m=>m.id===id);
+    if (choice) this.wizard.chooseManager(choice.name);
+  }
+
   readonly wizard = inject(WizardService);
   private readonly calendarModel = inject(ManagementModelService);
   readonly toolbar = inject(StudioToolbarService);

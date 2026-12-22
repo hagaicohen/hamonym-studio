@@ -1,3 +1,4 @@
+import { CAMPAIGN_MANAGERS } from './vendor-v462/wizard/wizard.component';
 import { ORGANIZATION_LOGO } from './vendor-v462/core/hero-options.component';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { AfterViewInit, Component, ComponentRef, EmbeddedViewRef, EnvironmentInjector, OnDestroy, TemplateRef, ViewChild, ViewContainerRef, ViewEncapsulation, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
@@ -339,7 +340,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       studioDocument['management'].funding.duration ??= this.campaign.campaignLifecycle || (this.campaign.endDate ? 'one-time' : 'ongoing');
       // A later editor must never replace the original responsible manager.
       const campaignInfo = studioDocument['content']?.campaignInfo;
-      if (campaignInfo && this.campaign.managerName) campaignInfo.manager = this.campaign.managerName;
+      if (campaignInfo && this.campaign.managerName && studioDocument['management'].managerSource !== 'member') campaignInfo.manager = this.campaign.managerName;
       if (!id && campaignInfo) {
         campaignInfo.photo = this.auth.currentUser()?.picture || '';
         studioDocument['management'].managerSource = 'account';
@@ -355,6 +356,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       // storage instance before Angular runs Studio's ngAfterViewInit.
       const organizationLogo = this.campaign.entityLogo;
       this.publicationInjector = createEnvironmentInjector([
+        { provide: CAMPAIGN_MANAGERS, useValue: !this.archiveId && this.campaign.entityId
+          ? this.entities.campaignManagers(this.campaign.entityId) : null },
         { provide: ORGANIZATION_LOGO, useValue: () => this.campaign.entityLogo || organizationLogo || '' },
         { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
@@ -486,7 +489,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
     doc.content.campaignInfo.manager = draft.managerName ?? '';
     doc.content.donate.boxAmounts = [...draft.suggestedAmounts];
     doc.management = {
-      entryWizard: { step: -1, status: existing ? 'complete' : 'draft', version: 2 },
+      entryWizard: { step: -1, status: existing ? 'complete' : 'draft', version: 2, noEndDate: existing ? !draft.endDate : draft.layout.pageFormat === 'minimal' },
       campaignKind: draft.layout.pageFormat === 'minimal' ? 'simple' : 'donation',
       modules: Object.fromEntries(['rewards', 'races', 'sponsors', 'ambassadors', 'updates', 'donors', 'comments'].map(key => [key, { items: [] }])),
     };
@@ -590,6 +593,11 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       const goal = Number(content?.stats?.goal);
       const hero = content?.hero;
       const business: Partial<CampaignDraft> = { title: this.campaignName(document) };
+      // Member selection controls the public credit in the document, never existing ownership.
+      if (!this.campaign.id && (document as Record<string, any>)['management']?.managerSource==='member' &&
+          content?.campaignInfo?.manager && content.campaignInfo.manager!==this.campaign.managerName) {
+        business.managerName=content.campaignInfo.manager;
+      }
       const funding = (document as Record<string, any>)['management']?.funding;
       if (!parseIsoDate(funding?.start)) throw new PublicationValidationError('יש לבחור תאריך התחלה לקמפיין.');
       business.startDate = funding.start;
@@ -614,6 +622,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         }
         return image;
       };
+      for (const reward of content?.rewards?.items ?? []) {
+        if (reward?.image && isMediaRef(reward.image)) reward.image = await portableImage(reward.image);
+      }
       if (hero?.orgLogo && isMediaRef(hero.orgLogo)) hero.orgLogo = await portableImage(hero.orgLogo);
       if (hero?.contentLogo?.logo && isMediaRef(hero.contentLogo.logo)) {
         hero.contentLogo.logo = await portableImage(hero.contentLogo.logo);

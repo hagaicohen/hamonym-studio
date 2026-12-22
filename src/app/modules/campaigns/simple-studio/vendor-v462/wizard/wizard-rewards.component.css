@@ -1,1 +1,9 @@
 /* Legacy original-styles.css owns .hw-reward* and .hw-panel* styling. */
+
+.reward-row,.reward-row .summary {display:flex;align-items:center;gap:6px;min-width:0}
+.reward-row {padding:7px 0;border-bottom:1px solid #dee7e2}
+.reward-row:is(:hover,:focus-within) {background:#f4f9f7;box-shadow:0 2px 6px #1231}
+.reward-row button {border:0;border-radius:6px;background:none;cursor:pointer;color:var(--accent,#216c60);padding:6px;font:inherit}
+.reward-row .summary {flex:1;text-align:right;overflow-wrap:anywhere;color:inherit}
+.reward-row small {display:block}
+.reward-row img {width:36px;height:36px;object-fit:contain}

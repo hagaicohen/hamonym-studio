@@ -1,3 +1,4 @@
+import { logoStyle } from '../../core/hero-options';
 import { mediaRadius, openingHeight } from '../../core/hero-options';
 import { canvasRecordId } from '../../preview/canvas-section-targets';
 import { CanvasTextComponent } from '../../preview/canvas-text.component';
@@ -91,6 +92,24 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 @Component({
   selector: 'div[ham-public-page]',
   styles: [`
+    #preview.preview .reward-tile.ham-reward-is-selected {box-shadow:inset 0 0 0 2px var(--reward-accent,#216c60)}
+    #preview.preview .reward-chosen {color:var(--reward-accent,#216c60);font-weight:700}
+    @media (hover:hover) {
+      #preview.preview :is(.reward-tile,.ham-donor-card-v3,.ambassador-card):hover {
+        background-color:color-mix(in srgb,var(--primary,#216c60) 5%,white);
+        box-shadow:inset 0 0 0 1px #216c6040,0 3px 8px #163e3020;
+      }
+    }
+    #preview.preview :is(.reward-tile,.ham-donor-card-v3,.ambassador-card):focus-within {outline:2px solid var(--primary,#216c60)}
+    #preview .ham-logo-strip {display:flex;direction:rtl;grid-column:1/-1;min-width:0;padding:7px 0 12px}
+    #preview .ham-logo-strip img,
+    #preview.preview .hero .hero-logo .hero-logo-frame.custom-logo,
+    #preview.preview.desktop.layout-panorama .hero .hero-logo .hero-logo-frame.custom-logo {
+      width:var(--logo-size)!important;max-width:100%!important;height:auto!important;max-height:var(--logo-size)!important;
+      border:var(--logo-border-width) var(--logo-border-style) var(--logo-border-color)!important;
+      border-radius:var(--logo-radius)!important;box-sizing:border-box;object-fit:contain;
+    }
+    #preview.preview .hero .hero-logo .hero-logo-frame.custom-logo img {height:auto!important;object-fit:contain!important;max-height:var(--logo-size)!important}
     #preview.preview [data-part="title"] .ham-split-identity.ham-archive-summary-logo {
       display:grid;grid-template-columns:minmax(0,1fr);gap:0;
     }
@@ -373,6 +392,12 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       </div>
     </div>
 </ng-template><ng-template #part let-n>@switch (n.id) {
+  @case ('aboveLogo') {
+    @let h = c['hero'];
+    <div class="ham-logo-strip" [attr.style]="n.style" [style.justify-content]="h.logoAnchor==='above-center'?'center':h.logoAnchor==='above-left'?'end':'start'">
+      <img [src]="aboveLogoSrc" [attr.style]="logoStyle(h,device==='mobile')" alt="לוגו הקמפיין">
+    </div>
+  }
   @case ('header') {<section ham-header-part></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('hero') {<section ham-hero-part [style.--hm-media-radius]="heroRadius" [attr.data-media-radius]="heroRadius" [style.--hm-opening-height]="presetHeight" [attr.data-opening-height]="presetHeight" [attr.data-split-image]="layout.splitHero && !archiveParts && !c['stats']?.archiveMetrics && c['hero']?.mediaType !== 'video' ? '' : null" [attr.data-historical-layout]="archiveParts && c['donate']?.['archiveHistorical'] === true ? ((c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) ? 'r3' : 'r2') : null">@if (archiveParts && c['donate']?.['archiveHistorical'] === true) {<span class="ham-archive-ended" style="position:absolute;inset-block-start:10px;inset-inline-start:10px;z-index:2;padding:4px 10px;border-radius:16px;background:#fff;color:#234e46">הקמפיין הסתיים</span>}<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>@if (ambassadorPanelAnchor === 'hero') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('cexIntro') { <ng-container *ngTemplateOutlet="cexIdentity; context: { split: false }" /> }
@@ -680,6 +705,8 @@ export class PublicPageComponent implements OnDestroy {
     if (key === 'other') this.host.querySelector<HTMLElement>('[data-part="donationBox"] [data-donation-custom-input]')?.focus({ preventScroll: true });
   }
 
+  readonly logoStyle = logoStyle;
+  get aboveLogoSrc(): string { return this.parts.safe(this.c['hero'].orgLogo); }
   get cexPoster(): string { return this.parts.safe(this.c['hero']?.videoPoster || this.c['hero']?.image); }
 
   get cexDonateLabel(): string { return this.c['donate']?.text || 'תרמו עכשיו'; }

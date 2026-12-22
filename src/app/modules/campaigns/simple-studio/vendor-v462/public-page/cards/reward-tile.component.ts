@@ -3,7 +3,7 @@ import { isClippedText } from './text-overflow';
 import { rewardCardLayout, rewardDisplay } from './reward-display';
 import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { RewardResponsibilityNoticeComponent } from '../../../../shared/components/reward-responsibility-notice/reward-responsibility-notice.component';
-import { AfterViewInit, OnChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject, untracked } from '@angular/core';
+import { AfterViewInit, OnChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject } from '@angular/core';
 import { CartStoreService } from '../../cart/cart-store.service';
 import { CardData, asText, money } from './card-format';
 import { CardMediaService } from './card-media.service';
@@ -21,6 +21,8 @@ import { CardMediaService } from './card-media.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'reward-tile',
+    '[class.ham-reward-is-selected]': 'selected',
+    '[attr.title]': "live && !archive && cfg['showDescription'] !== false ? item['description'] || null : null",
     '[class.reward-sold-out]': 'soldOut',
     '[class.reward-featured]': 'featured',
     '[class.hc-card]': 'collection',
@@ -32,7 +34,7 @@ import { CardMediaService } from './card-media.service';
     '[attr.data-reward-index]': 'indexText'
   },
   styleUrl: './reward-display.css',
-  template: `@if (featured) {<span class="reward-featured-badge" aria-label="תשורה מומלצת" title="תשורה מומלצת"><span class="reward-featured-star" aria-hidden="true">★</span></span>}<span class="ham-reward-selected-mark" aria-label="תשורה נבחרה" title="התשורה נבחרה" [hidden]="!selected">✓</span>@if (showImages && ((photo && !failed) || !placement)) {<div class="reward-tile-photo">@if (photo) {<img [attr.src]="photo" [attr.alt]="item['name'] ?? ''" loading="lazy" (load)="imageLoaded($event)" (error)="imageFailed()">} @else {<div class="reward-photo-placeholder" aria-hidden="true">◇</div>}</div>}<div class="reward-tile-copy"><div class="reward-tile-price">{{ price }}</div><strong #rewardTitle data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['name'] || 'שם התשורה' }}</strong>@if (cfg['showDescriptions'] !== false && item['description']) {<p #rewardDescription data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['description'] }}</p>}@if (placement) {<button type="button" class="ham-reward-expand" [hidden]="!clipped && !expanded" [attr.aria-expanded]="expanded" (click)="toggleCopy($event)">{{ expanded ? 'קראו פחות ↑' : 'קראו עוד ↓' }}</button>}@if (!archive && cfg['showAvailability'] !== false && item['stockEnabled']) {<small class="reward-availability" [class.is-out]="soldOut">{{ soldOut ? 'אזל מהמלאי' : 'נותרו ' + left + ' יחידות' }}</small>}@if (!archive) {<button type="button" [attr.disabled]="soldOut ? '' : null" [attr.aria-disabled]="soldOut ? 'true' : null" [attr.data-donate]="soldOut ? null : 'true'" [attr.aria-pressed]="!soldOut && synced ? String(selected) : null">{{ soldOut ? 'אזל' : selected ? 'ביטול בחירה' : 'בחירת תשורה' }}</button><app-reward-responsibility-notice />}</div>`
+  template: `@if (featured) {<span class="reward-featured-badge" aria-label="תשורה מומלצת" title="תשורה מומלצת"><span class="reward-featured-star" aria-hidden="true">★</span></span>}<span class="ham-reward-selected-mark" aria-label="תשורה נבחרה" title="התשורה נבחרה" [hidden]="!selected">✓</span>@if (showImages && ((photo && !failed) || !placement)) {<div class="reward-tile-photo">@if (photo) {<img [attr.src]="photo" [attr.alt]="item['name'] ?? ''" loading="lazy" (load)="imageLoaded($event)" (error)="imageFailed()">} @else {<div class="reward-photo-placeholder" aria-hidden="true">◇</div>}</div>}<div class="reward-tile-copy"><div class="reward-tile-price">{{ price }}</div><strong #rewardTitle data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['name'] || 'שם התשורה' }}</strong>@if (cfg['showDescriptions'] !== false && item['description']) {<p #rewardDescription data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['description'] }}</p>}@if (placement) {<button type="button" class="ham-reward-expand" [hidden]="!clipped && !expanded" [attr.aria-expanded]="expanded" (click)="toggleCopy($event)">{{ expanded ? 'קראו פחות ↑' : 'קראו עוד ↓' }}</button>}@if (!archive && cfg['showAvailability'] !== false && item['stockEnabled']) {<small class="reward-availability" [class.is-out]="soldOut">{{ soldOut ? 'אזל מהמלאי' : 'נותרו ' + left + ' יחידות' }}</small>}@if (!archive) {@if (selected) {<small class="reward-chosen">נבחרה · {{quantity}} בסל</small>}<button type="button" [disabled]="soldOut && !selected" [attr.data-donate]="soldOut && !selected ? null : 'true'" [attr.aria-pressed]="synced ? String(selected) : null">{{ selected ? 'ביטול בחירה' : soldOut ? 'אזל' : 'בחירת תשורה' }}</button><app-reward-responsibility-notice />}</div>`
 })
 export class RewardTileComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   readonly archive = inject(ARCHIVE_READ_ONLY, { optional: true });
@@ -125,16 +127,10 @@ export class RewardTileComponent implements OnInit, AfterViewInit, OnChanges, On
     this.cdr.detectChanges();
     this.scheduleMeasurement();
   }
-  /**
-   * On the page (v4.51): the tile shows whether the reward is in the cart (`ham-reward-is-selected`, the mark, the
-   * button's text and `aria-pressed`) once the cart has synced the tiles after this one was rendered
-   * (CartStoreService `syncTiles`, which asks every live tile to `refresh`). The manager's previews and the markup
-   * globals are not live.
-   */
+  /** Read directly from the session cart, including immediately after a remount. */
   @Input() live = false;
   private readonly cart = inject(CartStoreService);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly rendered = untracked(() => this.cart.tileSync());
   readonly String = String;
 
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
@@ -153,8 +149,9 @@ export class RewardTileComponent implements OnInit, AfterViewInit, OnChanges, On
     if (this.selected) this.renderer.addClass(this.host, 'ham-reward-is-selected'); else this.renderer.removeClass(this.host, 'ham-reward-is-selected');
     this.cdr.detectChanges();
   }
-  get synced(): boolean { return !this.archive && this.live && this.cart.tileSync() > this.rendered; }
-  get selected(): boolean { return this.synced && this.cart.selectedRewards().has(Number(this.indexText)); }
+  get synced(): boolean { return !this.archive && this.live; }
+  get quantity(): number { return this.synced ? this.cart.rewardQuantity(Number(this.indexText)) : 0; }
+  get selected(): boolean { return this.quantity>0; }
 
   get soldOut(): boolean { return !this.archive && !!this.item['stockEnabled'] && Number(this.item['quantity'] || 0) <= 0; }
   get featured(): boolean { return !!this.item['recommended']; }

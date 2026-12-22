@@ -689,3 +689,10 @@ exports.checkRegistrationAvailability = async (req,res) => {
  try { res.json(await service.checkRegistrationAvailability({userId:req.user.id,canManagePlatform:!!req.user.isSuperAdmin || (Array.isArray(req.user.platformPermissions) && req.user.platformPermissions.includes('organizations')),entityType:req.body.entityType,registrationNumber:req.body.registrationNumber,excludeEntityId:req.body.excludeEntityId})); }
  catch(error) { res.status(error.status || 500).json({error:error.status ? error.message : 'Registration availability check failed',code:error.code}); }
 };
+
+exports.campaignManagers = async (req, res, next) => {
+  try {
+    const managers = await service.campaignManagers(req.user.id, req.params.id);
+    res.set('Cache-Control', 'private, no-store').json({ managers });
+  } catch (error) { next(error); }
+};

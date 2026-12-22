@@ -9,6 +9,7 @@ export type CollectionView = 'grid' | 'list' | 'carousel';
  */
 @Injectable({ providedIn: 'root' })
 export class ContentStateService {
+  readonly rewardView = signal<CollectionView>('list');
   readonly collectionView = signal<CollectionView>('grid');
   readonly collectionSort = signal('original');
   readonly collectionQuery = signal('');

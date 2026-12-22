@@ -1,3 +1,4 @@
+import { parseIsoDate } from '../management/management-model.service';
 import { CampaignStateService } from '../core/campaign-state.service';
 import { separateLogos } from '../core/hero-options';
 import { sanitizeStudioRichHtml } from '../../../../../shared/utils/sanitize-rich-html';
@@ -62,6 +63,7 @@ export class WizardService {
     const s = this.state();
     s.management ||= {} as WizardCampaign['management'];
     const wiz = s.management.entryWizard || (s.management.entryWizard = { step: -1, status: 'draft', version: 1 });
+    if (this.wiz !== wiz) this.previousEnd = undefined;
     this.wiz = wiz;
     if (wiz.status !== 'complete' && !wiz.mobileCoreNavMigrationV0193) {
       const core = ['donors', 'ambassadors', 'updates'];
@@ -76,7 +78,7 @@ export class WizardService {
     if (!this.ctx.templates[s.template]) s.template = 'panorama';
     if (wiz.step === -1 && wiz.version === 2 && s.template === 'classic' && !s.content.hero.title && !s.content.title.description) s.template = 'panorama';
     if (wiz.noEndDate === undefined) wiz.noEndDate = !s.content.campaignInfo.endAt;
-    if (!s.content.campaignInfo.endAt) this.setManagement('funding.duration', 'ongoing');
+    if (!s.content.campaignInfo.endAt) this.setManagement('funding.duration', wiz.noEndDate || this.isSimple() ? 'ongoing' : 'one-time');
     this.step.set(Number.isInteger(wiz.step) ? Math.max(-1, Math.min(5, wiz.step)) : -1);
     this.expanded = new Set();
     this.warning.set('');
@@ -171,7 +173,10 @@ export class WizardService {
       { label: 'כתובת הדף (לפחות 3 תווים)', ok: this.slugValid(this.slugFromUrl()), step: 0 },
       { label: 'לפחות סכום תרומה אחד', ok: hasAmount, step: 3 }
     ];
+    const start = parseIsoDate(this.state().management.funding?.['start']);
+    const end = parseIsoDate(c.campaignInfo.endAt);
     return [
+      { label: 'מועד סיום תקין מתאריך ההתחלה ואילך', ok: !this.hasEndDate() || (!!end && (!start || end >= start)), step: 4 },
       { label: 'שם קמפיין ותיאור קצר', ok: c.hero.title.trim().length >= 3 && c.title.description.trim().length >= 12, step: 0 },
       { label: 'כתובת הקמפיין (לפחות 3 תווים, אותיות, מספרים ומקפים)', ok: this.slugValid(this.slugFromUrl()), step: 0 },
       { label: 'קטגוריה ראשית', ok: !!this.chosenCategory(), step: 0 },
@@ -459,6 +464,7 @@ export class WizardService {
       s.template = ['heroOverlay', 'split'].includes(m.fullCampaignTemplate) ? 'panorama' : m.fullCampaignTemplate;
     }
     m.campaignKind = kind;
+    if (!s.content.campaignInfo.endAt) this.setManagement('funding.duration', kind==='simple' || this.wiz.noEndDate ? 'ongoing' : 'one-time');
     const step = this.step();
     if (kind === 'simple' && ![0, 3, 5].includes(step)) this.step.set(0);
     if (previous === 'simple' && kind !== 'simple' && step === 3) this.step.set(0);
@@ -516,36 +522,41 @@ export class WizardService {
     this.saveDraft();
   }
 
-  setNoEndDate(none: boolean): void {
-    const c = this.state().content;
-    this.wiz.noEndDate = none;
-    if (none) { c.campaignInfo.endAt = ''; c.campaignInfo.showCountdown = false; c.stats.showDays = false; }
-    this.setManagement('funding.duration', c.campaignInfo.endAt ? 'one-time' : 'ongoing');
+  chooseManager(name:string): void {
+    const s=this.state();
+    const info=s.content.campaignInfo;
+    if (info.manager===name) return;
+    info.manager=name;
+    info.photo='';
+    info.role='';
+    s.management.managerSource='member';
     this.display();
   }
 
-  /** Starts with an end date one month from today. */
-  addEndDate(): void {
+  private previousEnd?: { value:string; countdown?:boolean; days?:boolean };
+  setNoEndDate(none: boolean): void {
+    if (none === !this.hasEndDate()) return;
     const c = this.state().content;
-    this.wiz.noEndDate = false;
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    c.campaignInfo.endAt = iso + 'T23:59';
-    c.campaignInfo.showCountdown = true;
-    c.stats.showDays = true;
-    this.setManagement('funding.duration', 'one-time');
+    this.wiz.noEndDate = none;
+    if (none) this.previousEnd = { value:c.campaignInfo.endAt || '', countdown:c.campaignInfo.showCountdown, days:c.stats.showDays };
+    c.campaignInfo.endAt = none ? '' : this.previousEnd?.value || '';
+    c.campaignInfo.showCountdown = !none && !!this.previousEnd?.countdown;
+    c.stats.showDays = !none && !!this.previousEnd?.days;
+    this.setManagement('funding.duration', none ? 'ongoing' : 'one-time');
     this.display();
   }
+
+  addEndDate(): void { this.setNoEndDate(false); }
 
   /** The shared calendar (management engine) wrote funding.end; sync the wizard flags. */
   endDatePicked(): void {
+    if (!this.hasEndDate()) return;
     const c = this.state().content;
     const hasDate = !!c.campaignInfo.endAt;
-    this.wiz.noEndDate = !hasDate;
+    this.wiz.noEndDate = false;
     c.campaignInfo.showCountdown = hasDate;
     c.stats.showDays = hasDate;
-    this.setManagement('funding.duration', hasDate ? 'one-time' : 'ongoing');
+    this.setManagement('funding.duration', 'one-time');
     this.display();
   }
 
@@ -588,6 +599,15 @@ export class WizardService {
   // ------------------------------------------------------------------ rewards
 
   private rewardList(): Reward[] { return (this.state().content.rewards.items ||= []); }
+
+  saveReward({index,patch}: {index:number;patch:Reward}): void {
+    const list = this.rewardList();
+    if (index === -1) {
+      list.push({...NEW_REWARD(),...patch});
+      this.state().visible['rewards'] = true;
+    } else if (list[index]) Object.assign(list[index],patch);
+    this.display();
+  }
 
   addReward(): void {
     this.rewardList().push(NEW_REWARD());

@@ -1,3 +1,4 @@
+import { ABOVE } from '../../core/hero-options';
 import { CardData, money, asText } from '../cards/card-format';
 import { hexColor6, luminance } from '../../core/campaign-style';
 
@@ -246,6 +247,17 @@ export function pageLayout(input: LayoutInput): PageLayout {
     }
   }
   if (input.heroPreview?.wide || input.heroPreview?.compact) applyHeroPreview(page, layout, input.heroPreview, input.campaign);
+  const media = input.campaign['content']?.hero;
+  if (media?.showOrgLogo && media.orgLogo && ABOVE.includes(media.logoAnchor)) {
+    let opening = page.find('hero');
+    while (opening?.parent && opening.parent !== page) opening = opening.parent;
+    if (opening?.parent === page) {
+      const strip = new PageNode('part','aboveLogo');
+      const order = opening.styles.get('order');
+      if (order) strip.styles.set('order',order);
+      opening.before(strip);
+    }
+  }
   layout.top.push(...page.children);
   return layout;
 }

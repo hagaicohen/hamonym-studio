@@ -1527,3 +1527,19 @@ exports.getMyPartners = async (userId) => {
 };
 
 exports.checkRegistrationAvailability = args => entityIdentity.availability(db, args);
+
+// Same membership boundary as campaign editing. Never expose email or fall back to it.
+exports.campaignManagers = async (userId, entityId) => {
+  const { rows } = await db.query(
+    `SELECT DISTINCT u.id, btrim(u.full_name) AS name
+       FROM user_entities member
+       JOIN entities e ON e.id = member.entity_id AND e.deleted_at IS NULL
+       JOIN users u ON u.id = member.user_id AND u.is_active AND u.deleted_at IS NULL
+      WHERE member.entity_id = $2 AND NULLIF(btrim(u.full_name), '') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM user_entities viewer
+                    JOIN users account ON account.id = viewer.user_id
+                   WHERE viewer.user_id = $1 AND viewer.entity_id = member.entity_id
+                     AND account.is_active AND account.deleted_at IS NULL)
+      ORDER BY name, u.id`, [userId, entityId]);
+  return rows.map(({ id, name }) => ({ id, name }));
+};

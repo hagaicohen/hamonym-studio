@@ -1,3 +1,4 @@
+import { RewardDrawerComponent } from '../../wizard/reward-drawer.component';
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ElementRef, Input, OnDestroy, TemplateRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Json, MODULE_LABELS, ModuleType, money } from '../management-model.service';
@@ -41,10 +42,16 @@ interface Card {
 @Component({
   selector: 'section[ham-collection]',
   standalone: true,
-  imports: [NgTemplateOutlet, StaticHtmlDirective, ListControlsComponent, UpdateCardComponent],
+  imports: [RewardDrawerComponent, NgTemplateOutlet, StaticHtmlDirective, ListControlsComponent, UpdateCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'hu-collection', '[attr.data-hu-collection]': 'type', '(click)': 'click($event)', '(keydown)': 'key($event)' },
   styles: [`
+    .reward-summary {display:flex;gap:6px;align-items:center;min-width:0;position:relative;border-bottom:1px solid #dae5df;padding:7px}
+    .reward-summary:is(:hover,:focus-within) {background:#f3f9f6;box-shadow:0 2px 6px #1231}
+    .reward-summary button {background:transparent;border:0;color:var(--accent,#216c60);font:inherit;cursor:pointer;padding:5px}
+    .reward-summary button:first-child {display:flex;align-items:center;gap:7px;text-align:right;flex:1;min-width:0;overflow-wrap:anywhere}
+    .reward-summary img {width:38px;height:38px;object-fit:contain}
+    .reward-summary small {display:block}
     .hu-collection-modal[popover] {
       width: 100%;
       max-width: none;
@@ -55,10 +62,21 @@ interface Card {
       background: transparent;
     }
   `],
-  template: `<header class="hu-collection-header"><div><strong>{{ label }} · {{ items.length }} פריטים</strong><small>לחצו על כרטיס לעריכה בחלון נפרד</small></div><div class="hu-collection-views">@for (k of views; track k) {<button type="button" [attr.data-hu-collection-view]="k" [class.active]="state.collectionView() === k" [attr.aria-label]="viewLabel[k]" [attr.title]="viewLabel[k]" [attr.aria-pressed]="state.collectionView() === k ? 'true' : 'false'" [hamStaticHtml]="viewIcon[k]"></button>}</div></header>
+  template: `<header class="hu-collection-header"><div><strong>{{ label }} · {{ items.length }} פריטים</strong><small>לחצו על כרטיס לעריכה בחלון נפרד</small></div><div class="hu-collection-views">@for (k of views; track k) {<button type="button" [attr.data-hu-collection-view]="k" [class.active]="currentView() === k" [attr.aria-label]="viewLabel[k]" [attr.title]="viewLabel[k]" [attr.aria-pressed]="currentView() === k ? 'true' : 'false'" [hamStaticHtml]="viewIcon[k]"></button>}</div></header>
 <div ham-list-controls [choices]="sorts" [query]="state.collectionQuery()" [sort]="state.collectionSort()" (queryChange)="search($event)" (sortChange)="resort($event)"></div>
-<div #track class="hu-collection-items" id="huCollectionItems" [class.is-list]="state.collectionView() === 'list'" [class.is-carousel]="state.collectionView() === 'carousel'">@for (c of visible(); track c.index) {
+<div #track class="hu-collection-items" id="huCollectionItems" [class.is-list]="currentView() === 'list'" [class.is-carousel]="currentView() === 'carousel'">@for (c of visible(); track c.index) {
   @switch (type) {
+    @case ('rewards') {
+      @let reward = items[c.index];
+      <div class="reward-summary" [attr.title]="reward.description || null">
+        <button type="button" (click)="drawer.open(c.index,reward,true)" [attr.aria-label]="'צפייה בתשורה '+c.name">
+          @if (reward.image) { <img [src]="media.resolve(reward.image)" alt=""> }
+          <span>{{c.name}}<small>{{reward.amount}} ₪ @if (reward.stockEnabled) { · מלאי {{reward.quantity}} } @if (reward.recommended) { · מומלצת }</small></span>
+        </button>
+        <button type="button" (click)="drawer.open(c.index,reward)">עריכה</button>
+        <button type="button" data-hu-remove-item="rewards" [attr.data-i]="c.index">הסרה</button>
+      </div>
+    }
     @case ('sponsors') {<div class="hu-sponsor-collection-row"><button type="button" class="hu-collection-card" [attr.data-hu-collection-edit]="c.index" [attr.aria-label]="'ערוך ' + c.name"><span class="hu-collection-thumb">@if (c.img) {<img [attr.data-ham-sponsor-media]="c.img.raw" [attr.src]="c.img.ref ? (media.resolve(c.img.ref) || c.img.src) : c.img.src" [attr.data-ham-media-ref]="c.img.ref" alt="">} @else {<span aria-hidden="true">◇</span>}</span><span class="hu-collection-card-copy"><strong>{{ c.name }}</strong></span><span class="hu-collection-pencil" aria-hidden="true">✎</span></button><button type="button" class="hu-sponsor-collection-delete" data-hu-remove-item="sponsors" [attr.data-i]="c.index" title="מחק חסות" [attr.aria-label]="'מחק את החסות ' + c.name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg></button></div>}
     @default {
       @if (c.update) {<div role="button" tabindex="0" class="hu-collection-card ham-shared-manager-card" [attr.data-hu-collection-edit]="c.index" [attr.aria-label]="'ערוך ' + c.name"><article ham-update-card [item]="c.update.item" [cfg]="c.update.cfg" [index]="c.index"></article><span class="hu-collection-pencil" aria-hidden="true">✎</span></div>}
@@ -66,7 +84,8 @@ interface Card {
     }
   }
 } @empty {<p class="hu-collection-empty">לא נמצאו פריטים מתאימים.</p>}</div><nav #nav class="hu-common-carousel-nav" aria-label="ניווט בקרוסלה"><button type="button" data-hu-car-prev aria-label="הקודם">‹</button><span class="hu-common-car-count">1 / 1</span><button type="button" data-hu-car-next aria-label="הבא">›</button></nav>
-<div class="hu-collection-shelf" hidden>@for (item of items; track $index; let i = $index) {@if (open() !== i) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: item, index: i }" />}}</div>
+<ham-reward-drawer #drawer (save)="saveReward($event)" />
+@if (type !== 'rewards') {<div class="hu-collection-shelf" hidden>@for (item of items; track $index; let i = $index) {@if (open() !== i) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: item, index: i }" />}}</div>}
 <div #modal class="hu-collection-modal" popover="manual" [hidden]="open() === null" (keydown.escape)="close()"><div class="hu-collection-backdrop" data-hu-collection-close></div><div #dialog class="hu-collection-dialog" role="dialog" aria-modal="true" aria-label="עריכת פריט"><header class="hu-collection-dialog-head"><strong id="huCollectionDialogTitle">{{ dialogTitle() }}</strong><button type="button" data-hu-collection-close aria-label="סגור">✕</button></header><div class="hu-collection-editor-slot">@if (open() !== null) {<ng-container *ngTemplateOutlet="editor; context: { $implicit: items[open()!], index: open()! }" />}</div><footer class="hu-collection-dialog-foot"><button type="button" class="hu-action primary" data-hu-collection-save>שמור וסגור</button></footer></div></div>`
 })
 export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -85,6 +104,7 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('modal', { static: true }) private modal!: ElementRef<HTMLElement>;
   @ViewChild('dialog', { static: true }) private dialog!: ElementRef<HTMLElement>;
 
+  get currentView() {return this.type==='rewards'?this.state.rewardView:this.state.collectionView;}
   readonly views: CollectionView[] = ['grid', 'list', 'carousel'];
   readonly viewIcon = VIEW_ICON;
   readonly viewLabel = VIEW_LABEL;
@@ -131,7 +151,23 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  @ViewChild(RewardDrawerComponent,{static:true}) drawer!:RewardDrawerComponent;
+  saveReward({index,patch}:{index:number;patch:Json}) {
+    if (this.type!=='rewards') return;
+    this.campaignState.change(()=>{
+      if (index<0) this.items.push(patch);
+      else Object.assign(this.items[index],patch);
+    },false);
+    this.view.redraw();
+  }
   ngAfterViewInit(): void {
+    if (this.type==='rewards' && this.open()!==null) {
+      const index=this.open()!;
+      this.open.set(null);
+      this.detect();
+      document.body.classList.remove('hu-collection-editing');
+      queueMicrotask(()=>{ if (this.drawer.panel.nativeElement.isConnected) this.drawer.open(index,this.items[index]); });
+    }
     if (this.open() !== null) this.openPopover();
     this.unbind = bindCarouselNav(this.track.nativeElement, this.nav.nativeElement);
     // Measured after the redraw that built the collection, like the old `huCompactModule`.
@@ -155,7 +191,7 @@ export class CollectionComponent implements OnInit, AfterViewInit, OnDestroy {
   click(e: MouseEvent): void {
     const target = e.target as Element;
     const viewButton = target.closest<HTMLElement>('[data-hu-collection-view]');
-    if (viewButton) { this.state.collectionView.set(viewButton.dataset['huCollectionView'] as CollectionView); this.refreshNav(); return; }
+    if (viewButton) { this.currentView.set(viewButton.dataset['huCollectionView'] as CollectionView); this.refreshNav(); return; }
     const edit = target.closest<HTMLElement>('[data-hu-collection-edit]');
     if (edit) {
       const i = Number(edit.dataset['huCollectionEdit']);

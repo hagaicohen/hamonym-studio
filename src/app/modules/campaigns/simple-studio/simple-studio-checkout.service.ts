@@ -111,6 +111,8 @@ export class SimpleStudioCheckoutService {
         for (const entry of entries.filter(entry => entry.kind === 'reward')) {
           const reward = campaign.offerings.find(item => item.id === entry.businessId);
           if (!entry.businessId || !reward) throw new Error('התשורה אינה זמינה יותר. יש לרענן את הקמפיין ולבחור מחדש.');
+          if (!Number.isSafeInteger(entry.qty) || entry.qty < 1 || Number(entry.price)!==Number(reward.minimumAmount || 0))
+            throw new Error('המחיר או הכמות השתנו. יש לבחור את התשורה מחדש.');
           for (let i = 0; i < entry.qty; i++) rewards.push({ id: reward.id, title: reward.title, minimumAmount: reward.minimumAmount || 0 });
         }
         const amount = Math.round(entries.reduce((sum, entry) => sum + entry.price * entry.qty, 0) * 100) / 100;
