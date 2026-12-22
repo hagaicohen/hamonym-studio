@@ -906,3 +906,6 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #fff;
 }
+
+.donation-privacy { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 44px; }
+.donation-privacy input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }

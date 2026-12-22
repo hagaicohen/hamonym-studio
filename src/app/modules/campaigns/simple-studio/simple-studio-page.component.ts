@@ -485,6 +485,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         desktopAppearance: 'meter', mobileAppearance: 'meter',
         desktopAnimate: true, mobileAnimate: true,
       });
+      // Only newly seeded campaigns get this preference; non-dynamic layouts ignore it.
+      doc.content.hero.openingOrder ??= 'media';
       doc.content.hero.mediaRadius = 0;
       doc.content.hero.splitIdentity = 'overlay';
       doc.content.hero.splitDescription = true;

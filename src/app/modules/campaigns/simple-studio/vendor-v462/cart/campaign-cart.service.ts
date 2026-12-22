@@ -138,7 +138,8 @@ export class CampaignCartService {
       if (!box) return;
       // v4.53: the box renders the choice (it was written into its buttons).
       DonationBoxComponent.of(box)?.choose(b.dataset['donationChoice'] ?? '');
-      this.store.addDonation(box);
+      if (this.platform) this.store.addPreset(b.dataset['donationChoice'] ?? '');
+      else this.store.addDonation(box);
       return;
     }
     if (b.hasAttribute('data-ham-detail-select')) {

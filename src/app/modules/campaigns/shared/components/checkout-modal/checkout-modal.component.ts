@@ -230,6 +230,8 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim());
   }
 
+  isAnonymous = false;
+
   ngOnInit(): void {
     document.body.style.overflow = 'hidden';
     if (this.checkoutMode === 'registration') {
@@ -353,6 +355,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
       ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {
+        isAnonymous: this.isAnonymous,
         name:       this.name.trim(),
         email:      this.email.trim(),
         phone:      this.phone.trim(),

@@ -165,14 +165,14 @@ export class DonationService {
       params: new HttpParams().set('period', period),
     }).pipe(map(r => ({
       donors: (r.donors ?? []).map((d: any) => ({
-        name: d.name,
+        name: d.is_anonymous ? 'תורם אנונימי' : d.name,
         amount: d.amount,
         currency: d.currency || 'ILS',
         completedAt: new Date(d.completed_at),
         isAnonymous: d.is_anonymous,
         isFirst: d.is_first,
-        note: d.note,
-        ambassadorName: d.ambassador_name || undefined,
+        note: d.is_anonymous ? null : d.note,
+        ambassadorName: d.is_anonymous ? undefined : d.ambassador_name || undefined,
       })),
       topDonors: (r.topDonors ?? []).map((t: any) => ({ name: t.name, total: t.total })),
     })));
@@ -182,12 +182,12 @@ export class DonationService {
     return this.http.get<{ donations: any[] }>(`${this.apiUrl}/campaign/${slug}/live`, {
       params: new HttpParams().set('since', since),
     }).pipe(map(r => (r.donations ?? []).map((d: any) => ({
-      name: d.name,
+      name: d.is_anonymous ? 'תורם אנונימי' : d.name,
       amount: parseFloat(d.amount),
       currency: d.currency || 'ILS',
       completedAt: new Date(d.completed_at),
       isAnonymous: d.is_anonymous,
-      note: d.note,
+      note: d.is_anonymous ? null : d.note,
     }))));
   }
 

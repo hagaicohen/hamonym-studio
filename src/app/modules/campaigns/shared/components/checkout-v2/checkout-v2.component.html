@@ -248,6 +248,7 @@
             <label class="cv2-checkbox-row">
               <input type="checkbox" [(ngModel)]="isAnonymous" name="isAnonymous">
               <span>{{ 'publicPage.checkoutV2.anonymousDonation' | hmPublic }}</span>
+              <small *ngIf="isAnonymous">{{ 'publicPage.checkoutV2.anonymousDonationHint' | hmPublic }}</small>
             </label>
 
             <label class="cv2-checkbox-row">

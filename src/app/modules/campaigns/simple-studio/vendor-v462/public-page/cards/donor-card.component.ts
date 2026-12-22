@@ -118,7 +118,7 @@ export class DonorCardComponent implements AfterViewInit, OnDestroy {
     return show ? '₪' + (Number(this.item['amount']) || 0).toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '';
   }
   get dedication(): string {
-    const show = this.options.showDedication !== false && (!this.anonymous || this.item['dedicationPublic'] === true);
+    const show = this.options.showDedication !== false && (!this.anonymous || (this.manager && this.item['dedicationPublic'] === true));
     return show ? String(this.item['dedication'] || '') : '';
   }
   get incomingIndex(): string { return String(Number(this.options.index) || 0); }

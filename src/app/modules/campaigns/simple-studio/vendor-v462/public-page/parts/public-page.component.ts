@@ -742,6 +742,11 @@ export class PublicPageComponent implements OnDestroy {
     if (key === 'other') this.host.querySelector<HTMLElement>('[data-part="donationBox"] [data-donation-custom-input]')?.focus({ preventScroll: true });
   }
 
+    if (this.actions?.selectHeroAmount && box.selected === key) {
+      box.clear();
+      this.actions.selectHeroAmount(null);
+      return;
+    }
   readonly logoStyle = logoStyle;
   get aboveLogoSrc(): string { return this.parts.safe(this.c['hero'].orgLogo); }
   get cexPoster(): string { return this.parts.safe(this.c['hero']?.videoPoster || this.c['hero']?.image); }

@@ -113,6 +113,11 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
             <label>טלפון<input type="tel" autocomplete="tel" name="phone" required minlength="7" [value]="donorValue()?.phone || ''" placeholder="050-0000000"></label>
             <label>דוא״ל לקבלת סיכום<input type="email" autocomplete="email" name="email" required [value]="donorValue()?.email || ''" placeholder="name@example.com"></label>
             @if (selectedEntries().some(isMonthly)) { <label>מספר חיובים חודשיים (לא חובה)<input #months name="months" type="number" min="1" max="60" [value]="monthlyMonths()" placeholder="עד לביטול" (input)="setMonths(months.value)"><small>השאירו ריק לתרומה חודשית עד לביטול.</small></label> }
+            <label class="ham-cart-private">
+              <input type="checkbox" name="isAnonymous" [checked]="anonymous()" (change)="setAnonymous($any($event.target).checked)">
+              הציגו את התרומה כאנונימית
+            </label>
+            @if (anonymous()) { <small>השם והברכה לא יוצגו לציבור. פרטי הקבלה יישמרו.</small> }
             @if (hasDonation()) {
               <label>ברכה לתרומה (אופציונלי)
                 <textarea name="dedication" rows="3" [attr.maxlength]="dedicationLimit"
@@ -234,6 +239,12 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.cart.entries().filter(entry => this.entryPaymentGroup(entry) === id);
   }
   selectedAmount():number{return this.selectedEntries().reduce((s,e)=>s+e.price*e.qty,0);}
+  anonymous(): boolean {
+    return this.selectedEntries().some(entry => entry.isAnonymous === true);
+  }
+  setAnonymous(value: boolean): void {
+    this.cart.setPrivacy(new Set(this.selectedEntries().map(entry => entry.uid)), value);
+  }
   hasDonation(): boolean { return this.selectedEntries().some(entry => entry.kind === 'donation'); }
   selectedCount():number{return this.selectedEntries().reduce((s,e)=>s+e.qty,0);}
   chooseGroup(id:string):void{this.group.set(id);this.render();}
@@ -259,6 +270,9 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.mode.set('amount');
     } else {
       this.mode.set(this.checkout() && this.cart.entries().length ? 'checkout' : 'cart');
+      if (this.initialDonor()?.isAnonymous && this.selectedEntries().every(entry => entry.isAnonymous == null)) {
+        this.setAnonymous(true);
+      }
       const note = this.initialDedication();
       if (note && this.mode() === 'checkout') this.dedications.set({ [this.selectedGroup()]: note });
     }
@@ -349,7 +363,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const form = this.checkoutForm()?.nativeElement;
     if (!form || !form.reportValidity()) return;
     const fields = new FormData(form);
-    const donor = { ...this.donorValue(), name: String(fields.get('fullName') || '').trim(), phone: String(fields.get('phone') || '').trim(), email: String(fields.get('email') || '').trim() };
+    const donor = { ...this.donorValue(), isAnonymous: this.anonymous(), name: String(fields.get('fullName') || '').trim(), phone: String(fields.get('phone') || '').trim(), email: String(fields.get('email') || '').trim() };
     if (donor.name.length < 2 || donor.phone.replace(/\D/g, '').length < 7) { this.toasts.show('warning', 'יש להשלים שם מלא ומספר טלפון תקין'); return; }
     this.submitting.set(true);
     this.render();

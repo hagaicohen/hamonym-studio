@@ -159,9 +159,11 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
         navigate: (section:string) => this.navigate(section), share: (action:string) => { if (!this.archiveReadOnly) this.share(action); },
-        selectHeroAmount: (key: string) => {
+        selectHeroAmount: (key: string | null) => {
           if (!this.checkoutContext || this.ambassadorRouteBlocked || this.draft.status !== 'published') return;
-          this.environment?.get(CartStoreService).addPreset(key);
+          const cart = this.environment?.get(CartStoreService);
+          if (key === null) cart?.removeSelectedDonation();
+          else cart?.addPreset(key);
         },
         donateThroughAmbassador: (id: string) => {
           const instance = this.environment;
