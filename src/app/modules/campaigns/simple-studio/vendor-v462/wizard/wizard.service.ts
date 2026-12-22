@@ -47,7 +47,7 @@ export class WizardService {
   readonly progress = computed(() => {
     // The draft is mutable. The preview revision follows field edits as well as navigation.
     this.previewToken();
-    const checks = this.checks();
+    const checks = this.contentChecks();
     const done = [0, 1, 2, 3, 4].map(step => !checks.some(item => item.step === step && !item.ok));
     return { done, count: done.filter(Boolean).length };
   });
@@ -184,14 +184,36 @@ export class WizardService {
     ];
     const start = parseIsoDate(this.state().management.funding?.['start']);
     const end = parseIsoDate(c.campaignInfo.endAt);
+    const name = String(c.hero.title ?? '').trim();
+    const description = String(c.title.description ?? '').trim();
+    const slug = this.slugFromUrl();
+    const video = c.hero.mediaType === 'video';
+    const timed = this.hasEndDate();
     return [
-      { label: 'מועד סיום תקין מתאריך ההתחלה ואילך', ok: !this.hasEndDate() || (!!end && (!start || end >= start)), step: 4 },
-      { label: 'שם קמפיין ותיאור קצר', ok: c.hero.title.trim().length >= 3 && c.title.description.trim().length >= 12, step: 0 },
-      { label: 'כתובת הקמפיין (לפחות 3 תווים, אותיות, מספרים ומקפים)', ok: this.slugValid(this.slugFromUrl()), step: 0 },
-      { label: 'קטגוריה ראשית', ok: !!this.chosenCategory(), step: 0 },
-      { label: 'תמונת Hero או קישור וידאו', ok: this.isRealHero(), step: 1 },
-      { label: 'סיפור הפרויקט', ok: this.storyHasText(), step: 2 },
-      { label: 'יעד גיוס וסכומי תרומה', ok: Number(c.stats.goal) > 0 && hasAmount, step: 3 },
+      { label:'שם הקמפיין', ok:name.length >= 3, step:0, invalid:!!name, reason:'נדרשים לפחות 3 תווים' },
+      { label:'תיאור קצר', ok:description.length >= 12, step:0, invalid:!!description, reason:'נדרשים לפחות 12 תווים' },
+      { label:'כתובת הקמפיין', ok:this.slugValid(slug), step:0, invalid:!!slug && slug !== 'demo', reason:'נדרשים 3–70 תווים, אותיות, מספרים ומקפים ללא מקף כפול' },
+      { label:'קטגוריה ראשית', ok:!!this.chosenCategory(), step:0 },
+      { label:video?'סרטון פתיחה':'תמונת פתיחה', ok:this.isRealHero(), step:1, target:'hero',
+        invalid:video && !!c.hero.video, reason:video?'נדרש קישור HTTP או HTTPS':'בחרו תמונה לקמפיין' },
+      { label:'סיפור הקמפיין', ok:this.storyHasText(), step:2, target:'story', reason:'נדרש קטע טקסט של 15 תווים לפחות' },
+      { label:'יעד הגיוס', ok:Number(c.stats.goal)>0, step:3, target:'funding', invalid:Number(c.stats.goal)<0, reason:'נדרש יעד גדול מאפס' },
+      { label:'סכומי תרומה', ok:hasAmount, step:3, target:'donations', reason:'נדרש לפחות סכום חד־פעמי חיובי אחד' },
+      { label:'מועד סיום', ok:!timed || (!!end && (!start || end >= start)), step:4, target:'funding',
+        optional:!timed, invalid:!!c.campaignInfo.endAt, reason:end?'מועד הסיום קודם לתאריך ההתחלה':'יש לבחור מועד סיום תקין' },
+    ];
+  }
+
+  // Content readiness also reports the fields checked at save/management time.
+  // Keep the existing gate for entering Studio, where these fields can be edited.
+  contentChecks(): WizardCheck[] {
+    const checks=this.checks();
+    if (this.isSimple()) return checks;
+    const doc=this.state(), start=doc.management.funding?.['start'];
+    return [...checks.filter(c=>c.step!==4),
+      {label:'מנהל הקמפיין', step:4, ok:!!doc.content.campaignInfo.manager?.trim(), target:'identity'},
+      {label:'תאריך התחלה', step:4, ok:!!parseIsoDate(start), target:'funding', invalid:!!start, reason:'יש לבחור תאריך התחלה תקין'},
+      ...checks.filter(c=>c.step===4)
     ];
   }
 

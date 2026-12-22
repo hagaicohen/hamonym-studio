@@ -182,6 +182,9 @@
 </ng-template>
 
 <ng-template #ready>
+  @if (!simple()) {
+    <ham-publication-checks [wizardMode]="true" (stepSelected)="goTo($event)" />
+  } @else {
   @let all = wizard.checks();
   @let ok = allOk(all);
   <div class="hw-ready">
@@ -195,4 +198,5 @@
     </div>
     <div class="hw-ready-note">מסלול ירוק כאן = מוכן לעיצוב בלבד. אישור עמותה, סליקה ופרסום מטופלים במסלול אישור נפרד.</div>
   </div>
+  }
 </ng-template>

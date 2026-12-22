@@ -249,6 +249,11 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   private toolbarObserver?: MutationObserver;
   wizardToolbarActive = false;
   private campaign!: CampaignDraft;
+  // A first save changes the grid and the independently mounted OnPush panel together.
+  private readonly directEdit = signal(false);
+  private syncEditorMode(): void {
+    this.directEdit.set(!!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal');
+  }
   private readonly archiveApi = inject(ArchiveApiService);
   private readonly archiveSanitizer = inject(DomSanitizer);
   private readonly archiveUrls = new Set<string>();
@@ -360,6 +365,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       // v4.62 provides its services per component/session. Bind that exact
       // storage instance before Angular runs Studio's ngAfterViewInit.
       const organizationLogo = this.campaign.entityLogo;
+      this.syncEditorMode();
       this.publicationInjector = createEnvironmentInjector([
         { provide: MANAGER_SESSION, useValue: this.archiveId ? null : this.managerSession },
         { provide: PUBLIC_CONTACT, useValue: (key:string) => this.managerSession.visible(key) },
@@ -369,8 +375,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         { provide: STUDIO_DONATION_FOCUS, useValue: () => this.campaign.studioDesignEnabled === true && !this.archiveId },
         { provide: STUDIO_AMBASSADOR_COUNT, useValue: () => this.campaign.ambassadorCount },
         { provide: STUDIO_PUBLICATION, useValue: this.archiveId ? null : this.publication },
-        { provide: STUDIO_DIRECT_EDIT, useValue: () => !!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal' },
-        { provide: STUDIO_HERO_EDITABLE, useValue: () => !!this.campaign.id && !this.archiveId && this.campaign.layout.pageFormat !== 'minimal' },
+        { provide: STUDIO_DIRECT_EDIT, useValue: this.directEdit.asReadonly() },
+        { provide: STUDIO_HERO_EDITABLE, useValue: this.directEdit.asReadonly() },
         { provide: STUDIO_CHECKOUT, useValue: {
           preview: true,
           enabled: () => !this.archiveId && this.campaign.status === 'published',
@@ -663,6 +669,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
           : undefined, manager));
         this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
+      this.syncEditorMode();
       if (manager) this.managerSession.saved(revision);
       this.storedStudioDocument = structuredClone(this.campaign.layout.simpleStudio);
       this.toolbar?.donationFocusAvailable.set(this.campaign.studioDesignEnabled === true);
@@ -808,7 +815,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       : complete ? 'כל השינויים נשמרו בשרת.' : 'יש לשמור את השינויים בשרת לפני הפרסום.';
     this.publicationState.update(state => {
       const checks = state.checks.map(check => check.id === 'saved' ? { ...check, complete, detail, action: slugChanged ? 'identity' as const : 'save' as const } : check);
-      return { ...state, checks, canPublish: !!checks.length && !state.loading && !state.error && state.status !== 'published' && checks.every(check => !check.required || check.complete) };
+      const draftState: PublicationState['draftState'] = this.pending ? 'saving' : this.saveError ? 'failed'
+        : !this.campaign.id ? 'new' : complete ? 'saved' : 'dirty';
+      return { ...state, draftState, entityStatus:this.publicationEntity?.status, checks, canPublish: !!checks.length && !state.loading && !state.error && state.status !== 'published' && checks.every(check => !check.required || check.complete) };
     });
   }
 
@@ -831,8 +840,11 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
 
   private async loadPublicationContext(): Promise<void> {
     this.publicationState.update(state => ({ ...state, loading: true, canPublish: false, error: '' }));
+    this.syncPublicationSaveCheck();
     if (this.campaign.id) this.campaign = await firstValueFrom(this.api.getById(this.campaign.id));
-    try { this.publicationSlugCheck = await this.checkCampaignSlug(this.campaign.slug || ''); }
+    this.syncEditorMode();
+    if (!this.campaign.id) this.publicationSlugCheck = undefined;
+    else try { this.publicationSlugCheck = await this.checkCampaignSlug(this.campaign.slug || ''); }
     catch { this.publicationSlugCheck = { available: false, message: 'לא ניתן לאמת את זמינות הכתובת. יש לבדוק שוב או לערוך אותה בפרטי הקמפיין.' }; }
     this.publicationEntity = this.campaign.entityId ? await firstValueFrom(this.entities.getEntityById(this.campaign.entityId)) : null;
     if (!this.destroyed) this.updatePublicationChecks(!!this.campaign.id);

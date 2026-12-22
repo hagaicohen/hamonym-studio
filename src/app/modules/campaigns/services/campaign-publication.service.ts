@@ -56,7 +56,7 @@ export class CampaignPublicationService {
     return [
       { id: 'saved', label: 'טיוטה שמורה בשרת', required: true, complete: saved, detail: saved ? 'השינויים נשמרו בשרת.' : 'יש שינויים לא שמורים ב־Studio. יש לשמור או לבטל אותם לפני הפרסום.', action: 'save' },
       ...fields.map(([id, label, detail, action]) => {
-        const complete = !!draft.id && !missing.includes(`studio.missing.${id}`) && (id !== 'slug' || validCampaignSlug(draft.slug)) && (id !== 'dates' || !!parseIsoDate(draft.startDate));
+        const complete = !missing.includes(`studio.missing.${id}`) && (id !== 'slug' || validCampaignSlug(draft.slug)) && (id !== 'dates' || !!parseIsoDate(draft.startDate));
         return { id, label, detail: complete ? 'הנתון שנשמר בשרת עומד בתנאי הפרסום.' : detail, complete, required: true, action };
       }),
       { id: 'entity', label: 'אישור הארגון', required: true, complete: publishEntityApproved(entity), detail: publishEntityApproved(entity) ? 'הארגון פעיל לפי השרת.' : 'נדרש אישור הארגון לפני הפרסום.', action: 'organization' },

@@ -105,7 +105,15 @@ export interface WizardContext {
   huReadAmount(value: unknown): number;
 }
 
-export interface WizardCheck { label: string; ok: boolean; step: number; }
+export interface WizardCheck {
+  label: string;
+  ok: boolean;
+  step: number;
+  reason?: string;
+  invalid?: boolean;
+  optional?: boolean;
+  target?: 'identity'|'hero'|'story'|'funding'|'donations';
+}
 
 export interface WizardStoryImage { src: string; path: string; alt: string; }
 
