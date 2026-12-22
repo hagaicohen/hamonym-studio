@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
 import { ARCHIVE_READ_ONLY, archiveCapabilities } from './archive-capabilities';
@@ -146,7 +147,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       if (!this.archiveReadOnly) {
         this.checkoutContext={draft:this.draft,amount:0};
       }
-      this.environment = createEnvironmentInjector([...STUDIO_SERVICES, { provide: STUDIO_DONATION_FOCUS, useValue: () => this.draft.studioDesignEnabled === true && !this.archiveReadOnly }, {
+      this.environment = createEnvironmentInjector([...STUDIO_SERVICES,
+        { provide: PUBLIC_CONTACT, useValue: (revision:string) =>
+          revision && revision === (this.draft.layout.simpleStudio as any)?.management?.managerRevision
+            ? this.draft.managerContact ?? {} : {} }, { provide: STUDIO_DONATION_FOCUS, useValue: () => this.draft.studioDesignEnabled === true && !this.archiveReadOnly }, {
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{

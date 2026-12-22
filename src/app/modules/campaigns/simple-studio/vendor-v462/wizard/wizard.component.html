@@ -166,26 +166,7 @@
 
 <ng-template #manager>
   <div class="hw-fields">
-    <div class="hw-field">
-      <div class="manager-choice">
-        @if (managerPhoto(); as photo) { <img [src]="photo" alt="תמונת מנהל הקמפיין"> }
-        <div><strong>מנהל הקמפיין · {{c.campaignInfo.manager || 'טרם נבחר'}}</strong>
-          @if (c.campaignInfo.role) {<small>{{c.campaignInfo.role}}</small>}
-        </div>
-      </div>
-      @if (managers().length) {
-        <select aria-label="בחירת מנהל מהארגון" id="campaignManager" #managerPick (change)="chooseManager(managerPick.value)">
-          <option value="" disabled selected>בחירת מנהל מהארגון</option>
-          @for (m of managers(); track m.id) { <option [value]="m.id">{{m.name}}</option> }
-        </select>
-      } @else if (managerError()) { <small role="alert">רשימת המנהלים לא נטענה. המנהל הנוכחי נשמר.</small> }
-      <div class="manager-choice">
-        <button type="button" (click)="profile.open()">הוספת מנהל אחר</button>
-        @if (customCredit) { <button type="button" (click)="profile.open(c.campaignInfo)">עריכת פרטים</button> }
-      </div>
-      <ham-manager-profile-drawer #profile (chosen)="wizard.chooseDisplayManager($event)" />
-      <small>הבחירה מעדכנת את פרטי המנהל המוצגים בקמפיין ואינה משנה הרשאות.</small>
-    </div>
+    <ham-manager-card [inWizard]="true" />
     <div class="hw-field"><span class="hw-label">משך הקמפיין</span>
       <div class="hw-end-date-picker"><span class="hw-label">תאריך התחלה <span class="hw-required">*</span></span><div style="display:contents" [innerHTML]="calendarField('funding.start')"></div></div>
       <div class="end-modes" role="group" aria-label="מועד סיום">

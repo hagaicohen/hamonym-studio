@@ -1,5 +1,5 @@
 import { DISPLAY_MANAGER, hasCampaignCredit } from './vendor-v462/wizard/manager-profile';
-import { CAMPAIGN_MANAGERS } from './vendor-v462/wizard/wizard.component';
+import { CAMPAIGN_MANAGERS, MANAGER_SESSION, ManagerSession, PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { ORGANIZATION_LOGO } from './vendor-v462/core/hero-options.component';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { AfterViewInit, Component, ComponentRef, EmbeddedViewRef, EnvironmentInjector, OnDestroy, TemplateRef, ViewChild, ViewContainerRef, ViewEncapsulation, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
@@ -268,6 +268,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
   failedAvatarUrl = '';
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
+  private readonly managerSession = new ManagerSession();
   private baselineDocument = '';
   private storedStudioDocument: CampaignDraft['layout']['simpleStudio'];
   private cleanFingerprint = '';
@@ -322,7 +323,9 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         this.campaign = {...this.platformState.draft, id, status:'draft', title:archive.page.title,
           layout:{...this.platformState.draft.layout,simpleStudio:design}};
       } else if (id) {
-        this.campaign = await firstValueFrom(this.api.getById(id));
+        const loaded = await firstValueFrom(this.api.getForStudio(id));
+        this.campaign = loaded.campaign;
+        this.managerSession.load((this.campaign.layout.simpleStudio as any)?.management?.managerRevision, loaded.details);
       } else {
         const active = this.context.active();
         if (active?.role !== 'entity-manager' || !active.context?.id) throw new Error('יש לבחור ארגון ליצירת קמפיין');
@@ -345,6 +348,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       if (!id && campaignInfo && !hasCampaignCredit(studioDocument['management'].managerSource)) {
         campaignInfo.photo = this.auth.currentUser()?.picture || '';
         studioDocument['management'].managerSource = 'account';
+        this.managerSession.accountId = String(this.auth.currentUser()?.id ?? '') || null;
       }
       this.storedStudioDocument = structuredClone(this.campaign.layout.simpleStudio);
       this.localDocument = JSON.stringify(studioDocument);
@@ -357,6 +361,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       // storage instance before Angular runs Studio's ngAfterViewInit.
       const organizationLogo = this.campaign.entityLogo;
       this.publicationInjector = createEnvironmentInjector([
+        { provide: MANAGER_SESSION, useValue: this.archiveId ? null : this.managerSession },
+        { provide: PUBLIC_CONTACT, useValue: (key:string) => this.managerSession.visible(key) },
         { provide: CAMPAIGN_MANAGERS, useValue: !this.archiveId && this.campaign.entityId
           ? this.entities.campaignManagers(this.campaign.entityId) : null },
         { provide: ORGANIZATION_LOGO, useValue: () => this.campaign.entityLogo || organizationLogo || '' },
@@ -594,11 +600,8 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       const goal = Number(content?.stats?.goal);
       const hero = content?.hero;
       const business: Partial<CampaignDraft> = { title: this.campaignName(document) };
-      // Member selection controls the public credit in the document, never existing ownership.
-      if (!this.campaign.id && (document as Record<string, any>)['management']?.managerSource==='member' &&
-          content?.campaignInfo?.manager && content.campaignInfo.manager!==this.campaign.managerName) {
-        business.managerName=content.campaignInfo.manager;
-      }
+      const revision = (document['management'] as any)?.managerRevision;
+      const manager = this.managerSession.update(revision);
       const funding = (document as Record<string, any>)['management']?.funding;
       if (!parseIsoDate(funding?.start)) throw new PublicationValidationError('יש לבחור תאריך התחלה לקמפיין.');
       business.startDate = funding.start;
@@ -623,7 +626,7 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
         }
         return image;
       };
-      if ((document as Record<string,any>)['management']?.managerSource===DISPLAY_MANAGER &&
+      if ((revision || (document as Record<string,any>)['management']?.managerSource===DISPLAY_MANAGER) &&
           content?.campaignInfo?.photo && isMediaRef(content.campaignInfo.photo)) {
         content.campaignInfo.photo=await portableImage(content.campaignInfo.photo);
       }
@@ -651,15 +654,16 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
           title: name,
           slug,
           layout: { ...this.campaign.layout, simpleStudio: document },
-        }));
+        }, manager));
         // Keep the mounted editor, selection and history; only replace its URL.
         history.replaceState(history.state, '', `/campaigns/${this.campaign.id}/simple-studio`);
       } else {
         const saved = await firstValueFrom(this.api.saveSimpleStudio(this.campaign.id, this.campaign.layout, document, slug, business, combinedHeroSave
           ? { changes: design.changes, baseFingerprint: await this.storedStudioFingerprint() }
-          : undefined));
+          : undefined, manager));
         this.campaign = { ...saved, ambassadorCount: saved.ambassadorCount ?? this.campaign.ambassadorCount };
       }
+      if (manager) this.managerSession.saved(revision);
       this.storedStudioDocument = structuredClone(this.campaign.layout.simpleStudio);
       this.toolbar?.donationFocusAvailable.set(this.campaign.studioDesignEnabled === true);
       this.baselineDocument = value;

@@ -1,10 +1,6 @@
-import { ManagerProfileDrawerComponent } from './manager-profile-drawer.component';
-import { DISPLAY_MANAGER } from './manager-profile';
-import { Observable } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
+import { ManagerCardComponent } from './manager-card.component';
 import { HeroOptionsComponent } from '../core/hero-options.component';
-import { InjectionToken, AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, computed, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, Output, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { WizardService } from './wizard.service';
@@ -35,9 +31,6 @@ import { WizardAmountsComponent } from './wizard-amounts.component';
 import { WizardRewardsComponent } from './wizard-rewards.component';
 
 import { studioListen } from '../core/studio-session';
-export type ManagerChoice = {id:string; name:string};
-export const CAMPAIGN_MANAGERS = new InjectionToken<Observable<{managers:ManagerChoice[]}>>('Campaign managers');
-
 type WizardWindow = Window & {
   hamDemoKind?: string;
 };
@@ -59,14 +52,10 @@ const CALENDAR_PICK = '#huCalendarPortal [data-hu-day],#huCalendarPortal [data-h
     WizardPreviewControlsComponent, WizardKindComponent, WizardChoiceComponent, WizardFieldComponent, WizardSlugComponent,
     WizardDescriptionComponent, WizardCategorySearchComponent, WizardSubcategoryComponent, WizardLogoComponent, WizardHeroSourceComponent,
     WizardSliderComponent, WizardStoryToolbarComponent, WizardStoryEditorComponent, WizardStoryMediaComponent, WizardAmountsComponent,
-    WizardRewardsComponent, ManagerProfileDrawerComponent
+    WizardRewardsComponent, ManagerCardComponent
   ],
   host: { id: 'hwWizard', dir: 'rtl', '[attr.data-ham-mobile-pane]': 'pane()' },
   styles: [`
-    .manager-choice {display:flex;align-items:center;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
-    .manager-choice img {width:44px;height:44px;object-fit:cover;border-radius:50%}
-    .manager-choice button {min-height:36px;border:1px solid #d8dfeb;background:white;border-radius:8px;padding:6px 12px;color:var(--accent,#51419a);font:inherit;cursor:pointer}
-    #campaignManager {width:100%;min-height:36px;padding:6px 10px;border:1px solid #d8dfeb;border-radius:8px;font:inherit;background:white}
     .end-modes {display:flex;background:#f1f4f3;border-radius:9px;padding:3px;margin-block:10px}
     .end-modes button {flex:1;min-height:36px;background:transparent;border:none;border-radius:7px;color:inherit;font:inherit;cursor:pointer}
     .end-modes button[aria-pressed=true] {background:white;color:var(--accent,#216c60);font-weight:700;box-shadow:0 1px 4px #0002}
@@ -75,18 +64,6 @@ const CALENDAR_PICK = '#huCalendarPortal [data-hu-day],#huCalendarPortal [data-h
   templateUrl: './wizard.component.html'
 })
 export class WizardComponent implements AfterViewInit {
-  get customCredit() {return this.wizard.state().management.managerSource===DISPLAY_MANAGER;}
-  readonly managers = signal<ManagerChoice[]>([]);
-  readonly managerError = signal(false);
-  readonly managerList = inject(CAMPAIGN_MANAGERS,{optional:true})?.pipe(takeUntilDestroyed()).subscribe({
-    next:result=>this.managers.set(result.managers),
-    error:()=>this.managerError.set(true)
-  });
-  chooseManager(id:string) {
-    const choice=this.managers().find(m=>m.id===id);
-    if (choice) this.wizard.chooseManager(choice.name);
-  }
-
   readonly wizard = inject(WizardService);
   private readonly calendarModel = inject(ManagementModelService);
   readonly toolbar = inject(StudioToolbarService);
@@ -119,7 +96,7 @@ export class WizardComponent implements AfterViewInit {
   get c() { return this.wizard.state().content; }
   organizerName(): string { return this.state().management?.organizerName || ''; }
   logoSrc(): string { return this.wizard.mediaSrc(this.c.hero.orgLogo); }
-  managerPhoto(): string { return this.wizard.managerPhoto(); }
+
   sliderImages(): string[] { return (this.c.hero.slides || []).map(ref => this.wizard.mediaSrc(ref)); }
   amountsText(): string { return this.wizard.suggestedAmounts().join(', '); }
   donations() { return this.state().management.donations || {}; }

@@ -51,6 +51,9 @@
   <div class="hu-row"><span class="hu-hint">{{ v.storyBlocks }} בלוקים בסיפור</span><button class="hu-action primary" type="button" data-hu-story>פתח Story Builder</button></div>
 </section>
 
+@if (managerSession) {
+  <section ham-panel [title]="'מנהל הקמפיין לתצוגה'"><ham-manager-card /></section>
+} @else {
 <section ham-panel [title]="v.campaignProfile ? 'מנהל הקמפיין לתצוגה' : managerTitle">
   @if (v.campaignProfile && v.managerPhoto) {
     <img class="info-avatar" width="48" height="48" style="border-radius:50%;object-fit:cover" [src]="media.resolve(v.managerPhoto)" alt="תמונת מנהל הקמפיין">
@@ -59,6 +62,7 @@
   @if (v.campaignProfile && v.profileRole) { <p>{{v.profileRole}}</p> }
   <p class="hu-hint">{{ v.campaignProfile ? 'פרטים אלו מופיעים בקמפיין בלבד ואינם מקנים הרשאות ניהול.' : managerHelp }}</p>
 </section>
+}
 
 <section ham-panel [title]="'כתובת הקמפיין'" [sub]="'בחרו כתובת פנויה ושמרו את השינויים לפני הפרסום.'">
   @if (slug) { <ham-wizard-slug [slug]="slug.current()" (slugChange)="slug.change($event)" /> }

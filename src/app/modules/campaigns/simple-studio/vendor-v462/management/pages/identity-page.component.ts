@@ -1,3 +1,5 @@
+import { ManagerCardComponent } from '../../wizard/manager-card.component';
+import { MANAGER_SESSION } from '../../wizard/manager-session';
 import { DISPLAY_MANAGER } from '../../wizard/manager-profile';
 import { activeStoryBlocks, isSectionsNode, sectionNodes } from '../../story-builder/story-sections';
 import { ChangeDetectionStrategy, Component, computed, inject , effect, untracked } from '@angular/core';
@@ -19,13 +21,14 @@ import { ManagementEditService } from '../management-edit.service';
 @Component({
   selector: 'ham-mgmt-identity',
   standalone: true,
-  imports: [...MANAGEMENT_FIELDS, WizardSlugComponent, CategorySelectorComponent],
+  imports: [ManagerCardComponent, ...MANAGEMENT_FIELDS, WizardSlugComponent, CategorySelectorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host{display:contents}'],
   templateUrl: './identity-page.component.html'
 })
 export class IdentityPageComponent {
   readonly slug = inject(STUDIO_SLUG, { optional: true });
+  readonly managerSession=inject(MANAGER_SESSION,{optional:true});
   readonly managerTitle = 'האחראי על הקמפיין';
   readonly managerHelp = 'מנהל הארגון שיצר את הקמפיין נקבע אוטומטית. לא ניתן לשנות את זהותו ב־Studio.';
   readonly view = inject(ManagementViewService);

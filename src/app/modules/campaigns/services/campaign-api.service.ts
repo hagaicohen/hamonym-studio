@@ -1,3 +1,4 @@
+import type { ManagerUpdate, PrivateManager } from '../simple-studio/vendor-v462/wizard/manager-session';
 import { Injectable, inject } from '@angular/core';
 import { studioCommerce } from '../simple-studio/studio-commerce';
 import { HttpClient } from '@angular/common/http';
@@ -170,6 +171,7 @@ export class CampaignApiService {
       campaignLifecycle:       data.campaign_lifecycle      ?? 'one-time',
       fundingType:             data.funding_type            ?? 'flexible',
       category:                data.category                ?? '',
+      managerContact:          data.manager_contact,
       managerName:             data.manager_name            ?? '',
       targetAmount:            parseFloat(data.target_amount) || 0,
       startDate:               toDateStr(data.start_date),
@@ -279,8 +281,14 @@ export class CampaignApiService {
     }).pipe(map(res => (res.campaigns ?? []).map(r => this.fromSnake(r))));
   }
 
-  create(entityId: string, draft: CampaignDraft): Observable<CampaignDraft> {
-    return this.http.post<any>(this.apiUrl, this.toSnake(draft, entityId), {
+  getForStudio(id: string) {
+    return this.http.get<any>(`${this.apiUrl}/${id}`, {
+      headers: this.headers(), params: {displayManager: '1'},
+    }).pipe(map(r => ({campaign: this.fromSnake(r), details: r.display_manager as PrivateManager | undefined})));
+  }
+
+  create(entityId: string, draft: CampaignDraft, manager?:ManagerUpdate): Observable<CampaignDraft> {
+    return this.http.post<any>(this.apiUrl, {...this.toSnake(draft, entityId), ...(manager && {display_manager:manager})}, {
       headers: this.headers(),
     }).pipe(tap(() => this.studioState.markSaved(draft)), map(r => this.fromSnake(r)));
   }
@@ -304,6 +312,7 @@ export class CampaignApiService {
     slug?: string,
     business?: Partial<Pick<CampaignDraft, 'title' | 'targetAmount' | 'coverImageUrl' | 'videoUrl' | 'heroType' | 'startDate' | 'endDate' | 'campaignLifecycle'>>,
     design?: { changes: StudioDesignChange[]; baseFingerprint: string },
+    manager?: ManagerUpdate,
   ): Observable<CampaignDraft> {
     return this.http.get<any>(`${this.apiUrl}/${campaignId}`, {
       headers: this.headers(),
@@ -311,6 +320,7 @@ export class CampaignApiService {
       switchMap(stored => {
         const commerce = studioCommerce(document, this.fromSnake(stored));
         const update = {
+          ...(manager && {display_manager:manager}),
           layout: { ...(stored.layout ?? layout), simpleStudio: document },
           ...(slug !== undefined ? { slug } : {}),
           ...(business?.title !== undefined ? { title: business.title } : {}),

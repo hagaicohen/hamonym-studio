@@ -952,6 +952,7 @@ export interface CampaignDraft {
   campaignLifecycle: CampaignLifecycle;
   fundingType: CampaignFundingType;
   category:    string;   // category id or free text
+  managerContact?: {email?:string; phone?:string};
   managerName: string;   // shown on hero chip, editable
   targetAmount: number;
   startDate: string;

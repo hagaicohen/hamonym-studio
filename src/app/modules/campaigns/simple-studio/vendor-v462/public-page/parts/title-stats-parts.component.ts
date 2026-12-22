@@ -1,3 +1,4 @@
+import { ManagerLinksComponent } from '../../wizard/manager-links.component';
 import { AdminMobileDetailsComponent } from '../../../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { StoryHtmlDirective } from './story-part.component';
 import { storyMarkup } from './story-node';
@@ -37,7 +38,7 @@ import { STUDIO_AMBASSADOR_COUNT, visibleStudioAmbassadorCount } from '../../../
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CanvasTextComponent, AdminMobileDetailsComponent, StoryHtmlDirective],
+  imports: [ManagerLinksComponent,CanvasTextComponent, AdminMobileDetailsComponent, StoryHtmlDirective],
   host: { '[attr.class]': 'parts.partClass("title", cls)', 'data-part': 'title', '[attr.tabindex]': 'canvasTabIndex' },
   template: `@if (parts.layout.splitHero) {
     @if (parts.campaign['content'].hero.contentLogo; as slot) {
@@ -98,7 +99,7 @@ import { STUDIO_AMBASSADOR_COUNT, visibleStudioAmbassadorCount } from '../../../
         </hm-admin-mobile-details>
       }
     }
-  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {@if (canEditBodyText('subtitle')) {<ham-canvas-text tag="p" textClass="campaign-short-subtitle" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'" [value]="text(t['subtitle'])" />} @else {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong>@if (displayProfile && ci['role']) {<small>{{ci['role']}}</small>}</div></div>}@if (summaryVisible) {@if (canEditBodyText('description')) {<ham-canvas-text tag="p" textClass="campaign-short-description" [target]="textTargets.description" [headingStyle]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'" [value]="text(t['description'])" />} @else {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}}</div></div></div>}`
+  } @else {<div class="title-block" [attr.style]="'text-align:' + text(t['textAlign'] || 'right')"><div class="title-block-inner">@if (directTitleEnabled) {<ham-canvas-text [target]="bodyTitleTarget" [headingStyle]="canvasHeadingStyle" [value]="text(t['title'])" />} @else {<h2 [attr.style]="canvasHeadingStyle">{{ text(t['title']) }}</h2>}@if (showSubtitle) {@if (canEditBodyText('subtitle')) {<ham-canvas-text tag="p" textClass="campaign-short-subtitle" [target]="textTargets.subtitle" [headingStyle]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'" [value]="text(t['subtitle'])" />} @else {<p class="campaign-short-subtitle" [attr.style]="subtitleStyle + ';text-align:' + text(t['subtitleAlign'] || t['textAlign'] || 'right') + '!important'">{{ text(t['subtitle']) }}</p>}}<div class="campaign-intro-details">@if (showManager) {<div class="intro-manager">@if (ci['photo']) {<img class="info-avatar" [attr.src]="photo" alt="תמונת מנהל הקמפיין">} @else {<span class="info-avatar info-placeholder" aria-hidden="true">👤</span>}<div><small>מנהל הקמפיין</small><strong>{{ text(ci['manager']) }}</strong>@if (displayProfile && ci['role']) {<small>{{ci['role']}}</small>}<ham-manager-links [revision]="managerRevision" /></div></div>}@if (summaryVisible) {@if (canEditBodyText('description')) {<ham-canvas-text tag="p" textClass="campaign-short-description" [target]="textTargets.description" [headingStyle]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'" [value]="text(t['description'])" />} @else {<p class="campaign-short-description" [attr.style]="descriptionStyle + ';text-align:' + descriptionAlign + '!important;text-align-last:' + descriptionAlign + '!important'">{{ text(t['description']) }}</p>}}</div></div></div>}`
 })
 export class TitlePartComponent extends PagePart {
   readonly textTargets = CANVAS_TEXT_TARGETS;
@@ -141,6 +142,7 @@ export class TitlePartComponent extends PagePart {
   descriptionAlign = '';
   showSubtitle = false;
   showManager = false;
+  managerRevision = '';
   displayProfile = false;
   photo = '';
   summaryTruncated = false;
@@ -269,7 +271,8 @@ export class TitlePartComponent extends PagePart {
     this.descriptionStyle = titleDescriptionStyle(this.t);
     this.descriptionAlign = this.text(this.t['descriptionAlign'] || this.t['textAlign'] || 'right');
     this.showSubtitle = !!this.t['subtitle'] && (this.parts.device() !== 'mobile' || this.t['showSubtitleMobile'] !== false);
-    this.displayProfile = campaign['management']?.managerSource===DISPLAY_MANAGER;
+    this.managerRevision = campaign['management']?.managerRevision || '';
+    this.displayProfile = !!this.managerRevision || campaign['management']?.managerSource===DISPLAY_MANAGER;
     this.showManager = this.ci['layout'] === 'story' && !!this.ci['showManager'] && !!campaign['visible'].campaignInfo;
     this.photo = this.parts.safe(this.ci['photo']);
   }
