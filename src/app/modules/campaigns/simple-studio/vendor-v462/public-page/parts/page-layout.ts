@@ -1,3 +1,4 @@
+import { heroOpeningOrder } from '../../preview/campaign-hero-preview';
 import { ABOVE } from '../../core/hero-options';
 import { CardData, money, asText } from '../cards/card-format';
 import { hexColor6, luminance } from '../../core/campaign-style';
@@ -295,7 +296,8 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
     else page.prepend(panel);
     const row = new PageNode('cexRow', 'cex-row');
     const media = campaign['content']?.hero;
-    if (media?.mediaType === 'video' ? media.openingOrder === 'media' : media?.image) {
+    const mediaFirst = heroOpeningOrder(media?.openingOrder) === 'media';
+    if (media?.mediaType === 'video' ? mediaFirst : media?.image) {
       const wrapper = new PageNode('box', 'cex-panel-media', 'div', ['cex-panel-media']);
       wrapper.append(hero);
       row.append(wrapper);
@@ -305,7 +307,7 @@ function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullab
     } else {
       hero.detach();
     }
-    if (media?.openingOrder === 'media') panel.append(row, summary);
+    if (mediaFirst) panel.append(row, summary);
     else panel.append(summary, row);
     panel.after(new PageNode('part', 'cexReserve'));
     opening.addClass('cex-opening-actions');

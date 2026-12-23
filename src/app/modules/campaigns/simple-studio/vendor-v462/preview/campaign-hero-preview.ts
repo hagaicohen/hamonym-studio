@@ -4,6 +4,11 @@ import type { CardData } from '../public-page/cards/card-format';
 /** Only a mounted, saved Simple Studio campaign can edit the persisted HERO design. */
 export const STUDIO_HERO_EDITABLE = new InjectionToken<() => boolean>('STUDIO_HERO_EDITABLE');
 
+// Resolve missing preferences on read, without changing the saved campaign.
+export function heroOpeningOrder(value: unknown): 'media' | 'summary' {
+  return value === 'summary' ? 'summary' : 'media';
+}
+
 export function campaignHeroDesign(campaign: CardData): { wide: boolean; compact: boolean } {
   const hero = campaign['content']?.hero;
   return { wide: hero?.openingLayout === 'wide', compact: hero?.compactOnScroll === true };

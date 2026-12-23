@@ -1,6 +1,6 @@
 import { separateLogos } from '../core/hero-options';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
-import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
+import { STUDIO_HERO_EDITABLE, isHeroHeadingAlignment, setPanoramaHeadingColor, setPanoramaHeadingAlignment, campaignHeroDesign, heroOpeningOrder, featuredHeroAmounts, heroActionMode, heroDonationAmounts, heroTitleFont, readableHeroTitleColor, HERO_TITLE_FIELDS, HeroActionMode, supportsCampaignHeroPreview } from '../preview/campaign-hero-preview';
 import { STUDIO_PUBLICATION } from '../management/pages/publication-checks.component';
 import { rewardDisplay, RewardDisplay, RewardPlacement } from '../public-page/cards/reward-display';
 import { BALANCED_STATS_PRESET } from '../../../shared/components/fundraising-design';
@@ -221,7 +221,7 @@ export class InspectorService implements OnDestroy {
     });
   }
 
-  get heroOpeningOrder() { return this.doc.content.hero.openingOrder === 'media' ? 'media' : 'summary'; }
+  get heroOpeningOrder() { return heroOpeningOrder(this.doc.content.hero.openingOrder); }
   setHeroOpeningOrder(order: string): void {
     if (order !== 'media' && order !== 'summary') return;
     this.change(() => { this.doc.content.hero.openingOrder = order; });

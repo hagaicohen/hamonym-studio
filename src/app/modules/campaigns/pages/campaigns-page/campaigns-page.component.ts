@@ -215,12 +215,11 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.welcome.visible.set(false); }
 
-  get drafts(): any[] {
-    return this.campaigns.filter(c => c.status === 'draft');
-  }
-
-  get activeCampaigns(): any[] {
-    return this.campaigns.filter(c => c.status !== 'draft');
+  resumeDraft(visible: CampaignDraft[]): { id: string } | null {
+    const campaigns = this.campaigns;
+    const id = campaigns[0]?.id;
+    if (!id || campaigns.some(c => c.status !== 'draft') || visible.some(c => c.id === id)) return null;
+    return { id };
   }
 
   get showWelcome(): boolean {

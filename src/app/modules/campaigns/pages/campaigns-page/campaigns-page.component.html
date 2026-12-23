@@ -101,16 +101,16 @@
       </div>
     </div>
 
-    @if (activeCampaigns.length === 0 && drafts.length > 0) {
+    @let visible = filterCampaigns(campaigns);
+    @if (resumeDraft(visible); as draft) {
       <div class="fc-continue">
         <div><strong>הקמפיין שלכם כבר בדרך</strong><span>יש לכם טיוטה שמחכה להשלמה, ממשיכים מאיפה שעצרתם.</span></div>
-        <button type="button" class="fc-continue-btn" (click)="editCampaign(drafts[0].id)">ממשיכים לערוך</button>
+        <button type="button" class="fc-continue-btn" (click)="editCampaign(draft.id)">ממשיכים לערוך</button>
       </div>
     }
 
     <app-data-load-status [phase]="campaignList().phase" loadingText="טוען קמפיינים…" errorText="לא ניתן לטעון את הקמפיינים כרגע." (retry)="retryCampaigns()" />
     @if (campaignList().value) {
-      @let visible = filterCampaigns(campaigns);
       <p class="org-campaign-summary">{{ visible.length === 1 ? 'קמפיין אחד' : (visible.length | number) + ' קמפיינים' }}</p>
       <div class="org-campaign-grid" [class.org-campaign-list]="viewMode === 'list'">
         @for (c of visible; track c.id) {

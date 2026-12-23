@@ -12,7 +12,7 @@ import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { campaignHeroDesign, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
+import { campaignHeroDesign, heroOpeningOrder, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
 import { CardData } from '../cards/card-format';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
@@ -286,7 +286,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
   @case ('cexPanel') {
-    <div class="cex-anchor" [class.cex-v3]="cexOpeningV3" [class.cex-media-first]="c['hero']?.openingOrder === 'media'" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
+    <div class="cex-anchor" [class.cex-v3]="cexOpeningV3" [class.cex-media-first]="mediaFirst" [class.cex-ambassador-anchor]="!!dynamicAmbassador" [style]="cexFrameStyle()" [attr.data-cex-mode]="cexMode()">
       <section class="cex-panel" [style.--cex-panel-dock.px]="cexPanelDock()" [class.cex-panel-settled]="cexCompactVisible()" [class.cex-compact-intermediate]="cexFrame()?.compactIntermediate">
         <ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />
       </section>
@@ -657,6 +657,8 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   readonly cexOpeningAnimation = new HeroOpeningAnimation(() => this.cdr.detectChanges());
+
+  get mediaFirst(): boolean { return heroOpeningOrder(this.c['hero']?.openingOrder) === 'media'; }
 
   get cexOpeningV3(): boolean {
     return !!this.layout.dynamicHero && !this.dynamicAmbassador && !this.actions?.isAmbassadorPage?.();

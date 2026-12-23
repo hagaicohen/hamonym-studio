@@ -1474,10 +1474,10 @@
   --campaign-muted: #687589;
   --campaign-fundraising: #206b57;
   display: grid;
-  gap: 18px;
+  gap: 12px;
   min-width: 0;
-  margin: 22px 24px;
-  padding: 22px;
+  margin: 14px 24px 22px;
+  padding: 16px 22px 22px;
   background: white;
   color: var(--campaign-ink);
   border: 1px solid var(--campaign-border);
@@ -1497,7 +1497,9 @@
   gap: 8px;
 }
 .org-campaign-header-actions button:disabled { background: #f4f5f7; color: #687589; }
+.org-campaign-workspace > app-data-load-status:empty { display: none; }
 .org-campaign-notice {
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1527,7 +1529,7 @@
 .org-campaign-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--campaign-border); border-radius: 7px; background: #f5f6f8; }
 .org-campaign-switch button { display: grid; place-items: center; min-height: 30px; padding: 5px 8px; border: 0; border-radius: 4px; color: var(--campaign-muted); background: transparent; cursor: pointer; }
 .org-campaign-switch button[aria-pressed=true] { color: var(--hm-admin-primary); background: white; box-shadow: 0 0 0 1px var(--campaign-border); }
-.org-campaign-summary { color: var(--campaign-muted); font-size: 13px; margin-bottom: -8px; }
+.org-campaign-summary { color: var(--campaign-muted); font-size: 13px; margin-bottom: -4px; }
 .org-campaign-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); align-items: start; gap: 16px; }
 .org-campaign-grid.org-campaign-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .org-campaign-card { min-width: 0; max-width: 420px; border: 1px solid var(--campaign-border); border-radius: 9px; }
@@ -1614,7 +1616,7 @@
 }
 
 @media (max-width: 700px) {
-  .org-campaign-workspace { margin: 12px; padding: 12px; gap: 14px; }
+  .org-campaign-workspace { margin: 8px 12px 12px; padding: 12px; gap: 10px; }
   .org-campaign-heading { align-items: flex-start; }
   .org-campaign-heading h1 { font-size: 21px; }
   .org-campaign-header-actions { width: 100%; }
