@@ -139,6 +139,12 @@ export class CampaignRenderFinalizerService implements OnDestroy {
     const choice=target.closest<HTMLElement>('#preview .donation-box [data-donation-choice],#preview .donation-box [data-donation-other]');
     if(choice){const box=DonationBoxComponent.of(choice.closest('.donation-box'));if(box){
       const key=choice.dataset['donationChoice']??'other';
+      if (box.linked) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        box.toggleAmount(key);
+        return;
+      }
       if(box.selected===key){
         box.clear();
         this.w.hamUnifiedCart?.removeSelectedDonation?.();event.preventDefault();event.stopImmediatePropagation();return;

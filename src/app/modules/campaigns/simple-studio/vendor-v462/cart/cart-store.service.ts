@@ -46,14 +46,24 @@ export class CartStoreService {
     return true;
   }
 
-  setSimpleDonation(price: number, recurring: boolean): void {
-    const current = this.currentDonation();
-    const id = this.pageAmbassadorId ?? current?.ambassadorId;
-    const name = this.pageAmbassadorId ? this.pageName : current?.ambassadorName;
-    this.update(list => [...list.filter(entry => !(entry.kind === 'donation' && entry.selectionBased && entry.ambassadorId === id))
-      .map(entry => entry.currentDonation ? { ...entry, currentDonation: false } : entry),
-      { uid: newId(), kind: 'donation', title: 'תרומה', info: '', price, qty: 1, recurring,
-        selectionBased: true, currentDonation: true, ambassadorId: id, ambassadorName: name }]);
+  setSimpleDonation(price: number, recurring: boolean, custom = false): void {
+    const current = this.selectedLine();
+    if (!Number.isFinite(price) || price <= 0) {
+      this.removeSelectedDonation();
+      return;
+    }
+    const line: CartEntry = {
+      ...current, uid: current?.uid ?? newId(), kind: 'donation', title: 'תרומה', info: '', price, qty: 1,
+      recurring, selectionBased: true, currentDonation: true, amountKey: custom ? 'other' : undefined,
+      ambassadorId: this.pageAmbassadorId ?? current?.ambassadorId,
+      ambassadorName: this.pageAmbassadorId ? this.pageName : current?.ambassadorName
+    };
+    this.update(list => {
+      const next = list.map(entry => entry === current ? line :
+        entry.currentDonation ? { ...entry, currentDonation: false } : entry);
+      if (!current) next.push(line);
+      return next;
+    });
   }
   private get donationAmbassadorId(): string | undefined { return this.selectedAmbassadorId ?? this.pageAmbassadorId; }
   private publicCampaign?: CartCampaign;
@@ -183,6 +193,11 @@ export class CartStoreService {
     return this.saveDonation(amount, recurring, months, chosen?.hasAttribute('data-donation-other') ? 'other' : chosen?.dataset['donationChoice'] ?? '0', ambassador);
   }
 
+  setCustomAmount(amount: number): boolean {
+    if (!Number.isFinite(amount) || amount <= 0) return false;
+    return this.saveDonation(amount, false, 1, 'other');
+  }
+
   addPreset(key: string): boolean {
     if (!/^\d+$/.test(key)) return false;
     const preset = this.campaign().content?.donate?.boxAmounts?.[Number(key)];
@@ -208,7 +223,7 @@ export class CartStoreService {
       else list.push({ uid: newId(), selectionBased: true, ...line });
       return list;
     });
-    this.notify('התרומה נכללה בסל');
+    if (amountKey !== 'other' || ambassador) this.notify('התרומה נכללה בסל');
     return true;
   }
 

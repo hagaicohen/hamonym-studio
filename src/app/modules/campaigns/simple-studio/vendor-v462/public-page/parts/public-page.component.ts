@@ -737,6 +737,11 @@ export class PublicPageComponent implements OnDestroy {
     if (!this.cexDonationAvailable) return;
     const box = this.boxes?.first;
     if (!box || (key === 'other' && !box.allowOther)) return;
+    if (box.linked) {
+      box.toggleAmount(key);
+      if (box.selected === key || box.entryOpen) this.focusSplitDonation();
+      return;
+    }
     if (this.actions?.selectHeroAmount && box.selected === key) {
       box.clear();
       this.actions.selectHeroAmount(null);

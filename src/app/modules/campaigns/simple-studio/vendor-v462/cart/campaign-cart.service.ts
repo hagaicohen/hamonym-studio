@@ -1,6 +1,6 @@
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { DonationPayload } from '../../../services/donation.service';
-import { ApplicationRef, ComponentRef, DestroyRef, EnvironmentInjector, Injectable, Type, createComponent, effect, inject } from '@angular/core';
+import { ApplicationRef, ComponentRef, DestroyRef, EnvironmentInjector, Injectable, Type, createComponent, effect, inject, untracked } from '@angular/core';
 import { CartStoreService } from './cart-store.service';
 import { CartBridge, DonationAmbassador } from './cart.types';
 import { CartDialogComponent } from './cart-dialog.component';
@@ -34,8 +34,14 @@ export class CampaignCartService {
   private dialog?: ComponentRef<CartDialogComponent>;
 
   constructor() {
-    // Highlight exactly the reward tiles that are in the cart.
-    effect(() => { this.store.selectedRewards(); this.syncRewardTiles(); }, { allowSignalWrites: true });
+    // The public view is mounted manually. Recheck its live cards on any cart
+    // mutation, including drawer removal, session restore and ambassador changes.
+    effect(() => {
+      this.store.entries();
+      this.store.selectedLine();
+      this.store.selectedRewards();
+      untracked(() => this.store.syncTiles());
+    }, { allowSignalWrites: true });
   }
 
   start(): void {
@@ -62,7 +68,7 @@ export class CampaignCartService {
    * the tiles since v4.51). Since v4.50 the cart button is the header's template's.
    */
   mount(): void {
-    this.syncRewardTiles();
+    this.store.syncTiles();
   }
 
   open(checkout = false, donor?: DonationPayload['donor'], ambassador?: DonationAmbassador, dedication?: string): void {
@@ -111,13 +117,11 @@ export class CampaignCartService {
     ref.destroy();
   }
 
-  /** The reward tiles' selected state, mark and button text: the tiles render it (v4.51; it was written into their DOM). */
-  private syncRewardTiles(): void { this.store.syncTiles(); }
-
   private onChange(e: Event): void {
     const input = (e.target as Element | null)?.closest?.('.donation-box [data-donation-custom-input]');
     if (input?.closest('[data-ambassador-donation-drawer]')) return;
     const box = input?.closest('.donation-box');
+    if (DonationBoxComponent.of(box)?.linked) return;
     if (box?.querySelector('[data-donation-other].donation-selected,[data-donation-other].is-chosen')) this.store.addDonation(box);
   }
 
@@ -136,6 +140,7 @@ export class CampaignCartService {
     if (b.hasAttribute('data-donation-choice')) {
       const box = b.closest('.donation-box');
       if (!box) return;
+      if (DonationBoxComponent.of(box)?.linked) return; // Handled once by the public page.
       // v4.53: the box renders the choice (it was written into its buttons).
       DonationBoxComponent.of(box)?.choose(b.dataset['donationChoice'] ?? '');
       if (this.platform) this.store.addPreset(b.dataset['donationChoice'] ?? '');
@@ -155,7 +160,9 @@ export class CampaignCartService {
       return;
     }
     if (b.hasAttribute('data-donation-continue')) {
-      if (this.store.addDonation(b.closest('.donation-box'))) this.open(false);
+      const box = b.closest('.donation-box');
+      const component = DonationBoxComponent.of(box);
+      if (component?.linked ? component.canContinue() : this.store.addDonation(box)) this.open(false);
       stop();
       return;
     }
@@ -167,7 +174,7 @@ export class CampaignCartService {
     const s = this.store;
     (window as CartWindow).hamUnifiedCart = {
       mount: () => this.mount(),
-      refresh: () => this.syncRewardTiles(),
+      refresh: () => this.store.syncTiles(),
       addReward: i => s.addReward(i),
       toggleReward: i => s.toggleReward(i),
       addDonation: box => s.addDonation(box),

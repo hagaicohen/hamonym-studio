@@ -61,7 +61,7 @@ interface Amount { index: number; total: string; recurring: boolean; each: strin
   template: `<ng-template #amountList><div #track class="donation-amounts" (keydown)="trackKey($event)" (scroll)="trackScrolled()" [attr.role]="carousel ? 'region' : null" [attr.aria-roledescription]="carousel ? 'קרוסלה' : null" [attr.aria-label]="carousel ? 'סכומי תרומה' : null" [attr.tabindex]="carousel ? '0' : null">@for (a of amounts; track a.index) {
   @if (meaning) {<button type="button" [disabled]="sharedReadOnly" class="donation-amount donation-meaning-card" [class.donation-selected]="isSelected(a.index)" [class.is-chosen]="isSelected(a.index)" [attr.aria-pressed]="pressed(a.index)" [attr.data-donation-choice]="a.index" [attr.style]="a.style"><span class="db-meaning-photo">@if (a.media) {<img [attr.src]="a.media" alt="" loading="lazy">} @else {<span class="db-meaning-placeholder">＋ תמונה</span>}</span><span class="db-meaning-content"><strong>{{ a.total }}</strong><ng-container *ngTemplateOutlet="amountLabel; context: { $implicit: a }" /></span></button>}
   @else {<button type="button" [disabled]="sharedReadOnly" class="donation-amount" [class.has-media]="!!a.media" [class.donation-selected]="isSelected(a.index)" [class.is-chosen]="isSelected(a.index)" [attr.aria-pressed]="pressed(a.index)" [attr.data-donation-choice]="a.index" [attr.style]="a.media ? a.style + 'background-image:linear-gradient(#0005,#0005),url(&quot;' + a.media + '&quot;);' : a.style"><strong>{{ a.total }}</strong><ng-container *ngTemplateOutlet="amountLabel; context: { $implicit: a }" /></button>}
-}@if (allowOther && otherStyle === 'card') {<button type="button" [disabled]="sharedReadOnly" class="donation-amount donation-other-card" [class.donation-selected]="isSelected('other')" [class.is-chosen]="isSelected('other')" [attr.aria-pressed]="pressed('other')" data-donation-other aria-label="סכום אחר"><strong>＋</strong><small>סכום אחר</small></button>}</div></ng-template><ng-template #amountLabel let-a>@if (a.recurring) {<small>{{ a.each }} × {{ a.months }} חודשים</small>} @else if (a.label || a.icon) {<small class="db-card-label">@if (a.icon) {<img class="db-custom-label-icon" [attr.src]="a.icon.src" alt="" [attr.style]="'width:' + a.icon.size + 'px;height:' + a.icon.size + 'px'">}{{ a.label }}</small>}</ng-template>@if (!inDrawer) {@if (directText?.canEditCanvasText(textTargets.donationHeading)) {<ham-canvas-text tag="h3" textClass="" [target]="textTargets.donationHeading" [value]="donate['boxHeading'] || 'בחרו סכום לתרומה'" />} @else {<h3>{{ donate['boxHeading'] || 'בחרו סכום לתרומה' }}</h3>}}@if (carousel) {<div class="db-carousel-stage" aria-label="קרוסלת סכומי תרומה"><ng-container *ngTemplateOutlet="amountList" /><button type="button" [disabled]="sharedReadOnly" class="db-carousel-arrow" data-db-carousel-prev aria-label="סכום קודם" title="קודם" [hidden]="arrowsHidden" [disabled]="prevDisabled" (click)="arrow($event, -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" [disabled]="sharedReadOnly" class="db-carousel-arrow" data-db-carousel-next aria-label="סכום הבא" title="הבא" [hidden]="arrowsHidden" [disabled]="nextDisabled" (click)="arrow($event, 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div><div class="db-carousel-footer" aria-label="ניווט סכומי תרומה" [hidden]="arrowsHidden"><div class="db-carousel-dots" role="group" aria-label="בחירת סכום" (click)="dotClick($event)">@for (n of dots; track n) {<button type="button" [disabled]="sharedReadOnly" [attr.class]="n === current ? 'db-carousel-dot is-active' : 'db-carousel-dot'" [attr.data-db-carousel-dot]="n" [attr.aria-label]="'כרטיס ' + (n + 1)" [attr.aria-current]="n === current ? 'true' : null"></button>}</div><span class="db-carousel-count" aria-live="polite">{{ countText }}</span></div>} @else {<ng-container *ngTemplateOutlet="amountList" />}@if (allowOther && otherStyle === 'button') {<button type="button" [disabled]="sharedReadOnly" class="donation-other" [class.donation-selected]="isSelected('other')" [class.is-chosen]="isSelected('other')" [attr.aria-pressed]="pressed('other')" data-donation-other>＋ סכום אחר</button>}@if (allowOther) {<div class="donation-custom-entry" [hidden]="!entryOpen"><label>סכום לתרומה (₪)<input type="text" inputmode="decimal" data-money="1" placeholder="הקלידו סכום" data-donation-custom-input [hamPageValue]="customValue"></label></div>}@if (!inDrawer) {<button type="button" [disabled]="sharedReadOnly" class="donation-continue" data-donation-continue>ממשיכים לתרומה</button>@if (publicCheckout?.showCardcomTrust?.()) {<app-cardcom-trust class="below-donation-action" />}@if (!publicCheckout || publicCheckout.preview) {<small class="donation-demo-note">הדגמת עיצוב בלבד · אין חיוב בפועל</small>}}`
+}@if (allowOther && otherStyle === 'card') {<button type="button" [disabled]="sharedReadOnly" class="donation-amount donation-other-card" [class.donation-selected]="isSelected('other')" [class.is-chosen]="isSelected('other')" [attr.aria-pressed]="pressed('other')" data-donation-other aria-label="סכום אחר"><strong>＋</strong><small>סכום אחר</small></button>}</div></ng-template><ng-template #amountLabel let-a>@if (a.recurring) {<small>{{ a.each }} × {{ a.months }} חודשים</small>} @else if (a.label || a.icon) {<small class="db-card-label">@if (a.icon) {<img class="db-custom-label-icon" [attr.src]="a.icon.src" alt="" [attr.style]="'width:' + a.icon.size + 'px;height:' + a.icon.size + 'px'">}{{ a.label }}</small>}</ng-template>@if (!inDrawer) {@if (directText?.canEditCanvasText(textTargets.donationHeading)) {<ham-canvas-text tag="h3" textClass="" [target]="textTargets.donationHeading" [value]="donate['boxHeading'] || 'בחרו סכום לתרומה'" />} @else {<h3>{{ donate['boxHeading'] || 'בחרו סכום לתרומה' }}</h3>}}@if (carousel) {<div class="db-carousel-stage" aria-label="קרוסלת סכומי תרומה"><ng-container *ngTemplateOutlet="amountList" /><button type="button" [disabled]="sharedReadOnly" class="db-carousel-arrow" data-db-carousel-prev aria-label="סכום קודם" title="קודם" [hidden]="arrowsHidden" [disabled]="prevDisabled" (click)="arrow($event, -1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" [disabled]="sharedReadOnly" class="db-carousel-arrow" data-db-carousel-next aria-label="סכום הבא" title="הבא" [hidden]="arrowsHidden" [disabled]="nextDisabled" (click)="arrow($event, 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></div><div class="db-carousel-footer" aria-label="ניווט סכומי תרומה" [hidden]="arrowsHidden"><div class="db-carousel-dots" role="group" aria-label="בחירת סכום" (click)="dotClick($event)">@for (n of dots; track n) {<button type="button" [disabled]="sharedReadOnly" [attr.class]="n === current ? 'db-carousel-dot is-active' : 'db-carousel-dot'" [attr.data-db-carousel-dot]="n" [attr.aria-label]="'כרטיס ' + (n + 1)" [attr.aria-current]="n === current ? 'true' : null"></button>}</div><span class="db-carousel-count" aria-live="polite">{{ countText }}</span></div>} @else {<ng-container *ngTemplateOutlet="amountList" />}@if (allowOther && otherStyle === 'button') {<button type="button" [disabled]="sharedReadOnly" class="donation-other" [class.donation-selected]="isSelected('other')" [class.is-chosen]="isSelected('other')" [attr.aria-pressed]="pressed('other')" data-donation-other>＋ סכום אחר</button>}@if (allowOther) {<div class="donation-custom-entry" [hidden]="!entryOpen"><label>סכום לתרומה (₪)<input type="text" inputmode="decimal" data-money="1" placeholder="הקלידו סכום" data-donation-custom-input (input)="editCustom($event)" [hamPageValue]="customValue"></label></div>}@if (!inDrawer) {<button type="button" [disabled]="sharedReadOnly" class="donation-continue" data-donation-continue>ממשיכים לתרומה</button>@if (publicCheckout?.showCardcomTrust?.()) {<app-cardcom-trust class="below-donation-action" />}@if (!publicCheckout || publicCheckout.preview) {<small class="donation-demo-note">הדגמת עיצוב בלבד · אין חיוב בפועל</small>}}`
 })
 export class DonationBoxComponent extends PagePart implements OnDestroy {
   readonly textTargets = CANVAS_TEXT_TARGETS;
@@ -91,20 +91,20 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
   static of(el: Element | null | undefined): DonationBoxComponent | undefined { return el ? DonationBoxComponent.boxes.get(el) : undefined; }
 
   private readonly cart = inject(CartStoreService);
-  private get linked(): boolean { return !!this.publicCheckout && !this.inDrawer && !this.archive; }
+  get linked(): boolean { return !!this.publicCheckout && !this.inDrawer && !this.archive; }
   private draft: string | null = null;
-  private draftAt?: ReturnType<CartStoreService['entries']>;
+  private customInput: string | null = null;
   private touched = false;
   private editing = false;
 
   get selected(): string | null {
     if (!this.linked) return this.draft;
-    if (this.draft === 'other' && this.draftAt === this.cart.entries()) return 'other';
     return this.cart.amountKey(this.donate['boxAmounts']);
   }
   get boxSelected(): string | null { return this.selected; }
-  get entryOpen(): boolean { return this.linked ? this.selected === 'other' : this.editing; }
+  get entryOpen(): boolean { return this.editing || (this.linked && this.selected === 'other'); }
   get customValue(): string {
+    if (this.linked && this.editing && this.customInput !== null) return this.customInput;
     return this.linked && this.cart.amountKey(this.donate['boxAmounts']) === 'other'
       ? String(this.cart.selectedLine()?.price ?? '') : '';
   }
@@ -119,11 +119,48 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
     DonationBoxComponent.boxes.set(this.host.nativeElement, this);
   }
 
-  ngOnDestroy(): void { this.observer?.disconnect(); }
+  ngOnInit(): void { if (this.linked) this.cart.addTile(this); }
+  ngOnDestroy(): void { this.cart.removeTile(this); this.observer?.disconnect(); }
+
+  refresh(): void {
+    if (!this.linked) return;
+    if (this.customInput !== null && this.selected !== 'other' && Number(this.customInput) > 0) {
+      this.editing = false;
+      this.customInput = null;
+    }
+    this.update();
+  }
+
+  toggleAmount(key: string): void {
+    if (!this.linked || this.publicCheckout?.enabled?.() === false) return;
+    const selected = this.selected === key;
+    const open = key === 'other' && !this.entryOpen;
+    this.customInput = null;
+    this.editing = open;
+    if (selected) this.cart.removeSelectedDonation();
+    else if (key !== 'other') this.cart.addPreset(key);
+    this.update();
+    if (open) this.host.nativeElement.querySelector<HTMLInputElement>('[data-donation-custom-input]')?.focus();
+  }
+
+  editCustom(event: Event): void {
+    if (!this.linked || this.publicCheckout?.enabled?.() === false) return;
+    const text = (event.target as HTMLInputElement).value.replace(/[₪,\s]/g, '');
+    this.editing = true;
+    this.customInput = text;
+    if (!this.cart.setCustomAmount(Number(text))) this.cart.removeSelectedDonation();
+    this.update();
+  }
+
+  canContinue(): boolean {
+    if (this.selected !== null && (!this.editing || this.selected === 'other')) return true;
+    this.cart.notify(this.editing ? 'יש להזין סכום תרומה תקין' : 'בחרו תחילה סכום לתרומה');
+    return false;
+  }
 
   protected render(): void {
     this.draft = null;
-    this.draftAt = undefined;
+    this.customInput = null;
     this.touched = this.editing = false;
     this.effective = null;
     this.carouselState.reset();
@@ -136,14 +173,13 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
   choose(key: string): void {
     if (this.archive) return;
     this.draft = key;
-    this.draftAt = this.cart.entries();
     this.touched = true;
     this.update();
   }
   /** The chosen amount clicked again: no choice, and the field closes. */
   clear(): void {
     this.draft = null;
-    this.draftAt = undefined;
+    this.customInput = null;
     this.touched = true;
     this.editing = false;
     this.update();

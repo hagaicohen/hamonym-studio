@@ -1,5 +1,5 @@
 import { DONATION_DEDICATION_MAX_LENGTH } from '../../../../services/donation.service';
-import { ChangeDetectionStrategy, Component, ElementRef, Input, OnInit, Renderer2, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CardData } from '../cards/card-format';
 import { hexColor6 } from '../../core/campaign-style';
@@ -7,6 +7,7 @@ import { PagePart } from './page-part';
 import { CARDCOM_LOGO } from './cardcom-logo';
 import { STUDIO_PUBLIC_ACTIONS } from '../../../studio-public-actions';
 import { CartStoreService } from '../../cart/cart-store.service';
+import { STUDIO_CHECKOUT } from '../../../studio-checkout';
 import { CampaignCartService } from '../../cart/campaign-cart.service';
 
 /** The form's state (the core's `hamSimpleFlowState`, shared with the wizard). */
@@ -52,13 +53,15 @@ const money = (n: unknown): string => '₪' + Number(n || 0).toLocaleString('en-
     '[attr.style]': 'shellStyle',
     '(click)': 'click($event)', '(input)': 'input($event)', '(change)': 'change($event)'
   },
-  template: `<div class="hsf-card"><header [attr.class]="'hsf-head hsf-new-head hsf-layout-' + layout + ' ' + (heroMode ? 'hsf-has-photo' : '')" [attr.style]="headStyle"><div [attr.class]="'hsf-identity-group hsf-group-' + identityPosition">@if (symbol) {<div class="hsf-new-logo" [attr.style]="logoFrameStyle">@if (symbol === 'avatar') {<ng-container *ngTemplateOutlet="avatarTpl" />} @else {<div class="hsf-logo"><img [attr.src]="logo" alt="לוגו הארגון"></div>}</div>}<div class="hsf-new-title" [attr.style]="'text-align:' + titleAlign">@if (title) {<h1 [attr.style]="titleStyle">{{ title }}</h1>}@if (desc) {<p [attr.style]="descStyle">{{ desc }}</p>}</div></div></header>@if (v['showSteps']) {<nav class="hsf-steps" aria-label="שלבי תרומה">@for (s of steps; track s[0]; let i = $index) {@if (i) {<span class="hsf-line"></span>}<span [attr.class]="'hsf-stage ' + (h.step === s[0] ? 'current' : '') + ' ' + (h.step > s[0] ? 'done' : '')"><span class="hsf-stage-no">{{ s[0] }}</span>{{ s[1] }}</span>}</nav>}<div class="hsf-content">@if (h.done) {<div class="hsf-success"><span class="hsf-success-check">✓</span><h2>תודה על הרצון לתרום!</h2><p>תודה על תרומתך.</p><button type="button" class="hsf-next" data-hsf-restart>חזרה להתחלה</button></div>} @else if (h.step === 1) {<div class="hsf-frequencies" role="group" aria-label="סוג תרומה"><button type="button" data-hsf-frequency="once" [attr.class]="h.frequency === 'once' ? 'active' : ''" [attr.aria-pressed]="String(h.frequency === 'once')">חד־פעמית</button><button type="button" data-hsf-frequency="monthly" [attr.class]="h.frequency === 'monthly' ? 'active' : ''" [attr.aria-pressed]="String(h.frequency === 'monthly')">הוראת קבע חודשית</button></div><h2 class="hsf-caption">בחר/י סכום לתרומה {{ h.frequency === 'once' ? 'חד פעמית' : 'חודשית' }}</h2><div class="hsf-amounts">@for (n of amounts; track n) {<button type="button" [attr.data-hsf-amount]="n" [attr.class]="h.amount === n ? 'selected' : ''" [attr.aria-pressed]="String(h.amount === n)">{{ money(n) }}</button>}</div><label [attr.class]="'hsf-custom ' + (h.amount === 'other' ? 'selected' : '')"><span class="hsf-currency">₪</span><input data-hsf-custom inputmode="decimal" autocomplete="off" placeholder="סכום אחר" [attr.value]="h.custom" aria-label="סכום אחר"></label>} @else if (h.step === 2) {<div class="hsf-personal">@for (f of fields; track f[0]) {<label class="hsf-input-field"><span class="hsf-sr-only">{{ f[2] }}</span><input [attr.type]="f[1]" [attr.inputmode]="f[4]" [attr.maxlength]="f[0] === 'identityNumber' ? 9 : f[0] === 'dedication' ? dedicationLimit : null" [attr.data-hsf-field]="f[0]" [attr.autocomplete]="f[3] || null" [attr.value]="field(f[0])" [attr.required]="f[0] === 'fullName' || f[0] === 'email' ? '' : null" [attr.aria-label]="f[2]" [attr.placeholder]="f[2] + (f[0] === 'fullName' || f[0] === 'email' ? ' *' : '')"></label>}<label class="hsf-anonymous"><input type="checkbox" data-hsf-anonymous [attr.checked]="h.anonymous ? '' : null">הציגו את התרומה כאנונימית</label></div>} @else {<h2 class="hsf-section-title">פרטי תשלום</h2><div class="hsf-summary"><div><span>{{ h.frequency === 'monthly' ? 'תרומה חודשית' : 'תרומה חד־פעמית' }}</span><strong>{{ money(value) }}</strong></div><div><span>שם התורם/ת</span><strong>{{ h.fullName }}</strong></div></div><p class="hsf-payment-note">פרטי התשלום יוזנו במערכת הסליקה המאובטחת של Cardcom לאחר חיבור מסוף הסליקה.</p>}<div class="hsf-actions">@if (!h.done) {<button type="button" class="hsf-next" data-hsf-next [attr.disabled]="h.step === 3 ? '' : null" [attr.title]="h.step === 3 ? 'יש לחבר מסוף סליקה לפני הפעלת תשלום' : null">{{ h.step === 1 ? 'המשך לפרטים אישיים' : h.step === 2 ? 'המשך לתשלום' : 'מעבר לסליקה' }} ←</button>@if (h.step > 1) {<button type="button" class="hsf-back" data-hsf-back>חזרה</button>}}</div><div class="hsf-error" role="status">{{ h.error }}</div></div><footer class="hsf-footer hsf-cardcom-footer"><span class="hsf-cardcom-lock" aria-hidden="true">♙</span><span>הסליקה המאובטחת מתבצעת באמצעות</span><img [attr.src]="cardcom" alt="CARDCOM"></footer></div><ng-template #avatarTpl><div class="hsf-logo hsf-symbol" [attr.style]="'--hsf-heart-color:' + avatarColor" aria-label="סמל הקמפיין"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon"/></svg></div></ng-template>`,
+  template: `<div class="hsf-card"><header [attr.class]="'hsf-head hsf-new-head hsf-layout-' + layout + ' ' + (heroMode ? 'hsf-has-photo' : '')" [attr.style]="headStyle"><div [attr.class]="'hsf-identity-group hsf-group-' + identityPosition">@if (symbol) {<div class="hsf-new-logo" [attr.style]="logoFrameStyle">@if (symbol === 'avatar') {<ng-container *ngTemplateOutlet="avatarTpl" />} @else {<div class="hsf-logo"><img [attr.src]="logo" alt="לוגו הארגון"></div>}</div>}<div class="hsf-new-title" [attr.style]="'text-align:' + titleAlign">@if (title) {<h1 [attr.style]="titleStyle">{{ title }}</h1>}@if (desc) {<p [attr.style]="descStyle">{{ desc }}</p>}</div></div></header>@if (v['showSteps']) {<nav class="hsf-steps" aria-label="שלבי תרומה">@for (s of steps; track s[0]; let i = $index) {@if (i) {<span class="hsf-line"></span>}<span [attr.class]="'hsf-stage ' + (h.step === s[0] ? 'current' : '') + ' ' + (h.step > s[0] ? 'done' : '')"><span class="hsf-stage-no">{{ s[0] }}</span>{{ s[1] }}</span>}</nav>}<div class="hsf-content">@if (h.done) {<div class="hsf-success"><span class="hsf-success-check">✓</span><h2>תודה על הרצון לתרום!</h2><p>תודה על תרומתך.</p><button type="button" class="hsf-next" data-hsf-restart>חזרה להתחלה</button></div>} @else if (h.step === 1) {<div class="hsf-frequencies" role="group" aria-label="סוג תרומה"><button type="button" data-hsf-frequency="once" [attr.class]="h.frequency === 'once' ? 'active' : ''" [attr.aria-pressed]="String(h.frequency === 'once')">חד־פעמית</button><button type="button" data-hsf-frequency="monthly" [attr.class]="h.frequency === 'monthly' ? 'active' : ''" [attr.aria-pressed]="String(h.frequency === 'monthly')">הוראת קבע חודשית</button></div><h2 class="hsf-caption">בחר/י סכום לתרומה {{ h.frequency === 'once' ? 'חד פעמית' : 'חודשית' }}</h2><div class="hsf-amounts">@for (n of amounts; track n) {<button type="button" [attr.data-hsf-amount]="n" [attr.class]="h.amount === n ? 'selected' : ''" [attr.aria-pressed]="String(h.amount === n)">{{ money(n) }}</button>}</div><label [attr.class]="'hsf-custom ' + (h.amount === 'other' ? 'selected' : '')"><span class="hsf-currency">₪</span><input data-hsf-custom inputmode="decimal" autocomplete="off" placeholder="סכום אחר" [value]="h.custom" aria-label="סכום אחר"></label>} @else if (h.step === 2) {<div class="hsf-personal">@for (f of fields; track f[0]) {<label class="hsf-input-field"><span class="hsf-sr-only">{{ f[2] }}</span><input [attr.type]="f[1]" [attr.inputmode]="f[4]" [attr.maxlength]="f[0] === 'identityNumber' ? 9 : f[0] === 'dedication' ? dedicationLimit : null" [attr.data-hsf-field]="f[0]" [attr.autocomplete]="f[3] || null" [attr.value]="field(f[0])" [attr.required]="f[0] === 'fullName' || f[0] === 'email' ? '' : null" [attr.aria-label]="f[2]" [attr.placeholder]="f[2] + (f[0] === 'fullName' || f[0] === 'email' ? ' *' : '')"></label>}<label class="hsf-anonymous"><input type="checkbox" data-hsf-anonymous [attr.checked]="h.anonymous ? '' : null">הציגו את התרומה כאנונימית</label></div>} @else {<h2 class="hsf-section-title">פרטי תשלום</h2><div class="hsf-summary"><div><span>{{ h.frequency === 'monthly' ? 'תרומה חודשית' : 'תרומה חד־פעמית' }}</span><strong>{{ money(value) }}</strong></div><div><span>שם התורם/ת</span><strong>{{ h.fullName }}</strong></div></div><p class="hsf-payment-note">פרטי התשלום יוזנו במערכת הסליקה המאובטחת של Cardcom לאחר חיבור מסוף הסליקה.</p>}<div class="hsf-actions">@if (!h.done) {<button type="button" class="hsf-next" data-hsf-next [attr.disabled]="h.step === 3 ? '' : null" [attr.title]="h.step === 3 ? 'יש לחבר מסוף סליקה לפני הפעלת תשלום' : null">{{ h.step === 1 ? 'המשך לפרטים אישיים' : h.step === 2 ? 'המשך לתשלום' : 'מעבר לסליקה' }} ←</button>@if (h.step > 1) {<button type="button" class="hsf-back" data-hsf-back>חזרה</button>}}</div><div class="hsf-error" role="status">{{ h.error }}</div></div><footer class="hsf-footer hsf-cardcom-footer"><span class="hsf-cardcom-lock" aria-hidden="true">♙</span><span>הסליקה המאובטחת מתבצעת באמצעות</span><img [attr.src]="cardcom" alt="CARDCOM"></footer></div><ng-template #avatarTpl><div class="hsf-logo hsf-symbol" [attr.style]="'--hsf-heart-color:' + avatarColor" aria-label="סמל הקמפיין"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon"/></svg></div></ng-template>`,
   imports: [NgTemplateOutlet]
 })
-export class SimpleDonationComponent extends PagePart implements OnInit {
+export class SimpleDonationComponent extends PagePart implements OnInit, OnDestroy {
   readonly platform=inject(STUDIO_PUBLIC_ACTIONS,{optional:true});
   readonly dedicationLimit = DONATION_DEDICATION_MAX_LENGTH;
   private readonly cart=inject(CartStoreService);
+  private readonly checkout = inject(STUDIO_CHECKOUT, { optional: true });
+  private get linked(): boolean { return !!this.checkout && this.checkout.enabled?.() !== false; }
   private readonly cartUi=inject(CampaignCartService);
   /** Asks the page to render the form after the action bar (old: written again at the end of #preview). */
   @Input() moved?: () => void;
@@ -95,6 +98,7 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
   /** The form from the flow's state and the visual settings (v4.53: again on each page render, in place). */
   protected render(): void {
     this.h = this.parts.simpleState() as SimpleFlowState;
+    if (this.linked) this.readAmount();
     this.v = this.parts.simpleVisual();
     this.c = this.parts.campaign['content'] || {};
     this.amounts = (() => {
@@ -137,9 +141,23 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
 
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private readonly renderer = inject(Renderer2);
-  ngOnInit(): void { this.renderer.setAttribute(this.host, 'data-checkout-step', String(this.h.step)); }
+  ngOnInit(): void { if (this.linked) this.cart.addTile(this); this.renderer.setAttribute(this.host, 'data-checkout-step', String(this.h.step)); }
   /** The form after a change: the step on the host (a host binding is the page's to refresh), then this template. */
-  private refresh(): void { this.ngOnInit(); this.cdr.detectChanges(); }
+  refresh(): void {
+    if (this.linked) this.readAmount();
+    this.renderer.setAttribute(this.host, 'data-checkout-step', String(this.h.step));
+    this.cdr.detectChanges();
+  }
+  ngOnDestroy(): void { this.cart.removeTile(this); }
+
+  private readAmount(): void {
+    const line = this.cart.selectedLine();
+    const custom = line?.amountKey === 'other';
+    this.h.amount = custom ? 'other' : line?.price ?? 0;
+    this.h.custom = custom ? (Number(this.h.custom) === line?.price ? this.h.custom : String(line?.price)) : '';
+    if (line) this.h.frequency = line.recurring ? 'monthly' : 'once';
+    else if (this.h.step === 2) this.h.step = 1;
+  }
 
   get value(): number { return Number(this.h.amount === 'other' ? this.h.custom : this.h.amount); }
   field(name: string): string { return String(this.h[name] ?? ''); }
@@ -150,8 +168,18 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
     if (!btn) return;
     e.preventDefault();
     const h = this.h; h.error = '';
-    if (btn.hasAttribute('data-hsf-frequency')) h.frequency = btn.dataset['hsfFrequency']!;
-    else if (btn.hasAttribute('data-hsf-amount')) { h.amount = Number(btn.dataset['hsfAmount']); h.custom = ''; }
+    if (btn.hasAttribute('data-hsf-frequency')) {
+      h.frequency = btn.dataset['hsfFrequency']!;
+      if (this.linked && this.value > 0) this.cart.setSimpleDonation(this.value, h.frequency === 'monthly', h.amount === 'other');
+    }
+    else if (btn.hasAttribute('data-hsf-amount')) {
+      const price = Number(btn.dataset['hsfAmount']);
+      if (this.linked) {
+        if (h.amount === price) this.cart.removeSelectedDonation();
+        else this.cart.setSimpleDonation(price, h.frequency === 'monthly');
+        this.readAmount();
+      } else { h.amount = price; h.custom = ''; }
+    }
     else if (btn.hasAttribute('data-hsf-back')) h.step = Math.max(1, h.step - 1);
     else if (btn.hasAttribute('data-hsf-restart')) { h.step = 1; h.done = false; }
     else if (h.step === 1) { if (!(this.value > 0)) h.error = 'יש לבחור סכום תרומה חיובי'; else h.step = 2; }
@@ -162,7 +190,7 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(h.email.trim())) h.error = 'נא להזין כתובת אימייל תקינה';
       else if (!validId) h.error = 'מספר תעודת הזהות אינו תקין';
       else if(this.platform){
-        this.cart.setSimpleDonation(this.value, h.frequency === 'monthly');
+        if (!this.linked || !this.cart.selectedLine()) return;
         this.cartUi.open(true,{name:h.fullName.trim(),email:h.email.trim(),phone:h.phone.trim(),idNumber:id,isAnonymous:h.anonymous},undefined,h.dedication);
       } else h.step = 3;
     } else h.error = 'יש לחבר מסוף סליקה של Cardcom לפני שניתן לבצע תשלום';
@@ -175,6 +203,7 @@ export class SimpleDonationComponent extends PagePart implements OnInit {
     if (el.matches('[data-hsf-custom]')) {
       const cleaned = el.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 12);
       this.h.custom = cleaned; this.h.amount = 'other'; this.renderer.setProperty(el, 'value', cleaned);
+      if (this.linked) this.cart.setSimpleDonation(Number(cleaned), this.h.frequency === 'monthly', true);
       this.refresh();
     } else if (el.matches('[data-hsf-field]')) this.h[el.dataset['hsfField']!] = el.value;
     else if (el.matches('[data-hsf-anonymous]')) this.h.anonymous = el.checked;
