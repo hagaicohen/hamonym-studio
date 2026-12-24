@@ -1,3 +1,4 @@
+import { donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { ApplicationRef, EnvironmentInjector, Injectable, NgZone, createComponent, createEnvironmentInjector, inject } from '@angular/core';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import { Router } from '@angular/router';
@@ -77,6 +78,10 @@ export class SimpleStudioCheckoutService {
         // Public GET rechecks visibility and organization approval; never use an editor draft as eligibility proof.
         const campaign = await firstValueFrom(this.api.getBySlugPublic(options.draft.slug).pipe(takeUntil(cancelled)));
         if (disposed()) throw new Error('חלון התשלום נסגר.');
+        if (donationEnded(campaign)) throw new Error(CAMPAIGN_ENDED);
+        if (donor.isAnonymous && campaign.layout.allowAnonymousDonations === false) {
+          throw new Error('הקמפיין אינו מאפשר תרומות אנונימיות. לא נשלחה תרומה.');
+        }
         if (campaign.id !== options.draft.id || campaign.status !== 'published') throw new Error('הקמפיין אינו זמין לתרומות כרגע.');
         if (!entries.length || entries.some(entry => !Number.isFinite(entry.price) || entry.price < 0 || (entry.kind === 'donation' && entry.price === 0) || !Number.isInteger(entry.qty) || entry.qty < 1 || entry.qty > 100)) throw new Error('יש לבחור סכום תרומה ופריטים תקינים.');
 

@@ -699,6 +699,7 @@ export interface StickyCtaConfig {
 }
 
 export interface CampaignLayout {
+  allowAnonymousDonations?: boolean;
   simpleStudio?: Record<string, unknown>;
   bodyRootId?: string;
   replaceLegacyNavigation?:boolean;

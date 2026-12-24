@@ -744,6 +744,7 @@ export class PublicPageComponent implements OnDestroy {
   get cexSelectedAmount(): string | null { return this.boxes?.first?.selected ?? null; }
 
   chooseCexAmount(key: string): void {
+    if (this.actions?.blockEndedDonation?.()) return;
     if (!this.cexDonationAvailable) return;
     const box = this.boxes?.first;
     if (!box || (key === 'other' && !box.allowOther)) return;
@@ -918,11 +919,13 @@ export class PublicPageComponent implements OnDestroy {
   }
 
   get splitDonationAvailable(): boolean {
+    if (this.actions?.blockEndedDonation) return true;
     const end = this.parts.campaign['content'].campaignInfo?.endAt;
     return !end || !Number.isFinite(Date.parse(end)) || Date.parse(end) > Date.now();
   }
 
   focusSplitDonation(): void {
+    if (this.actions?.blockEndedDonation?.()) return;
     const target = this.host.querySelector<HTMLElement>('[data-part="donationBox"]');
     if (!target) return;
     target.tabIndex = -1;

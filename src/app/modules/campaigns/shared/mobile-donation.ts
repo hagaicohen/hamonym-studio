@@ -1,12 +1,25 @@
 import type { CampaignDraft } from '../services/campaign-studio-state.service';
 
-export function mobileDonationAvailable(
-  draft: Pick<CampaignDraft, 'status' | 'isHidden' | 'campaignLifecycle' | 'endDateTime'>,
-  fallbackEnd?: string,
-): boolean {
-  if (draft.status !== 'published' || draft.isHidden) return false;
-  const end = draft.endDateTime || fallbackEnd;
-  return draft.campaignLifecycle === 'ongoing' || !end || Date.parse(end) > Date.now();
+export const CAMPAIGN_ENDED = 'הקמפיין הסתיים ולא ניתן לבצע תרומות נוספות';
+
+type DonationCampaign = Pick<CampaignDraft, 'status' | 'isHidden' | 'campaignLifecycle' | 'endDateTime'>;
+
+export function mobileDonationAvailable(draft: DonationCampaign): boolean {
+  return !draft.isHidden && (draft.status === 'published' || draft.status === 'ended');
+}
+
+export function donationEnded(draft: DonationCampaign): boolean {
+  const end = draft.endDateTime;
+  return draft.status === 'ended' || (draft.campaignLifecycle !== 'ongoing' && !!end && !(Date.parse(end) > Date.now()));
+}
+
+export function jerusalemEnd(instant: string): string {
+  const time = Date.parse(instant);
+  if (!Number.isFinite(time)) return '';
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(time).replace(' ', 'T');
 }
 
 /** Select a legible label without altering the saved campaign color. */

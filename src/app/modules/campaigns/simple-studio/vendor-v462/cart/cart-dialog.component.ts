@@ -1,3 +1,5 @@
+import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
+import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
 import { CardData, safeLink } from '../public-page/cards/card-format';
 import { StudioEmbeddedPaymentComponent } from '../../studio-embedded-payment.component';
@@ -70,7 +72,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
                     <div class="ham-cart-qty" aria-label="כמות">
                       <button type="button" aria-label="הפחת כמות" (click)="cart.changeQty(i, -1); render()">−</button>
                       <b>{{ x.qty }}</b>
-                      <button type="button" aria-label="הגדל כמות" (click)="cart.changeQty(i, 1); render()">+</button>
+                      <button type="button" aria-label="הגדל כמות" (click)="increaseQuantity(i)">+</button>
                     </div>
                   } @else {
                     <span class="ham-cart-unit">{{ unitLabel(x) }}</span>
@@ -113,11 +115,13 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
             <label>טלפון<input type="tel" autocomplete="tel" name="phone" required minlength="7" [value]="donorValue()?.phone || ''" placeholder="050-0000000"></label>
             <label>דוא״ל לקבלת סיכום<input type="email" autocomplete="email" name="email" required [value]="donorValue()?.email || ''" placeholder="name@example.com"></label>
             @if (selectedEntries().some(isMonthly)) { <label>מספר חיובים חודשיים (לא חובה)<input #months name="months" type="number" min="1" max="60" [value]="monthlyMonths()" placeholder="עד לביטול" (input)="setMonths(months.value)"><small>השאירו ריק לתרומה חודשית עד לביטול.</small></label> }
-            <label class="ham-cart-private">
-              <input type="checkbox" name="isAnonymous" [checked]="anonymous()" (change)="setAnonymous($any($event.target).checked)">
-              הציגו את התרומה כאנונימית
-            </label>
-            @if (anonymous()) { <small>השם והברכה לא יוצגו לציבור. פרטי הקבלה יישמרו.</small> }
+            @if (privacyAllowed) {
+              <label class="ham-cart-private">
+                <input type="checkbox" name="isAnonymous" [checked]="anonymous()" (change)="setAnonymous($any($event.target).checked)">
+                הציגו את התרומה כאנונימית
+              </label>
+              @if (anonymous()) { <small>השם והברכה לא יוצגו לציבור. פרטי הקבלה יישמרו.</small> }
+            }
             @if (hasDonation()) {
               <label>ברכה לתרומה (אופציונלי)
                 <textarea name="dedication" rows="3" [attr.maxlength]="dedicationLimit"
@@ -163,6 +167,13 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   private destroyed = false;
   ngOnDestroy(): void { this.destroyed = true; }
   render(): void { if (!this.destroyed) this.cd.detectChanges(); }
+  readonly platform = inject(STUDIO_PUBLIC_ACTIONS, {optional: true});
+  get privacyAllowed(): boolean { return this.platform?.anonymousAllowed?.() !== false; }
+  private ended(): boolean {
+    if (!this.platform?.blockEndedDonation?.()) return false;
+    this.feedback.set(CAMPAIGN_ENDED);
+    return true;
+  }
   readonly payment = inject(STUDIO_CHECKOUT, { optional: true });
   private readonly toasts = inject(ToastService);
   readonly submitting = signal(false);
@@ -271,7 +282,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.mode.set('amount');
     } else {
       this.mode.set(this.checkout() && this.cart.entries().length ? 'checkout' : 'cart');
-      if (this.initialDonor()?.isAnonymous && this.selectedEntries().every(entry => entry.isAnonymous == null)) {
+      if (this.privacyAllowed && this.initialDonor()?.isAnonymous && this.selectedEntries().every(entry => entry.isAnonymous == null)) {
         this.setAnonymous(true);
       }
       const note = this.initialDedication();
@@ -284,6 +295,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   chooseAmount(event: MouseEvent): void {
+    if (this.ended()) return;
     const button = (event.target as Element).closest<HTMLButtonElement>('[data-donation-choice],[data-donation-other]');
     const box = this.donationBox();
     if (!button || !box) return;
@@ -307,7 +319,14 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.amountValid = Number.isFinite(value) && value > 0;
   }
 
+  increaseQuantity(index: number): void {
+    if (this.ended()) return;
+    this.cart.changeQty(index, 1);
+    this.render();
+  }
+
   continueDonation(): void {
+    if (this.ended()) return;
     const ambassador = this.donationAmbassador();
     if (!this.amountValid || (!ambassador && !this.chooseAmountFirst()) || !this.cart.addDonation(
       this.donationElement()?.nativeElement ?? null, ambassador, this.amountSettings['boxAmounts']
@@ -350,7 +369,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return 'פריט אחד';
   }
 
-  setMode(mode: 'cart' | 'checkout'): void { if (!this.submitting()) { this.mode.set(mode); this.feedback.set(''); this.render(); } }
+  setMode(mode: 'cart' | 'checkout'): void {
+    if (mode === 'checkout' && this.ended()) return;
+    if (!this.submitting()) { this.mode.set(mode); this.feedback.set(''); this.render(); }
+  }
   close(): void {
     if (this.submitting()) return;
     const preview = this.pageRendered() ? document.getElementById('preview') : null;
@@ -360,6 +382,11 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   onBackdrop(event: MouseEvent): void { if (event.target === this.dialog().nativeElement) this.close(); }
 
   async finish(): Promise<void> {
+    if (this.ended()) return;
+    if (!this.privacyAllowed && this.anonymous()) {
+      this.feedback.set('הקמפיין אינו מאפשר תרומות אנונימיות. יש להסיר את הבחירה מהסל ולבחור מחדש.');
+      return;
+    }
     if (!this.payment || this.payment.enabled?.() === false || this.submitting()) return;
     const form = this.checkoutForm()?.nativeElement;
     if (!form || !form.reportValidity()) return;

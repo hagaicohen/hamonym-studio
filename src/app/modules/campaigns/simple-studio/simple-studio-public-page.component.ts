@@ -1,4 +1,4 @@
-import { mobileDonationAvailable } from '../shared/mobile-donation';
+import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
@@ -165,12 +165,14 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
         navigate: (section:string) => this.navigate(section), share: (action:string) => { if (!this.archiveReadOnly) this.share(action); },
         selectHeroAmount: (key: string | null) => {
+          if (this.blockEndedDonation()) return;
           if (!this.checkoutContext || this.ambassadorRouteBlocked || this.draft.status !== 'published') return;
           const cart = this.environment?.get(CartStoreService);
           if (key === null) cart?.removeSelectedDonation();
           else cart?.addPreset(key);
         },
         donateThroughAmbassador: (id: string) => {
+          if (this.blockEndedDonation()) return;
           const instance = this.environment;
           if (!instance || !id || this.ambassadorRouteBlocked || this.draft.status !== 'published' || !this.checkoutContext) return;
           const ambassador = instance.get(CampaignStateService).current.management?.modules?.ambassadors?.items
@@ -185,6 +187,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
           const attributed = instance.get(CartStoreService).attributeCurrent(person);
           instance.get(CampaignCartService).open(false, undefined, attributed ? undefined : person);
         },
+        blockEndedDonation: () => this.blockEndedDonation(),
+        anonymousAllowed: () => this.draft.layout.allowAnonymousDonations !== false,
         campaignDeadline: () => this.draft.campaignLifecycle === 'ongoing' ? null : this.draft.endDateTime ?? null,
         isAmbassadorPage: () => {
           this.publicActionRevision();
@@ -279,6 +283,9 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
 
   private displayDocument(): Parameters<CampaignStateService['replace']>[0] {
     const copy = structuredClone(this.draft.layout.simpleStudio) as Parameters<CampaignStateService['replace']>[0];
+    if (!this.archiveReadOnly && copy.content?.campaignInfo) {
+      copy.content.campaignInfo.endAt = this.draft.campaignLifecycle === 'ongoing' ? '' : (this.draft.endDateTime ?? '');
+    }
     normalizeCampaignDisplayContent(copy.content);
     return copy;
   }
@@ -317,6 +324,12 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     }
   }
 
+  private blockEndedDonation(): boolean {
+    if (!donationEnded(this.draft)) return false;
+    this.toast.show('info', CAMPAIGN_ENDED, '');
+    return true;
+  }
+
   get mobileAccent(): string {
     const doc = this.environment?.get(CampaignStateService).current;
     return doc?.theme?.primary || doc?.content?.donate?.bg || this.draft.layout.theme.primaryColor || this.campaignAccent;
@@ -326,7 +339,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     if (!this.mobile.matches || this.archiveReadOnly || this.frozenComparison || this.error ||
         this.ambassadorRouteBlocked || !this.checkoutContext || !this.environment) return false;
     const doc = this.environment.get(CampaignStateService).current;
-    if (!doc || !mobileDonationAvailable(this.draft, doc.content?.campaignInfo?.endAt)) return false;
+    if (!doc || !mobileDonationAvailable(this.draft)) return false;
     const parts = this.environment.get(PublicPartsService);
     return doc.management?.campaignKind === 'simple' ||
       (doc.visible?.donate !== false && parts.deviceAllowed('donate')) ||
@@ -335,7 +348,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
 
   openMobileDonation(): void {
     const env = this.environment;
-    if (!env || !this.mobileDonation || this.joining) return;
+    if (!env || !this.mobileDonation || this.joining || this.blockEndedDonation()) return;
     const doc = env.get(CampaignStateService).current;
     // The simple page collects donor details inline before handing off to the cart.
     if (doc.management?.campaignKind === 'simple') {
@@ -351,7 +364,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private donate(fromAmbassadorCard = false):void {
-    if (this.archiveReadOnly) return;
+    if (this.archiveReadOnly || this.blockEndedDonation()) return;
     if (!fromAmbassadorCard) this.environment?.get(CartStoreService).selectDonationAmbassador();
     const minimal=this.page.nativeElement.querySelector<HTMLElement>('[ham-simple-donation]');
     if(minimal){minimal.scrollIntoView({behavior:'smooth',block:'start'});return;}

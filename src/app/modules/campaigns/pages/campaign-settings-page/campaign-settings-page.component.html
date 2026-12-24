@@ -32,6 +32,11 @@
             <label class="cm-field">תאריך סיום<input class="cm-input" type="date" [value]="d.endDate" (change)="patchDate('endDate', $any($event.target).value)"></label>
           }
         </div>
+        <label class="anonymous-setting">
+          <input type="checkbox" role="switch" [checked]="d.layout.allowAnonymousDonations !== false"
+                 (change)="patchAnonymous($any($event.target).checked)">
+          אפשר תרומות אנונימיות
+        </label>
       </section>
       <section class="setting-panel">
         <header class="section-title"><span class="section-icon"><app-icon name="map-pin" /></span><h2>מיקום הקמפיין</h2></header>

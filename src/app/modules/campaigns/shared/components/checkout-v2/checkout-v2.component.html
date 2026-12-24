@@ -245,7 +245,7 @@
           <!-- Optional, secondary — visually lighter than the required
                fields above (2026-09-24). -->
           <div class="cv2-optional-section">
-            <label class="cv2-checkbox-row">
+            <label class="cv2-checkbox-row" *ngIf="draft.layout.allowAnonymousDonations !== false">
               <input type="checkbox" [(ngModel)]="isAnonymous" name="isAnonymous">
               <span>{{ 'publicPage.checkoutV2.anonymousDonation' | hmPublic }}</span>
               <small *ngIf="isAnonymous">{{ 'publicPage.checkoutV2.anonymousDonationHint' | hmPublic }}</small>
@@ -348,6 +348,7 @@
     <div class="cv2-sticky-bottom" [class.cv2-mobile-entry]="step === 1 && presentation === 'page' && !embedded"
          [style.--entry-label]="donationLabelColor(draft.layout.theme.primaryColor || '#0f2747')">
       <div class="cv2-cta-bar">
+        @if (step === 1 && endedNotice) { <div role="alert" class="cv2-api-error">{{ endedNotice }}</div> }
         <!-- Back — a subtle secondary text action on its own small row,
              not competing visually with the primary CTA below it
              (2026-09-24: the pill/border version made it fight the main

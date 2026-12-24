@@ -78,6 +78,7 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
     return !!this.archiveNavigation && this.parts.deviceAllowed('rewards') &&
       !!this.parts.campaign['content'].rewards?.items?.length;
   }
+  private readonly donationActions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
   readonly publicCheckout = inject(STUDIO_CHECKOUT, { optional: true });
   private readonly media = inject(CardMediaService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -132,6 +133,7 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
   }
 
   toggleAmount(key: string): void {
+    if (this.linked && this.donationActions?.blockEndedDonation?.()) return;
     if (!this.linked || this.publicCheckout?.enabled?.() === false) return;
     const selected = this.selected === key;
     const open = key === 'other' && !this.entryOpen;
@@ -144,6 +146,7 @@ export class DonationBoxComponent extends PagePart implements OnDestroy {
   }
 
   editCustom(event: Event): void {
+    if (this.linked && this.donationActions?.blockEndedDonation?.()) return;
     if (!this.linked || this.publicCheckout?.enabled?.() === false) return;
     const text = (event.target as HTMLInputElement).value.replace(/[₪,\s]/g, '');
     this.editing = true;

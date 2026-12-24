@@ -340,11 +340,11 @@
           <span class="error-msg" *ngIf="submitted && postalCode.trim().length < 4" [id]="fieldIdPrefix + '-postalCode-error'" role="alert">נא להזין מיקוד תקין</span>
         </div>
 
-        <label *ngIf="checkoutMode === 'donation'" class="donation-privacy">
+        <label *ngIf="checkoutMode === 'donation' && draft.layout.allowAnonymousDonations !== false" class="donation-privacy">
           <input type="checkbox" name="isAnonymous" [(ngModel)]="isAnonymous">
           הציגו את התרומה כאנונימית
         </label>
-        <small *ngIf="isAnonymous">השם לא יוצג לציבור. פרטי הקבלה יישמרו.</small>
+        <small *ngIf="isAnonymous && draft.layout.allowAnonymousDonations !== false">השם לא יוצג לציבור. פרטי הקבלה יישמרו.</small>
 
         <div class="pay-btn-wrap">
           <div role="alert" class="api-error" *ngIf="errorMsg">{{ errorMsg }}</div>

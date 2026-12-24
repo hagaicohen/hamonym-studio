@@ -1,3 +1,4 @@
+import { jerusalemEnd } from '../shared/mobile-donation';
 import { DISPLAY_MANAGER, hasCampaignCredit } from './vendor-v462/wizard/manager-profile';
 import { CAMPAIGN_MANAGERS, MANAGER_SESSION, ManagerSession, PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { ORGANIZATION_LOGO } from './vendor-v462/core/hero-options.component';
@@ -350,6 +351,11 @@ export class SimpleStudioPageComponent implements AfterViewInit, OnDestroy {
       studioDocument['management'].funding.duration ??= this.campaign.campaignLifecycle || (this.campaign.endDate ? 'one-time' : 'ongoing');
       // A later editor must never replace the original responsible manager.
       const campaignInfo = studioDocument['content']?.campaignInfo;
+      if (id && !this.archiveId && campaignInfo && (this.campaign.endDateTime || this.campaign.campaignLifecycle === 'ongoing')) {
+        studioDocument['management'].funding.duration = this.campaign.campaignLifecycle;
+        campaignInfo.endAt = this.campaign.campaignLifecycle === 'ongoing' || !this.campaign.endDateTime
+          ? '' : jerusalemEnd(this.campaign.endDateTime);
+      }
       if (campaignInfo && this.campaign.managerName && !hasCampaignCredit(studioDocument['management'].managerSource)) campaignInfo.manager = this.campaign.managerName;
       if (!id && campaignInfo && !hasCampaignCredit(studioDocument['management'].managerSource)) {
         campaignInfo.photo = this.auth.currentUser()?.picture || '';

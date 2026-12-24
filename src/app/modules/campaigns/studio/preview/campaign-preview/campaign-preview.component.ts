@@ -1,4 +1,4 @@
-import { mobileDonationAvailable } from '../../../shared/mobile-donation';
+import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { CampaignMobileActionsComponent } from '../../../simple-studio/vendor-v462/public-header/campaign-mobile-actions.component';
 import { CardcomTrustComponent } from '../../../../../shared/ui/cardcom-trust.component';
 import { PublicAmbassadorPanelComponent } from '../../../shared/components/public-ambassador-panel.component';
@@ -489,6 +489,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   }
 
   donateThrough(slug: string, draft: CampaignDraft): void {
+    if (this.blockEndedDonation()) return;
     const revision = ++this.attributionRevision;
     this.ambassadorSvc.getBySlug(draft.slug, slug).subscribe(ambassador => {
       if (revision !== this.attributionRevision || !ambassador || ambassador.status !== 'active') return;
@@ -585,6 +586,11 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   private gallerySlides     = new Map<string, number>();
 
   // ── Checkout state ──
+  private blockEndedDonation(): boolean {
+    if (!this.isPublicPage || !donationEnded(this.state.draft)) return false;
+    this.paymentToasts.show('info', CAMPAIGN_ENDED, '');
+    return true;
+  }
   readonly mobileDonationAvailable = mobileDonationAvailable;
   get mobileDonationPage(): boolean { return this.isPublicPage && window.innerWidth < 768; }
   readonly CHECKOUT_V2_ENABLED = CHECKOUT_V2_ENABLED;
@@ -1669,6 +1675,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
 
   // ── Checkout ──
   selectAmount(amount: number): void {
+    if (this.blockEndedDonation()) return;
     this.selectedAmount = amount;
     this.customAmount   = null;
     this.amountDisplay  = '';
@@ -1740,6 +1747,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   }
 
   onCustomAmountInput(event: Event): void {
+    if (this.blockEndedDonation()) return;
     const input = event.target as HTMLInputElement;
     const raw   = input.value.replace(/[^\d]/g, '');
     const num   = raw ? parseInt(raw, 10) : null;
@@ -1768,6 +1776,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   // Registration lives entirely outside this grid now (see startRegistration
   // below). See DECISIONS.md (2026-07-16).
   selectOffering(offering: Offering, draft: CampaignDraft): void {
+    if (this.blockEndedDonation()) return;
     if (this.isSoldOut(offering)) return;
     if (this.selectedCurrency !== 'ILS') { this.currencyNotice = 'תשורות זמינות בשקלים בלבד — עברו ל-₪ כדי להוסיף.'; return; }
     this.cartOfferingIds.add(offering.id);
@@ -1828,6 +1837,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   }
 
   toggleOffering(id: string): void {
+    if (this.blockEndedDonation()) return;
     if (!this.cartOfferingIds.has(id) && this.selectedCurrency !== 'ILS') { this.currencyNotice = 'תשורות זמינות בשקלים בלבד — עברו ל-₪ כדי להוסיף.'; return; }
     if (this.cartOfferingIds.has(id)) {
       this.cartOfferingIds.delete(id);
@@ -1864,6 +1874,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   }
 
   scrollToDonation(): void {
+    if (this.blockEndedDonation()) return;
     const el = document.querySelector('.hm-donate');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -1895,6 +1906,7 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   // which the pre-checkout summary already correctly relies on; this was the
   // one place that corrupted that invariant right before checkout opened.
   openCheckout(draft: CampaignDraft): void {
+    if (this.blockEndedDonation()) return;
     // USD/EUR go through Checkout V2 only; the legacy modal (registration,
     // V2 disabled) is ILS-only, so it never receives a foreign amount.
     if (this.selectedCurrency !== 'ILS' && (!this.CHECKOUT_V2_ENABLED || this.pendingRegistration)) {

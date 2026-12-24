@@ -1,4 +1,4 @@
-import { donationLabelColor } from '../../mobile-donation';
+import { donationLabelColor, donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
 import { paymentConfirmation } from './payment-confirmation';
@@ -176,6 +176,13 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     return this.sanitizer.bypassSecurityTrustHtml(sanitizeRichHtml(html || ''));
   }
 
+  endedNotice = '';
+  private blockEndedDonation(): boolean {
+    if (this.embedded || !donationEnded(this.draft)) return false;
+    this.endedNotice = CAMPAIGN_ENDED;
+    this.createDonationError = CAMPAIGN_ENDED;
+    return true;
+  }
   readonly donationLabelColor = donationLabelColor;
   step: 1 | 2 | 3 = 1;
 
@@ -301,6 +308,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   }
 
   selectAmount(amount: number): void {
+    if (this.blockEndedDonation()) return;
     this.selectedAmount = amount;
     this.customAmount = null;
     this.amountDisplay = '';
@@ -321,6 +329,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   }
 
   onCustomAmountInput(event: Event): void {
+    if (this.blockEndedDonation()) return;
     const input = event.target as HTMLInputElement;
     const raw = input.value.replace(/[^\d]/g, '');
     const num = raw ? parseInt(raw, 10) : null;
@@ -446,6 +455,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   }
 
   goToStep2(): void {
+    if (this.blockEndedDonation()) return;
     if (!this.step1Valid) return;
     this.step = 2;
   }
@@ -738,6 +748,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   guestTermsAccepted = false;
 
   async goToStep3(): Promise<void> {
+    if (this.blockEndedDonation()) return;
     if (environment.legalReview && !localStorage.getItem('token') && !this.guestTermsAccepted) {
       this.createDonationError = "יש לאשר את תנאי השימוש לפני המשך הבדיקה.";
       return;
@@ -786,7 +797,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
         idNumber:   this.idDigits,
         address:    df.showAddress    ? this.address.trim()               : '',
         postalCode: df.showPostalCode ? this.postalCode.trim()            : '',
-        isAnonymous: this.isAnonymous,
+        isAnonymous: this.draft.layout.allowAnonymousDonations !== false && this.isAnonymous,
       },
       amount: this.chargeAmount,
       // ILS is sent as absent, exactly as before multi-currency.

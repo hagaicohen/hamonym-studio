@@ -126,6 +126,12 @@ export class CampaignSettingsPageComponent implements OnInit {
     this.stage({ [key]: value });
   }
 
+  patchAnonymous(allowed: boolean): void {
+    if (!this.draft) return;
+    this.draft = { ...this.draft, layout: { ...this.draft.layout, allowAnonymousDonations: allowed } };
+    this.stage({ allow_anonymous_donations: allowed });
+  }
+
   patchTarget(value: number | null): void {
     if (!this.draft || value === null || value < 0) return;
     this.draft = { ...this.draft, targetAmount: value };

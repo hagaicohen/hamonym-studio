@@ -72,6 +72,7 @@ export class CampaignCartService {
   }
 
   open(checkout = false, donor?: DonationPayload['donor'], ambassador?: DonationAmbassador, dedication?: string): void {
+    if ((checkout || ambassador) && this.platform?.blockEndedDonation?.()) return;
     this.openDrawer(checkout, false, donor, ambassador, dedication);
   }
 
@@ -132,6 +133,7 @@ export class CampaignCartService {
     if (input?.closest('[data-ambassador-donation-drawer]')) return;
     const box = input?.closest('.donation-box');
     if (DonationBoxComponent.of(box)?.linked) return;
+    if (box && this.platform?.blockEndedDonation?.()) return;
     if (box?.querySelector('[data-donation-other].donation-selected,[data-donation-other].is-chosen')) this.store.addDonation(box);
   }
 
@@ -140,6 +142,9 @@ export class CampaignCartService {
     if (!b || b.closest('[data-ambassador-donation-drawer]')) return;
     const win = window as CartWindow;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+
+    if (b.matches('[data-donate],[data-donation-choice],[data-donation-other],[data-donation-continue],[data-ham-detail-select],[data-ham-cart-quick-checkout],[data-hsf-amount],[data-hsf-next]') &&
+        this.platform?.blockEndedDonation?.()) { stop(); return; }
 
     if(this.platform && b.closest('#preview')) {
       if(b.hasAttribute('data-ambassador')){stop();this.platform.join();return;}
@@ -185,9 +190,9 @@ export class CampaignCartService {
     (window as CartWindow).hamUnifiedCart = {
       mount: () => this.mount(),
       refresh: () => this.store.syncTiles(),
-      addReward: i => s.addReward(i),
-      toggleReward: i => s.toggleReward(i),
-      addDonation: box => s.addDonation(box),
+      addReward: i => !this.platform?.blockEndedDonation?.() && s.addReward(i),
+      toggleReward: i => !this.platform?.blockEndedDonation?.() && s.toggleReward(i),
+      addDonation: box => !this.platform?.blockEndedDonation?.() && s.addDonation(box),
       addRace: data => s.addRace(data),
       open: checkout => this.open(!!checkout),
       reset: () => s.reset(),

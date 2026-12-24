@@ -1,3 +1,4 @@
+import { donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
 import { Component, Input, Output, EventEmitter, OnInit, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
@@ -302,6 +303,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
   guestTermsAccepted = false;
 
   onSubmit(): void {
+    if (donationEnded(this.draft)) { this.errorMsg = CAMPAIGN_ENDED; return; }
     if (environment.legalReview && !localStorage.getItem('token') && !this.guestTermsAccepted) {
       this.errorMsg = "יש לאשר את תנאי השימוש לפני המשך הבדיקה.";
       return;
@@ -355,7 +357,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
       ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {
-        isAnonymous: this.isAnonymous,
+        isAnonymous: this.draft.layout.allowAnonymousDonations !== false && this.isAnonymous,
         name:       this.name.trim(),
         email:      this.email.trim(),
         phone:      this.phone.trim(),

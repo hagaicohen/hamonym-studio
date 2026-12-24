@@ -8,6 +8,8 @@ export interface StudioPublicActions {
   donate(): void;
   join(): void;
   campaignAccent?(): string;
+  blockEndedDonation?(): boolean;
+  anonymousAllowed?(): boolean;
   campaignDeadline?(): string | null;
   selectHeroAmount?(key: string | null): void;
   donateThroughAmbassador?(id: string, url: string): void;

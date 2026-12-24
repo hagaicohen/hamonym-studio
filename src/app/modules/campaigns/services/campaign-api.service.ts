@@ -1,3 +1,4 @@
+import { jerusalemEnd } from '../shared/mobile-donation';
 import type { ManagerUpdate, PrivateManager } from '../simple-studio/vendor-v462/wizard/manager-session';
 import { Injectable, inject } from '@angular/core';
 import { studioCommerce } from '../simple-studio/studio-commerce';
@@ -175,7 +176,7 @@ export class CampaignApiService {
       managerName:             data.manager_name            ?? '',
       targetAmount:            parseFloat(data.target_amount) || 0,
       startDate:               toDateStr(data.start_date),
-      endDate:                 toDateStr(data.end_date),
+      endDate:                 data.end_date ? jerusalemEnd(data.end_date).slice(0, 10) : '',
       endDateTime:             typeof data.end_date === 'string' ? data.end_date : undefined,
       logoPlacement:           data.logo_placement          ?? 'overlay',
       logoStripAlign:          data.logo_strip_align        ?? 'center',
@@ -363,6 +364,7 @@ export class CampaignApiService {
       target_amount: number;
       start_date: string | null;
       end_date: string | null;
+      allow_anonymous_donations: boolean;
       campaign_location: NonNullable<CampaignDraft['layout']['campaignLocation']> | null;
       enable_suggested_amounts: boolean;
       allow_custom_amount: boolean;

@@ -1,3 +1,5 @@
+import { donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
+import { ToastService } from '../../../../../core/services/toast.service';
 import {AmountCardComponent} from '../amount-card.component';
 import { minimalTextStyle } from '../../../utils/minimal-text-style';
 import { Component, inject, OnInit, AfterViewInit, OnDestroy, Input, Output, EventEmitter, HostBinding } from '@angular/core';
@@ -42,6 +44,12 @@ export class MinimalDonationPageComponent implements OnInit, AfterViewInit, OnDe
   // Fonts the campaign chose for the language it is shown in (D-46).
   fonts(draft: CampaignDraft): Record<FontRole, string | null> { return typographyVars(draft, this.contentLang()); }
   private sanitizer = inject(DomSanitizer);
+  private readonly donationToast = inject(ToastService);
+  private blockEndedDonation(): boolean {
+    if (this.embedded || !donationEnded(this.state.draft)) return false;
+    this.donationToast.show('info', CAMPAIGN_ENDED, '');
+    return true;
+  }
   readonly draft$ = this.state.draft$;
   readonly studioActive$ = this.state.pageBuilderActive$;
   readonly CHECKOUT_V2_ENABLED = CHECKOUT_V2_ENABLED;
@@ -181,6 +189,7 @@ export class MinimalDonationPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   selectAmount(amount: number): void {
+    if (this.blockEndedDonation()) return;
     this.selectedAmount = amount;
     this.customAmount = null;
     this.amountDisplay = '';
@@ -231,6 +240,7 @@ export class MinimalDonationPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   onCustomAmountInput(event: Event): void {
+    if (this.blockEndedDonation()) return;
     const input = event.target as HTMLInputElement;
     const raw = input.value.replace(/[^\d]/g, '');
     const num = raw ? parseInt(raw, 10) : null;
@@ -256,6 +266,7 @@ export class MinimalDonationPageComponent implements OnInit, AfterViewInit, OnDe
   }
 
   openCheckout(): void {
+    if (this.blockEndedDonation()) return;
     if (this.explicitAmount === 0) return;
     if (this.donationFrequency === 'monthly' && !this.hasValidInstallments) return;
     this.checkoutOpen = true;
