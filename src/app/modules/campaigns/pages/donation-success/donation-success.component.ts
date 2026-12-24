@@ -45,14 +45,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
   private analytics = inject(AnalyticsService);
   private donationService = inject(DonationService);
 
-  // Quiet background status/receipt refresh (2026-09-27) — the donor already
-  // sees "תודה רבה!" the instant this page loads, regardless of
-  // donations.status (CardCom's HandleSubmit succeeding is not the same as
-  // the webhook/GetLpResult pipeline having finished writing 'paid' yet —
-  // see checkout-v2.component.ts's submitOpenFieldsPayment() doc comment).
-  // This never blocks or delays the thank-you message; it only quietly
-  // fills in the receipt link once one exists. Bounded so an donation that
-  // genuinely never finalizes (abandoned webhook) doesn't poll forever.
+  // Poll briefly for the verified result. Redirect parameters never prove success.
   private statusPollTimer: ReturnType<typeof setTimeout> | null = null;
   private statusPollAttempts = 0;
   private readonly STATUS_POLL_INTERVAL_MS = 3000;
@@ -95,27 +88,21 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
     this.amount = parseFloat(this.route.snapshot.queryParamMap.get('amount') || '0');
     this.currency = this.route.snapshot.queryParamMap.get('currency') || 'ILS';
 
+    this.title.setTitle('בדיקת מצב התשלום');
     if (this.ref) {
-      this.http.get<DonationResult>(`${environment.apiUrl}/api/donations/public/${this.ref}`)
+      this.http.get<DonationResult>(`${environment.apiUrl}/api/donations/public/${encodeURIComponent(this.ref)}`)
         .subscribe({
           next: (d) => {
             this.donation = d;
             this.amount   = parseFloat(String(d.amount));
             this.currency = d.currency || 'ILS';
-            this.title.setTitle(`תודה על תרומתך — ${d.campaign_title}`);
+            this.slug = d.campaign_slug;
             this.loading  = false;
             this.loader.hide();
 
-            this.analytics.init(d.entity_ga_measurement_id);
-            this.analytics.trackEvent('donation_completed', {
-              value:         this.amount,
-              currency:      this.currency,
-              campaign_name: d.campaign_title,
-              campaign_id:   d.campaign_id,
-              transaction_id: d.id,
-            });
-
-            if (d.status !== 'paid') this.scheduleQuietStatusPoll();
+            if (d.status === 'paid') this.onPaid(d);
+            else if (d.status === 'failed') this.donationService.clearPayment(d.campaign_id, d.id);
+            else this.scheduleQuietStatusPoll();
           },
           error: () => { this.loading = false; this.loader.hide(); },
         });
@@ -123,6 +110,17 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
       this.loading = false;
       this.loader.hide();
     }
+  }
+
+  private onPaid(d: DonationResult): void {
+    if (d.id !== this.ref || d.status !== 'paid') return;
+    this.title.setTitle(`תודה על תרומתך — ${d.campaign_title}`);
+    this.donationService.confirmRedirect(d.campaign_id, d.id);
+    this.analytics.init(d.entity_ga_measurement_id);
+    this.analytics.trackEvent('donation_completed', {
+      value: this.amount, currency: this.currency, campaign_name: d.campaign_title,
+      campaign_id: d.campaign_id, transaction_id: d.id,
+    });
   }
 
   ngOnDestroy(): void {
@@ -138,12 +136,10 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
     this.donationService.getStatus(this.ref).subscribe({
       next: (res) => {
         if (this.donation) this.donation = { ...this.donation, status: res.status, receipt_id: res.receipt_id };
-        if (res.status === 'paid') return; // done -- receipt_id is written in the same transaction as 'paid'
+        if (this.donation && res.status === 'paid') return this.onPaid(this.donation);
+        if (this.donation && res.status === 'failed') return this.donationService.clearPayment(this.donation.campaign_id, this.ref);
         this.statusPollAttempts++;
         if (this.statusPollAttempts < this.STATUS_POLL_MAX_ATTEMPTS) this.scheduleQuietStatusPoll();
-        // else: quietly give up -- the donor already saw "תודה רבה!" long
-        // ago; the receipt-by-email fallback message covers this case (see
-        // the template).
       },
       error: () => {
         this.statusPollAttempts++;
@@ -218,7 +214,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
 
   backToCampaign(): void {
     this.router.navigate(['/campaigns', this.slug, 'view'], {
-      queryParams: { since: new Date(Date.now() - 10 * 60_000).toISOString() },
+      queryParams: { a: this.route.snapshot.queryParamMap.get('a'), since: new Date(Date.now() - 10 * 60_000).toISOString() },
     });
   }
 }

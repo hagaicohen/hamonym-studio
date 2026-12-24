@@ -1352,6 +1352,10 @@ exports.getCampaignBySlugPublic = async (slug) => {
     if (contact) campaign.manager_contact = contact;
     // Published public donation pages use the configured donation rail, independently of transaction availability.
     campaign.donation_provider = getDonationProvider().name;
+    const capabilities = await require('../payment/payment-methods').safeStatus(db, campaign.entity_id);
+    const available = capabilities.filter(item => item.status === 'available');
+    campaign.payment_methods = available.map(item => item.method);
+    campaign.payment_method_rules = available.filter(item => item.rule).map(item => item.rule);
     // internal-only fields -- SELECT c.* pulls the whole row for the
     // legitimate reason that the public detail page renders most of it,
     // but these few are never meant to leave the server

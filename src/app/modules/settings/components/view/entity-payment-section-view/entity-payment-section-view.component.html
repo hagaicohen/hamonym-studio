@@ -51,3 +51,20 @@
   </div>
 
 </div>
+
+@if (entity?.payment_method_status?.length) {
+  <section aria-label="אמצעי תשלום">
+    <h3>אמצעי תשלום</h3>
+    @for (item of entity.payment_method_status; track item.method) {
+      <div class="info-row">
+        <span class="info-label">{{ item.method === 'card' ? 'אשראי' : item.method === 'apple_pay' ? 'Apple Pay' : item.method === 'google_pay' ? 'Google Pay' : item.method === 'paypal' ? 'PayPal' : 'bit' }}</span>
+        @switch (item.status) {
+          @case ('available') { <span>זמין</span> }
+          @case ('pending') { <span>ממתין לאימות מסוף ועסקת בדיקה</span> }
+          @case ('unavailable') { <span>לא זמין · יש לבדוק את תנאי המסוף מול CardCom</span> }
+          @default { <span>לא מוגדר · יש לפנות ל־CardCom להסדרה</span> }
+        }
+      </div>
+    }
+  </section>
+}

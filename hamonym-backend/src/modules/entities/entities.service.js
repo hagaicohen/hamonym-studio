@@ -862,7 +862,7 @@ exports.updateEntity =
           cardcom_clearing_company = $18,
           cardcom_invoice_name = $19,
           cardcom_invoice_email = $20,
-          cardcom_is_production = $21,
+          cardcom_is_production = COALESCE($21, cardcom_is_production),
 
           cardcom_connection_status = $22,
           cardcom_last_verified_at = $23,
@@ -941,7 +941,7 @@ exports.updateEntity =
           data.cardcom_clearing_company,
           data.cardcom_invoice_name,
           data.cardcom_invoice_email,
-          data.cardcom_is_production || false,
+          typeof data.cardcom_is_production === 'boolean' ? data.cardcom_is_production : null,
 
           data.cardcom_connection_status,
           data.cardcom_last_verified_at,
@@ -1045,7 +1045,12 @@ exports.getEntityById =
 
       );
 
-    return stripBlobs(result.rows[0]) || null;
+    const entity = stripBlobs(result.rows[0]) || null;
+    if (entity) {
+      const methods = await require('../payment/payment-methods').safeStatus(db, entityId);
+      entity.payment_method_status = methods.map(({method, status}) => ({method, status}));
+    }
+    return entity;
 
   };
 

@@ -1,3 +1,4 @@
+import { PaymentMarksComponent } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
@@ -19,7 +20,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cart-dialog.component.css'],
   styles: [':host{display:contents}.ham-payment-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hamPaymentSpin .7s linear infinite}@keyframes hamPaymentSpin{to{transform:rotate(360deg)}}'],
@@ -98,8 +99,12 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         </div>
       } @else if (mode() === 'payment') {
         <div class="ham-cart-checkout ham-cart-secure-payment">
+          @if (payment?.availability && !payment?.preview) {
+            <ham-payment-marks [source]="payment?.availability?.()" [amount]="selectedAmount()"
+              [monthly]="cart.hasRecurring()" [currency]="payment?.currency || 'ILS'" />
+          }
           <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
-          @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
+          @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
         </div>
       } @else {
         <div class="ham-cart-checkout">
@@ -403,8 +408,9 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       const note = this.hasDonation()
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
       const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
-        fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined);
-      if (this.destroyed) return;
+        fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined,
+        this.cart.hasRecurring());
+      if (this.destroyed || session?.redirect) return;
       this.submitting.set(false);
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }
       this.render();

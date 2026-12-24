@@ -1,0 +1,90 @@
+// Pure policy and response parsing tests. No provider, payment request or database.
+const assert = require('node:assert/strict');
+const { returnPath, ruleFor, released, lowProfileOptions, redirectUrl, verifyAttempt, terminalRef, eligible, methodOf } = require('../src/modules/payment/payment-methods');
+const returned = {id:'d',slug:'JERUSALEM',amount:'15.00',currency:'ILS',ambassador_slug:'a&b'};
+for (const status of ['pending','paid']) {
+  assert.equal(returnPath({...returned,status}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&a=a%26b');
+}
+assert.equal(returnPath({...returned,status:'failed'}),'/campaigns/JERUSALEM/view?payment=failed&a=a%26b');
+assert.equal(returnPath({...returned,currency:'USD',ambassador_slug:null}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&currency=USD');
+const parse = require('../src/modules/payment/cardcom/parse-lp-result');
+const parsed = parse('{"TranzactionId":9223372036854775807,"Note":"12345678901234567890","Amount":10.5}');
+assert.equal(parsed.TranzactionId, '9223372036854775807');
+assert.equal(parsed.Note, '12345678901234567890');
+assert.equal(parsed.Amount, 10.5);
+const donation = {expected_operation:'ChargeOnly', payment_terminal_ref:terminalRef(123,'test')};
+const check = (overrides, webhook={}, env='test') => verifyAttempt(donation,
+  {...parsed, Operation:'ChargeOnly', TerminalNumber:123, ...overrides}, {terminalNumber:123}, webhook, env).reasons;
+assert.deepEqual(check({}), []);
+for (const bad of [{TerminalNumber:456},{Operation:'ChargeAndCreateToken'}, {Operation:undefined},
+  {TranzactionId:0},{TranzactionId:9223372036854776000},{TranzactionId:'9223372036854775808'},
+  {TranzactionInfo:{TranzactionId:'31'}}]) assert.ok(check(bad).length);
+assert.ok(check({}, {TranzactionId:31}).length);
+assert.ok(check({}, {}, 'live').length);
+assert.deepEqual(verifyAttempt({}, {}, {}, {}, 'test').reasons, []);
+for (const [vector,method] of Object.entries({ApplePay:'apple_pay',GooglePay:'google_pay',
+  Bit:'bit',PayPal:'paypal',CreditCard:'card','3DS':'unknown',Unspecified:'unknown'})) {
+  assert.equal(methodOf({TranzactionInfo:{ExternalPaymentVector:vector}}).method,method);
+}
+assert.equal(methodOf({ExternalPaymentVector:'PayPal'}).channel,'paypal');
+assert.equal(methodOf({requestedMethod:'card'}).channel,null);
+const grant = {method:'bit', currencies:['ILS','USD'], enabled_by_manager:true,
+  verified_at:'2026-01-01', valid_until:'2026-12-31'};
+const context = {currency:'ILS', minor:500000};
+const now = Date.parse('2026-06-01');
+assert.ok(eligible(grant,context,now));
+for (const extra of [{recurring:true},{mixed:true},{minor:500001},{minor:0},{currency:'USD'}])
+  assert.ok(!eligible(grant,{...context,...extra},now));
+for (const extra of [{verified_at:null},{valid_until:'2026-04-01'},{enabled_by_manager:false},{max_minor:100}])
+  assert.ok(!eligible({...grant,...extra},context,now));
+assert.equal(ruleFor({...grant, currencies:['USD']}, now), null);
+assert.equal(ruleFor({...grant, method:'other'}, now), null);
+assert.deepEqual(ruleFor({...grant, terminal_ref:'private', entity_id:'hidden'}, now),
+  {method:'bit', currencies:['ILS'], maxMinor:500000, expiresAt:grant.valid_until});
+for (const name of ['bit','apple_pay','google_pay','paypal']) {
+  assert.equal(released(name,'live'), true);
+  assert.equal(released(name,'test'), false);
+  assert.equal(released(name,'disabled'), false);
+}
+assert.equal(released('paypal','test'), false);
+assert.equal(released('unexpected','live'),false);
+assert.equal(lowProfileOptions(true).Operation,'ChargeAndCreateToken');
+assert.equal(lowProfileOptions(false).Operation,'ChargeOnly');
+assert.equal(lowProfileOptions(false).AdvancedDefinition.MaxNumOfPayments,1);
+assert.equal(redirectUrl('https://secure.cardcom.solutions/checkout'),'https://secure.cardcom.solutions/checkout');
+for (const invalid of ['http://secure.cardcom.solutions','https://secure.cardcom.solutions.example','https://user@secure.cardcom.co.il']) assert.throws(()=>redirectUrl(invalid));
+for(const [vector,name] of Object.entries({PayPal:'paypal',GooglePay:'google_pay',ApplePay:'apple_pay',Bit:'bit'})) {
+  const result={...parsed,TerminalNumber:123,Operation:'ChargeOnly',ExternalPaymentVector:vector};
+  const permit={...donation,allowed_payment_methods:['card',name]};
+  const verify=(r)=>verifyAttempt(permit,r,{terminalNumber:123},{},'test');
+  assert.ok(verify({...result,ExternalPaymentVector:'Unmapped'}).reasons.includes('unverified_payment_vector'));
+  assert.deepEqual(verify(result).reasons,[]);
+  assert.ok(check(result).includes('method_not_permitted_for_attempt'));
+  assert.ok(verify({...result,TranzactionInfo:{IsRefund:true}}).reasons.includes('not_a_charge'));
+  if(['bit','google_pay'].includes(name)) assert.ok(verify({...result,TranzactionInfo:{NumberOfPayments:2}}).reasons.includes('unsupported_installments'));
+}
+assert.ok(check({Operation:'SuspendedDeal'}).includes('operation_mismatch'));
+assert.deepEqual(check({ExternalPaymentVector:'Unspecified'}),[]);
+
+assert.ok(verifyAttempt({...donation, expected_operation:'ChargeAndCreateToken'},
+  {...parsed, Operation:'ChargeAndCreateToken', TerminalNumber:123, ExternalPaymentVector:'bit'},
+  {terminalNumber:123}, {}, 'test').reasons.includes('unsupported_recurring_method'));
+const {evaluateGateV1}=require('../src/modules/payment/verification-gate');
+const info={Amount:'10.50',CoinId:1,ResponseCode:0};
+const gate=(fields)=>evaluateGateV1({
+  donationId:'d',donation:{currency:'ILS',amount:10.50,low_profile_id:'lp'},
+  result:{TranzactionInfo:info,LowProfileId:'lp',ReturnValue:'d',...fields}
+});
+assert.ok(gate({}).pass);
+for(const invalid of [{LowProfileId:'another'},{ReturnValue:'another'},
+  ...[{Amount:11},{ResponseCode:1},{CoinId:2}].map(v=>({TranzactionInfo:{...info,...v}}))])
+  assert.equal(gate(invalid).pass,false);
+const monthly={...donation,expected_operation:'ChargeAndCreateToken',allowed_payment_methods:['card']};
+const validateMonthly=(extra)=>verifyAttempt(monthly,
+  {...parsed,Operation:monthly.expected_operation,TerminalNumber:123,...extra},{terminalNumber:123},{},'test');
+assert.ok(validateMonthly({}).reasons.includes('recurring_token_missing'));
+assert.ok(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:'Unmapped'}).reasons.includes('unverified_payment_vector'));
+assert.deepEqual(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:'CreditCard'}).reasons,[]);
+for(const vector of ['ApplePay','GooglePay','Bit','PayPal'])
+  assert.ok(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:vector}).reasons.includes('unsupported_recurring_method'));
+console.log('Payment method policies and exact transaction IDs PASS');

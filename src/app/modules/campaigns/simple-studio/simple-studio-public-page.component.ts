@@ -1,3 +1,4 @@
+import { acceptedMarks } from '../shared/payment-marks.component';
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
@@ -40,21 +41,13 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (rendered() && mobileDonation && !joining) {
-      @if (showSampleMarks) {
-        <span class="b1-review-note" role="status">סמלי אמצעי התשלום להמחשה בלבד</span>
-      }
       <div ham-campaign-mobile-actions [accent]="mobileAccent"
-           [verifiedMarks]="showSampleMarks ? reviewMarks : []"
+           [verifiedMarks]="mobileMarks"
            (donate)="openMobileDonation()"></div>
     }
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
-    app-simple-studio-public-page .b1-review-note {
-      position: fixed; bottom: var(--ham-bar-space, calc(88px + env(safe-area-inset-bottom, 0px)));
-      inset-inline: 0; width: fit-content; margin: auto; padding: 3px 9px;
-      background: #fff; color: #24343c; font-size: 12px; z-index: 1210; pointer-events: none;
-    }
     app-simple-studio-public-page { display:block; position:relative; }
     app-simple-studio-public-page #preview[hidden] { display:none !important; }
     #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:8px; }
@@ -169,7 +162,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.archiveReadOnly ? [] : [{
-        provide: STUDIO_CHECKOUT, useValue: { submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
+        provide: STUDIO_CHECKOUT, useValue: { availability: () => this.draft, submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
       }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
@@ -340,19 +333,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     return true;
   }
 
-  // Design samples only. Never feed these into checkout or terminal capabilities.
-  readonly reviewMarks = [
-    { method: 'paypal', label: 'PayPal', src: '/b1-review/paypal.svg' },
-    { method: 'apple_pay', label: 'Apple Pay', src: '/b1-review/apple_pay.svg' },
-    { method: 'google_pay', label: 'Google Pay', src: '/b1-review/google_pay.svg' },
-    { method: 'card', label: 'כרטיס אשראי', src: '/b1-review/card.svg' },
-    { method: 'bit', label: 'bit', src: '/b1-review/bit.svg' },
-  ] as const;
-  // Temporary visual acceptance on the ordinary JERUSALEM page only.
-  // Remove before launch so only verified terminal capabilities are shown.
-  get showSampleMarks(): boolean {
-    return this.draft.id === '47a5367a-7a0a-412d-83b7-e651825e299e' &&
-      this.draft.slug === 'JERUSALEM' && !this.ambassador && !this.ambassadorId;
+  get mobileMarks() {
+    const cart = this.environment?.get(CartStoreService);
+    return acceptedMarks(this.draft, cart?.dueNow() ?? 0, this.checkoutContext?.currency ?? 'ILS',
+      cart?.hasRecurring() ?? false);
   }
 
   get mobileAccent(): string {

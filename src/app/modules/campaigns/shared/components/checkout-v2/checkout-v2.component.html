@@ -405,6 +405,7 @@
       </div>
 
       <div class="cv2-footer">
+        <ham-payment-marks [source]="draft" [amount]="chargeAmount" [monthly]="donationFrequency === 'monthly'" [currency]="currency" />
         <p class="cv2-trust-line"><app-icon name="lock" /> {{ 'publicPage.checkoutV2.paymentIsProcessedSecurelyThrough' | hmPublic }} <strong>{{ 'publicPage.checkoutV2.cardcomLtd' | hmPublic }}</strong></p>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { PaymentMarksComponent } from '../../payment-marks.component';
 import { donationLabelColor, donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
@@ -81,7 +82,7 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
 @Component({
   selector: 'app-checkout-v2',
   standalone: true,
-  imports: [LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
+  imports: [PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
   templateUrl: './checkout-v2.component.html',
   styleUrl: './checkout-v2.component.css',
 })
@@ -821,6 +822,11 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
       note: this.dedicationEnabled ? (this.dedicationText.trim() || undefined) : undefined,
     }).subscribe({
       next: (res) => {
+        if (res.redirect && this.donationFrequency !== 'monthly') {
+          try { this.donationService.redirectToCardcom(this.draft.id!, res); }
+          catch { this.creatingDonation = false; this.createDonationError = 'לא ניתן להמשיך לתשלום. בדקו את מצב התרומה.'; }
+          return;
+        }
         this.creatingDonation = false;
         if (CHECKOUT_V2_OPENFIELDS_ENABLED) {
           if (!res.lowProfileId) {

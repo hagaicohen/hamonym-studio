@@ -93,9 +93,12 @@ export interface DonationPayload {
   // Isolated: nothing in the real checkout sends this yet. Never changes
   // the existing redirect flow's own response shape when absent/false.
   embedded?: boolean;
+  cartHasRecurring?: boolean;
 }
 
 export interface DonationResult {
+  redirect?: boolean;
+  paymentMethods?: string[];
   url:        string;
   donationId: string;
   // Only present when the request set `embedded: true` — see
@@ -213,10 +216,45 @@ export class DonationService {
     }
   }
 
+  redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = []): void {
+    const url = new URL(result.url);
+    if (!result.donationId || url.protocol !== 'https:' || url.port || url.username || url.password ||
+        !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) {
+      throw new Error('לא התקבלה כתובת תשלום תקינה.');
+    }
+    if (!this.beginPayment(campaignId, result.donationId)) throw new Error('קיים תשלום הממתין לאישור.');
+    try {
+      if (entries.length) sessionStorage.setItem('paid-selection:' + result.donationId, JSON.stringify(entries));
+      window.location.assign(url.href);
+    } catch (error) {
+      this.clearPayment(campaignId, result.donationId);
+      throw error;
+    }
+  }
+
+  confirmRedirect(campaignId: string, donationId: string): void {
+    try {
+      if (localStorage.getItem(this.pendingPaymentKey(campaignId)) !== donationId) return;
+      const selection = 'paid-selection:' + donationId;
+      const paid = new Set<string>(JSON.parse(sessionStorage.getItem(selection) || '[]'));
+      const key = 'hamonym-public-cart:' + campaignId;
+      if (paid.size) {
+        const cart = JSON.parse(sessionStorage.getItem(key) || '[]');
+        sessionStorage.setItem(key, JSON.stringify(cart.filter((item: {uid:string}) => !paid.has(item.uid))));
+      }
+      sessionStorage.removeItem(selection);
+    } catch {
+      // Missing browser storage cannot change the verified payment status.
+    } finally { this.clearPayment(campaignId, donationId); }
+  }
+
   clearPayment(campaignId: string, donationId: string): void {
     const key = this.pendingPaymentKey(campaignId);
     try {
-      if (localStorage.getItem(key) === donationId) localStorage.removeItem(key);
+      if (localStorage.getItem(key) === donationId) {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem('paid-selection:' + donationId);
+      }
     } catch {
       // Storage can become unavailable while payment confirmation is running.
     }
@@ -229,7 +267,8 @@ export class DonationService {
       const result = await firstValueFrom(this.getStatus(id));
       if (result.id !== id) return 'pending';
       if (result.status === 'paid' || result.status === 'failed') {
-        this.clearPayment(campaignId, id);
+        if (result.status === 'paid') this.confirmRedirect(campaignId, id);
+        else this.clearPayment(campaignId, id);
         return result.status === 'paid' ? 'paid' : null;
       }
     } catch {
@@ -239,7 +278,7 @@ export class DonationService {
   }
 
   getStatus(id: string): Observable<DonationStatusResult> {
-    return this.http.get<DonationStatusResult>(`${this.apiUrl}/public/${id}`);
+    return this.http.get<DonationStatusResult>(`${this.apiUrl}/public/${encodeURIComponent(id)}`);
   }
 
   getReceipt(id: string): Observable<Receipt> {

@@ -348,6 +348,7 @@
 
         <div class="pay-btn-wrap">
           <div role="alert" class="api-error" *ngIf="errorMsg">{{ errorMsg }}</div>
+          <ham-payment-marks [source]="draft" [amount]="effectiveAmount" [monthly]="recurring" />
           <button class="pay-btn" type="submit" [disabled]="loading">
             <span class="pay-btn-inner" [class.pay-btn-inner--hidden]="loading">
               <span class="pay-lock"><app-icon name="lock" /></span>

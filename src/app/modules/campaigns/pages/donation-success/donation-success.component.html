@@ -2,6 +2,12 @@
 
   <div class="success-card" *ngIf="!loading">
 
+    @if (donation?.status !== 'paid') {
+      <h1 class="success-title">{{ donation?.status === 'failed' ? 'התשלום לא הושלם' : 'טרם התקבל אישור לתשלום' }}</h1>
+      @if (donation?.status !== 'failed') {
+        <p class="success-subtitle">יש להמתין לאישור לפני ניסיון נוסף. ניתן לרענן את הדף לבדיקת המצב.</p>
+      }
+    } @else {
     <!-- Check icon -->
     <div class="success-icon">
       <div class="success-circle">
@@ -63,6 +69,7 @@
       </div>
     </div>
 
+    }
     <!-- Back -->
     <button class="back-btn" (click)="backToCampaign()">חזרה לדף הקמפיין</button>
 

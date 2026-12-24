@@ -145,6 +145,8 @@ export class CampaignApiService {
       studioDesignEnabled:     data.studio_design_enabled === true,
       entityId:                data.entity_id,
       status:                  data.status,
+      paymentMethods: Array.isArray(data.payment_methods) ? data.payment_methods : undefined,
+      paymentRules: Array.isArray(data.payment_method_rules) ? data.payment_method_rules : undefined,
       donationProvider:        data.donation_provider === 'cardcom' ? 'cardcom' : undefined,
       isLocked:                data.is_locked === undefined ? undefined : !!data.is_locked,
       isHidden:                data.is_hidden ?? false,

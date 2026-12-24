@@ -1,3 +1,4 @@
+import { PaymentMarksComponent } from '../../payment-marks.component';
 import { donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
@@ -38,7 +39,7 @@ export interface PendingRegistration {
 @Component({
   selector: 'app-checkout-modal',
   standalone: true,
-  imports: [LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
+  imports: [PaymentMarksComponent, LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './checkout-modal.component.html',
   styleUrls: ['./checkout-modal.component.css'],
 })
@@ -302,7 +303,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
 
   guestTermsAccepted = false;
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     if (donationEnded(this.draft)) { this.errorMsg = CAMPAIGN_ENDED; return; }
     if (environment.legalReview && !localStorage.getItem('token') && !this.guestTermsAccepted) {
       this.errorMsg = "יש לאשר את תנאי השימוש לפני המשך הבדיקה.";
@@ -318,6 +319,12 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
 
     this.loading  = true;
     this.errorMsg = '';
+    const previous = await this.donationService.previousPayment(this.draft.id);
+    if (previous) {
+      this.loading = false;
+      this.errorMsg = previous === 'paid' ? 'התרומה הקודמת כבר התקבלה.' : 'יש להמתין לאישור התשלום הקודם.';
+      return;
+    }
 
     // `rewards` is real Offering-catalog selections only (server-validated
     // against campaign.rewards by id — see donations.service.js). Registration
@@ -374,6 +381,11 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
       ambassadorId: this.ambassador?.id || undefined,
     }).subscribe({
       next: (res) => {
+        if (!this.draft.id || !this.donationService.beginPayment(this.draft.id, res.donationId)) {
+          this.errorMsg = 'יש לבדוק את מצב התשלום הקודם.';
+          this.loading = false;
+          return;
+        }
         document.body.style.overflow = '';
         this.analytics.trackEventThenNavigate('donation_started', {
           value:         this.effectiveAmount,

@@ -236,7 +236,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion }) => {
+exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -461,6 +461,15 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
       })
     : null;
 
+  // Bind the attempt to the same donation terminal used below for LowProfile.
+  const paymentMethods = require('../payment/payment-methods');
+  const attemptTerminal = hasVerifiedCardcom ? campaign.cardcom_terminal_number : donationFallbackCredentials.terminalNumber;
+  const attemptRef = paymentMethods.terminalRef(attemptTerminal);
+  const allowed = await paymentMethods.safeStatus(db, campaign.entity_id, {
+    attemptRef, currency: donationCurrency, minor: Math.round(round2(donationAmount) * 100),
+    recurring: !!recurring, mixed: cartHasRecurring === true,
+  });
+
   // 2. Save pending donation
   const donationRes = await db.query(
     `${guestTermsVersion ? 'WITH new_donation AS (' : ''}INSERT INTO donations (
@@ -468,11 +477,11 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
        donor_name, donor_email, donor_phone, donor_id_number, donor_address,
        postal_code, is_anonymous,
        rewards, status,
-       utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency, donor_user_id, checkout_user_id
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18,$19,$19)
+       utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency, donor_user_id, checkout_user_id, payment_terminal_ref, expected_operation, allowed_payment_methods
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22)
      RETURNING id${guestTermsVersion ? `)
        INSERT INTO legal_terms_acceptances (version, donation_id)
-       SELECT $20, id FROM new_donation RETURNING donation_id AS id` : ''}`,
+       SELECT $23, id FROM new_donation RETURNING donation_id AS id` : ''}`,
     [
       campaignId,
       campaign.entity_id,
@@ -496,6 +505,9 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
       note || null,
       donationCurrency,
       checkoutUserId,
+      attemptRef,
+      recurring ? 'ChargeAndCreateToken' : 'ChargeOnly',
+      ['card', ...allowed.filter(item => item.rule && item.status === 'available').map(item => item.method)],
       ...(guestTermsVersion ? [guestTermsVersion] : []),
     ]
   );
@@ -565,7 +577,7 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
     // donationFallbackCredentials is guaranteed non-null here when
     // !hasVerifiedCardcom -- the PAYMENT_NOT_CONFIGURED check above already
     // required hasVerifiedCardcom || hasPlatformCardcom before this point.
-    TerminalNumber: hasVerifiedCardcom ? campaign.cardcom_terminal_number : donationFallbackCredentials.terminalNumber,
+    TerminalNumber: attemptTerminal,
     ApiName:        hasVerifiedCardcom ? campaign.cardcom_api_username    : donationFallbackCredentials.apiName,
     ApiPassword:    hasVerifiedCardcom ? campaign.cardcom_api_password_encrypted : donationFallbackCredentials.apiPassword,
     Amount:         round2(donationAmount),
@@ -574,12 +586,9 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
     // English provider pages only behind CARDCOM_ENGLISH_PAGES_ENABLED (off until
     // verified on a test terminal, bilingual roadmap D-51); Hebrew otherwise, as before.
     Language:       require('./donor-language').cardcomPageLanguage(language),
-    // ChargeAndCreateToken required for recurring signups — verified
-    // empirically that ChargeOnly (the default) produces a LowProfile deal
-    // with no token, which Recurring Create then rejects (ResponseCode=8500).
-    // One-time donations keep the existing default (Operation omitted).
-    ...(recurring ? { Operation: 'ChargeAndCreateToken' } : {}),
+    ...paymentMethods.lowProfileOptions(!!recurring),
     SuccessRedirectUrl: `${returnBase}/api/donations/return?id=${donationId}&status=success`,
+    CancelRedirectUrl:  `${returnBase}/api/donations/return?id=${donationId}&status=failed`,
     FailedRedirectUrl:  `${returnBase}/api/donations/return?id=${donationId}&status=failed`,
     // Per-request, not terminal-level (Cardcom's LowProfile API v11) — works
     // the same whether this charge runs on Hamonym's platform terminal or an
@@ -625,6 +634,7 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
     throw new Error(cardcomData.Description || `Cardcom error ${cardcomData.ResponseCode}`);
   }
 
+  if (!cardcomData.LowProfileId) throw new Error('CardCom checkout session missing');
   // 6. Store LowProfileId
   await db.query(
     `UPDATE donations SET low_profile_id=$1 WHERE id=$2`,
@@ -648,7 +658,9 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
   // `url`. Both fields are still returned together — url stays a usable
   // fallback for as long as embedded mode is unproven.
   return {
-    url:        cardcomData.Url,
+    url: paymentMethods.redirectUrl(cardcomData.Url),
+    redirect: !recurring && !cartHasRecurring && allowed.some(item => item.rule && item.status === 'available'),
+    paymentMethods: allowed.filter(item => item.status === 'available').map(item => item.method),
     donationId,
     ...(embedded ? { lowProfileId: cardcomData.LowProfileId } : {}),
   };
@@ -727,7 +739,7 @@ function credentialsFromEntityRow(row) {
 // for its exact shape) rather than folding these columns into that query.
 async function getDonationForVerification(donationId) {
   const res = await db.query(
-    `SELECT id, amount, currency, status, low_profile_id FROM donations WHERE id = $1`,
+    `SELECT id, amount, currency, status, low_profile_id, provider_reference, payment_terminal_ref, expected_operation, allowed_payment_methods FROM donations WHERE id = $1`,
     [donationId]
   );
   return res.rows[0] || null;
@@ -790,7 +802,7 @@ exports.resolveCardcomCredentialsForEntity = resolveCardcomCredentialsForEntity;
 // date is the date it was resolved for -- otherwise, and when no rate could be
 // resolved, the donation is still marked paid (the money was taken) with
 // fx_status 'pending' and joins campaign progress once resolvePendingFx runs.
-async function markDonationPaid(donationId, { providerReference, providerAmount = null, providerCoinId = null, fx = null } = {}) {
+async function markDonationPaid(donationId, { providerReference, method = null, channel = null, providerAmount = null, providerCoinId = null, fx = null } = {}) {
   let receipt = null;
   const [fxStatus, fxRate, fxSource, fxRateDate] = fxColumns(fx);
   const outcome = await withTransaction(async (client) => {
@@ -798,6 +810,7 @@ async function markDonationPaid(donationId, { providerReference, providerAmount 
       `UPDATE donations
        SET status='paid', provider_reference=$1, completed_at=NOW(), updated_at=NOW(),
            provider_amount=$3, provider_coin_id=$4,
+           verified_payment_method=$10, settlement_channel=$11,
            fx_status      = CASE WHEN $9::boolean THEN $5 ELSE fx_status END,
            fx_rate        = CASE WHEN $9::boolean THEN $6::numeric ELSE fx_rate END,
            fx_rate_source = CASE WHEN $9::boolean THEN $7 ELSE fx_rate_source END,
@@ -805,7 +818,7 @@ async function markDonationPaid(donationId, { providerReference, providerAmount 
        WHERE id=$2 AND status != 'paid'
        RETURNING amount, amount_ils, currency, fx_status, campaign_id, entity_id`,
       [providerReference || null, donationId, providerAmount, providerCoinId, fxStatus, fxRate, fxSource, fxRateDate,
-       fxStatus === 'resolved' && fx.forDate === exchangeRates.israelDate(new Date())]
+       fxStatus === 'resolved' && fx.forDate === exchangeRates.israelDate(new Date()), method, channel]
     );
 
     const row = updateRes.rows[0];
@@ -848,35 +861,20 @@ exports.markDonationFailed = markDonationFailed;
 // Phase 2 (2026-08-11) — UX only. The Webhook (payment.handler.js →
 // markDonationPaid) is the sole source of truth for donation state; this
 // function never decides paid/failed and never calls markDonationPaid or
-// markDonationFailed. `status` only picks which page the donor lands on —
-// it's the URL *we* chose (SuccessRedirectUrl vs FailedRedirectUrl), not a
-// signal from Cardcom, so it's safe to use for routing even though nothing
-// from Cardcom's query params is trusted for business state anymore (see
-// docs/CARDCOM_INTEGRATION.md's Architecture Change and the 2026-08-11 bug
-// this replaced — Cardcom's own ResponseCode was proven unreliable here).
-exports.handleReturn = async ({ donationId, status }) => {
-
-  const donRes = await db.query(
-    `SELECT d.amount, d.currency, c.slug
+// markDonationFailed. A cancellation or failure URL may precede the webhook.
+exports.handleReturn = async ({ donationId }) => {
+  const { rows: [row] } = await db.query(
+    `SELECT d.id, d.status, d.amount, d.currency, c.slug, a.slug AS ambassador_slug
      FROM donations d
      JOIN campaigns c ON c.id = d.campaign_id
+     LEFT JOIN campaign_ambassadors a ON a.id = d.ambassador_id AND a.campaign_id = d.campaign_id
+          AND a.status='active' AND a.deleted_at IS NULL
      WHERE d.id = $1`,
     [donationId]
   );
-
-  const row = donRes.rows[0];
   if (!row) return { notFound: true };
-
-  const slug   = row.slug   || '';
-  const amount = row.amount || 0;
-
   const frontBase = process.env.FRONTEND_URL || 'http://localhost:4200';
-
-  return {
-    redirectUrl: status === 'success'
-      ? `${frontBase}/campaigns/${slug}/success?ref=${donationId}&amount=${amount}${row.currency && row.currency !== 'ILS' ? `&currency=${row.currency}` : ''}`
-      : `${frontBase}/campaigns/${slug}/view?payment=failed`,
-  };
+  return { redirectUrl: frontBase.replace(/\/$/, '') + require('../payment/payment-methods').returnPath(row) };
 };
 
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
@@ -1194,6 +1192,11 @@ exports.getEntityDonations = async (entityId, { status, campaignId, period, sear
     db.query(
       `SELECT d.id, d.amount::float, d.donor_name, d.donor_email, d.donor_phone,
               d.status, d.completed_at, d.created_at, d.is_anonymous, d.failure_reason, d.note,
+              d.verified_payment_method, d.settlement_channel, d.provider_reference,
+              (SELECT json_agg(json_build_object('kind', ev.kind, 'reference', ev.external_reference,
+                       'grossMinor', ev.gross_minor, 'feeMinor', ev.fee_minor, 'netMinor', ev.net_minor,
+                       'currency', ev.currency) ORDER BY ev.recorded_at)
+                 FROM donation_settlement_evidence ev WHERE ev.donation_id=d.id) AS settlement_evidence,
               d.source, (d.recurring_instruction_id IS NOT NULL) AS is_recurring, d.currency, d.amount_ils::float, d.fx_status, d.rewards,
               ${AVAILABLE_RECEIPT_FOR_DONATION} AS receipt_id,
               d.campaign_id, d.ambassador_id, a.full_name AS ambassador_name,
@@ -1317,7 +1320,11 @@ exports.getPlatformDonations = async ({ status, entityId, campaignId, period, se
   const [listRes, totalRes] = await Promise.all([
     db.query(
       `SELECT d.id, d.amount::float, d.currency, d.amount_ils::float, d.fx_status, d.donor_name, d.status, d.completed_at, d.created_at,
-              d.is_anonymous, d.failure_reason,
+              d.is_anonymous, d.failure_reason, d.verified_payment_method, d.settlement_channel, d.provider_reference,
+              (SELECT json_agg(json_build_object('kind', ev.kind, 'reference', ev.external_reference,
+                       'grossMinor', ev.gross_minor, 'feeMinor', ev.fee_minor, 'netMinor', ev.net_minor,
+                       'currency', ev.currency) ORDER BY ev.recorded_at)
+                 FROM donation_settlement_evidence ev WHERE ev.donation_id=d.id) AS settlement_evidence,
               (SELECT r.id FROM receipts r WHERE r.donation_id=d.id) AS receipt_id,
               (d.recurring_instruction_id IS NOT NULL) AS is_recurring,
               c.id AS campaign_id, c.title AS campaign_title, c.slug AS campaign_slug,

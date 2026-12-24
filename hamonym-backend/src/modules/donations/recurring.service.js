@@ -116,7 +116,7 @@ exports.completeSignup = async (donationId) => {
      FROM donations d
      LEFT JOIN recurring_instructions ri ON ri.id = d.recurring_instruction_id
      LEFT JOIN campaigns c ON c.id = ri.campaign_id
-     WHERE d.id = $1`,
+     WHERE d.id = $1 AND d.status='paid'`,
     [donationId]
   );
 
@@ -149,16 +149,20 @@ exports.completeSignup = async (donationId) => {
   // only to sit there and never bill. Skip Create entirely.
   if (totalInstallments === 1) {
     await db.query(
-      `UPDATE recurring_instructions SET status='completed', total_installments=$1, updated_at=NOW() WHERE id=$2`,
+      `UPDATE recurring_instructions SET status='completed', total_installments=$1, updated_at=NOW() WHERE id=$2 AND status='pending_payment' AND cardcom_recurring_id IS NULL`,
       [totalInstallments, instructionId]
     );
     return;
   }
 
-  await db.query(
-    `UPDATE recurring_instructions SET status='pending_creation', total_installments=$1, updated_at=NOW() WHERE id=$2`,
+  // Concurrent webhook/recovery deliveries must never both call CreateRecurring.
+  // An uncertain result stays for reconciliation, never an automatic second Create.
+  const claim = await db.query(
+    `UPDATE recurring_instructions SET status='pending_creation', total_installments=$1, updated_at=NOW()
+     WHERE id=$2 AND status='pending_payment' AND cardcom_recurring_id IS NULL RETURNING id`,
     [totalInstallments, instructionId]
   );
+  if (!claim.rowCount) return;
 
   try {
     const credentials = await require('./donations.service').resolveCardcomCredentials(donationId);

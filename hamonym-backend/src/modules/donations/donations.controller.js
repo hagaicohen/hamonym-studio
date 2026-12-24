@@ -85,8 +85,17 @@ exports.donationTerms = (req, res, next) => {
 
 exports.createDonation = async (req, res) => {
   try {
-    const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, note, language } = req.body;
+    const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, cartHasRecurring, note, language } = req.body;
 
+    if ((recurring != null && typeof recurring !== 'boolean') ||
+        (cartHasRecurring != null && typeof cartHasRecurring !== 'boolean')) {
+      return res.status(400).json({ error: 'INVALID_PAYMENT_FREQUENCY' });
+    }
+    // Only the hosted page can choose the method. Never silently downgrade a wallet request.
+    if (['requestedMethod', 'paymentMethod', 'payment_method', 'terminalNumber', 'TerminalNumber']
+        .some(key => Object.hasOwn(req.body, key))) {
+      return res.status(400).json({ error: 'PAYMENT_SELECTION_NOT_SUPPORTED' });
+    }
     if (!campaignId || !donor || !amount) {
       return res.status(400).json({ error: 'campaignId, donor and amount are required' });
     }
@@ -111,7 +120,7 @@ exports.createDonation = async (req, res) => {
     const result = await donationsService.createDonation({
       checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
-      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, note, language, guestTermsVersion,
+      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, note, language, guestTermsVersion,
     });
     res.json(result);
   } catch (err) {

@@ -9,8 +9,9 @@ export type StudioPaymentSession = DonationResult & { campaignId: string };
 export interface StudioCheckout {
   currency?: DonationPayload['currency'];
   preview?: boolean;
+  availability?(): import('../shared/payment-marks.component').PaymentAvailability;
   enabled?(): boolean;
   showCardcomTrust?(): boolean;
-  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance']): Promise<void | StudioPaymentSession>;
+  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean): Promise<void | StudioPaymentSession>;
 }
 export const STUDIO_CHECKOUT = new InjectionToken<StudioCheckout>('HAMONYM public checkout');

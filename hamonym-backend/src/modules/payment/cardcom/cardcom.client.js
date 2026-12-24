@@ -15,7 +15,7 @@ exports.getLpResult =
           LowProfileId: lowProfileId,
         },
 
-        { timeout: 15000 }
+        { timeout: 15000, transformResponse: [require('./parse-lp-result')] }
       );
 
     return response.data;

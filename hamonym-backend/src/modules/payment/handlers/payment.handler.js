@@ -95,6 +95,10 @@ exports.handle = async (payload) => {
 
   const credentials = await donationsService.resolveCardcomCredentials(donationId);
 
+  const methods = require('../payment-methods');
+  if (donation.payment_terminal_ref && methods.terminalRef(credentials.terminalNumber) !== donation.payment_terminal_ref) {
+    return holdForVerification(donationId, ['terminal_mismatch'], {});
+  }
   const result = await getDonationProvider().getLpResult({
     ...credentials,
     lowProfileId: donation.low_profile_id,
@@ -103,17 +107,27 @@ exports.handle = async (payload) => {
   if (result?.ResponseCode !== 0) return { outcome: 'not_paid_at_cardcom', donationId, responseCode: result?.ResponseCode };
 
   const gate = evaluateGateV1({ result, donation, donationId });
-  if (!gate.pass) {
-    return holdForVerification(donationId, gate.reasons, gate.comparison);
+  const attempt = methods.verifyAttempt(donation, result, credentials, payload);
+  if (!gate.pass || attempt.reasons.length) {
+    return holdForVerification(donationId, [...gate.reasons, ...attempt.reasons], gate.comparison);
   }
 
   const fx = await donationsService.fxSnapshotFor(donation.currency, new Date(), { subjectId: donationId });
-  const markResult = await donationsService.markDonationPaid(donationId, {
-    providerReference: result?.TranzactionId || result?.LowProfileId || null,
-    providerAmount: result?.TranzactionInfo?.Amount ?? null,
-    providerCoinId: result?.TranzactionInfo?.CoinId ?? null,
-    fx,
-  });
+  let markResult;
+  try {
+    markResult = await donationsService.markDonationPaid(donationId, {
+      method: attempt.method,
+      channel: attempt.channel,
+      providerReference: result?.TranzactionId || result?.LowProfileId || null,
+      providerAmount: result?.TranzactionInfo?.Amount ?? null,
+      providerCoinId: result?.TranzactionInfo?.CoinId ?? null,
+      fx,
+    });
+  } catch (err) {
+    if (err.code === '23505' && err.constraint === 'donations_terminal_transaction_once')
+      return holdForVerification(donationId, ['duplicate_terminal_transaction'], gate.comparison);
+    throw err;
+  }
 
   // Document persistence is independent of the committed payment result.
   try {

@@ -927,6 +927,8 @@ export interface CampaignDraft {
   entityId?:    string;
   status:       CampaignStatus;
   donationProvider?: 'cardcom';
+  paymentMethods?: string[];
+  paymentRules?: import('../shared/payment-marks.component').AcceptanceRule[];
   isLocked?:    boolean;
   currentAmount?:   number;
   supportersCount?: number;
@@ -1483,7 +1485,7 @@ export class CampaignStudioStateService {
   // Last draft the server accepted (create/update), for the Studio's
   // unsaved-changes warning. Server-owned fields are ignored when comparing.
   private savedFingerprint: string | null = null;
-  private static readonly SERVER_FIELDS = ['id', 'entityId', 'status', 'currentAmount', 'supportersCount', 'ambassadorCount', 'isHidden',
+  private static readonly SERVER_FIELDS = ['paymentMethods', 'paymentRules', 'id', 'entityId', 'status', 'currentAmount', 'supportersCount', 'ambassadorCount', 'isHidden',
     'createdAt', 'updatedAt', 'publishedAt', 'publishRequestedAt', 'entityGaMeasurementId', 'entityName', 'entityLogo'] as const;
   draftFingerprint(draft: CampaignDraft): string {
     const copy: Record<string, unknown> = { ...canonicalDraft(draft) };

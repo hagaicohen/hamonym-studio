@@ -22,8 +22,8 @@ import { DonationPayload } from '../services/donation.service';
           [cardOwnerName]="donor().name" [cardOwnerEmail]="donor().email" [cardOwnerPhone]="donor().phone" />
         <button type="button" class="pay" [disabled]="busy() || submitted() || !fields()?.isReady" (click)="pay()">{{ busy() ? 'התשלום מתבצע…' : submitted() ? 'ממתינים לאישור התשלום' : 'בצע תשלום מאובטח' }}</button>
         @if (error()) { <p role="alert">{{ error() }}</p> }
-        @if (!recurring() && !submitted()) {
-          <details><summary>אמצעי תשלום נוספים הזמינים במסוף</summary><p>רק אמצעי התשלום שהופעלו במסוף יוצגו. חלקם מחייבים מעבר לאפליקציה או חלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
+        @if (!mixed() && !recurring() && !submitted() && !busy() && session().paymentMethods?.includes('card')) {
+          <details><summary>תשלום בדף המאובטח של CardCom</summary><p>אפשר להמשיך לאותו תשלום בחלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
         }
       } @else { <p role="status">בודקים את אישור התשלום מול השרת… אין לשלם שוב עד לקבלת התוצאה.</p> }
       @if (state() === 'uncertain') { <p role="status">לאחר השלמת התשלום בטופס אפשר לבדוק את האישור כאן. אין לשלם שוב אם התוצאה אינה ברורה.</p><button type="button" (click)="recheck()">בדוק אישור תשלום</button> }
@@ -42,6 +42,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   readonly changed = output<PaymentConfirmation['state']>();
   readonly locked = output<boolean>();
   readonly state = signal<PaymentConfirmation['state']>('confirming');
+  readonly mixed = input(false);
   readonly submitted = signal(false);
   readonly hideFields = signal(false);
   readonly busy = signal(false);
@@ -52,7 +53,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const url = new URL(this.session().url);
-    if (url.protocol !== 'https:' || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('כתובת סליקה לא תקינה');
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('כתובת סליקה לא תקינה');
   }
 
   async pay(): Promise<void> {
@@ -80,6 +81,10 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   }
 
   openHosted(event: MouseEvent): void {
+    if (this.recurring() || this.mixed() || this.busy() || this.submitted()) {
+      event.preventDefault();
+      return;
+    }
     const { campaignId, donationId } = this.session();
     if (!this.api.beginPayment(campaignId, donationId)) {
       event.preventDefault();
