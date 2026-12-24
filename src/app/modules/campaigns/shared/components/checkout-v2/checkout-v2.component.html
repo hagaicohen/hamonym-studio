@@ -262,11 +262,14 @@
               <span class="cv2-dedication-count">{{ dedicationText.length }}/{{ DEDICATION_MAX_LENGTH }}</span>
             </div>
           </div>
+          <ham-payment-marks [source]="draft" [amount]="chargeAmount" [monthly]="donationFrequency === 'monthly'" [currency]="currency"
+            [choice]="selectedMethod" [disabled]="creatingDonation" (choose)="methodChoice = $event" />
         </form>
       </ng-container>
 
       <!-- ── STEP 3 — תשלום ── -->
       <ng-container *ngIf="step === 3">
+        <ham-payment-mark [method]="paymentState === 'paid' ? verifiedMethod : selectedMethod" [label]="true" />
         <ng-container *ngIf="paymentState !== 'paid'; else cv2PaidBlock">
           <div role="alert" class="cv2-api-error" *ngIf="createDonationError">{{ createDonationError | hmPublic }}</div>
           <p class="cv2-currency-charge" *ngIf="currency !== 'ILS'">החיוב יתבצע ב{{ currency === 'USD' ? 'דולר ארה״ב' : 'אירו' }} ({{ currencySymbol(currency) }}): {{ commitmentText }}</p>
@@ -369,7 +372,7 @@
             </button>
 
             <button *ngSwitchCase="2" type="button" class="cv2-cta" [disabled]="creatingDonation" (click)="goToStep3()">
-              <span *ngIf="!creatingDonation">{{ 'publicPage.checkoutV2.continueToPayment' | hmPublic }}</span>
+              <span *ngIf="!creatingDonation">@if (selectedMethod) { לתשלום באמצעות <ham-payment-mark [method]="selectedMethod" [label]="true" /> } @else { {{ 'publicPage.checkoutV2.continueToPayment' | hmPublic }} }</span>
               <span class="cv2-spinner" *ngIf="creatingDonation"></span>
             </button>
 
@@ -405,7 +408,7 @@
       </div>
 
       <div class="cv2-footer">
-        <ham-payment-marks [source]="draft" [amount]="chargeAmount" [monthly]="donationFrequency === 'monthly'" [currency]="currency" />
+
         <p class="cv2-trust-line"><app-icon name="lock" /> {{ 'publicPage.checkoutV2.paymentIsProcessedSecurelyThrough' | hmPublic }} <strong>{{ 'publicPage.checkoutV2.cardcomLtd' | hmPublic }}</strong></p>
       </div>
     </div>

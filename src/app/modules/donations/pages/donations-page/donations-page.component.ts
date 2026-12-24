@@ -42,7 +42,9 @@ interface Kpi {
 
 interface Campaign { id: string; title: string; }
 
+import { PaymentMarkComponent } from '../../../campaigns/shared/payment-marks.component';
 interface Donation {
+  verified_payment_method?: string | null;
   rewards?: Array<{id?:string;title:string;minimumAmount?:number}>;
   id:             string;
   amount:         number;
@@ -88,7 +90,7 @@ const COLUMNS_STORAGE_KEY = 'donations-hidden-columns';
 @Component({
   selector: 'app-donations-page',
   standalone: true,
-  imports: [DropdownComponent, DropdownOptionComponent, RouterLink, ManagementPaginationComponent, DateRangePickerComponent, CampaignDashboardFinanceComponent, RewardResponsibilityNoticeComponent, HmIconComponent, CommonModule, FormsModule],
+  imports: [PaymentMarkComponent, DropdownComponent, DropdownOptionComponent, RouterLink, ManagementPaginationComponent, DateRangePickerComponent, CampaignDashboardFinanceComponent, RewardResponsibilityNoticeComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './donations-page.component.html',
   styleUrl: './donations-page.component.css',
 })

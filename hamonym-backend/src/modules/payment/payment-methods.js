@@ -37,7 +37,13 @@ function chooseRoute(method, available, recurring, mixed) {
 }
 
 function checkoutUrl(route, response) {
-  if (route.field === 'Url') return redirectUrl(response.Url);
+  if (route.field === 'Url') {
+    if (!wallets.includes(route.method)) return redirectUrl(response.Url);
+    try { return redirectUrl(response.Url); }
+    catch {
+      throw Object.assign(new Error('Hosted wallet page unavailable'), {code:'PAYMENT_LINK_UNAVAILABLE',method:route.method});
+    }
+  }
   try {
     const target = redirectUrl(response[route.field]);
     if (response.Url && target.split('#')[0] === new URL(response.Url).href.split('#')[0])
@@ -79,16 +85,17 @@ function terminalRef(terminal, environment = paymentMode()) {
 function ruleFor(row, now = Date.now()) {
   if (!row?.enabled_by_manager || !wallets.includes(row.method) || !Array.isArray(row.currencies)) return null;
   // Explicit terminal activation is separate from verified payment evidence.
-  // Only bit can be enabled before its first transaction. Pending rows stay closed.
-  const activated = row.method === 'bit' && row.verified_at === null &&
-    row.verification_ref?.startsWith('activation:') && row.valid_until === null;
+  // Activation requires an explicit operator record scoped to this method and terminal.
+  const activated = row.verified_at === null && row.valid_until === null &&
+    (row.method === 'bit' ? row.verification_ref?.startsWith('activation:')
+      : row.verification_ref?.startsWith('activation:' + row.method + ':'));
   if (!activated && (!row.verified_at || !(Date.parse(row.verified_at) <= now) || !(Date.parse(row.valid_until) > now))) return null;
   const currencies = row.currencies.filter(code => /^[A-Z]{3}$/.test(code)
     && (row.method !== 'bit' || code === 'ILS'));
   let maxMinor = row.max_minor == null ? null : Number(row.max_minor);
   if (!currencies.length || (maxMinor !== null && (!Number.isSafeInteger(maxMinor) || maxMinor <= 0))) return null;
   if (row.method === 'bit') maxMinor = Math.min(maxMinor ?? 500000, 500000);
-  return {method: row.method, currencies, maxMinor, expiresAt: row.valid_until};
+  return {method: row.method, currencies, maxMinor, expiresAt: row.valid_until, ...(activated ? {activated:true} : {})};
 }
 
 function eligible(row, { currency, minor, recurring, mixed }, now = Date.now()) {

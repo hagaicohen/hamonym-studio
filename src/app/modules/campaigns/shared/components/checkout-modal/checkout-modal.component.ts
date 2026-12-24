@@ -1,4 +1,4 @@
-import { PaymentMarksComponent } from '../../payment-marks.component';
+import { PaymentMarkComponent, PaymentMarksComponent, Method, checkoutChoices, resolveChoice } from '../../payment-marks.component';
 import { donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
@@ -39,7 +39,7 @@ export interface PendingRegistration {
 @Component({
   selector: 'app-checkout-modal',
   standalone: true,
-  imports: [PaymentMarksComponent, LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
+  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './checkout-modal.component.html',
   styleUrls: ['./checkout-modal.component.css'],
 })
@@ -121,6 +121,11 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
 
   get registrationTotal(): number {
     return this.participants.reduce((sum, p) => sum + (this.optionFor(p.optionId)?.price || 0), 0);
+  }
+
+  methodChoice?: Method;
+  get selectedMethod() {
+    return resolveChoice(checkoutChoices(this.draft, this.effectiveAmount, 'ILS', this.recurring), this.methodChoice);
   }
 
   get effectiveAmount(): number {
@@ -317,6 +322,8 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
       return;
     }
 
+    const method = this.selectedMethod;
+    if (!method) { this.errorMsg = 'יש לבחור אמצעי תשלום זמין.'; return; }
     this.loading  = true;
     this.errorMsg = '';
     const previous = await this.donationService.previousPayment(this.draft.id);
@@ -361,6 +368,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
 
     const df = this.donorFields;
     this.donationService.create({
+      paymentMethod: method,
       ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {
@@ -387,6 +395,7 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
           return;
         }
         document.body.style.overflow = '';
+        this.donationService.rememberMethod(res);
         this.analytics.trackEventThenNavigate('donation_started', {
           value:         this.effectiveAmount,
           currency:      'ILS',

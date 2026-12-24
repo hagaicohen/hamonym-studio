@@ -165,7 +165,7 @@
                   @if (d.is_mock) { <span class="badge-test">TEST</span> }
                 </td>
                 @if (isColVisible('campaign')) { <td class="don-campaign col-secondary" data-label="קמפיין">{{ d.campaign_title }}</td> }
-                <td class="don-amount" data-label="סכום">{{ fmtDonationAmount(d) }}</td>
+                <td class="don-amount" data-label="סכום">{{ fmtDonationAmount(d) }} <ham-payment-mark [method]="d.verified_payment_method" /></td>
                 @if (!purchasesOnly || campaignScoped) { <td data-label="סוג תרומה">{{ donationKind(d) }}</td> }
                 @if (isColVisible('date'))   { <td class="don-date ltr-col" data-label="תאריך">{{ fmtDate(d.completed_at ?? d.created_at) }}</td> }
                 @if (!purchasesOnly || campaignScoped) { <td data-label="קבלה">{{ d.receipt_id ? 'קבלה קיימת' : '—' }}</td> }
@@ -211,6 +211,11 @@
     </div>
 
     <div class="drawer-body">
+      @if (selected.verified_payment_method && selected.verified_payment_method !== 'unknown') {
+        <div class="drawer-row"><span class="dr-label">אמצעי תשלום</span>
+          <ham-payment-mark [method]="selected.verified_payment_method" [label]="true" />
+        </div>
+      }
       @if (selected.ambassador_name && selected.campaign_id) {
         <div class="drawer-row">
           <span class="dr-label">שגריר משויך</span>

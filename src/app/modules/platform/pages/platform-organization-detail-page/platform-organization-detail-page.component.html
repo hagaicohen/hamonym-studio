@@ -304,7 +304,7 @@
    <article hmAdminMobileCard>
     <div class="hm-mobile-card-heading"><h3>{{ d.is_anonymous ? 'אנונימי' : (d.donor_name || '—') }}</h3><div class="hm-mobile-sub">{{ d.campaign_title }}</div>
 <div class="hm-mobile-sub">{{ d.status === 'paid' ? 'שולם' : d.status === 'pending' ? 'ממתין' : d.status === 'failed' ? 'נכשל' : 'מצב נוסף' }}</div></div>
-    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום</small><strong>{{ fmtMoney(d.amount) }}</strong></div></div>
+    <div class="hm-mobile-figures"><div class="hm-mobile-figure"><small>סכום</small><strong>{{ fmtMoney(d.amount) }} <ham-payment-mark [method]="d.verified_payment_method" /></strong></div></div>
     <div class="hm-mobile-card-footer"><div>{{ fmtDate(d.created_at) }}</div></div>
    </article>
   }
@@ -325,7 +325,7 @@
                   <tr>
                     <td class="admin-mobile-primary" data-mobile-label="תורם" role="cell">{{ d.is_anonymous ? 'אנונימי' : (d.donor_name || '—') }}</td>
                     <td class="admin-mobile-secondary" data-mobile-label="קמפיין" role="cell">{{ d.campaign_title }}</td>
-                    <td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(d.amount) }}</td>
+                    <td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">{{ fmtMoney(d.amount) }} <ham-payment-mark [method]="d.verified_payment_method" /></td>
                     <td class="admin-mobile-primary" data-mobile-label="סטטוס" role="cell">{{ d.status === 'paid' ? 'שולם' : d.status === 'pending' ? 'ממתין' : d.status === 'failed' ? 'נכשל' : 'מצב נוסף' }}</td>
                     <td class="admin-mobile-primary admin-mobile-temporal" data-mobile-label="תאריך" role="cell">{{ fmtDate(d.created_at) }}</td>
                   <td hmAdminMobileDetails class="admin-mobile-disclosure" role="cell"></td></tr>

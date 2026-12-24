@@ -60,6 +60,24 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
    assert.deepEqual(await available(a.id,{...ctx,...extra}),['card']);
  await apply(client,{...activation,action:'disable'});
  assert.deepEqual(await available(a.id),['card']);
+ const activeWallet={...profile,action:'activate',activationConfirmed:true,entityId:b.id,terminalNumber:'200'};
+ const otherState={...state,terminal:'200'};
+ const otherContext={...ctx,attemptRef:terminalRef('200','live')};
+ await assert.rejects(apply(client,{...activeWallet,paypalRecipientVerified:false}));
+ await assert.rejects(apply(client,{...activeWallet,method:'apple_pay',activationConfirmed:false}));
+ for (const method of ['bit','apple_pay','google_pay','paypal']) {
+   await apply(client,{...activeWallet,method});
+   const item=(await resolveMethods(client,b.id,otherContext,otherState)).find(x=>x.method===method);
+   assert.equal(item.verified,false);
+   assert.equal(item.rule.activated,true);
+   assert.equal(item.status,'available');
+   assert.deepEqual(item.rule.currencies,['ILS']);
+ }
+ assert.deepEqual(await available(b.id,otherContext,otherState),['card','apple_pay','google_pay','bit','paypal']);
+ assert.deepEqual(await available(a.id),['card']);
+ for (const change of [{mixed:true},{recurring:true},{currency:'USD'}])
+   assert.deepEqual(await available(b.id,{...otherContext,...change},otherState),['card']);
+ assert.deepEqual(await available(b.id,{...otherContext,minor:500001},otherState),['card','apple_pay','google_pay','paypal']);
  for (const method of ['paypal','apple_pay','google_pay','bit']) await apply(client,{...profile,method});
  assert.deepEqual(await available(a.id),['card','apple_pay','google_pay','bit','paypal']);
  assert.deepEqual(await available(a.id,{...ctx,recurring:true}),['card']);

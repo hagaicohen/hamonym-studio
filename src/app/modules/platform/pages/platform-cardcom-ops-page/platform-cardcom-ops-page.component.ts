@@ -1,3 +1,4 @@
+import { PaymentMarkComponent } from '../../../campaigns/shared/payment-marks.component';
 import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { DropdownComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
@@ -199,7 +200,7 @@ const DONATION_STATUS_LABELS: Record<string, string> = {
   host: { 'class': 'admin-mobile-optin' },
   selector: 'app-platform-cardcom-ops-page',
   standalone: true,
-  imports: [AdminMobileSortComponent, DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
+  imports: [PaymentMarkComponent, AdminMobileSortComponent, DropdownComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, AdminMobileFiltersComponent, DateRangePickerComponent, DropdownOptionComponent, ManagementPaginationComponent, EntityComboboxComponent, AdminDetailsDrawerComponent, HmIconComponent, CommonModule, FormsModule, ColumnPickerComponent],
   templateUrl: './platform-cardcom-ops-page.component.html',
   styleUrls: ['./platform-cardcom-ops-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })

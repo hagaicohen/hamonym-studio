@@ -1,4 +1,4 @@
-import { paymentMarkAssets } from '../shared/payment-marks.component';
+
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
@@ -42,7 +42,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (rendered() && mobileDonation && !joining) {
       <div ham-campaign-mobile-actions [accent]="mobileAccent"
-           [verifiedMarks]="mobileMarks"
+
            (donate)="openMobileDonation()"></div>
     }
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
@@ -332,9 +332,6 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     this.toast.show('info', CAMPAIGN_ENDED, '');
     return true;
   }
-
-  // Pre-launch artwork only. Checkout still uses acceptedMarks and server eligibility.
-  readonly mobileMarks = paymentMarkAssets;
 
   get mobileAccent(): string {
     const doc = this.environment?.get(CampaignStateService).current;

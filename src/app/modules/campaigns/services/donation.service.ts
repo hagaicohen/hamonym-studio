@@ -131,6 +131,7 @@ export interface Receipt {
 // value (only ever written by payment.handler.js's webhook/GetLpResult
 // pipeline) — never HandleSubmit's own client-side signal.
 export interface DonationStatusResult {
+  verified_payment_method?: string | null;
   id: string;
   status: 'pending' | 'paid' | 'failed' | string;
   receipt_id: string | null;
@@ -218,6 +219,16 @@ export class DonationService {
     }
   }
 
+  rememberMethod(result: DonationResult): void {
+    try {
+      if (result.paymentMethod) sessionStorage.setItem('donation-choice:' + result.donationId, result.paymentMethod);
+    } catch { /* Optional artwork must never interrupt payment. */ }
+  }
+
+  pendingMethod(id: string): string | null {
+    try { return sessionStorage.getItem('donation-choice:' + id); } catch { return null; }
+  }
+
   redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = []): void {
     const url = new URL(result.url);
     if (!result.donationId || url.protocol !== 'https:' || url.port || url.username || url.password ||
@@ -227,6 +238,7 @@ export class DonationService {
     if (!this.beginPayment(campaignId, result.donationId)) throw new Error('קיים תשלום הממתין לאישור.');
     try {
       if (entries.length) sessionStorage.setItem('paid-selection:' + result.donationId, JSON.stringify(entries));
+      this.rememberMethod(result);
       window.location.assign(url.href);
     } catch (error) {
       this.clearPayment(campaignId, result.donationId);
@@ -256,6 +268,7 @@ export class DonationService {
       if (localStorage.getItem(key) === donationId) {
         localStorage.removeItem(key);
         sessionStorage.removeItem('paid-selection:' + donationId);
+        sessionStorage.removeItem('donation-choice:' + donationId);
       }
     } catch {
       // Storage can become unavailable while payment confirmation is running.

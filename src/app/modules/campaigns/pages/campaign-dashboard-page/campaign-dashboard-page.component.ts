@@ -1,3 +1,4 @@
+import { PaymentMarkComponent } from '../../shared/payment-marks.component';
 import { Component, DestroyRef, OnInit, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
@@ -20,6 +21,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
 
 interface RecentTransaction {
   id: string;
+  verified_payment_method?: string | null;
   donor_name: string | null;
   is_anonymous: boolean;
   status: string;
@@ -31,7 +33,7 @@ interface RecentTransaction {
 @Component({
   selector: 'app-campaign-dashboard-page',
   standalone: true,
-  imports: [
+  imports: [PaymentMarkComponent,
     DateRangePickerComponent,
     CommonModule,
     RouterLink,

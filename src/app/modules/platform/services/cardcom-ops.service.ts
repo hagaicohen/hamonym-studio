@@ -88,6 +88,7 @@ export interface PlatformDonation {
   currency?: string;
   id: string;
   amount: number;
+  verified_payment_method?: string | null;
   donor_name: string | null;
   status: string;
   completed_at: string | null;

@@ -97,7 +97,12 @@ for (const [method, key] of Object.entries({bit:'UrlToBit',paypal:'UrlToPayPal',
   }
   assert.throws(()=>chooseRoute(method,[available[0]],false,false),{code:'PAYMENT_METHOD_UNAVAILABLE'});
   assert.throws(()=>chooseRoute(method,[{method,status:'pending'}],false,false));
-  if (key==='Url') continue;
+  if (key==='Url') {
+    for (const Url of [undefined,'','https://example.invalid']) {
+      assert.throws(()=>checkoutUrl(route,{...links,Url}),{code:'PAYMENT_LINK_UNAVAILABLE'});
+    }
+    continue;
+  }
   assert.deepEqual(route.allowed,[method]);
   for(const bad of [undefined,null,'',links.Url,links.Url+'#wallet','http://secure.cardcom.solutions/','https://invalid.example/']){
     assert.throws(()=>checkoutUrl(route,{...links,[key]:bad}),{code:'PAYMENT_LINK_UNAVAILABLE'});

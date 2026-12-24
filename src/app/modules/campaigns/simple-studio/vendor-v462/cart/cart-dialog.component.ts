@@ -1,4 +1,4 @@
-import { acceptedMarks, paymentMarkAssets } from '../../../shared/payment-marks.component';
+import { paymentMarkAssets, checkoutChoices, resolveChoice, PaymentMarkComponent, PaymentMarksComponent } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
@@ -20,7 +20,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cart-dialog.component.css'],
   styles: [':host{display:contents}.ham-payment-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hamPaymentSpin .7s linear infinite}@keyframes hamPaymentSpin{to{transform:rotate(360deg)}}'],
@@ -99,7 +99,6 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         </div>
       } @else if (mode() === 'payment') {
         <div class="ham-cart-checkout ham-cart-secure-payment">
-          <p>תשלום בכרטיס אשראי</p>
           <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
           @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
         </div>
@@ -132,28 +131,12 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
               </label>
             }
             @if (payment && !payment.preview) {
-              <fieldset class="ham-methods" [disabled]="submitting()">
-                <legend>איך תרצו לתרום?</legend>
-                <div class="ham-payment-groups">
-                  @for (item of choices(); track item.method) {
-                    <button type="button" [attr.aria-pressed]="selectedMethod() === item.method"
-                      (click)="chooseMethod(item.method)">
-                      <img [src]="item.src" alt="" width="38" height="20">
-                      <span dir="auto">{{ item.label }}</span>
-                    </button>
-                  }
-                </div>
-                @if (cart.hasRecurring()) {
-                  <small>סל הכולל תרומה חודשית משולם בכרטיס אשראי בלבד.</small>
-                } @else if (selectedMethod() === 'apple_pay' || selectedMethod() === 'google_pay') {
-                  <small>בדף המאובטח של CardCom יש לבחור שוב בארנק. הצגתו תלויה בתמיכת המכשיר והדפדפן.</small>
-                } @else if (!choices().length) {
-                  <small>אין כרגע אמצעי תשלום זמינים לתרומה זו.</small>
-                }
-              </fieldset>
+              <ham-payment-marks [source]="payment.availability?.()" [amount]="selectedAmount()"
+                [currency]="payment.currency || 'ILS'" [monthly]="cart.hasRecurring()"
+                [choice]="selectedMethod()" [disabled]="submitting()" (choose)="chooseMethod($event)" />
             }
           </form>
-          <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת · {{ selectedCount() }} פריטים</span><strong>{{ money(selectedAmount()) }}</strong></div>
+          <div class="ham-cart-checkout-breakdown"><span><ham-payment-mark [method]="selectedMethod()" /> לתשלום כעת · {{ selectedCount() }} פריטים</span><strong>{{ money(selectedAmount()) }}</strong></div>
 
         </div>
       }
@@ -179,7 +162,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         @if (paymentState() === 'failed') { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
         @else { <button class="ham-cart-secondary" type="button" (click)="close()">{{ paymentState() === 'paid' ? 'חזרה לקמפיין' : 'סגירה וחזרה לקמפיין' }}</button> }
       } @else {
-        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()">@if (submitting()) { <span class="ham-payment-spinner" aria-hidden="true"></span> מכין תשלום מאובטח… } @else { המשך לתשלום <span>←</span> }</button>
+        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()"><ham-payment-mark [method]="selectedMethod()" [decorative]="true" /> @if (submitting()) { <span class="ham-payment-spinner" aria-hidden="true"></span> מכין תשלום מאובטח… } @else if (selectedMethod()) { לתשלום באמצעות {{ methodLabel() }} } @else { המשך לתשלום <span>←</span> }</button>
       }
     </footer>
   </div>
@@ -404,21 +387,14 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   onBackdrop(event: MouseEvent): void { if (event.target === this.dialog().nativeElement) this.close(); }
 
-  choices() {
-    const source = this.payment?.availability?.();
-    // Preserve legacy card-only checkout while an older API omits capabilities.
-    if (!source?.paymentMethods) return paymentMarkAssets.filter(item => item.method === 'card');
-    return acceptedMarks(source, this.selectedAmount(), this.payment?.currency || 'ILS', this.cart.hasRecurring());
+  selectedMethod(): DonationPayload['paymentMethod'] {
+    const choice = this.cart.methodChoice();
+    const items = checkoutChoices(this.payment?.availability?.(), this.selectedAmount(),
+      this.payment?.currency || 'ILS', this.cart.hasRecurring());
+    return resolveChoice(items, choice?.group === this.selectedGroup() ? choice.method : undefined);
   }
 
-  selectedMethod(): DonationPayload['paymentMethod'] {
-    const items = this.choices();
-    const choice = this.cart.methodChoice();
-    if (choice?.group === this.selectedGroup()) {
-      return items.find(item => item.method === choice.method)?.method;
-    }
-    return items.length === 1 && items[0].method === 'card' ? 'card' : undefined;
-  }
+  methodLabel() { return paymentMarkAssets.find(item => item.method === this.selectedMethod())?.label; }
 
   chooseMethod(method: string): void {
     if (this.submitting()) return;
@@ -438,7 +414,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const paymentMethod = this.selectedMethod();
     if (!paymentMethod && !this.payment.preview) {
       this.feedback.set('יש לבחור אמצעי תשלום זמין לפני המשך התשלום.');
-      form.querySelector<HTMLButtonElement>('.ham-methods button')?.focus();
+      form.querySelector<HTMLButtonElement>('ham-payment-marks button')?.focus();
       return;
     }
     const fields = new FormData(form);

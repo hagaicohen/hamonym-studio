@@ -21,16 +21,20 @@ async function configure(client, record) {
     check(result.rowCount === 1);
     return;
   }
-  if (record.action === 'activateBit') {
-    check(method === 'bit' && entity.status === 'active' && !entity.is_hidden &&
+  if (record.action === 'activateBit' || record.action === 'activate') {
+    check(record.action !== 'activateBit' || method === 'bit');
+    check(method !== 'paypal' || (record.paypalRecipientVerified === true &&
+      record.paypalReconciliationVerified === true && record.paypalRefundVerified === true));
+    check(entity.status === 'active' && !entity.is_hidden &&
       entity.cardcom_is_production && entity.cardcom_connection_status === 'success' &&
-      record.managerApproved === true && record.bitActivationConfirmed === true);
+      record.managerApproved === true && (record.action === 'activateBit'
+        ? record.bitActivationConfirmed === true : record.activationConfirmed === true));
     // Activation must never overwrite a verified record or invent transaction evidence.
     await client.query(
       `INSERT INTO entity_payment_methods(entity_id,terminal_ref,environment,method,currencies,max_minor,
         enabled_by_manager,verification_ref,verified_at,valid_until)
-       VALUES ($1,$2,'live','bit',ARRAY['ILS'],500000,true,$3,NULL,NULL)`,
-      [entityId,ref,'activation:' + evidenceRef]);
+       VALUES ($1,$2,'live',$4,ARRAY['ILS'],CASE WHEN $4='bit' THEN 500000 END,true,$3,NULL,NULL)`,
+      [entityId,ref,'activation:' + method + ':' + evidenceRef,method]);
     return;
   }
   check(entity.status === 'active' && !entity.is_hidden && entity.cardcom_is_production &&
@@ -83,7 +87,7 @@ async function reconcile(client, record) {
 async function apply(client, record) {
   await client.query('BEGIN');
   try {
-    if (['enable','disable','activateBit'].includes(record.action)) await configure(client, record);
+    if (['enable','disable','activateBit','activate'].includes(record.action)) await configure(client, record);
     else if (record.action==='capture' || record.action==='refund') await reconcile(client,record);
     else check(false);
     await client.query('COMMIT');

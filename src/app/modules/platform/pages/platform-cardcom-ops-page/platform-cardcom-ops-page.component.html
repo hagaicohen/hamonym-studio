@@ -115,7 +115,7 @@
                 </div>
                 @if (visibleDonationsColumns.has('campaign')) { <p class="hm-mobile-sub r4-name">{{ donation.campaign_title }}</p> }
                 <div class="hm-mobile-row hm-mobile-between">
-                  @if (visibleDonationsColumns.has('amount')) { <strong class="r4-amount"><bdi>₪{{ donation.amount | number }}</bdi></strong> }
+                  @if (visibleDonationsColumns.has('amount')) { <strong class="r4-amount"><bdi>₪{{ donation.amount | number }}</bdi> <ham-payment-mark [method]="donation.verified_payment_method" /></strong> }
                   <time class="hm-mobile-token hm-mobile-sub" dir="ltr" [attr.datetime]="donation.created_at">{{ fmtDateTime(donation.created_at) }}</time>
                 </div>
                 <div class="hm-mobile-card-footer r4-transaction-actions">
@@ -156,7 +156,7 @@
                   <td class="admin-mobile-secondary ops-td-truncate" [title]="donation.campaign_title" data-mobile-label="קמפיין" role="cell">{{ donation.campaign_title }}</td>
                 }
                 @if (visibleDonationsColumns.has('amount')) {
-                  <td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">₪{{ donation.amount }}</td>
+                  <td class="admin-mobile-value admin-mobile-primary" data-mobile-label="סכום" role="cell">₪{{ donation.amount }} <ham-payment-mark [method]="donation.verified_payment_method" /></td>
                 }
                 @if (visibleDonationsColumns.has('type')) {
                   <td class="admin-mobile-secondary" data-mobile-label="סוג" role="cell">{{ donation.is_recurring ? 'הוראת קבע' : 'חד פעמית' }}</td>
@@ -184,6 +184,9 @@
     <app-admin-details-drawer mobileBottomSheet heading="פרטי עסקה" (closed)="selectedDonation = null">
       <dl class="sa-detail-list">
         <dt>סכום</dt><dd><bdi>{{ donation.amount | currency:(donation.currency || 'ILS') }}</bdi></dd>
+        @if (donation.verified_payment_method && donation.verified_payment_method !== 'unknown') {
+          <dt>אמצעי תשלום</dt><dd><ham-payment-mark [method]="donation.verified_payment_method" [label]="true" /></dd>
+        }
         <dt>תורם</dt><dd>{{ donation.is_anonymous ? 'אנונימי' : (donation.donor_name || '—') }}</dd>
         <dt>עמותה</dt><dd>{{ donation.entity_name }}</dd>
         <dt>קמפיין</dt><dd>{{ donation.campaign_title }}</dd>

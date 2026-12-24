@@ -1,3 +1,4 @@
+import { PaymentMarkComponent } from '../../../campaigns/shared/payment-marks.component';
 import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
 import { AdminMobileRecordComponent } from '../../../../shared/components/admin-mobile/admin-mobile-record.component';
 import { organizationHealthChecks } from '../../../../shared/utils/organization-health';
@@ -56,7 +57,7 @@ const ACTION_LABELS: Record<string, string> = {
   host: { class: 'admin-mobile-optin' },
   selector: 'app-platform-organization-detail-page',
   standalone: true,
-  imports: [AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
+  imports: [PaymentMarkComponent, AdminMobileCardDirective, AdminMobileDetailsComponent, AdminMobileRecordComponent, HmIconComponent, CommonModule, FormsModule, RouterLink, AdminDetailsDrawerComponent, OrganizationChecklistComponent],
   templateUrl: './platform-organization-detail-page.component.html',
   styleUrls: ['./platform-organization-detail-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })

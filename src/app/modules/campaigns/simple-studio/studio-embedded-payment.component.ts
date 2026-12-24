@@ -1,3 +1,4 @@
+import { PaymentMarkComponent } from '../shared/payment-marks.component';
 import { Component, OnDestroy, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DonationService } from '../services/donation.service';
@@ -10,8 +11,9 @@ import { DonationPayload } from '../services/donation.service';
 @Component({
   selector: 'app-studio-embedded-payment',
   standalone: true,
-  imports: [OpenfieldsFormComponent],
+  imports: [PaymentMarkComponent, OpenfieldsFormComponent],
   template: `
+    <ham-payment-mark [method]="state() === 'paid' ? verifiedMethod() : session().paymentMethod" [label]="true" />
     @if (state() === 'paid') {
       <section class="payment-result" role="status"><strong>התשלום התקבל בהצלחה</strong><p>תודה על התמיכה בקמפיין.</p></section>
     } @else if (state() === 'failed') {
@@ -43,6 +45,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   readonly locked = output<boolean>();
   readonly state = signal<PaymentConfirmation['state']>('confirming');
   readonly mixed = input(false);
+  readonly verifiedMethod = signal<string | null>(null);
   readonly submitted = signal(false);
   readonly hideFields = signal(false);
   readonly busy = signal(false);
@@ -99,6 +102,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     this.subscription?.unsubscribe();
     this.subscription = paymentConfirmation(this.api, this.session().donationId).subscribe(result => {
       if (result.result) this.api.clearPayment(this.session().campaignId, this.session().donationId);
+      if (result.result?.status === 'paid') this.verifiedMethod.set(result.result.verified_payment_method ?? null);
       this.state.set(result.state);
       this.locked.emit(result.state==='confirming');
       this.changed.emit(result.state);

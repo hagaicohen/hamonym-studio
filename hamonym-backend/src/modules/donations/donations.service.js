@@ -919,6 +919,7 @@ exports.getDonationPublic = async (donationId) => {
 async function getDonationPublicRow(donationId) {
   const res = await db.query(
     `SELECT d.id, d.amount, d.currency, d.created_at, d.status,
+            CASE WHEN d.status='paid' THEN d.verified_payment_method END AS verified_payment_method,
             CASE WHEN d.is_anonymous IS TRUE THEN NULL ELSE d.donor_name END AS donor_name,
             (d.is_anonymous IS FALSE AND d.donor_user_id IS NOT NULL) AS has_account,
             c.id AS campaign_id, c.title AS campaign_title, c.slug AS campaign_slug,
@@ -1371,7 +1372,7 @@ exports.getEntityDonationsSummary = async (entityId, { limit = 25, page = 0 } = 
   const [listRes, aggRes] = await Promise.all([
     db.query(
       `SELECT d.id, d.amount::float, d.currency, d.amount_ils::float, d.fx_status, d.donor_name, d.donor_email, d.donor_phone,
-              d.status, d.completed_at, d.created_at, d.is_anonymous, d.failure_reason,
+              d.status, d.completed_at, d.created_at, d.is_anonymous, d.failure_reason, d.verified_payment_method,
               c.title AS campaign_title, c.slug AS campaign_slug
        FROM donations d
        JOIN campaigns c ON c.id = d.campaign_id

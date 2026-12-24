@@ -10,7 +10,9 @@ import { DonationService } from '../../services/donation.service';
 
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { formatMoney } from '../../utils/donation-currency';
+import { PaymentMarkComponent } from '../../shared/payment-marks.component';
 interface DonationResult {
+  verified_payment_method?: string | null;
   id:             string;
   amount:         number;
   currency?:      'ILS' | 'USD' | 'EUR';
@@ -31,7 +33,7 @@ interface DonationResult {
 @Component({
   selector: 'app-donation-success',
   standalone: true,
-  imports: [HmIconComponent, CommonModule, RouterModule],
+  imports: [PaymentMarkComponent, HmIconComponent, CommonModule, RouterModule],
   templateUrl: './donation-success.component.html',
   styleUrls: ['./donation-success.component.css'],
 })
@@ -53,6 +55,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
 
   slug       = '';
   ref        = '';
+  pendingMethod: string | null = null;
   amount     = 0;
   // The charged currency (server value once loaded; the redirect's own
   // ?currency= until then). Absent = ILS.
@@ -90,6 +93,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
 
     this.title.setTitle('בדיקת מצב התשלום');
     if (this.ref) {
+      this.pendingMethod = this.donationService.pendingMethod(this.ref);
       this.http.get<DonationResult>(`${environment.apiUrl}/api/donations/public/${encodeURIComponent(this.ref)}`)
         .subscribe({
           next: (d) => {
@@ -135,7 +139,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
     if (!this.ref) return;
     this.donationService.getStatus(this.ref).subscribe({
       next: (res) => {
-        if (this.donation) this.donation = { ...this.donation, status: res.status, receipt_id: res.receipt_id };
+        if (this.donation) this.donation = { ...this.donation, status: res.status, receipt_id: res.receipt_id, verified_payment_method: res.verified_payment_method };
         if (this.donation && res.status === 'paid') return this.onPaid(this.donation);
         if (this.donation && res.status === 'failed') return this.donationService.clearPayment(this.donation.campaign_id, this.ref);
         this.statusPollAttempts++;

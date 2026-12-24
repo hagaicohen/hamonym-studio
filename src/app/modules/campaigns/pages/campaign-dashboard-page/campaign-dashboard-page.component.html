@@ -67,7 +67,7 @@
             <tbody>
               @for (row of recentTransactions; track row.id) {
                 <tr>
-                  <td>{{ row.is_anonymous ? 'אנונימי' : row.donor_name || '—' }}</td>
+                  <td><ham-payment-mark [method]="row.verified_payment_method" /> {{ row.is_anonymous ? 'אנונימי' : row.donor_name || '—' }}</td>
                   <td><bdi>{{ row.currency ? (row.amount | currency:row.currency:'symbol':'1.0-2') : (row.amount | number) }}</bdi></td>
                   <td><span class="pill" [class.paid]="row.status === 'paid'" [class.pending]="row.status === 'pending'" [class.failed]="row.status === 'failed'">{{ transactionStatuses[row.status] || row.status }}</span></td>
                   <td><bdi>{{ row.created_at | date:'dd/MM/yy' }}</bdi></td>

@@ -1,4 +1,4 @@
-import { PaymentMarksComponent } from '../../payment-marks.component';
+import { PaymentMarkComponent, PaymentMarksComponent, Method, checkoutChoices, resolveChoice } from '../../payment-marks.component';
 import { donationLabelColor, donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
@@ -82,7 +82,7 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
 @Component({
   selector: 'app-checkout-v2',
   standalone: true,
-  imports: [PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
+  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
   templateUrl: './checkout-v2.component.html',
   styleUrl: './checkout-v2.component.css',
 })
@@ -375,6 +375,11 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   // see the template, so explicitAmount has no legitimate value to add here
   // regardless). Normal mode: unchanged, the donor's own picked/custom
   // amount.
+  methodChoice?: Method;
+  get selectedMethod() {
+    return resolveChoice(checkoutChoices(this.draft, this.chargeAmount, this.currency, this.donationFrequency === 'monthly'), this.methodChoice);
+  }
+
   get chargeAmount(): number {
     return this.isRewardMode ? this.cartOfferingsTotal : this.explicitAmount;
   }
@@ -597,6 +602,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   //                  open; never re-enables payment while in this state.
   //   'paid'       — backend confirmed 'paid' — inline Thank You replaces
   //                  Step 3's content (see the template).
+  verifiedMethod?: string | null;
   paymentState: 'idle' | 'processing' | 'confirming' | 'uncertain' | 'paid' = 'idle';
   // Populated once available (either immediately with 'paid', or via the
   // quiet post-paid poll below) — drives the inline receipt link/action.
@@ -684,6 +690,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
       const res = update.result;
       if (this.draft.id) this.donationService.clearPayment(this.draft.id, donationId);
         if (res.status === 'paid') {
+          this.verifiedMethod = res.verified_payment_method;
           this.paymentState = 'paid';
           this.receiptId = res.receipt_id;
           // Freeze the success screen's own numbers BEFORE emitting
@@ -756,6 +763,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     }
     this.submitted = true;
     if (!this.step2Valid || this.creatingDonation) return;
+    if (!this.selectedMethod) { this.createDonationError = 'יש לבחור אמצעי תשלום זמין.'; return; }
     const campaignId = this.draft.id;
     if (campaignId) {
       this.creatingDonation = true;
@@ -768,10 +776,15 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
         return;
       }
     }
+    if (this.canReuseExistingDonation() && this.selectedMethod !== 'card') {
+      this.createDonationError = 'כבר נפתח תשלום בכרטיס. יש לסגור את ניסיון התשלום לפני החלפת האמצעי.';
+      return;
+    }
     if (this.canReuseExistingDonation()) {
       this.step = 3;
       return;
     }
+    if (!this.selectedMethod) { this.createDonationError = 'יש לבחור אמצעי תשלום זמין.'; return; }
     this.createDonationAndAdvance();
   }
 
@@ -786,6 +799,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     const df = this.donorFields;
 
     this.donationService.create({
+      paymentMethod: this.selectedMethod,
       ...(environment.legalReview && this.guestTermsAccepted && { termsAcceptance: { version: '1.0-review-contact', accepted: true } }),
       campaignId: this.draft.id,
       donor: {

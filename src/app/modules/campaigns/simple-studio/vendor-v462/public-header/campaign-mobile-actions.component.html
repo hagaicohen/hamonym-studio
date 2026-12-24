@@ -10,7 +10,7 @@
       <span class="payment-marks" dir="ltr">
         @for (mark of marks; track mark.method) {
           <span class="mark">
-            <img [src]="mark.src" [alt]="mark.label" (error)="hideUnavailable(mark)">
+            <ham-payment-mark [method]="mark.method" />
           </span>
         }
       </span>
