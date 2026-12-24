@@ -5,7 +5,10 @@ import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-pa
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
 import { ARCHIVE_READ_ONLY, archiveCapabilities } from './archive-capabilities';
 import { AfterViewInit, Component, ElementRef, EnvironmentInjector, EventEmitter, HostListener, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewEncapsulation, createEnvironmentInjector, inject, effect, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { CurrentContextService } from '../../../core/services/current-context.service';
+import { PlatformService } from '../../platform/services/platform.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { STUDIO_PUBLIC_ACTIONS } from './studio-public-actions';
@@ -40,11 +43,21 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (rendered() && mobileDonation && !joining) {
-      <div ham-campaign-mobile-actions [accent]="mobileAccent" (donate)="openMobileDonation()"></div>
+      @if (reviewingDock) {
+        <span class="b1-review-note" role="status">מצב קבלה למנהל · הסמלים להמחשה בלבד</span>
+      }
+      <div ham-campaign-mobile-actions [accent]="mobileAccent"
+           [verifiedMarks]="reviewingDock ? reviewMarks : []"
+           (donate)="openMobileDonation()"></div>
     }
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
+    app-simple-studio-public-page .b1-review-note {
+      position: fixed; bottom: var(--ham-bar-space, calc(88px + env(safe-area-inset-bottom, 0px)));
+      inset-inline: 0; width: fit-content; margin: auto; padding: 3px 9px;
+      background: #fff; color: #24343c; font-size: 12px; z-index: 1210; pointer-events: none;
+    }
     app-simple-studio-public-page { display:block; position:relative; }
     app-simple-studio-public-page #preview[hidden] { display:none !important; }
     #preview.preview[data-archive-review] .ham-archive-split-opening .ham-split-intro { padding:8px; }
@@ -265,6 +278,9 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['draft']) {
+      this.reviewCampaignId.set(this.draft?.slug === 'JERUSALEM' ? this.draft.id ?? null : null);
+    }
     if (!this.environment) return;
     if (changes['ambassador'] || changes['ambassadorId'] || changes['ambassadorRouteBlocked']) {
       this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId, this.ambassador?.fullName);
@@ -330,6 +346,52 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     return true;
   }
 
+  // Design samples only. Never feed these into checkout or terminal capabilities.
+  readonly reviewMarks = [
+    { method: 'paypal', label: 'PayPal', src: '/b1-review/paypal.svg' },
+    { method: 'apple_pay', label: 'Apple Pay', src: '/b1-review/apple_pay.svg' },
+    { method: 'google_pay', label: 'Google Pay', src: '/b1-review/google_pay.svg' },
+    { method: 'card', label: 'כרטיס אשראי', src: '/b1-review/card.svg' },
+    { method: 'bit', label: 'bit', src: '/b1-review/bit.svg' },
+  ] as const;
+  private readonly reviewQuery = toSignal(inject(ActivatedRoute).queryParamMap);
+  private readonly admin = inject(CurrentContextService);
+  private readonly reviewCampaignId = signal<string | null>(null);
+  private readonly reviewGrant = signal<{ id: string; userId: number } | null>(null);
+
+  private get requestedReview() {
+    return this.reviewQuery()?.get('review') === 'b1' && this.admin.adminMode() &&
+      !this.admin.impersonating() && this.admin.hasPlatformSection('campaigns');
+  }
+
+  constructor() {
+    effect(cleanup => {
+      this.reviewGrant.set(null);
+      const id = this.reviewCampaignId();
+      const user = this.auth.currentUser();
+      if (!id || !user || !this.requestedReview) return;
+      const token = this.auth.getToken();
+      if (!token) return;
+      // The URL and local admin flags alone never authorize the display.
+      const request = this.parent.get(PlatformService).getCampaign(id).subscribe({
+        next: result => {
+          if (result?.campaign?.id === id && result.campaign.slug === 'JERUSALEM' &&
+              this.auth.getToken() === token) {
+            this.reviewGrant.set({ id, userId: user.id });
+          }
+        },
+        error: () => this.reviewGrant.set(null),
+      });
+      cleanup(() => request.unsubscribe());
+    }, { allowSignalWrites: true });
+  }
+
+  get reviewingDock(): boolean {
+    const grant = this.reviewGrant();
+    return !!grant && this.requestedReview && this.draft.slug === 'JERUSALEM' &&
+      grant.id === this.draft.id && grant.userId === this.auth.currentUser()?.id;
+  }
+
   get mobileAccent(): string {
     const doc = this.environment?.get(CampaignStateService).current;
     return doc?.theme?.primary || doc?.content?.donate?.bg || this.draft.layout.theme.primaryColor || this.campaignAccent;
@@ -347,6 +409,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   openMobileDonation(): void {
+    if (this.reviewingDock) {
+      this.toast.show('info', 'מצב קבלה בלבד', 'הסירו את מצב הקבלה כדי לחזור לתרומה רגילה.');
+      return;
+    }
     const env = this.environment;
     if (!env || !this.mobileDonation || this.joining || this.blockEndedDonation()) return;
     const doc = env.get(CampaignStateService).current;
