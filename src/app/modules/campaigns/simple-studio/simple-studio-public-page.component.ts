@@ -1,4 +1,4 @@
-import { acceptedMarks } from '../shared/payment-marks.component';
+import { paymentMarkAssets } from '../shared/payment-marks.component';
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
@@ -333,11 +333,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     return true;
   }
 
-  get mobileMarks() {
-    const cart = this.environment?.get(CartStoreService);
-    return acceptedMarks(this.draft, cart?.dueNow() ?? 0, this.checkoutContext?.currency ?? 'ILS',
-      cart?.hasRecurring() ?? false);
-  }
+  // Pre-launch artwork only. Checkout still uses acceptedMarks and server eligibility.
+  readonly mobileMarks = paymentMarkAssets;
 
   get mobileAccent(): string {
     const doc = this.environment?.get(CampaignStateService).current;

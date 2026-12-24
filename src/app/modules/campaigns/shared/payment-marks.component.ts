@@ -14,7 +14,7 @@ export interface PaymentAvailability {
 }
 
 // Fixed local assets only. No remote URLs from campaign content.
-const assets = [
+export const paymentMarkAssets = [
   {method:'paypal', label:'PayPal', src:'/payment-marks/paypal.svg'},
   {method:'apple_pay', label:'Apple Pay', src:'/payment-marks/apple_pay.svg'},
   {method:'google_pay', label:'Google Pay', src:'/payment-marks/google_pay.svg'},
@@ -25,11 +25,10 @@ const assets = [
 export function acceptedMarks(source: PaymentAvailability | undefined, amount: number,
                               currency: string, monthly: boolean) {
   const minor = Math.round(amount * 100);
-  return assets.filter(({method}) => {
+  return paymentMarkAssets.filter(({method}) => {
     if (!source?.paymentMethods?.includes(method)) return false;
     if (method === 'card') return true;
     if (monthly || !Number.isSafeInteger(minor) || minor < 0) return false;
-    // Before selection the bar describes the terminal. Recheck the total in checkout.
     return source.paymentRules?.some(rule => rule.method === method && Date.parse(rule.expiresAt) > Date.now()
       && rule.currencies.includes(currency) && (rule.maxMinor === null || minor <= rule.maxMinor));
   });
