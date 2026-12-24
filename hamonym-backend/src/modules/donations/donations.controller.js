@@ -9,6 +9,9 @@ const { getDonationProvider } = require('../payment/donation-provider');
 // (e.g. "Entity not approved"), which is both untranslated and leaks an
 // internal admin-approval detail no donor needs to know about.
 function getDonationErrorMessage(error) {
+  if (error.code === 'PAYMENT_METHOD_UNAVAILABLE') return 'אמצעי התשלום שנבחר אינו זמין לתרומה זו. בחרו אמצעי אחר.';
+  if (error.code === 'PAYMENT_LINK_UNAVAILABLE' && error.method === 'bit') return 'לא התקבל מ־CardCom קישור לתשלום ב־bit. לא הועברתם לאשראי. אפשר לבחור אמצעי תשלום אחר.';
+  if (error.code === 'PAYMENT_LINK_UNAVAILABLE') return 'לא התקבל קישור מאובטח לאמצעי התשלום שנבחר. בחרו אמצעי אחר.';
   if (error.code === 'CAMPAIGN_ENDED' || error.code === 'ANONYMOUS_DISABLED') return error.message;
   if (error.code === 'INVALID_DONATION_AMBASSADOR') return 'לא ניתן לשייך את התרומה לשגריר שנבחר. בחרו שגריר פעיל בקמפיין ונסו שוב.';
   if (error.code === 'CAMPAIGN_NOT_PUBLISHED') return 'לא ניתן לתרום לקמפיין שטרם פורסם.';
@@ -85,14 +88,14 @@ exports.donationTerms = (req, res, next) => {
 
 exports.createDonation = async (req, res) => {
   try {
-    const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, cartHasRecurring, note, language } = req.body;
+    const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language } = req.body;
 
     if ((recurring != null && typeof recurring !== 'boolean') ||
         (cartHasRecurring != null && typeof cartHasRecurring !== 'boolean')) {
       return res.status(400).json({ error: 'INVALID_PAYMENT_FREQUENCY' });
     }
-    // Only the hosted page can choose the method. Never silently downgrade a wallet request.
-    if (['requestedMethod', 'paymentMethod', 'payment_method', 'terminalNumber', 'TerminalNumber']
+    // Only paymentMethod is accepted; the terminal and redirect URL are server-owned.
+    if (['requestedMethod', 'payment_method', 'terminalNumber', 'TerminalNumber']
         .some(key => Object.hasOwn(req.body, key))) {
       return res.status(400).json({ error: 'PAYMENT_SELECTION_NOT_SUPPORTED' });
     }
@@ -120,7 +123,7 @@ exports.createDonation = async (req, res) => {
     const result = await donationsService.createDonation({
       checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
-      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, note, language, guestTermsVersion,
+      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, paymentMethod, note, language, guestTermsVersion,
     });
     res.json(result);
   } catch (err) {

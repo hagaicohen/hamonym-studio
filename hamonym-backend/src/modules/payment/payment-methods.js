@@ -16,6 +16,38 @@ function redirectUrl(raw) {
   return url.href;
 }
 
+function chooseRoute(method, available, recurring, mixed) {
+  const eligibleWallets = recurring || mixed ? [] : available
+    .filter(item => wallets.includes(item.method) && item.rule && item.status === 'available')
+    .map(item => item.method);
+  // Legacy callers still use the existing hosted page when wallets are available.
+  const legacy = method === undefined;
+  if (!legacy && !(method === 'card' && available.some(item => item.method === 'card' && item.status === 'available'))
+      && !eligibleWallets.includes(method)) {
+    throw Object.assign(new Error('Payment method unavailable'), {code: 'PAYMENT_METHOD_UNAVAILABLE'});
+  }
+  const field = method === 'bit' ? 'UrlToBit' : method === 'paypal' ? 'UrlToPayPal' : 'Url';
+  return {
+    field, method,
+    redirect: legacy ? eligibleWallets.length > 0 : method !== 'card',
+    // The shared CardCom page can offer other approved methods. A dedicated
+    // redirect must be confirmed as the requested wallet by GetLpResult.
+    allowed: field === 'Url' ? ['card', ...eligibleWallets] : [method],
+  };
+}
+
+function checkoutUrl(route, response) {
+  if (route.field === 'Url') return redirectUrl(response.Url);
+  try {
+    const target = redirectUrl(response[route.field]);
+    if (response.Url && target.split('#')[0] === new URL(response.Url).href.split('#')[0])
+      throw new Error('Generic checkout destination');
+    return target;
+  } catch {
+    throw Object.assign(new Error('Direct wallet link unavailable'), {code: 'PAYMENT_LINK_UNAVAILABLE', method: route.method});
+  }
+}
+
 // The browser redirect never decides whether money moved. The existing
 // status page polls the stored donation even on cancellation or a late webhook.
 function returnPath(row) {
@@ -45,9 +77,12 @@ function terminalRef(terminal, environment = paymentMode()) {
 
 // Only public constraints leave the server, never a merchant or terminal identifier.
 function ruleFor(row, now = Date.now()) {
-  if (!row?.enabled_by_manager || !wallets.includes(row.method) || !row.verified_at
-      || !(Date.parse(row.verified_at) <= now) || !(Date.parse(row.valid_until) > now)
-      || !Array.isArray(row.currencies)) return null;
+  if (!row?.enabled_by_manager || !wallets.includes(row.method) || !Array.isArray(row.currencies)) return null;
+  // Explicit terminal activation is separate from verified payment evidence.
+  // Only bit can be enabled before its first transaction. Pending rows stay closed.
+  const activated = row.method === 'bit' && row.verified_at === null &&
+    row.verification_ref?.startsWith('activation:') && row.valid_until === null;
+  if (!activated && (!row.verified_at || !(Date.parse(row.verified_at) <= now) || !(Date.parse(row.valid_until) > now))) return null;
   const currencies = row.currencies.filter(code => /^[A-Z]{3}$/.test(code)
     && (row.method !== 'bit' || code === 'ILS'));
   let maxMinor = row.max_minor == null ? null : Number(row.max_minor);
@@ -91,22 +126,21 @@ async function resolveMethods(db, entityId, context, {mode, active, card, termin
   const methods = [{method:'card', status:card ? 'available' : active ? 'unconfigured' : 'unavailable'}];
   const originalTerminal = !context.attemptRef || (terminal && context.attemptRef === terminalRef(terminal, mode));
   const rows = card && terminal && originalTerminal && active ? (await db.query(
-    `SELECT method, currencies, max_minor, enabled_by_manager, verified_at, valid_until
+    `SELECT method, currencies, max_minor, enabled_by_manager, verification_ref, verified_at, valid_until
      FROM entity_payment_methods WHERE entity_id=$1 AND terminal_ref=$2 AND environment=$3`,
     [entityId, terminalRef(terminal, mode), mode])).rows : [];
   for (const method of wallets) {
     const row = rows.find(r => r.method === method);
     let state = 'unconfigured';
     if (!active) state = 'unavailable';
-    else if (row && !row.verified_at) state = 'pending';
     else if (row) {
       const rule = ruleFor(row);
       const matches = !context.attemptRef || eligible(row, context);
       if (released(method, mode) && rule && matches) {
-        methods.push({method, status:'available', rule});
+        methods.push({method, status:'available', verified: !!row.verified_at, rule});
         continue;
       }
-      state = 'unavailable';
+      state = row.enabled_by_manager && !row.verified_at && !rule ? 'pending' : 'unavailable';
     }
     methods.push({method, status:state});
   }
@@ -152,7 +186,9 @@ function verifyAttempt(donation, result, credentials, payload = {}, environment 
       (donation.expected_operation === 'ChargeAndCreateToken' ||
        donation.allowed_payment_methods?.some(method => wallets.includes(method))))
     reasons.push('unverified_payment_vector');
-  if (wallets.includes(actual.method) && !donation.allowed_payment_methods?.includes(actual.method))
+  const directWallet = donation.allowed_payment_methods?.length === 1 &&
+    ['bit','paypal'].includes(donation.allowed_payment_methods[0]);
+  if ((directWallet || wallets.includes(actual.method)) && !donation.allowed_payment_methods?.includes(actual.method))
     reasons.push('method_not_permitted_for_attempt');
   if (info.IsRefund === true || ['Cancel', 'Refund', 'BalanceQuery'].includes(info.DealType))
     reasons.push('not_a_charge');
@@ -166,4 +202,4 @@ function verifyAttempt(donation, result, credentials, payload = {}, environment 
   return { reasons, ...actual };
 }
 
-module.exports = { returnPath, resolveMethods, redirectUrl, lowProfileOptions, released, ruleFor, safeStatus, terminalRef, verifyAttempt, eligible, methodOf };
+module.exports = { chooseRoute, checkoutUrl, returnPath, resolveMethods, redirectUrl, lowProfileOptions, released, ruleFor, safeStatus, terminalRef, verifyAttempt, eligible, methodOf };

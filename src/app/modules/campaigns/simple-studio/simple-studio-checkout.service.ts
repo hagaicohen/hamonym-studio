@@ -60,17 +60,17 @@ export class SimpleStudioCheckoutService {
   }
 
   /** Shared by the public page's native cart and the legacy public checkout entry point. */
-  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean) => Promise<StudioPaymentSession>; destroy(): void } {
+  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession>; destroy(): void } {
     let disposed = false;
     const cancelled = new Subject<void>();
     const submit = this.paymentSubmit(options, cancelled, () => disposed);
     return { submit, destroy: () => { disposed = true; cancelled.next(); cancelled.complete(); } };
   }
 
-  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean) => Promise<StudioPaymentSession> {
+  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession> {
     let pending = false;
     let existing: { session: StudioPaymentSession; terms: string; note?: string } | undefined;
-    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean): Promise<StudioPaymentSession> => {
+    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']): Promise<StudioPaymentSession> => {
       if (disposed()) throw new Error('חלון התשלום נסגר. יש לפתוח אותו מחדש.');
       if (pending) throw new Error('פתיחת התשלום כבר מתבצעת.');
       pending = true;
@@ -128,7 +128,7 @@ export class SimpleStudioCheckoutService {
         if (dedication && dedication.length > DONATION_DEDICATION_MAX_LENGTH) throw new Error('הברכה ארוכה מדי.');
         const previous = await this.donations.previousPayment(campaign.id!);
         if (previous) throw new Error(previous === 'paid' ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.' : 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
-        const terms = JSON.stringify({ entries, donor, ambassadorId, cartHasRecurring });
+        const terms = JSON.stringify({ entries, donor, ambassadorId, cartHasRecurring, paymentMethod });
         if (existing) {
           const status = await firstValueFrom(this.donations.getStatus(existing.session.donationId).pipe(takeUntil(cancelled)));
           if (status.status === 'paid' && existing.terms === terms) throw new Error('התשלום כבר הושלם. אין לבצע אותו שוב.');
@@ -141,7 +141,10 @@ export class SimpleStudioCheckoutService {
         if (disposed()) throw new Error('חלון התשלום נסגר.');
         const result = await firstValueFrom(this.donations.create({ campaignId: campaign.id!, donor, amount, rewards, participants,
           currency: options.currency || 'ILS', recurring: monthly.length ? true : undefined,
-          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, cartHasRecurring, note: dedication, termsAcceptance }).pipe(takeUntil(cancelled)));
+          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, cartHasRecurring, paymentMethod, note: dedication, termsAcceptance }).pipe(takeUntil(cancelled)));
+        if (paymentMethod && paymentMethod !== 'card' && (!result.redirect || result.paymentMethod !== paymentMethod)) {
+          throw new Error('לא התקבל מסלול תשלום מתאים לבחירה. אין להמשיך לתשלום.');
+        }
         const url = new URL(result.url);
         if (!result.donationId || !result.lowProfileId || url.protocol !== 'https:' || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('לא התקבלה כתובת תשלום מאובטחת ותקינה. לא התקבל אישור לתשלום.');
         if (result.redirect) {

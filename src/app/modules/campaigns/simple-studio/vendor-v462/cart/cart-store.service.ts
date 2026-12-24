@@ -14,6 +14,8 @@ const newId = () => String(Date.now()) + '-' + Math.random().toString(36).slice(
  */
 @Injectable({ providedIn: 'root' })
 export class CartStoreService {
+  // Scoped to the current cart and charge group. No donor data or persistent preference.
+  readonly methodChoice = signal<{ group: string; method: string } | null>(null);
   private readonly campaignState = inject(CampaignStateService);
   private seedCampaign?: CartCampaign;
   private readonly ambassador = signal<string | undefined>(undefined);
@@ -257,7 +259,7 @@ export class CartStoreService {
     this.update(list => list.map((x, i) => i === index ? { ...x, qty } : x));
   }
 
-  reset(): void { this.entries.set([]); }
+  reset(): void { this.methodChoice.set(null); this.entries.set([]); }
   removeSelectedDonation(): void {
     const entry = this.selectedLine();
     if (entry) this.update(lines => lines.filter(x => x.uid !== entry.uid));

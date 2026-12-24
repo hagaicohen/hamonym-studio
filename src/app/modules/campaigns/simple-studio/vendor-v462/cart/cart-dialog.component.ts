@@ -1,4 +1,4 @@
-import { PaymentMarksComponent } from '../../../shared/payment-marks.component';
+import { acceptedMarks, paymentMarkAssets } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
@@ -20,7 +20,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cart-dialog.component.css'],
   styles: [':host{display:contents}.ham-payment-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hamPaymentSpin .7s linear infinite}@keyframes hamPaymentSpin{to{transform:rotate(360deg)}}'],
@@ -99,10 +99,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         </div>
       } @else if (mode() === 'payment') {
         <div class="ham-cart-checkout ham-cart-secure-payment">
-          @if (payment?.availability && !payment?.preview) {
-            <ham-payment-marks [source]="payment?.availability?.()" [amount]="selectedAmount()"
-              [monthly]="cart.hasRecurring()" [currency]="payment?.currency || 'ILS'" />
-          }
+          <p>תשלום בכרטיס אשראי</p>
           <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
           @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
         </div>
@@ -133,6 +130,27 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
                   [value]="dedications()[selectedGroup()] ?? ''"
                   (input)="updateDedication($event)" placeholder="כתבו ברכה לתרומה"></textarea>
               </label>
+            }
+            @if (payment && !payment.preview) {
+              <fieldset class="ham-methods" [disabled]="submitting()">
+                <legend>איך תרצו לתרום?</legend>
+                <div class="ham-payment-groups">
+                  @for (item of choices(); track item.method) {
+                    <button type="button" [attr.aria-pressed]="selectedMethod() === item.method"
+                      (click)="chooseMethod(item.method)">
+                      <img [src]="item.src" alt="" width="38" height="20">
+                      <span dir="auto">{{ item.label }}</span>
+                    </button>
+                  }
+                </div>
+                @if (cart.hasRecurring()) {
+                  <small>סל הכולל תרומה חודשית משולם בכרטיס אשראי בלבד.</small>
+                } @else if (selectedMethod() === 'apple_pay' || selectedMethod() === 'google_pay') {
+                  <small>בדף המאובטח של CardCom יש לבחור שוב בארנק. הצגתו תלויה בתמיכת המכשיר והדפדפן.</small>
+                } @else if (!choices().length) {
+                  <small>אין כרגע אמצעי תשלום זמינים לתרומה זו.</small>
+                }
+              </fieldset>
             }
           </form>
           <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת · {{ selectedCount() }} פריטים</span><strong>{{ money(selectedAmount()) }}</strong></div>
@@ -386,6 +404,28 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   onBackdrop(event: MouseEvent): void { if (event.target === this.dialog().nativeElement) this.close(); }
 
+  choices() {
+    const source = this.payment?.availability?.();
+    // Preserve legacy card-only checkout while an older API omits capabilities.
+    if (!source?.paymentMethods) return paymentMarkAssets.filter(item => item.method === 'card');
+    return acceptedMarks(source, this.selectedAmount(), this.payment?.currency || 'ILS', this.cart.hasRecurring());
+  }
+
+  selectedMethod(): DonationPayload['paymentMethod'] {
+    const items = this.choices();
+    const choice = this.cart.methodChoice();
+    if (choice?.group === this.selectedGroup()) {
+      return items.find(item => item.method === choice.method)?.method;
+    }
+    return items.length === 1 && items[0].method === 'card' ? 'card' : undefined;
+  }
+
+  chooseMethod(method: string): void {
+    if (this.submitting()) return;
+    this.cart.methodChoice.set({ group: this.selectedGroup(), method });
+    this.feedback.set('');
+  }
+
   async finish(): Promise<void> {
     if (this.ended()) return;
     if (!this.privacyAllowed && this.anonymous()) {
@@ -395,6 +435,12 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.payment || this.payment.enabled?.() === false || this.submitting()) return;
     const form = this.checkoutForm()?.nativeElement;
     if (!form || !form.reportValidity()) return;
+    const paymentMethod = this.selectedMethod();
+    if (!paymentMethod && !this.payment.preview) {
+      this.feedback.set('יש לבחור אמצעי תשלום זמין לפני המשך התשלום.');
+      form.querySelector<HTMLButtonElement>('.ham-methods button')?.focus();
+      return;
+    }
     const fields = new FormData(form);
     const donor = { ...this.donorValue(), isAnonymous: this.anonymous(), name: String(fields.get('fullName') || '').trim(), phone: String(fields.get('phone') || '').trim(), email: String(fields.get('email') || '').trim() };
     if (donor.name.length < 2 || donor.phone.replace(/\D/g, '').length < 7) { this.toasts.show('warning', 'יש להשלים שם מלא ומספר טלפון תקין'); return; }
@@ -409,7 +455,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
       const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
         fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined,
-        this.cart.hasRecurring());
+        this.cart.hasRecurring(), paymentMethod);
       if (this.destroyed || session?.redirect) return;
       this.submitting.set(false);
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }

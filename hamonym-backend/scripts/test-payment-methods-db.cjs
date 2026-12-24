@@ -45,6 +45,21 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
  await apply(client,{...profile,action:'disable'});
  assert.equal((await db.query('SELECT enabled_by_manager FROM entity_payment_methods')).rows[0].enabled_by_manager,false);
  assert.deepEqual(await available(a.id),['card']);
+ const activation={...profile,method:'bit',action:'activateBit',bitActivationConfirmed:true};
+ await assert.rejects(apply(client,{...activation,method:'paypal'}));
+ await assert.rejects(apply(client,{...activation,bitActivationConfirmed:false}));
+ await assert.rejects(apply(client,{...activation,entityId:b.id}));
+ await apply(client,activation);
+ const bit=(await resolveMethods(client,a.id,ctx,state)).find(x=>x.method==='bit');
+ assert.equal(bit.verified,false);
+ assert.equal(bit.status,'available');
+ assert.equal(bit.rule.maxMinor,500000);
+ assert.equal((await db.query("SELECT verified_at FROM entity_payment_methods WHERE method='bit'")).rows[0].verified_at,null);
+ assert.deepEqual(await available(a.id,{...ctx,minor:500000}),['card','bit']);
+ for(const extra of [{minor:500001},{mixed:true},{recurring:true},{currency:'USD'},{attemptRef:terminalRef('200','live')}])
+   assert.deepEqual(await available(a.id,{...ctx,...extra}),['card']);
+ await apply(client,{...activation,action:'disable'});
+ assert.deepEqual(await available(a.id),['card']);
  for (const method of ['paypal','apple_pay','google_pay','bit']) await apply(client,{...profile,method});
  assert.deepEqual(await available(a.id),['card','apple_pay','google_pay','bit','paypal']);
  assert.deepEqual(await available(a.id,{...ctx,recurring:true}),['card']);

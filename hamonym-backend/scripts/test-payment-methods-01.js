@@ -1,6 +1,6 @@
 // Pure policy and response parsing tests. No provider, payment request or database.
 const assert = require('node:assert/strict');
-const { returnPath, ruleFor, released, lowProfileOptions, redirectUrl, verifyAttempt, terminalRef, eligible, methodOf } = require('../src/modules/payment/payment-methods');
+const { chooseRoute, checkoutUrl, returnPath, ruleFor, released, lowProfileOptions, redirectUrl, verifyAttempt, terminalRef, eligible, methodOf } = require('../src/modules/payment/payment-methods');
 const returned = {id:'d',slug:'JERUSALEM',amount:'15.00',currency:'ILS',ambassador_slug:'a&b'};
 for (const status of ['pending','paid']) {
   assert.equal(returnPath({...returned,status}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&a=a%26b');
@@ -79,6 +79,39 @@ assert.ok(gate({}).pass);
 for(const invalid of [{LowProfileId:'another'},{ReturnValue:'another'},
   ...[{Amount:11},{ResponseCode:1},{CoinId:2}].map(v=>({TranzactionInfo:{...info,...v}}))])
   assert.equal(gate(invalid).pass,false);
+// PAYMENT-METHODS-02: pure policy and response routing, no network or transactions.
+const available = ['card','bit','paypal','apple_pay','google_pay'].map(method =>
+  ({method, status:'available', rule:method === 'card' ? undefined : {method}}));
+const links = {
+  Url:'https://secure.cardcom.solutions/checkout',
+  UrlToBit:'https://secure.cardcom.solutions/api/LPC5/Bit?example=1',
+  UrlToPayPal:'https://secure.cardcom.solutions/External/LowProfileRedirectToPayPal.aspx?example=1',
+};
+for (const [method, key] of Object.entries({bit:'UrlToBit',paypal:'UrlToPayPal',card:'Url',apple_pay:'Url',google_pay:'Url'})) {
+  const route = chooseRoute(method,available,false,false);
+  assert.equal(checkoutUrl(route,links),links[key]);
+  assert.equal(route.redirect,method!=='card');
+  if(method==='card') continue;
+  for (const [recurring,mixed] of [[true,false],[false,true],[true,true]]) {
+    assert.throws(()=>chooseRoute(method,available,recurring,mixed),{code:'PAYMENT_METHOD_UNAVAILABLE'});
+  }
+  assert.throws(()=>chooseRoute(method,[available[0]],false,false),{code:'PAYMENT_METHOD_UNAVAILABLE'});
+  assert.throws(()=>chooseRoute(method,[{method,status:'pending'}],false,false));
+  if (key==='Url') continue;
+  assert.deepEqual(route.allowed,[method]);
+  for(const bad of [undefined,null,'',links.Url,links.Url+'#wallet','http://secure.cardcom.solutions/','https://invalid.example/']){
+    assert.throws(()=>checkoutUrl(route,{...links,[key]:bad}),{code:'PAYMENT_LINK_UNAVAILABLE'});
+  }
+  for(const vector of ['CreditCard',undefined,method==='bit'?'PayPal':'Bit',method]){
+    const outcome=verifyAttempt({...donation,allowed_payment_methods:route.allowed},
+      {...parsed,Operation:'ChargeOnly',TerminalNumber:123,ExternalPaymentVector:vector},{terminalNumber:123},{},'test');
+    assert.equal(outcome.reasons.includes('method_not_permitted_for_attempt'),vector!==method);
+  }
+}
+for(const value of [null,{},['bit'],'','foo','BIT']) assert.throws(()=>chooseRoute(value,available,false,false));
+assert.equal(chooseRoute(undefined,available,false,false).redirect,true);
+assert.equal(chooseRoute(undefined,available,false,true).redirect,false);
+assert.deepEqual(chooseRoute('card',available,true,true).allowed,['card']);
 const monthly={...donation,expected_operation:'ChargeAndCreateToken',allowed_payment_methods:['card']};
 const validateMonthly=(extra)=>verifyAttempt(monthly,
   {...parsed,Operation:monthly.expected_operation,TerminalNumber:123,...extra},{terminalNumber:123},{},'test');

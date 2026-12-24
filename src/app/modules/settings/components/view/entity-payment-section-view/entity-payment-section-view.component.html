@@ -59,6 +59,7 @@
       <div class="info-row">
         <span class="info-label">{{ item.method === 'card' ? 'אשראי' : item.method === 'apple_pay' ? 'Apple Pay' : item.method === 'google_pay' ? 'Google Pay' : item.method === 'paypal' ? 'PayPal' : 'bit' }}</span>
         @switch (item.status) {
+          @case ('enabled') { <span>מופעל · טרם אומת בעסקה</span> }
           @case ('available') { <span>זמין</span> }
           @case ('pending') { <span>ממתין לאימות מסוף ועסקת בדיקה</span> }
           @case ('unavailable') { <span>לא זמין · יש לבדוק את תנאי המסוף מול CardCom</span> }

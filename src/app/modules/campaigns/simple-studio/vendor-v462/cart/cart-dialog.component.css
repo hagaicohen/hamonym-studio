@@ -80,3 +80,11 @@
 
 .ham-cart-form label.ham-cart-private { display:flex; flex-direction:row; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
 .ham-cart-form .ham-cart-private input[type="checkbox"] { flex:none; width:18px; height:18px; padding:0; margin:0; accent-color:var(--ham-campaign-accent,#16775b); }
+
+.ham-methods { min-width:0; padding:0; margin:0; border:0; }
+.ham-methods legend { font-weight:700; padding:0; margin-bottom:8px; }
+.ham-methods button { display:flex; align-items:center; justify-content:center; flex:1 1 135px; gap:6px; min-height:44px; cursor:pointer; }
+.ham-methods button[aria-pressed=true] { border-color:var(--ham-campaign-accent,#16775b); box-shadow:inset 0 0 0 1px var(--ham-campaign-accent,#16775b); }
+.ham-methods button:focus-visible { outline:2px solid var(--ham-campaign-accent,#16775b); outline-offset:1px; }
+.ham-methods img { object-fit:contain; }
+.ham-methods small { display:block; margin-top:6px; }

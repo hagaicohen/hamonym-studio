@@ -1048,7 +1048,9 @@ exports.getEntityById =
     const entity = stripBlobs(result.rows[0]) || null;
     if (entity) {
       const methods = await require('../payment/payment-methods').safeStatus(db, entityId);
-      entity.payment_method_status = methods.map(({method, status}) => ({method, status}));
+      entity.payment_method_status = methods.map(({method, status, verified}) => ({
+        method, status: status === 'available' && verified === false ? 'enabled' : status,
+      }));
     }
     return entity;
 

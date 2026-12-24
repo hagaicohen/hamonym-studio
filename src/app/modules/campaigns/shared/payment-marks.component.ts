@@ -5,7 +5,7 @@ export interface AcceptanceRule {
   method: string;
   currencies: string[];
   maxMinor: number | null;
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export interface PaymentAvailability {
@@ -29,7 +29,8 @@ export function acceptedMarks(source: PaymentAvailability | undefined, amount: n
     if (!source?.paymentMethods?.includes(method)) return false;
     if (method === 'card') return true;
     if (monthly || !Number.isSafeInteger(minor) || minor < 0) return false;
-    return source.paymentRules?.some(rule => rule.method === method && Date.parse(rule.expiresAt) > Date.now()
+    return source.paymentRules?.some(rule => rule.method === method
+      && (rule.expiresAt === null ? method === 'bit' : Date.parse(rule.expiresAt) > Date.now())
       && rule.currencies.includes(currency) && (rule.maxMinor === null || minor <= rule.maxMinor));
   });
 }

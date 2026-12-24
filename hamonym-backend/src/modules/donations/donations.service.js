@@ -236,7 +236,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, note, language, guestTermsVersion }) => {
+exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -445,6 +445,17 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
     donorRequestedInstallments = parsed;
   }
 
+  // Bind the attempt to the same donation terminal used below for LowProfile.
+  const paymentMethods = require('../payment/payment-methods');
+  const attemptTerminal = hasVerifiedCardcom ? campaign.cardcom_terminal_number : donationFallbackCredentials.terminalNumber;
+  const attemptRef = paymentMethods.terminalRef(attemptTerminal);
+  const allowed = await paymentMethods.safeStatus(db, campaign.entity_id, {
+    attemptRef, currency: donationCurrency, minor: Math.round(round2(donationAmount) * 100),
+    recurring: !!recurring, mixed: cartHasRecurring === true,
+  });
+
+  const route = paymentMethods.chooseRoute(paymentMethod, allowed, !!recurring, cartHasRecurring === true);
+
   // Recurring signup — creates the Hamonym-internal instruction row before
   // Cardcom knows anything about it (see docs/CARDCOM_RECURRING_IMPLEMENTATION_PLAN.md
   // §1/§2). The donation links to it from creation, not via a boolean flag.
@@ -460,15 +471,6 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
         donorRequestedInstallments,
       })
     : null;
-
-  // Bind the attempt to the same donation terminal used below for LowProfile.
-  const paymentMethods = require('../payment/payment-methods');
-  const attemptTerminal = hasVerifiedCardcom ? campaign.cardcom_terminal_number : donationFallbackCredentials.terminalNumber;
-  const attemptRef = paymentMethods.terminalRef(attemptTerminal);
-  const allowed = await paymentMethods.safeStatus(db, campaign.entity_id, {
-    attemptRef, currency: donationCurrency, minor: Math.round(round2(donationAmount) * 100),
-    recurring: !!recurring, mixed: cartHasRecurring === true,
-  });
 
   // 2. Save pending donation
   const donationRes = await db.query(
@@ -507,7 +509,7 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
       checkoutUserId,
       attemptRef,
       recurring ? 'ChargeAndCreateToken' : 'ChargeOnly',
-      ['card', ...allowed.filter(item => item.rule && item.status === 'available').map(item => item.method)],
+      route.allowed,
       ...(guestTermsVersion ? [guestTermsVersion] : []),
     ]
   );
@@ -641,6 +643,19 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
     [cardcomData.LowProfileId, donationId]
   );
 
+  let checkoutUrl;
+  try {
+    checkoutUrl = paymentMethods.checkoutUrl(route, cardcomData);
+  } catch (err) {
+    // No URL or session has been delivered to this donor. Never redirect to
+    // the card form or invalidate an already-confirmed payment on a missing link.
+    if (err.code === 'PAYMENT_LINK_UNAVAILABLE') {
+      await db.query(`UPDATE donations SET status='failed', updated_at=NOW()
+                      WHERE id=$1 AND status='pending' AND provider_reference IS NULL`, [donationId]);
+    }
+    throw err;
+  }
+
   // Embedded OpenFields spike (2026-09-24, isolated — not yet wired into the
   // real checkout, not yet exercised against a real card) — additive only,
   // opt-in via `embedded`, never changes the response shape a caller
@@ -658,8 +673,9 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
   // `url`. Both fields are still returned together — url stays a usable
   // fallback for as long as embedded mode is unproven.
   return {
-    url: paymentMethods.redirectUrl(cardcomData.Url),
-    redirect: !recurring && !cartHasRecurring && allowed.some(item => item.rule && item.status === 'available'),
+    url: checkoutUrl,
+    paymentMethod: route.method,
+    redirect: route.redirect,
     paymentMethods: allowed.filter(item => item.status === 'available').map(item => item.method),
     donationId,
     ...(embedded ? { lowProfileId: cardcomData.LowProfileId } : {}),

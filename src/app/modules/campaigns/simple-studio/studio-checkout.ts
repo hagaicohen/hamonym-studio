@@ -12,6 +12,6 @@ export interface StudioCheckout {
   availability?(): import('../shared/payment-marks.component').PaymentAvailability;
   enabled?(): boolean;
   showCardcomTrust?(): boolean;
-  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean): Promise<void | StudioPaymentSession>;
+  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']): Promise<void | StudioPaymentSession>;
 }
 export const STUDIO_CHECKOUT = new InjectionToken<StudioCheckout>('HAMONYM public checkout');

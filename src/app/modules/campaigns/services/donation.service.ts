@@ -94,9 +94,11 @@ export interface DonationPayload {
   // the existing redirect flow's own response shape when absent/false.
   embedded?: boolean;
   cartHasRecurring?: boolean;
+  paymentMethod?: 'card' | 'bit' | 'paypal' | 'apple_pay' | 'google_pay';
 }
 
 export interface DonationResult {
+  paymentMethod?: DonationPayload['paymentMethod'];
   redirect?: boolean;
   paymentMethods?: string[];
   url:        string;
