@@ -611,12 +611,12 @@ app-layout .app-content .sa-v1 {
 body:not(:has(.workspace)) {
   .with-platform-footer #preview.preview.mobile { padding-block-end: 0 !important; }
   @media (max-width:767px) {
-    .with-platform-footer:has(.ham-actions-live) { margin-block-end: var(--ham-bar-space, calc(65px + env(safe-area-inset-bottom, 0px))); }
+    .with-platform-footer:has(.ham-actions-live) { margin-block-end: var(--ham-bar-space, calc(88px + env(safe-area-inset-bottom, 0px))); }
   }
   &:has(dialog[open], input:focus, textarea:focus, [contenteditable=true]:focus, app-checkout-modal, app-checkout-v2, app-campaign-join-dialog, [aria-modal=true])
-    .ham-actions-live .donation-bar { visibility: hidden; }
+    .ham-actions-live .donation-dock { visibility: hidden; }
   @media (max-width: 767px) {
-    &:has(.ham-actions-live) #hamCartToast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+    &:has(.ham-actions-live) #hamCartToast { bottom: calc(99px + env(safe-area-inset-bottom, 0px)); }
   }
 
 }

@@ -1,6 +1,13 @@
 import { donationLabelColor } from '../../../shared/mobile-donation';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 
+const markOrder = ['paypal', 'apple_pay', 'google_pay', 'card', 'bit'] as const;
+type PaymentMark = {
+  method: typeof markOrder[number];
+  label: string;
+  src: string;
+};
+
 @Component({
   selector: 'div[ham-campaign-mobile-actions]',
   standalone: true,
@@ -12,6 +19,19 @@ export class CampaignMobileActionsComponent implements AfterViewInit, OnDestroy 
   @Input() preview = false;
   @Input() accent = '';
   readonly labelColor = donationLabelColor;
+  // Presentation only. The provider name alone is not proof of terminal support.
+  marks: PaymentMark[] = [];
+  @Input() set verifiedMarks(assets: readonly PaymentMark[]) {
+    this.marks = markOrder.flatMap(method => {
+      const mark = assets.find(asset => asset.method === method && asset.src && asset.label);
+      return mark ? [mark] : [];
+    });
+  }
+
+  hideUnavailable(mark: PaymentMark): void {
+    this.marks = this.marks.filter(item => item !== mark);
+  }
+
   @Output() donate = new EventEmitter<void>();
   @ViewChild('bar', {static:true}) private bar!: ElementRef<HTMLElement>;
   private host: ElementRef<HTMLElement> = inject(ElementRef);
