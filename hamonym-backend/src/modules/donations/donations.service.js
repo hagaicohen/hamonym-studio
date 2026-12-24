@@ -246,6 +246,8 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
   // 1. Fetch campaign → entity
   const campaignRes = await db.query(
     `SELECT c.id, c.slug, c.title, c.entity_id, c.status, c.is_hidden AS campaign_hidden, c.deleted_at, c.rewards,
+            c.end_date, c.campaign_lifecycle,
+            (c.layout->'allowAnonymousDonations' IS DISTINCT FROM 'false'::jsonb) AS allow_anonymous,
             e.status AS entity_status, e.entity_type, e.is_hidden AS entity_hidden,
             e.cardcom_terminal_number, e.cardcom_api_username, e.cardcom_api_password_encrypted,
             e.cardcom_connection_status
@@ -261,6 +263,7 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
   if (campaign.entity_status !== 'active') {
     throw new Error('Entity not approved');
   }
+  require('../campaigns/donation-policy').assertDonationAllowed(campaign, donor?.isAnonymous);
   await require('../entities/commercial-entity').assertCommercialPaymentReady(db, campaign);
 
   // A public payment request must never turn an editor draft into a real charge.

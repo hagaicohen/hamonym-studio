@@ -421,7 +421,7 @@ exports.createCampaign =
 
             data.target_amount || 0,
             data.start_date || null,
-            data.end_date || null,
+            require('./donation-policy').campaignEnd(data.end_date) || null,
 
             data.logo_placement || 'overlay',
             data.logo_strip_align || 'center',
@@ -1108,6 +1108,10 @@ exports.updateCampaign =
     )) {
       throw new Error('Invalid component visibility');
     }
+    const privacy = data.allow_anonymous_donations;
+    if (privacy !== undefined && (typeof privacy !== 'boolean' || data.layout !== undefined)) {
+      throw new Error('Invalid anonymous donation setting');
+    }
     const location = data.campaign_location;
     if (location !== undefined && (data.layout !== undefined || (
       location !== null && (typeof location !== 'object' || Array.isArray(location)
@@ -1117,6 +1121,9 @@ exports.updateCampaign =
       throw new Error('Invalid campaign location');
     }
     data = { ...data };
+    if (data.end_date) {
+      data.end_date = require('./donation-policy').campaignEnd(data.end_date, data.layout ? campaignResult.rows[0].end_date : null);
+    }
     const managerUpdate = data.display_manager;
     if (managerUpdate !== undefined && !data.layout?.simpleStudio) throw designError(400, 'Campaign document required');
     delete data.registration_options;
@@ -1127,7 +1134,7 @@ exports.updateCampaign =
       );
 
     const hasColumns = Object.keys(data).length > 0;
-    if (!hasColumns && location === undefined && registrationOptions === undefined && visibility === undefined) {
+    if (!hasColumns && privacy === undefined && location === undefined && registrationOptions === undefined && visibility === undefined) {
       throw new Error('No fields supplied');
     }
     const replacesLayout = data.layout !== undefined;
@@ -1136,13 +1143,17 @@ exports.updateCampaign =
     const protectLayout = replacesLayout;
     const { updates, values } = hasColumns ? buildUpdateQuery(data) : { updates: '', values: [] };
     const assignments = updates ? [updates] : [];
-    if (location === null) {
-      assignments.push("layout = COALESCE(layout, '{}'::jsonb) - 'campaignLocation'");
-    } else if (location !== undefined) {
-      values.push(JSON.stringify(location));
-      assignments.push(`layout = jsonb_set(COALESCE(layout, '{}'::jsonb), '{campaignLocation}', $${values.length}::jsonb, true)`);
+    if (location !== undefined || privacy !== undefined) {
+      let expression = "COALESCE(layout, '{}'::jsonb)";
+      if (location === null) expression += " - 'campaignLocation'";
+      else if (location !== undefined) {
+        expression = `jsonb_set(${expression}, '{campaignLocation}', $${values.push(JSON.stringify(location))}::jsonb, true)`;
+      }
+      if (privacy !== undefined) {
+        expression = `jsonb_set(${expression}, '{allowAnonymousDonations}', to_jsonb($${values.push(privacy)}::boolean), true)`;
+      }
+      assignments.push('layout = ' + expression);
     }
-
     if (visibility !== undefined) {
       const id = '$' + values.push(visibility.blockId);
       const state = '$' + values.push(visibility.visible);
@@ -1186,7 +1197,15 @@ exports.updateCampaign =
           incomingLayout = { ...latest.layout, simpleStudio: data.layout.simpleStudio };
           checkDesignChanges(latest.layout, incomingLayout, studioHeroChanges);
         }
-        const layout = restoreManagedDesign(incomingLayout, latest.layout);
+        let layout = restoreManagedDesign(incomingLayout, latest.layout);
+        // Only a targeted campaign settings patch can change the availability.
+        if (layout || latest.layout?.allowAnonymousDonations !== undefined) {
+          layout = { ...layout };
+          delete layout.allowAnonymousDonations;
+          if (typeof latest.layout?.allowAnonymousDonations === 'boolean') {
+            layout.allowAnonymousDonations = latest.layout.allowAnonymousDonations;
+          }
+        }
         for (const { field, next } of studioHeroChanges ?? []) {
           const { path } = studioDesignFields.get(field);
           const parent = designParent(layout, path);
