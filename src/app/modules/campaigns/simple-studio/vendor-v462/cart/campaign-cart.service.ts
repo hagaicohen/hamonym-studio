@@ -72,10 +72,20 @@ export class CampaignCartService {
   }
 
   open(checkout = false, donor?: DonationPayload['donor'], ambassador?: DonationAmbassador, dedication?: string): void {
+    this.openDrawer(checkout, false, donor, ambassador, dedication);
+  }
+
+  openMobileDonation(): void {
+    this.openDrawer(false, !this.store.entries().length);
+  }
+
+  private openDrawer(checkout: boolean, chooseAmount: boolean, donor?: DonationPayload['donor'],
+                     ambassador?: DonationAmbassador, dedication?: string): void {
     this.destroyRef_(this.dialog);
     document.getElementById('hamUnifiedCartDialog')?.remove();
     const ref = this.attach(CartDialogComponent, document.body, false);
     ref.setInput('checkout', checkout);
+    if (chooseAmount) ref.setInput('chooseAmountFirst', true);
     if (ambassador) ref.setInput('donationAmbassador', ambassador);
     if (dedication) ref.setInput('initialDedication', dedication);
     if(donor)ref.setInput('initialDonor',donor);

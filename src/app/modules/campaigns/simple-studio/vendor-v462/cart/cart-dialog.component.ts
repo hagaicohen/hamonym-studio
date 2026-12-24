@@ -37,22 +37,22 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 
     <div class="ham-cart-body">
       @if (mode() === 'amount') {
-        @if (donationAmbassador(); as ambassador) {
         <div class="ham-donation-body" data-ambassador-donation-drawer>
-          <div class="ham-donation-attribution">
-            <span class="ham-donation-avatar">
-              @if (photo(ambassador.photo); as source) { <img [src]="source" alt=""> }
-              @else { {{ initials(ambassador.name) }} }
-            </span>
-            <div><strong>התרומה שלכם באמצעות {{ ambassador.name }}</strong>
-              <small>שגריר בקמפיין ״{{ ambassador.campaignTitle }}״</small></div>
-          </div>
+          @if (donationAmbassador(); as ambassador) {
+            <div class="ham-donation-attribution">
+              <span class="ham-donation-avatar">
+                @if (photo(ambassador.photo); as source) { <img [src]="source" alt=""> }
+                @else { {{ initials(ambassador.name) }} }
+              </span>
+              <div><strong>התרומה שלכם באמצעות {{ ambassador.name }}</strong>
+                <small>שגריר בקמפיין ״{{ ambassador.campaignTitle }}״</small></div>
+            </div>
+          }
           <h3 class="ham-donation-label">סכום התרומה</h3>
           <div ham-donation-box #donationAmounts [inDrawer]="true" [donate]="amountSettings"
             (click)="chooseAmount($event)" (input)="updateAmount()"></div>
           @if (feedback()) { <p role="alert">{{ feedback() }}</p> }
         </div>
-        }
       } @else if (mode() === 'cart') {
         <div class="ham-cart-lines">
           @for (x of cart.entries(); track x.uid; let i = $index) {
@@ -142,7 +142,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
       @if (mode() === 'amount') {
         <div class="ham-donation-submit">
           <button class="ham-cart-primary" type="button" [disabled]="!amountValid" (click)="continueDonation()">ממשיכים לתרומה</button>
-          <small>התרומה תשויך לשגריר הנבחר</small>
+          @if (donationAmbassador()) { <small>התרומה תשויך לשגריר הנבחר</small> }
         </div>
       } @else if (mode() === 'cart') {
         <button class="ham-cart-secondary" type="button" data-ham-cart-close (click)="close()">המשך בקמפיין</button>
@@ -254,6 +254,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cart.entries.update(entries => entries.map(entry => entry.uid===this.selectedGroup() && entry.recurring ? { ...entry, months } : entry));
   }
 
+  readonly chooseAmountFirst = input(false);
   readonly donationAmbassador = input<DonationAmbassador>();
   readonly donationBox = viewChild<DonationBoxComponent>('donationAmounts');
   readonly donationElement = viewChild('donationAmounts', { read: ElementRef });
@@ -262,7 +263,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly photo = safeLink;
 
   ngOnInit(): void {
-    if (this.donationAmbassador()) {
+    if (this.donationAmbassador() || this.chooseAmountFirst()) {
       this.amountSettings = {
         ...(this.parts.donationBox() ?? this.cart.campaign().content?.donate),
         boxLayout: 'grid', boxColumns: 3,
@@ -308,7 +309,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   continueDonation(): void {
     const ambassador = this.donationAmbassador();
-    if (!this.amountValid || !ambassador || !this.cart.addDonation(
+    if (!this.amountValid || (!ambassador && !this.chooseAmountFirst()) || !this.cart.addDonation(
       this.donationElement()?.nativeElement ?? null, ambassador, this.amountSettings['boxAmounts']
     )) return;
     this.setMode('cart');

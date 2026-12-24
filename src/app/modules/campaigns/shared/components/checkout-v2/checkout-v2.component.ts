@@ -1,3 +1,4 @@
+import { donationLabelColor } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
 import { paymentConfirmation } from './payment-confirmation';
@@ -175,6 +176,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     return this.sanitizer.bypassSecurityTrustHtml(sanitizeRichHtml(html || ''));
   }
 
+  readonly donationLabelColor = donationLabelColor;
   step: 1 | 2 | 3 = 1;
 
   // ── Step 1 — amount ──────────────────────────────────────────────

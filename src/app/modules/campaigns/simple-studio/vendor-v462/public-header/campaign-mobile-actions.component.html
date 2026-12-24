@@ -1,4 +1,4 @@
-<button type="button" data-donate="true">♡ תרמו עכשיו</button>
-@if (ambassadorLabel; as label) {
-  <button type="button" data-ambassador="true">{{ label }}</button>
-}
+<div #bar class="donation-bar" dir="rtl">
+  <button type="button" [disabled]="preview" [style.background-color]="accent || null"
+          [style.color]="accent ? labelColor(accent) : null" (click)="donate.emit()">תרמו עכשיו</button>
+</div>

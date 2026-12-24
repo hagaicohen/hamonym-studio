@@ -1,3 +1,5 @@
+import { mobileDonationAvailable } from '../shared/mobile-donation';
+import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
 import { STUDIO_AMBASSADOR_COUNT } from '../utils/ambassador-count';
@@ -34,9 +36,12 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   selector: 'app-simple-studio-public-page',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CampaignPendingComponent, CampaignJoinDialogComponent],
+  imports: [CampaignMobileActionsComponent, CampaignPendingComponent, CampaignJoinDialogComponent],
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
+    @if (rendered() && mobileDonation && !joining) {
+      <div ham-campaign-mobile-actions [accent]="mobileAccent" (donate)="openMobileDonation()"></div>
+    }
     @if (joining) { @defer (on immediate) { <app-campaign-join-dialog (closed)="joining=false" (joined)="ambassadorsChanged()" /> } }
     @if (error) { <p role="alert">{{ error }}</p> }`,
   styles: [`
@@ -310,6 +315,39 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         this.environment?.get(CampaignStateService).current.management?.modules?.ambassadors?.enabled !== false) {
       this.joining = true;
     }
+  }
+
+  get mobileAccent(): string {
+    const doc = this.environment?.get(CampaignStateService).current;
+    return doc?.theme?.primary || doc?.content?.donate?.bg || this.draft.layout.theme.primaryColor || this.campaignAccent;
+  }
+
+  get mobileDonation(): boolean {
+    if (!this.mobile.matches || this.archiveReadOnly || this.frozenComparison || this.error ||
+        this.ambassadorRouteBlocked || !this.checkoutContext || !this.environment) return false;
+    const doc = this.environment.get(CampaignStateService).current;
+    if (!doc || !mobileDonationAvailable(this.draft, doc.content?.campaignInfo?.endAt)) return false;
+    const parts = this.environment.get(PublicPartsService);
+    return doc.management?.campaignKind === 'simple' ||
+      (doc.visible?.donate !== false && parts.deviceAllowed('donate')) ||
+      (doc.visible?.rewards !== false && parts.deviceAllowed('rewards') && !!doc.content?.rewards?.items?.length);
+  }
+
+  openMobileDonation(): void {
+    const env = this.environment;
+    if (!env || !this.mobileDonation || this.joining) return;
+    const doc = env.get(CampaignStateService).current;
+    // The simple page collects donor details inline before handing off to the cart.
+    if (doc.management?.campaignKind === 'simple') {
+      this.donate();
+      return;
+    }
+    if (!env.get(CartStoreService).entries().length &&
+        (doc.visible?.donate === false || !env.get(PublicPartsService).deviceAllowed('donate'))) {
+      this.navigate('rewards');
+      return;
+    }
+    env.get(CampaignCartService).openMobileDonation();
   }
 
   private donate(fromAmbassadorCard = false):void {

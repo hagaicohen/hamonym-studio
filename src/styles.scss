@@ -610,10 +610,15 @@ app-layout .app-content .sa-v1 {
    Move that clearance below the complete public footer. The bar itself stays fixed. */
 body:not(:has(.workspace)) {
   .with-platform-footer #preview.preview.mobile { padding-block-end: 0 !important; }
-  .with-platform-footer:has(#preview.preview.mobile .ham-mobile-actionbar) {
-    --campaign-fixed-actions-clearance: max(70px, calc(55px + env(safe-area-inset-bottom, 0px)));
-    margin-block-end: var(--campaign-fixed-actions-clearance);
+  @media (max-width:767px) {
+    .with-platform-footer:has(.ham-actions-live) { margin-block-end: var(--ham-bar-space, calc(65px + env(safe-area-inset-bottom, 0px))); }
   }
+  &:has(dialog[open], input:focus, textarea:focus, [contenteditable=true]:focus, app-checkout-modal, app-checkout-v2, app-campaign-join-dialog, [aria-modal=true])
+    .ham-actions-live .donation-bar { visibility: hidden; }
+  @media (max-width: 767px) {
+    &:has(.ham-actions-live) #hamCartToast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  }
+
 }
 
 @media (max-width: 639px) {

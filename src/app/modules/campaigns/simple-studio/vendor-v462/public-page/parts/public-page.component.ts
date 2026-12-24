@@ -323,7 +323,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('participants') {<ham-race-participants />}
   @case ('ppanel') {<div class="ham-panorama-tab-panel" [attr.data-ham-panorama-panel]="n.id" [hidden]="panelHidden(n)"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></div>}
   @case ('psection') {<section id="ham-race-public-participants"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
-  @case ('actionbar') {@if (!archiveParts) {<div ham-campaign-mobile-actions class="ham-mobile-actionbar" aria-label="פעולות הקמפיין"></div>}}
+  @case ('actionbar') {@if (!archiveParts && !actions) {<div ham-campaign-mobile-actions [preview]="true" [accent]="campaign['theme']?.primary || c['donate']?.bg" aria-label="פעולות הקמפיין"></div>}}
   @case ('simple') {@if (!simpleMoved) {<section ham-simple-donation [moved]="simpleEnd ? moveSimple : undefined"></section>}}
   @case ('simpleEnd') {@if (simpleMoved) {<section ham-simple-donation></section>}}
   @case ('shortcut') {<button type="button" class="ham-rewards-discovery-link" [class.ham-archive-rewards-compact]="n.data['compactArchive'] === 'true'" [attr.style]="(n.style ?? '') + 'display:flex!important;'" data-ham-jump-rewards="1" aria-label="לצפייה בתשורות"><span aria-hidden="true">🎁</span><span>לצפייה בתשורות</span><span aria-hidden="true">←</span></button>}
@@ -477,14 +477,16 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   }
   @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
   @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
-  @case ('campaignInfo') {<section ham-campaign-info-part></section>}
+  @case ('campaignInfo') {<section ham-campaign-info-part></section>
+    @if (device === 'mobile' && !cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }
+  }
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') { @if (!dynamicAmbassador || !n.cls.includes('cex-opening-stats')) {<section ham-stats-part [cexOpeningV3]="cexOpeningV3 && n.cls.includes('cex-opening-stats')"
       [cexAnimatedRaised]="cexOpeningAnimation.amount()" [cexCampaignTotal]="!!dynamicAmbassador" [cls]="n.cls" [attr.style]="n.style"></section>} }
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
   @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
-  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [cfg]="c['share']" [strip]="layout.shareStrip || !!dynamicAmbassador" [inlineIcons]="!!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div></section>@if (!dynamicAmbassador) {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [cfg]="c['share']" [strip]="layout.shareStrip || !!dynamicAmbassador" [inlineIcons]="!!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (!dynamicAmbassador) {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('nav') {<section ham-campaign-nav-part [cls]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
   @case ('story') {<section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
@@ -493,11 +495,19 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('sponsors') {<section ham-block-part [part]="'sponsors'" [cls]="cls('sponsors')">@if (sponsors) {<section ham-sponsors></section>}</section>}
   @case ('footer') {<section ham-footer-part></section>}
   @case ('sticky') {<div ham-sticky-cta></div>}
-  @default {<section ham-block-part [part]="n.id" [cls]="cls(n.id) + ' ' + n.cls" [attr.style]="n.style"><section ham-content-collection [kind]="n.id" [device]="device"></section></section>}
+  @default {<section ham-block-part [part]="n.id" [cls]="cls(n.id) + ' ' + n.cls" [attr.style]="n.style">@if (device === 'mobile' && n.id === 'ambassadors') { <ng-container *ngTemplateOutlet="joinCampaign" /> }<section ham-content-collection [kind]="n.id" [device]="device"></section></section>}
 }</ng-template>
+<ng-template #joinCampaign>
+  @if (!archiveParts && campaign['management']?.campaignKind !== 'simple' && actions?.ambassadorActionLabel?.(); as label) {
+    <button type="button" class="join-campaign" (click)="actions?.join()">{{ label }}</button>
+  }
+</ng-template>
 <ng-template #ambassadorPanel>@if (actions?.ambassadorPanel?.(); as panel) {
     <app-public-ambassador-panel [ambassador]="panel.ambassador" [campaignUrl]="panel.campaignUrl" [showAmounts]="panel.showAmounts" [editAction]="panel.edit" [dynamicHero]="!!dynamicAmbassador" [style.--cex-personal-length]="compactPersonalFunding?.raised?.length" [style.--fundraising-accent]="panel.accent" />
   }</ng-template>
+@if (device === 'mobile' && !cexShareAvailable && !parts.deviceAllowed('campaignInfo') && !parts.deviceAllowed('ambassadors')) {
+  <ng-container *ngTemplateOutlet="joinCampaign" />
+}
 @if (ambassadorPanelAnchor === 'top') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}
 <ng-container *ngTemplateOutlet="nodes; context: { $implicit: layout.top }" />`
 })
@@ -557,11 +567,11 @@ export class PublicPageComponent implements OnDestroy {
   private cexBarElement: HTMLElement | null = null;
   private refreshCexScroll?: () => void;
   cexMetrics: ReturnType<typeof campaignHeroMetrics> | null = null;
-  private readonly parts = inject(PublicPartsService);
+  protected readonly parts = inject(PublicPartsService);
   private readonly blocks = inject(CollectionBlocksService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
-  private campaign!: CardData;
+  protected campaign!: CardData;
   c!: CardData;
   get heroRadius(): string | null {
     const value = mediaRadius(this.c?.['hero'] ?? {});
@@ -997,7 +1007,7 @@ export class PublicPageComponent implements OnDestroy {
     this.donationBox = parts.donationBox();
     this.sponsorsBlock = campaign['visible'].sponsors !== false && !!this.c['sponsors'] && !!campaign['management']?.modules?.sponsors?.items?.length;
     this.sponsors = this.sponsorsBlock && sponsorsShown(campaign as never);
-    this.sticky = !!campaign['visible'].donate && !!this.c['donate'].sticky && this.device === 'mobile';
+    this.sticky = !this.actions && !!campaign['visible'].donate && !!this.c['donate'].sticky && this.device === 'mobile';
     this.rewardItems = this.c['rewards']?.items || [];
     this.rewardsHeading = headingStyle(this.c['rewards'] || {}, 'rewards', raw);
     this.simpleMoved = false;

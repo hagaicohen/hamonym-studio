@@ -1,3 +1,5 @@
+import { mobileDonationAvailable } from '../../../shared/mobile-donation';
+import { CampaignMobileActionsComponent } from '../../../simple-studio/vendor-v462/public-header/campaign-mobile-actions.component';
 import { CardcomTrustComponent } from '../../../../../shared/ui/cardcom-trust.component';
 import { PublicAmbassadorPanelComponent } from '../../../shared/components/public-ambassador-panel.component';
 import { CampaignJoinDialogComponent } from '../../../shared/components/campaign-join-dialog/campaign-join-dialog.component';
@@ -125,7 +127,7 @@ function readableOn(color: string | null | undefined): string {
 @Component({
   selector: 'app-campaign-preview',
   standalone: true,
-  imports: [CardcomTrustComponent,PublicAmbassadorPanelComponent,CampaignJoinDialogComponent, ContainerColumnResizeDirective, CampaignNavigationComponent, FundraisingSummaryComponent, SectionSurfaceDirective, AmountCardComponent, CampaignProgressComponent, CampaignContactComponent, CampaignCommentsComponent, CampaignCountdownComponent, CampaignBadgeComponent, GallerySlideshowComponent, StatsGridDirective, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, HmTextRoleDirective, HmPublicTextPipe, HmTextPipe, HmIconComponent, CommonModule, FormsModule, RouterLink, CheckoutModalComponent, CheckoutV2Component, LucideAngularModule, AmbassadorSlugFieldComponent],
+  imports: [CampaignMobileActionsComponent,CardcomTrustComponent,PublicAmbassadorPanelComponent,CampaignJoinDialogComponent, ContainerColumnResizeDirective, CampaignNavigationComponent, FundraisingSummaryComponent, SectionSurfaceDirective, AmountCardComponent, CampaignProgressComponent, CampaignContactComponent, CampaignCommentsComponent, CampaignCountdownComponent, CampaignBadgeComponent, GallerySlideshowComponent, StatsGridDirective, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, HmTextRoleDirective, HmPublicTextPipe, HmTextPipe, HmIconComponent, CommonModule, FormsModule, RouterLink, CheckoutModalComponent, CheckoutV2Component, LucideAngularModule, AmbassadorSlugFieldComponent],
   templateUrl: './campaign-preview.component.html',
   // One stylesheet split by page area, in the original cascade order (the
   // Studio-only canvas rules last; their classes appear nowhere else).
@@ -583,6 +585,8 @@ export class CampaignPreviewComponent implements OnInit, AfterViewInit, AfterVie
   private gallerySlides     = new Map<string, number>();
 
   // ── Checkout state ──
+  readonly mobileDonationAvailable = mobileDonationAvailable;
+  get mobileDonationPage(): boolean { return this.isPublicPage && window.innerWidth < 768; }
   readonly CHECKOUT_V2_ENABLED = CHECKOUT_V2_ENABLED;
   checkoutOpen = false;
   // 'registration' bypasses the cart/donation-widget entirely — the widget's

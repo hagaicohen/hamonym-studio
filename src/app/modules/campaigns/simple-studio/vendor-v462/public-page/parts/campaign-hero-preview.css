@@ -900,3 +900,9 @@
 #preview.preview.mobile .cex-context { margin-inline: 10px; }
 #preview.preview.mobile .cex-opening .cex-give-section { padding-block: 10px; }
 #preview.preview.mobile .cex-ambassador-compact .cex-donate { max-inline-size: none; }
+
+#preview .join-campaign {
+  display: block; margin: 10px auto; min-height: 44px; padding: 8px 18px;
+  border: 1px solid currentColor; border-radius: 10px; background: white;
+  color: var(--primary, var(--ham-campaign-accent)); font-weight: 700; cursor: pointer;
+}

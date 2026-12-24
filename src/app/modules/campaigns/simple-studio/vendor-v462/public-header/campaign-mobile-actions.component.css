@@ -1,1 +1,13 @@
-/* Layout inherited from original #preview .ham-mobile-actionbar rules. */
+:host { display: block; min-width: 0; }
+:host(.ham-actions-live) { block-size: var(--ham-bar-space, calc(65px + env(safe-area-inset-bottom, 0px))); }
+.donation-bar {
+  box-sizing: border-box; background: #fff; border-top: 1px solid #dfe8e3;
+  padding: 9px max(12px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 4px; text-align: center; color: #38534a;
+}
+:host(.ham-actions-live) .donation-bar { position: fixed; inset: auto 0 0; z-index: 1210; }
+button { width: 100%; box-sizing: border-box; background: var(--primary, var(--ham-campaign-accent)); color: white; font-family: inherit; font-size: 16px; font-weight: 700; min-height: 46px; border-radius: 10px; border: 0; cursor: pointer; }
+button:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+
+
+@media (min-width:768px) { :host(.ham-actions-live) { display: none; } }

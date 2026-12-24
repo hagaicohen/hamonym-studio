@@ -345,7 +345,8 @@
          amount summary + CTA share one row here, on the same line; the
          footer below is trust-line/back-link only — no business info in
          the quiet part). -->
-    <div class="cv2-sticky-bottom">
+    <div class="cv2-sticky-bottom" [class.cv2-mobile-entry]="step === 1 && presentation === 'page' && !embedded"
+         [style.--entry-label]="donationLabelColor(draft.layout.theme.primaryColor || '#0f2747')">
       <div class="cv2-cta-bar">
         <!-- Back — a subtle secondary text action on its own small row,
              not competing visually with the primary CTA below it

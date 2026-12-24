@@ -1,14 +1,31 @@
-import { Component, inject } from '@angular/core';
-import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
-/** The mobile action bar (v4.49: rendered by the page's template, last in #preview; it was CampaignHeaderService's). */
-@Component({selector:'div[ham-campaign-mobile-actions]',standalone:true,
-  templateUrl:'./campaign-mobile-actions.component.html',
-  styleUrls:['./campaign-mobile-actions.component.css']})
-export class CampaignMobileActionsComponent {
-  private readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
+import { donationLabelColor } from '../../../shared/mobile-donation';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 
-  get ambassadorLabel(): string | null {
-    const actions = this.actions;
-    return actions?.ambassadorActionLabel ? actions.ambassadorActionLabel() : 'הצטרף כשגריר';
+@Component({
+  selector: 'div[ham-campaign-mobile-actions]',
+  standalone: true,
+  host: { '[class.ham-actions-preview]': 'preview', '[class.ham-actions-live]': '!preview' },
+  templateUrl: './campaign-mobile-actions.component.html',
+  styleUrls: ['./campaign-mobile-actions.component.css']
+})
+export class CampaignMobileActionsComponent implements AfterViewInit, OnDestroy {
+  @Input() preview = false;
+  @Input() accent = '';
+  readonly labelColor = donationLabelColor;
+  @Output() donate = new EventEmitter<void>();
+  @ViewChild('bar', {static:true}) private bar!: ElementRef<HTMLElement>;
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private footer?: HTMLElement | null;
+  private observer?: ResizeObserver;
+
+  ngAfterViewInit(): void {
+    if (this.preview || typeof ResizeObserver === 'undefined') return;
+    this.footer = this.host.nativeElement.closest<HTMLElement>('.with-platform-footer');
+    if (this.footer) this.host.nativeElement.style.blockSize = '0';
+    const measure = () => (this.footer || this.host.nativeElement).style.setProperty('--ham-bar-space', this.bar.nativeElement.offsetHeight + 'px');
+    this.observer = new ResizeObserver(measure);
+    this.observer.observe(this.bar.nativeElement);
+    measure();
   }
+  ngOnDestroy(): void { this.observer?.disconnect(); this.footer?.style.removeProperty('--ham-bar-space'); }
 }

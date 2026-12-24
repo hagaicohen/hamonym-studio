@@ -861,7 +861,11 @@
     </footer>
 
   <!-- ══ STICKY BOTTOM BAR ══ -->
-  <div class="hm-sticky-bar" *ngIf="hasDonationWidget(draft) && stickyShown(draft)" [attr.data-sticky-mode]="stickyMode(draft)"
+  @if (mobileDonationPage && hasDonationWidget(draft) && mobileDonationAvailable(draft) && !checkoutOpen && !showJoinModal && !rewardDetailsOffering) {
+    <div ham-campaign-mobile-actions [accent]="draft.layout.stickyCta?.buttonColor || draft.layout.theme.primaryColor"
+      (donate)="totalAmount(draft) || pendingRegistration ? openCheckout(draft) : scrollToDonation()"></div>
+  }
+  <div class="hm-sticky-bar" *ngIf="!mobileDonationPage && hasDonationWidget(draft) && stickyShown(draft)" [attr.data-sticky-mode]="stickyMode(draft)"
     [class.hm-sticky-bar--inline]="stickyMode(draft) === 'inline'"
     [style.--hm-sticky-bg]="draft.layout.stickyCta?.background || null"
     [style.--hm-sticky-fg]="draft.layout.stickyCta?.textColor || null"
@@ -1495,7 +1499,7 @@
          comment above): a decorative badge is a false claim, not a
          cosmetic choice. paymentLogos itself is left untouched (out of
          scope -- not the Builder's config model, just this renderer). -->
-    <div class="hm-payments" *ngIf="asDonationWidget(block.data).showPaymentLogos !== false">
+    <div class="hm-payments" *ngIf="asDonationWidget(block.data).showPaymentLogos !== false && !isPublicPage">
       <span class="hm-payment-badge visa">
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
         <span>{{ 'publicPage.campaignPreview.creditCard' | hmPublic }}</span>
