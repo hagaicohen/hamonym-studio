@@ -628,6 +628,7 @@ exports.createDonation = async ({ checkOnly = false, checkoutUserId = null, camp
     },
   };
 
+  await require('../payment/checkout-retry').recordProfileTiming(db, donationId, attemptRef, payload.Language);
   // 5. Call Cardcom
   let cardcomData;
   try {
