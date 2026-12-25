@@ -1,3 +1,4 @@
+import { HmIconComponent } from '../../../../../shared/ui/design-system/icon.component';
 import { checkoutChoices, resolveChoice, PaymentMarkComponent, PaymentMarksComponent } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
@@ -20,9 +21,9 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [HmIconComponent, PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css'],
+  styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css', '../../../shared/payment-status-action.css'],
   styles: [':host{display:contents}'],
   template: `
 <dialog #dialog id="hamUnifiedCartDialog" class="ham-cart-panel" [class.ham-cart-donation]="mode() === 'amount'" [attr.aria-label]="mode() === 'amount' ? 'בחרו סכום לתרומה' : 'סל הקניות של הקמפיין'"
@@ -144,10 +145,15 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 
     @if (cart.entries().some(isReward)) { <div class="ham-reward-responsibility"><app-reward-responsibility-notice /></div> }
     @if (feedback()) {
-      <div #feedbackBox class="ham-cart-feedback" role="status">{{ feedback() }}</div>
-      @if (retryCheck() && mode() === 'checkout') {
-        <button type="button" class="ham-cart-secondary" [disabled]="submitting()" (click)="finish(true)">בדיקה חוזרת של התשלום</button>
-      }
+      <div #feedbackBox class="ham-cart-feedback">
+        <span role="status">{{ feedback() }}</span>
+        @if (retryCheck() && mode() === 'checkout') {
+          <button type="button" class="ham-cart-secondary payment-status-action"
+                  [disabled]="submitting()" [attr.aria-busy]="submitting()" (click)="finish(true)">
+            <app-icon name="refresh" [size]="16" /> בדיקת מצב התשלום
+          </button>
+        }
+      </div>
     }
 
     @if (mode() !== 'cart' && mode() !== 'amount' && payment && !payment.preview) { <p class="ham-cart-security">תשלום מאובטח באמצעות Cardcom. מספר הכרטיס ו־CVV מוזנים בשדות המאובטחים של Cardcom בלבד.</p> }

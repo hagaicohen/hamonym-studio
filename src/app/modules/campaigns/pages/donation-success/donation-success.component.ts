@@ -35,7 +35,7 @@ interface DonationResult {
   standalone: true,
   imports: [PaymentMarkComponent, HmIconComponent, CommonModule, RouterModule],
   templateUrl: './donation-success.component.html',
-  styleUrls: ['./donation-success.component.css'],
+  styleUrls: ['./donation-success.component.css', '../../shared/payment-status-action.css'],
 })
 export class DonationSuccessComponent implements OnInit, OnDestroy {
   private route  = inject(ActivatedRoute);

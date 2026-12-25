@@ -6,10 +6,14 @@
       <ham-payment-mark [method]="pendingMethod" [label]="true" />
       <h1 class="success-title">{{ donation?.status === 'failed' ? 'התשלום לא הושלם' : 'טרם התקבל אישור לתשלום' }}</h1>
       @if (donation?.status !== 'failed') {
-        <p class="success-subtitle">יש להמתין לאישור לפני ניסיון נוסף. ניתן לבדוק שוב ללא חיוב נוסף.</p>
+        <div class="success-subtitle" role="status">
+          יש להמתין לאישור לפני ניסיון נוסף. ניתן לבדוק שוב ללא חיוב נוסף.
           @if (donation?.status === 'pending') {
-            <button type="button" [disabled]="checking" (click)="recheck()">{{ checking ? 'בודקים…' : 'בדיקה חוזרת של התשלום' }}</button>
+            <button type="button" class="payment-status-action" [disabled]="checking" [attr.aria-busy]="checking" (click)="recheck()">
+              <app-icon name="refresh" [size]="16" /> בדיקת מצב התשלום
+            </button>
           }
+        </div>
       }
     } @else {
     <ham-payment-mark [method]="donation?.verified_payment_method" [label]="true" />

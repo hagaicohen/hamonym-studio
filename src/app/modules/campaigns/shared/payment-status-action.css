@@ -1,0 +1,14 @@
+button.payment-status-action {
+  --status-accent:var(--hm-public-campaign-accent,var(--ham-campaign-accent,#246f65));
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  inline-size:fit-content; max-inline-size:100%; min-block-size:40px;
+  margin-block-start:8px; padding:8px 14px; box-sizing:border-box;
+  background:white; color:var(--status-accent); border:1px solid currentColor;
+  border-radius:10px; font:inherit; font-weight:700; cursor:pointer;
+}
+button.payment-status-action:hover:not(:disabled) {
+  background:color-mix(in srgb,var(--status-accent) 7%,white);
+}
+button.payment-status-action:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+button.payment-status-action:disabled { opacity:.65; cursor:wait; }
+.success-subtitle .payment-status-action { margin-inline:auto; }
