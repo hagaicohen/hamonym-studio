@@ -246,7 +246,7 @@
                fields above (2026-09-24). -->
           <div class="cv2-optional-section">
             <label class="cv2-checkbox-row" *ngIf="draft.layout.allowAnonymousDonations !== false">
-              <input type="checkbox" [(ngModel)]="isAnonymous" name="isAnonymous">
+              <input type="checkbox" role="switch" class="donation-switch" [(ngModel)]="isAnonymous" name="isAnonymous">
               <span>{{ 'publicPage.checkoutV2.anonymousDonation' | hmPublic }}</span>
               <small *ngIf="isAnonymous">{{ 'publicPage.checkoutV2.anonymousDonationHint' | hmPublic }}</small>
             </label>
@@ -362,7 +362,7 @@
 
         <div class="cv2-cta-row">
           <div class="cv2-footer-amount-block" *ngIf="commitmentText">
-            <span class="cv2-footer-amount">{{ commitmentText }}</span>
+            <span class="cv2-footer-amount"><ham-payment-mark *ngIf="step === 2" [method]="selectedMethod" /> {{ commitmentText }}</span>
             <span class="cv2-footer-sub">{{ commitmentSubLabel }}</span>
           </div>
 
@@ -371,8 +371,8 @@
               {{ 'publicPage.checkoutV2.continueToPersonalDetails' | hmPublic }}
             </button>
 
-            <button *ngSwitchCase="2" type="button" class="cv2-cta" [disabled]="creatingDonation" (click)="goToStep3()">
-              <span *ngIf="!creatingDonation">@if (selectedMethod) { לתשלום באמצעות <ham-payment-mark [method]="selectedMethod" [label]="true" /> } @else { {{ 'publicPage.checkoutV2.continueToPayment' | hmPublic }} }</span>
+            <button *ngSwitchCase="2" type="button" class="cv2-cta cv2-payment-next" [disabled]="creatingDonation" (click)="goToStep3()">
+              <span *ngIf="!creatingDonation">{{ 'publicPage.checkoutV2.continueToPayment' | hmPublic }}</span>
               <span class="cv2-spinner" *ngIf="creatingDonation"></span>
             </button>
 

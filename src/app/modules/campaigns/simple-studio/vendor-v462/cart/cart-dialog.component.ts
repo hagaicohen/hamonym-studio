@@ -1,4 +1,4 @@
-import { paymentMarkAssets, checkoutChoices, resolveChoice, PaymentMarkComponent, PaymentMarksComponent } from '../../../shared/payment-marks.component';
+import { checkoutChoices, resolveChoice, PaymentMarkComponent, PaymentMarksComponent } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
 import { DonationBoxComponent } from '../public-page/cards/donation-box.component';
@@ -22,8 +22,8 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
   standalone: true,
   imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./cart-dialog.component.css'],
-  styles: [':host{display:contents}.ham-payment-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hamPaymentSpin .7s linear infinite}@keyframes hamPaymentSpin{to{transform:rotate(360deg)}}'],
+  styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css'],
+  styles: [':host{display:contents}'],
   template: `
 <dialog #dialog id="hamUnifiedCartDialog" class="ham-cart-panel" [class.ham-cart-donation]="mode() === 'amount'" [attr.aria-label]="mode() === 'amount' ? 'בחרו סכום לתרומה' : 'סל הקניות של הקמפיין'"
   (click)="onBackdrop($event)" (cancel)="submitting() ? $event.preventDefault() : forgetPageFocus()" (close)="closed.emit()">
@@ -118,7 +118,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
             @if (selectedEntries().some(isMonthly)) { <label>מספר חיובים חודשיים (לא חובה)<input #months name="months" type="number" min="1" max="60" [value]="monthlyMonths()" placeholder="עד לביטול" (input)="setMonths(months.value)"><small>השאירו ריק לתרומה חודשית עד לביטול.</small></label> }
             @if (privacyAllowed) {
               <label class="ham-cart-private">
-                <input type="checkbox" name="isAnonymous" [checked]="anonymous()" (change)="setAnonymous($any($event.target).checked)">
+                <input type="checkbox" role="switch" class="donation-switch" name="isAnonymous" [checked]="anonymous()" (change)="setAnonymous($any($event.target).checked)">
                 הציגו את התרומה כאנונימית
               </label>
               @if (anonymous()) { <small>השם והברכה לא יוצגו לציבור. פרטי הקבלה יישמרו.</small> }
@@ -165,18 +165,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         @if (paymentState() === 'failed') { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
         @else { <button class="ham-cart-secondary" type="button" (click)="close()">{{ paymentState() === 'paid' ? 'חזרה לקמפיין' : 'סגירה וחזרה לקמפיין' }}</button> }
       } @else {
-        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()"><span class="ham-finish-mark" [class.empty]="!selectedMethod()">
-            <ham-payment-mark [method]="selectedMethod()" [decorative]="true" />
-          </span>
-          <span class="ham-finish-label">
-            @if (submitting()) { מכין תשלום מאובטח… }
-            @else if (selectedMethod()) { לתשלום באמצעות <bdi>{{ methodLabel() }}</bdi> }
-            @else { המשך לתשלום }
-          </span>
-          <span class="ham-finish-state" aria-hidden="true">
-            @if (submitting()) { <span class="ham-payment-spinner"></span> }
-            @else if (!selectedMethod()) { ← }
-          </span></button>
+        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()">מעבר לתשלום</button>
       }
     </footer>
   </div>
@@ -409,7 +398,6 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return resolveChoice(items, choice?.group === this.selectedGroup() ? choice.method : undefined);
   }
 
-  methodLabel() { return paymentMarkAssets.find(item => item.method === this.selectedMethod())?.label; }
 
   chooseMethod(method: string): void {
     if (this.submitting()) return;

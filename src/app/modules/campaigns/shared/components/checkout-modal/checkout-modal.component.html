@@ -341,7 +341,7 @@
         </div>
 
         <label *ngIf="checkoutMode === 'donation' && draft.layout.allowAnonymousDonations !== false" class="donation-privacy">
-          <input type="checkbox" name="isAnonymous" [(ngModel)]="isAnonymous">
+          <input type="checkbox" role="switch" class="donation-switch" name="isAnonymous" [(ngModel)]="isAnonymous">
           הציגו את התרומה כאנונימית
         </label>
         <small *ngIf="isAnonymous && draft.layout.allowAnonymousDonations !== false">השם לא יוצג לציבור. פרטי הקבלה יישמרו.</small>
@@ -349,10 +349,10 @@
         <div class="pay-btn-wrap">
           <div role="alert" class="api-error" *ngIf="errorMsg">{{ errorMsg }}</div>
           <ham-payment-marks [choice]="selectedMethod" (choose)="methodChoice = $event" [disabled]="loading" [source]="draft" [amount]="effectiveAmount" [monthly]="recurring" />
+          <div class="donation-payment-summary"><ham-payment-mark [method]="selectedMethod" /> {{ payButtonLabel }}</div>
           <button class="pay-btn" type="submit" [disabled]="loading">
             <span class="pay-btn-inner" [class.pay-btn-inner--hidden]="loading">
-              <span class="pay-lock"><app-icon name="lock" /></span>
-              @if (selectedMethod) { לתשלום באמצעות <ham-payment-mark [method]="selectedMethod" [label]="true" /> } @else { מעבר לתשלום מאובטח } — {{ payButtonLabel }}
+              מעבר לתשלום
             </span>
             <span class="pay-spinner" *ngIf="loading"></span>
           </button>

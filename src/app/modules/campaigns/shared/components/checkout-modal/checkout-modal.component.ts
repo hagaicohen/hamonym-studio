@@ -41,7 +41,7 @@ export interface PendingRegistration {
   standalone: true,
   imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './checkout-modal.component.html',
-  styleUrls: ['./checkout-modal.component.css'],
+  styleUrls: ['./checkout-modal.component.css', '../../donation-switch.css'],
 })
 export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit {
   private static nextFieldId = 0;

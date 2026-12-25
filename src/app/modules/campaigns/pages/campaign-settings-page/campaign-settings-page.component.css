@@ -55,7 +55,3 @@
 .related-grid a app-icon { color: var(--hm-admin-primary); }
 
 .anonymous-setting { display:flex; align-items:center; gap:10px; margin-top:16px; cursor:pointer; }
-.anonymous-setting input { appearance:none; width:40px; height:22px; border-radius:12px; padding:3px; margin:0; background:#737887; cursor:pointer; }
-.anonymous-setting input:checked { background:var(--cm-primary,#246f65); }
-.anonymous-setting input::before { content:''; display:block; width:16px; height:16px; border-radius:50%; background:white; }
-.anonymous-setting input:checked::before { margin-inline-start:auto; }

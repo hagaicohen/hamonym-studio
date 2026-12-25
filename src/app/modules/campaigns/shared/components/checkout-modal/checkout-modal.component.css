@@ -630,7 +630,7 @@
 .pay-btn:hover  { background: #15803d; }
 .pay-btn:active { transform: scale(0.99); }
 
-.pay-lock { font-size: 16px; }
+
 .pay-btn:disabled { opacity: 0.85; cursor: not-allowed; }
 
 .pay-btn-inner { display: inline-flex; align-items: center; gap: 8px; }
@@ -908,4 +908,4 @@
 }
 
 .donation-privacy { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 44px; }
-.donation-privacy input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+.donation-payment-summary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:28px; }

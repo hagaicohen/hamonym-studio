@@ -79,19 +79,9 @@
 }
 
 .ham-cart-form label.ham-cart-private { display:flex; flex-direction:row; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
-.ham-cart-form .ham-cart-private input[type="checkbox"] { flex:none; width:18px; height:18px; padding:0; margin:0; accent-color:var(--ham-campaign-accent,#16775b); }
 
-/* Only the final cart action. Keep the same tracks for every provider and busy state. */
 .ham-cart-footer button[data-ham-cart-finish] {
   box-sizing:border-box; inline-size:100%; min-inline-size:0; block-size:48px;
-  display:grid; grid-template-columns:48px minmax(0,1fr) 48px; align-items:center;
-  padding:0 8px; column-gap:4px; direction:rtl;
-}
-.ham-cart-footer button[data-ham-cart-finish] > span { margin:0; }
-.ham-finish-mark,.ham-finish-state { display:grid; place-items:center; width:48px; height:26px; }
-.ham-finish-mark { background:#fff; border-radius:6px; }
-.ham-finish-mark.empty { visibility:hidden; }
-.ham-finish-label { text-align:center; line-height:1.25; }
-@media(max-width:359px) {
-  .ham-cart-footer button[data-ham-cart-finish] { padding-inline:4px; column-gap:2px; font-size:11px; }
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  padding:0 8px;
 }

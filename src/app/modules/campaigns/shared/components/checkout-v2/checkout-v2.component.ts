@@ -84,7 +84,7 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
   standalone: true,
   imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
   templateUrl: './checkout-v2.component.html',
-  styleUrl: './checkout-v2.component.css',
+  styleUrls: ['./checkout-v2.component.css', '../../donation-switch.css'],
 })
 export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
   private static nextFieldId = 0;

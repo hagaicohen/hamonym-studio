@@ -33,7 +33,7 @@
           }
         </div>
         <label class="anonymous-setting">
-          <input type="checkbox" role="switch" [checked]="d.layout.allowAnonymousDonations !== false"
+          <input type="checkbox" role="switch" class="donation-switch" [checked]="d.layout.allowAnonymousDonations !== false"
                  (change)="patchAnonymous($any($event.target).checked)">
           אפשר תרומות אנונימיות
         </label>

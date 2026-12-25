@@ -18,7 +18,7 @@ import { HmIconComponent } from '../../../../shared/ui/design-system/icon.compon
   standalone: true,
   imports: [MoneyInputDirective, CategorySelectorComponent, RouterLink, HmIconComponent, CommonModule, FormsModule],
   templateUrl: './campaign-settings-page.component.html',
-  styleUrl: './campaign-settings-page.component.css',
+  styleUrls: ['./campaign-settings-page.component.css', '../../shared/donation-switch.css'],
 })
 export class CampaignSettingsPageComponent implements OnInit {
   private route = inject(ActivatedRoute);

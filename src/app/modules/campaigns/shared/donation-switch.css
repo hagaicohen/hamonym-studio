@@ -1,0 +1,12 @@
+/* Campaign settings and donation forms share the same native switch. */
+input.donation-switch[type="checkbox"][role="switch"] {
+  appearance:none; box-sizing:border-box; position:relative; display:inline-block;
+  flex:none; width:44px; height:25px; min-height:25px; border:1px solid #cbd8d2; border-radius:999px;
+  padding:0; margin:0; background:#e4eae7; cursor:pointer;
+}
+input.donation-switch[role="switch"]::before {
+  content:''; display:block; position:absolute; top:2px; left:2px;
+  width:19px; height:19px; border-radius:50%; background:white;
+}
+input.donation-switch[role="switch"]:checked { background:#24836c; border-color:#24836c; }
+input.donation-switch[role="switch"]:checked::before { transform:translateX(19px); }
