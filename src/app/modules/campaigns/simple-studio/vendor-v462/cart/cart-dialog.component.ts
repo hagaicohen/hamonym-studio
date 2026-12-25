@@ -99,7 +99,9 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         </div>
       } @else if (mode() === 'payment') {
         <div class="ham-cart-checkout ham-cart-secure-payment">
-          <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
+          @if (paymentState() !== 'paid' && paymentState() !== 'failed') {
+            <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
+          }
           @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
         </div>
       } @else {

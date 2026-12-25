@@ -56,12 +56,13 @@ function checkoutUrl(route, response) {
 
 // The browser redirect never decides whether money moved. The existing
 // status page polls the stored donation even on cancellation or a late webhook.
-function returnPath(row) {
+function returnPath(row, outcome) {
   const campaign = '/campaigns/' + encodeURIComponent(row.slug);
   const params = new URLSearchParams();
   params.set('ref', row.id);
   params.set('amount', row.amount);
   if (row.currency && row.currency !== 'ILS') params.set('currency', row.currency);
+  if (outcome === 'cancelled' && row.status === 'pending') params.set('return', 'cancelled');
   if (row.ambassador_slug) params.set('a', row.ambassador_slug);
   return campaign + '/success?' + params.toString();
 }
@@ -159,11 +160,25 @@ async function safeStatus(db, entityId, context = {}) {
   }
 }
 
+// GetLpResult.ExternalPaymentVector is a source indicator, not the checkout
+// choice. Accept only known spellings. 3DS and NoneOrUnknown prove no brand.
+const externalMethods = new Map([
+  ['applepay','apple_pay'], ['googlepay','google_pay'], ['bit','bit'],
+  ['cardcombit','bit'], ['paypal','paypal'], ['card','card'], ['creditcard','card']
+]);
+function paymentSource(result) {
+  const values = [result.ExternalPaymentVector, result.TranzactionInfo?.ExternalPaymentVector]
+    .filter(value => value != null && value !== '');
+  const mapped = values.map(value => typeof value === 'string'
+    ? externalMethods.get(value.toLowerCase().replace(/[ _-]/g,'')) : undefined);
+  const distinct = new Set(mapped.filter(Boolean));
+  const conflict = distinct.size > 1 || (distinct.size === 1 && mapped.includes(undefined));
+  const method = conflict ? 'unknown' : mapped[0] || 'unknown';
+  return {method, conflict};
+}
+
 function methodOf(result) {
-  const vector = result.ExternalPaymentVector ?? result.TranzactionInfo?.ExternalPaymentVector;
-  const method = new Map([['applepay','apple_pay'],['googlepay','google_pay'],['bit','bit'],['cardcombit','bit'],
-    ['paypal','paypal'],['card','card'],['creditcard','card']]).get(
-    String(vector ?? '').toLowerCase().replace(/[ _-]/g,'')) || 'unknown';
+  const {method} = paymentSource(result);
   return {method, channel: method === 'paypal' ? 'paypal' : method === 'unknown' ? null : 'cardcom'};
 }
 
@@ -182,6 +197,7 @@ function verifyAttempt(donation, result, credentials, payload = {}, environment 
     reasons.push('terminal_mismatch');
   if (result.Operation !== donation.expected_operation) reasons.push('operation_mismatch');
   const actual = methodOf(result);
+  if (paymentSource(result).conflict) reasons.push('conflicting_payment_vectors');
   // A nullable external indicator is normal for some card profiles. A supplied
   // but unrecognised indicator cannot establish eligibility for recurring billing.
   const vector = result.ExternalPaymentVector ?? info.ExternalPaymentVector;

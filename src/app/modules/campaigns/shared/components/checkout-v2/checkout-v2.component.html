@@ -269,8 +269,11 @@
 
       <!-- ── STEP 3 — תשלום ── -->
       <ng-container *ngIf="step === 3">
-        <ham-payment-mark [method]="paymentState === 'paid' ? verifiedMethod : selectedMethod" [label]="true" />
-        <ng-container *ngIf="paymentState !== 'paid'; else cv2PaidBlock">
+        @if (paymentState !== 'idle' && paymentState !== 'processing') {
+          <ham-donation-result [donation]="confirmationResult" [pendingMethod]="selectedMethod || null"
+            [delayed]="paymentState === 'uncertain'" [rewardMessage]="rewardConfirmation" />
+        } @else {
+          <ham-payment-mark [method]="selectedMethod" [label]="true" />
           <div role="alert" class="cv2-api-error" *ngIf="createDonationError">{{ createDonationError | hmPublic }}</div>
           <p class="cv2-currency-charge" *ngIf="currency !== 'ILS'">החיוב יתבצע ב{{ currency === 'USD' ? 'דולר ארה״ב' : 'אירו' }} ({{ currencySymbol(currency) }}): {{ commitmentText }}</p>
 
@@ -300,45 +303,7 @@
             [cardOwnerId]="idDigits">
           </app-openfields-form>
 
-          <!-- Backend-authoritative confirmation states (2026-09-27, calm
-               copy revision) — see paymentState's own doc comment in
-               checkout-v2.component.ts. Neither state is dismissible/
-               retryable: 'confirming' is a brief, ordinary wait, styled and
-               worded to feel like a normal step in the flow, not a
-               technical delay; 'uncertain' explicitly avoids implying
-               either success or failure (a real charge is already real —
-               retrying it risks a duplicate) but is deliberately worded and
-               styled to read as calm/neutral, not as a warning or error. -->
-          <div role="status" class="cv2-payment-status cv2-payment-status--confirming" *ngIf="paymentState === 'confirming'">
-            <span class="cv2-spinner cv2-spinner--dark"></span>
-            <div class="cv2-payment-status-text">
-              <div class="cv2-payment-status-title">{{ 'publicPage.checkoutV2.confirmingYourDonation' | hmPublic }}</div>
-              <div class="cv2-payment-status-subtitle">{{ 'publicPage.checkoutV2.thisWillTakeAnotherMoment' | hmPublic }}</div>
-            </div>
-          </div>
-          <div role="status" class="cv2-payment-status cv2-payment-status--uncertain" *ngIf="paymentState === 'uncertain'">
-            <div class="cv2-payment-status-text">
-              <div class="cv2-payment-status-title">{{ 'publicPage.checkoutV2.thePaymentIsStillBeing' | hmPublic }}</div>
-              <div class="cv2-payment-status-subtitle">{{ 'publicPage.checkoutV2.youCanCloseThisWindow' | hmPublic }}</div>
-            </div>
-          </div>
-        </ng-container>
-
-        <!-- Inline success (2026-09-27) — never a separate route/navigation
-             for Checkout V2; the campaign stays underneath the Drawer the
-             entire time, exactly like every other step. Only ever shown
-             once the backend itself confirmed 'paid' — see paymentState. -->
-        <ng-template #cv2PaidBlock>
-          <div class="cv2-success">
-            <div class="cv2-success-icon"><app-icon name="heart" /></div>
-            <h2 class="cv2-success-title">{{ 'publicPage.checkoutV2.thankYouSoMuch' | hmPublic }}</h2>
-            <p class="cv2-success-text">{{ successMessage }}</p>
-            <a class="cv2-success-receipt-link" *ngIf="receiptId" [routerLink]="'/receipts/' + receiptId">
-              <app-icon name="receipt" /> {{ 'publicPage.checkoutV2.viewReceipt' | hmPublic }}
-            </a>
-            <p class="cv2-success-receipt-note" *ngIf="!receiptId">{{ 'publicPage.checkoutV2.theReceiptWillBeSent' | hmPublic }}</p>
-          </div>
-        </ng-template>
+        }
       </ng-container>
 
     </div>
@@ -395,7 +360,7 @@
                   <span class="cv2-spinner"></span>
                   <span>{{ 'publicPage.checkoutV2.processingThePayment' | hmPublic }}</span>
                 </button>
-                <button *ngIf="paymentState === 'uncertain'" type="button" class="cv2-cta cv2-cta--muted" (click)="close()">
+                <button *ngIf="paymentState === 'uncertain' || paymentState === 'failed'" type="button" class="cv2-cta cv2-cta--muted" (click)="close()">
                   {{ 'publicPage.campaignPreview.close' | hmPublic }}
                 </button>
                 <button *ngIf="paymentState === 'paid'" type="button" class="cv2-cta" (click)="finishSuccess()">

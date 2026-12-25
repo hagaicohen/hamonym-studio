@@ -2,6 +2,8 @@ import { PaymentMarkComponent, PaymentMarksComponent, Method, checkoutChoices, r
 import { donationLabelColor, donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
+import { DonationResultComponent } from '../../../pages/donation-success/donation-result.component';
+import { DonationStatusResult } from '../../../services/donation.service';
 import { paymentConfirmation } from './payment-confirmation';
 import { Subscription as PaymentSubscription } from 'rxjs';
 import {AmountCardComponent} from '../amount-card.component';
@@ -82,7 +84,7 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
 @Component({
   selector: 'app-checkout-v2',
   standalone: true,
-  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
+  imports: [DonationResultComponent, PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, AmountCardComponent, HmCurrencyPipe, HmMoneyArgPipe, HmMoneyPipe, HmAmountButtonsDirective, CampaignLanguagePickerComponent, HmPublicTextPipe, HmIconComponent, CommonModule, FormsModule, RouterModule, OpenfieldsFormComponent],
   templateUrl: './checkout-v2.component.html',
   styleUrls: ['./checkout-v2.component.css', '../../donation-switch.css'],
 })
@@ -589,7 +591,8 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   //   'paid'       — backend confirmed 'paid' — inline Thank You replaces
   //                  Step 3's content (see the template).
   verifiedMethod?: string | null;
-  paymentState: 'idle' | 'processing' | 'confirming' | 'uncertain' | 'paid' = 'idle';
+  confirmationResult: DonationStatusResult | null = null;
+  paymentState: 'failed' | 'idle' | 'processing' | 'confirming' | 'uncertain' | 'paid' = 'idle';
   // Populated once available (either immediately with 'paid', or via the
   // quiet post-paid poll below) — drives the inline receipt link/action.
   receiptId: string | null = null;
@@ -620,6 +623,8 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   // donation amount in the same checkout isn't a supported flow today (see
   // isRewardMode/chargeAmount's own doc comments), so there is no mixed
   // case to word here yet.
+  get rewardConfirmation(): string { return this.paidSnapshot?.isRewardMode ? this.successMessage : ''; }
+
   get successMessage(): string {
     const snap = this.paidSnapshot;
     const amount = formatMoney(snap?.amount ?? this.chargeAmount, snap?.currency ?? this.currency);
@@ -661,6 +666,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   }
 
   private startPaymentConfirmation(): void {
+    this.confirmationResult = null;
     this.paymentState = 'confirming';
     this.pollConfirmation();
   }
@@ -671,6 +677,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     this.confirmation?.unsubscribe();
     this.confirmation = paymentConfirmation(this.donationService, donationId).subscribe(update => {
       if (this.donationId !== donationId) return;
+      if (update.result || update.snapshot) this.confirmationResult = update.result ?? update.snapshot ?? null;
       if (!update.result) { this.paymentState = update.state === 'uncertain' ? 'uncertain' : 'confirming'; return; }
       const res = update.result;
       if (this.draft.id) this.donationService.clearPayment(this.draft.id, donationId);
@@ -700,7 +707,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
           return;
         }
         if (res.status === 'failed') {
-          this.resetAfterBackendFailure();
+          this.paymentState = 'failed';
           return;
         }
     });
@@ -715,7 +722,11 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     this.donationService.getStatus(donationId).subscribe({
       next: (res) => {
         if (this.donationId !== donationId) return;
-        if (res.receipt_id) { this.receiptId = res.receipt_id; return; }
+        if (res.receipt_id && res.status === 'paid' && res.id === donationId) {
+          this.receiptId = res.receipt_id;
+          this.confirmationResult = res;
+          return;
+        }
         this.receiptPollAttempts++;
         if (this.receiptPollAttempts < this.RECEIPT_POLL_MAX_ATTEMPTS) this.scheduleQuietReceiptPoll(donationId);
       },
@@ -884,6 +895,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
 
   // ── Navigation / close ───────────────────────────────────────────
   goBack(): void {
+    if (this.paymentState === 'failed') { this.resetAfterBackendFailure(); return; }
     if (this.step <= 1 || this.creatingDonation || this.paymentState === 'processing' || this.paymentState === 'paid') return;
     this.confirmation?.unsubscribe();
     this.paymentState = 'idle';

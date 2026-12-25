@@ -593,7 +593,7 @@ exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, c
     Language:       require('./donor-language').cardcomPageLanguage(language),
     ...paymentMethods.lowProfileOptions(!!recurring),
     SuccessRedirectUrl: `${returnBase}/api/donations/return?id=${donationId}&status=success`,
-    CancelRedirectUrl:  `${returnBase}/api/donations/return?id=${donationId}&status=failed`,
+    CancelRedirectUrl:  `${returnBase}/api/donations/return?id=${donationId}&status=cancelled`,
     FailedRedirectUrl:  `${returnBase}/api/donations/return?id=${donationId}&status=failed`,
     // Per-request, not terminal-level (Cardcom's LowProfile API v11) — works
     // the same whether this charge runs on Hamonym's platform terminal or an
@@ -882,7 +882,7 @@ exports.markDonationFailed = markDonationFailed;
 // markDonationPaid) is the sole source of truth for donation state; this
 // function never decides paid/failed and never calls markDonationPaid or
 // markDonationFailed. A cancellation or failure URL may precede the webhook.
-exports.handleReturn = async ({ donationId }) => {
+exports.handleReturn = async ({ donationId, status }) => {
   const { rows: [row] } = await db.query(
     `SELECT d.id, d.status, d.amount, d.currency, c.slug, a.slug AS ambassador_slug
      FROM donations d
@@ -894,7 +894,7 @@ exports.handleReturn = async ({ donationId }) => {
   );
   if (!row) return { notFound: true };
   const frontBase = process.env.FRONTEND_URL || 'http://localhost:4200';
-  return { redirectUrl: frontBase.replace(/\/$/, '') + require('../payment/payment-methods').returnPath(row) };
+  return { redirectUrl: frontBase.replace(/\/$/, '') + require('../payment/payment-methods').returnPath(row, status) };
 };
 
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
@@ -927,6 +927,8 @@ async function getDonationPublicRow(donationId) {
             CASE WHEN d.is_anonymous IS TRUE THEN NULL ELSE d.donor_name END AS donor_name,
             (d.is_anonymous IS FALSE AND d.donor_user_id IS NOT NULL) AS has_account,
             c.id AS campaign_id, c.title AS campaign_title, c.slug AS campaign_slug,
+            (SELECT a.slug FROM campaign_ambassadors a WHERE a.id=d.ambassador_id AND a.campaign_id=d.campaign_id
+              AND a.status='active' AND a.deleted_at IS NULL) AS ambassador_slug,
             c.cover_image_url, e.display_name AS entity_name, e.logo_url AS entity_logo,
             e.ga_measurement_id AS entity_ga_measurement_id,
             r.id AS receipt_id

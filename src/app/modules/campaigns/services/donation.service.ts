@@ -131,6 +131,17 @@ export interface Receipt {
 // value (only ever written by payment.handler.js's webhook/GetLpResult
 // pipeline) — never HandleSubmit's own client-side signal.
 export interface DonationStatusResult {
+  amount?: number | string;
+  currency?: 'ILS' | 'USD' | 'EUR';
+  created_at?: string;
+  campaign_title?: string;
+  campaign_slug?: string;
+  ambassador_slug?: string | null;
+  entity_logo?: string;
+  entity_name?: string;
+  entity_ga_measurement_id?: string;
+  donor_name?: string | null;
+  has_account?: boolean;
   canReturn?: boolean;
   campaign_id?: string;
   verified_payment_method?: string | null;

@@ -1,0 +1,84 @@
+<section dir="rtl" aria-live="polite">
+    @if (unavailable) {
+      <h2 class="success-title">לא מצאנו את פרטי התרומה</h2>
+      <p class="success-subtitle">כדאי לבדוק שהקישור נפתח במלואו.</p>
+    } @else if (donation?.status === 'failed') {
+      <div class="state-icon" aria-hidden="true">!</div>
+      <h2 class="success-title">התשלום לא הושלם</h2>
+      <p class="success-subtitle">אפשר לחזור לקמפיין ולבחור אמצעי תשלום אחר.</p>
+    } @else if (cancelled && donation?.status !== 'paid') {
+      <h2 class="success-title">יצאתם ממסך התשלום</h2>
+      <p class="success-subtitle">טרם התקבל אישור סופי. נמשיך לבדוק אם התשלום הושלם גם לאחר החזרה לקמפיין.</p>
+    } @else if (donation?.status !== 'paid') {
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <h2 class="success-title">אנחנו מאמתים את התרומה שלך</h2>
+      <p class="success-subtitle">{{ campaignTitle }}</p>
+      @if (delayed) {
+        <p class="delay-note">האישור מתעכב. נמשיך לבדוק גם אם תסגרו את הדף. לאחר אישור התרומה נשלח קבלה לדוא״ל שהזנתם. אין צורך לשלם שוב.</p>
+      }
+      <ham-payment-mark [method]="pendingMethod" [label]="true" />
+    } @else {
+    <ham-payment-mark [method]="donation?.verified_payment_method" [label]="true" />
+    <!-- Check icon -->
+    <div class="success-icon">
+      <div class="success-circle">
+        <svg viewBox="0 0 52 52" fill="none">
+          <circle cx="26" cy="26" r="25" stroke="#22c55e" stroke-width="2"/>
+          <path d="M14 26l9 9 15-15" stroke="#22c55e" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Entity logo -->
+    <img *ngIf="donation?.entity_logo" class="success-org-logo"
+         [src]="donation!.entity_logo" [alt]="donation!.entity_name || ''">
+
+    <h2 class="success-title">תודה רבה על תרומתך!</h2>
+    <p class="success-subtitle" *ngIf="campaignTitle">תמיכתך בקמפיין <strong>{{ campaignTitle }}</strong> התקבלה בהצלחה</p>
+
+    @if (rewardMessage) { <p class="success-subtitle">{{ rewardMessage }}</p> }
+    <div class="success-summary">
+      <div class="success-summary-row">
+        <span class="summary-label">סכום התרומה</span>
+        <span class="summary-value summary-amount">{{ formattedAmount }}</span>
+      </div>
+      <div class="success-summary-row" *ngIf="ref">
+        <span class="summary-label">מספר אסמכתא</span>
+        <span class="summary-value summary-ref">{{ ref.slice(0, 8).toUpperCase() }}</span>
+      </div>
+      <div class="success-summary-row">
+        <span class="summary-label">תאריך</span>
+        <span class="summary-value">{{ formattedDate }}</span>
+      </div>
+    </div>
+
+    <a *ngIf="receiptUrl" class="receipt-link-btn" [routerLink]="receiptUrl">
+      <app-icon name="receipt" /> צפייה בקבלה
+    </a>
+    <p class="receipt-pending-note" *ngIf="!receiptUrl">הקבלה תישלח אליך למייל עם הפקתה.</p>
+
+    <div class="create-account-box" *ngIf="showCreateAccountPrompt">
+      <p class="create-account-text">רוצים לשמור את כל התרומות שלכם במקום אחד?</p>
+      <a class="create-account-btn" routerLink="/register" [queryParams]="createAccountQueryParams">צרו אזור אישי בחינם</a>
+    </div>
+
+    <!-- Share -->
+    <div class="success-share">
+      <p class="share-label">שתפו את הקמפיין</p>
+      <div class="share-buttons">
+        <button class="share-btn share-btn--wa" (click)="shareWhatsApp()">
+          <span class="share-icon"><app-icon name="message" /></span> WhatsApp
+        </button>
+        <button class="share-btn share-btn--fb" (click)="shareFacebook()">
+          <span class="share-icon"><app-icon name="facebook" /></span> Facebook
+        </button>
+        <button class="share-btn share-btn--link" (click)="copyLink()">
+          <span class="share-icon"><app-icon name="link" /></span>
+          {{ linkCopied ? 'הועתק!' : 'העתק קישור' }}
+        </button>
+      </div>
+    </div>
+
+    }
+</section>

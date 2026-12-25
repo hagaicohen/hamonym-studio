@@ -1,3 +1,5 @@
+import { DonationResultComponent } from '../pages/donation-success/donation-result.component';
+import { DonationStatusResult } from '../services/donation.service';
 import { PaymentMarkComponent } from '../shared/payment-marks.component';
 import { Component, OnDestroy, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -11,15 +13,13 @@ import { DonationPayload } from '../services/donation.service';
 @Component({
   selector: 'app-studio-embedded-payment',
   standalone: true,
-  imports: [PaymentMarkComponent, OpenfieldsFormComponent],
+  imports: [DonationResultComponent, PaymentMarkComponent, OpenfieldsFormComponent],
   template: `
-    <ham-payment-mark [method]="state() === 'paid' ? verifiedMethod() : session().paymentMethod" [label]="true" />
-    @if (state() === 'paid') {
-      <section class="payment-result" role="status"><strong>התשלום התקבל בהצלחה</strong><p>תודה על התמיכה בקמפיין.</p></section>
-    } @else if (state() === 'failed') {
-      <section class="payment-result" role="alert"><strong>התשלום לא הושלם</strong><p>אפשר לחזור לפרטים ולנסות שוב.</p></section>
+    @if (submitted()) {
+      <ham-donation-result [donation]="result()" [pendingMethod]="session().paymentMethod || null"
+        [delayed]="state() === 'uncertain'" />
     } @else {
-      @if (!hideFields()) {
+      <ham-payment-mark [method]="session().paymentMethod" [label]="true" />
         <app-openfields-form [lowProfileId]="session().lowProfileId || ''"
           [cardOwnerName]="donor().name" [cardOwnerEmail]="donor().email" [cardOwnerPhone]="donor().phone" />
         <button type="button" class="pay" [disabled]="busy() || submitted() || !fields()?.isReady" (click)="pay()">{{ busy() ? 'התשלום מתבצע…' : submitted() ? 'ממתינים לאישור התשלום' : 'בצע תשלום מאובטח' }}</button>
@@ -27,8 +27,6 @@ import { DonationPayload } from '../services/donation.service';
         @if (!mixed() && !recurring() && !submitted() && !busy() && session().paymentMethods?.includes('card')) {
           <details><summary>תשלום בדף המאובטח של CardCom</summary><p>אפשר להמשיך לאותו תשלום בחלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
         }
-      } @else { <p role="status">בודקים את אישור התשלום מול השרת… תרומה חדשה היא חיוב נפרד.</p> }
-      @if (state() === 'uncertain') { <p role="status">לאחר השלמת התשלום בטופס אפשר לבדוק את האישור כאן. התשלום עדיין עשוי להתקבל. תרומה חדשה היא חיוב נפרד.</p><button type="button" (click)="recheck()">בדוק אישור תשלום</button> }
     }
   `,
   styles: [`
@@ -45,9 +43,9 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   readonly locked = output<boolean>();
   readonly state = signal<PaymentConfirmation['state']>('confirming');
   readonly mixed = input(false);
-  readonly verifiedMethod = signal<string | null>(null);
+  readonly result = signal<DonationStatusResult | null>(null);
   readonly submitted = signal(false);
-  readonly hideFields = signal(false);
+
   readonly busy = signal(false);
   readonly error = signal('');
   readonly fields = viewChild(OpenfieldsFormComponent);
@@ -78,7 +76,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
       this.locked.emit(false);
       return;
     }
-    this.hideFields.set(accepted);
+
     this.submitted.set(true);
     this.watch();
   }
@@ -104,21 +102,11 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     this.subscription?.unsubscribe();
     this.subscription = paymentConfirmation(this.api, this.session().donationId).subscribe(result => {
       if (result.result) this.api.clearPayment(this.session().campaignId, this.session().donationId);
-      if (result.result?.status === 'paid') this.verifiedMethod.set(result.result.verified_payment_method ?? null);
+      if (result.result || result.snapshot) this.result.set(result.result ?? result.snapshot ?? null);
       this.state.set(result.state);
       this.locked.emit(false);
       this.changed.emit(result.state);
     });
-  }
-
-  async recheck(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    const { campaignId, donationId } = this.session();
-    try { await this.api.checkAttempt(campaignId, donationId); }
-    catch { this.error.set('לא התקבל אישור סופי. אפשר לבדוק שוב.'); }
-    finally { this.busy.set(false); }
-    this.watch();
   }
 
   ngOnDestroy(): void { this.destroyed = true; this.subscription?.unsubscribe(); }

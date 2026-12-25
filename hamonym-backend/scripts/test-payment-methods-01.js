@@ -130,4 +130,15 @@ assert.ok(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:'Un
 assert.deepEqual(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:'CreditCard'}).reasons,[]);
 for(const vector of ['ApplePay','GooglePay','Bit','PayPal'])
   assert.ok(validateMonthly({TokenInfo:{Token:'present'},ExternalPaymentVector:vector}).reasons.includes('unsupported_recurring_method'));
+for (const [vector, method] of Object.entries({'Apple Pay':'apple_pay','Google Pay':'google_pay',PayPal:'paypal',CardcomBit:'bit','Credit Card':'card'})) {
+  const result={...parsed, TerminalNumber:123, Operation:'ChargeOnly', ExternalPaymentVector:vector};
+  const allow={...donation,allowed_payment_methods:[method]};
+  const verify=r=>verifyAttempt(allow,r,{terminalNumber:123},{},'test');
+  assert.equal(verify(result).method,method);
+  assert.deepEqual(verify(result).reasons,[]);
+  assert.ok(verify({...result,TranzactionInfo:{ExternalPaymentVector:method==='card'?'Bit':'CreditCard'}}).reasons.includes('conflicting_payment_vectors'));
+}
+for(const vector of ['NoneOrUnknown','3DS',null,['Bit']]) assert.equal(methodOf({ExternalPaymentVector:vector}).method,'unknown');
+assert.match(returnPath({...returned,status:'pending'},'cancelled'),/return=cancelled/);
+assert.doesNotMatch(returnPath({...returned,status:'paid'},'cancelled'),/cancelled/);
 console.log('Payment method policies and exact transaction IDs PASS');
