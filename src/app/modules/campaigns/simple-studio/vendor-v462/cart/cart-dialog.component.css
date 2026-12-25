@@ -85,3 +85,31 @@
   display:flex; align-items:center; justify-content:center; text-align:center;
   padding:0 8px;
 }
+
+/* Keep donor fields inside the drawer and readable when iOS focuses them. */
+@media (max-width:600px), (pointer:coarse) and (orientation:landscape) and (max-height:500px) {
+  .ham-cart-form {
+    grid-template-columns:minmax(0, 1fr);
+    gap:12px;
+  }
+  .ham-cart-form > * { min-inline-size:0; }
+  .ham-cart-form > label:not(.ham-cart-private) {
+    grid-template-columns:minmax(0, 1fr);
+    font-size:14px;
+    line-height:1.5;
+  }
+  .ham-cart-form > label > :is(input:not([type="checkbox"]), textarea) {
+    box-sizing:border-box;
+    min-inline-size:0;
+    max-inline-size:100%;
+    block-size:auto;
+    font-size:16px;
+    font-weight:400;
+    line-height:1.5;
+    scroll-margin-block:16px;
+  }
+  .ham-cart-form > label > input:is([type="email"], [type="tel"]) {
+    direction:ltr;
+    text-align:right;
+  }
+}
