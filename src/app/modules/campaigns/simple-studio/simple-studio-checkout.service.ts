@@ -127,12 +127,15 @@ export class SimpleStudioCheckoutService {
         const dedication = note?.trim() || undefined;
         if (dedication && dedication.length > DONATION_DEDICATION_MAX_LENGTH) throw new Error('הברכה ארוכה מדי.');
         const previous = await this.donations.previousPayment(campaign.id!);
-        if (previous) throw new Error(previous === 'paid' ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.' : 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
+        if (previous) throw new Error(previous === 'paid' ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.' : 'ניסיון התשלום הקודם עדיין פתוח או ממתין לאישור. כדי למנוע חיוב כפול, נסו שוב לאחר סיום התשלום או פקיעת הקישור.');
         const terms = JSON.stringify({ entries, donor, ambassadorId, cartHasRecurring, paymentMethod });
         if (existing) {
-          const status = await firstValueFrom(this.donations.getStatus(existing.session.donationId).pipe(takeUntil(cancelled)));
-          if (status.status === 'paid' && existing.terms === terms) throw new Error('התשלום כבר הושלם. אין לבצע אותו שוב.');
-          if (status.status !== 'failed' && status.status !== 'paid') {
+          const status = await this.donations.checkAttempt(campaign.id!, existing.session.donationId);
+          if (status.status === 'paid') {
+            existing = undefined;
+            throw new Error('התשלום כבר הושלם. יש לבדוק את הסל לפני תרומה נוספת.');
+          }
+          if (status.status !== 'failed') {
             if (existing.terms !== terms || existing.note !== dedication) throw new Error('קיים תשלום שטרם הושלם. יש להשלים או לברר אותו לפני שינוי פרטי התרומה.');
             return existing.session;
           }

@@ -48,6 +48,21 @@ function getDonationErrorMessage(error) {
   }
 }
 
+exports.recheckAttempt = async (req,res) => {
+  const id = req.params.id;
+  const campaign = req.body?.campaignId;
+  const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  if (!uuid.test(id) || typeof campaign !== 'string' || !uuid.test(campaign)) return res.sendStatus(400);
+  res.set('Cache-Control','no-store');
+  try {
+    const state = await require('../payment/checkout-retry').recheck(id,campaign);
+    if (!state) return res.sendStatus(404);
+    return res.json(state);
+  } catch {
+    return res.status(503).json({error:'לא ניתן לאמת את סטטוס התשלום כרגע. יש להמתין לפני ניסיון נוסף.'});
+  }
+};
+
 exports.getDonationPublic = async (req, res) => {
   try {
     const donation = await donationsService.getDonationPublic(req.params.id);

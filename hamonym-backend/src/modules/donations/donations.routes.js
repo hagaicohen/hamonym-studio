@@ -8,6 +8,7 @@ const { requireEntityOwnership } = require('../../middleware/entity-permission.m
 router.post('/',                          controller.donationTerms, controller.createDonation);
 router.get('/return',                     controller.handleReturn);
 router.get('/currencies',                 controller.getCurrencies);
+router.post('/public/:id/recheck',        controller.recheckAttempt);
 router.get('/public/:id',                 controller.getDonationPublic);
 router.get('/campaign/:slug/donors',      controller.getCampaignDonors);
 router.get('/campaign/:slug/live',        controller.getLiveDonations);

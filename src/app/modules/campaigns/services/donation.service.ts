@@ -131,6 +131,7 @@ export interface Receipt {
 // value (only ever written by payment.handler.js's webhook/GetLpResult
 // pipeline) — never HandleSubmit's own client-side signal.
 export interface DonationStatusResult {
+  campaign_id?: string;
   verified_payment_method?: string | null;
   id: string;
   status: 'pending' | 'paid' | 'failed' | string;
@@ -275,12 +276,22 @@ export class DonationService {
     }
   }
 
+  async checkAttempt(campaignId: string, id: string): Promise<DonationStatusResult> {
+    const result = await firstValueFrom(this.getStatus(id));
+    if (result.id !== id || result.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
+    if (result.status !== 'pending') return result;
+    const checked = await firstValueFrom(this.http.post<DonationStatusResult>(
+      this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId}));
+    if (checked.id !== id || checked.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
+    return checked;
+  }
+
   async previousPayment(campaignId: string): Promise<'pending' | 'paid' | null> {
     try {
       const id = localStorage.getItem(this.pendingPaymentKey(campaignId));
       if (!id) return null;
-      const result = await firstValueFrom(this.getStatus(id));
-      if (result.id !== id) return 'pending';
+      const result = await this.checkAttempt(campaignId, id);
+      if (localStorage.getItem(this.pendingPaymentKey(campaignId)) !== id) return 'pending';
       if (result.status === 'paid' || result.status === 'failed') {
         if (result.status === 'paid') this.confirmRedirect(campaignId, id);
         else this.clearPayment(campaignId, id);

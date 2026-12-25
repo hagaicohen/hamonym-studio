@@ -162,7 +162,18 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         @if (paymentState() === 'failed') { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
         @else { <button class="ham-cart-secondary" type="button" (click)="close()">{{ paymentState() === 'paid' ? 'חזרה לקמפיין' : 'סגירה וחזרה לקמפיין' }}</button> }
       } @else {
-        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()"><ham-payment-mark [method]="selectedMethod()" [decorative]="true" /> @if (submitting()) { <span class="ham-payment-spinner" aria-hidden="true"></span> מכין תשלום מאובטח… } @else if (selectedMethod()) { לתשלום באמצעות {{ methodLabel() }} } @else { המשך לתשלום <span>←</span> }</button>
+        <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()"><span class="ham-finish-mark" [class.empty]="!selectedMethod()">
+            <ham-payment-mark [method]="selectedMethod()" [decorative]="true" />
+          </span>
+          <span class="ham-finish-label">
+            @if (submitting()) { מכין תשלום מאובטח… }
+            @else if (selectedMethod()) { לתשלום באמצעות <bdi>{{ methodLabel() }}</bdi> }
+            @else { המשך לתשלום }
+          </span>
+          <span class="ham-finish-state" aria-hidden="true">
+            @if (submitting()) { <span class="ham-payment-spinner"></span> }
+            @else if (!selectedMethod()) { ← }
+          </span></button>
       }
     </footer>
   </div>
