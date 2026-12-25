@@ -68,7 +68,7 @@ for (const extra of [{ResponseCode:0},{ResponseCode:1},{TerminalNumber:200},{Low
  created_at timestamptz,updated_at timestamptz,completed_at timestamptz,provider_reference text,recurring_instruction_id text,failure_reason text);
  CREATE TABLE receipts(donation_id text);
  CREATE TABLE donation_settlement_evidence(donation_id text);
- CREATE TABLE reconciliation_findings(subject_type text,subject_id text,resolved_at timestamptz);
+ CREATE TABLE reconciliation_findings(subject_type text,subject_id text,resolved_at timestamptz,job_name text,finding_type text,details jsonb);
  CREATE TABLE recurring_instructions(id text,status text,cardcom_recurring_id text);
  INSERT INTO donations VALUES('a','c','pending','p','t','ChargeOnly',NULL,now()-interval '2 days');
  INSERT INTO donations VALUES('b','c','paid','p','t','ChargeOnly',NULL,now()-interval '2 days');`);
@@ -84,6 +84,8 @@ for (const extra of [{ResponseCode:0},{ResponseCode:1},{TerminalNumber:200},{Low
  await recordProfileTiming(db,'new',liveRef,'he');
  await recordProfileTiming(db,'unknown',liveRef,'en');
  await assert.rejects(recordProfileTiming(db,'new',liveRef,'en'),/unavailable/);
+ const {interval}=require('../src/modules/payment/checkout-followup');
+ assert.ok(interval(30)<interval(700) && interval(700)<interval(4000));
  const stampRow = async id=>(await db.query(lookup,[id,'c'])).rows[0];
  const saved = await stampRow('new');
  assert.equal(saved.lp_page_language,'he');
@@ -98,6 +100,12 @@ for (const extra of [{ResponseCode:0},{ResponseCode:1},{TerminalNumber:200},{Low
  assert.equal(elapsed.status,'pending');
  console.log('PASS migration 097, legacy insert, preserved history, immutable write path, elapsed pending, unknown timeout');
  const args=['a','c','p','t'];
+ await db.exec(`INSERT INTO reconciliation_findings VALUES ('donation','a',NULL,'payment_verification_gate','gate_v1_mismatch',
+ '{"reasons":["unverified_payment_vector","method_not_permitted_for_attempt"]}')`);
+ assert.equal((await stampRow('a')).no_other_hold,true);
+ await db.exec("INSERT INTO reconciliation_findings VALUES ('donation','a',NULL)");
+ assert.equal((await stampRow('a')).no_other_hold,false);
+ await db.exec("DELETE FROM reconciliation_findings WHERE subject_id='a'");
  const read=async()=> (await db.query(lookup,args.slice(0,2))).rows[0];
  assert.equal(canReturn(await read(),await read()),false);
  assert.equal((await read()).status,'pending');

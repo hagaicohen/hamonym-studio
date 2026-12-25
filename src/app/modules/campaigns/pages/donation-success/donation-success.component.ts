@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { firstValueFrom, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -7,7 +8,8 @@ import { environment } from '../../../../../environments/environment';
 import { AppLoaderService } from '../../../../core/services/app-loader.service';
 import { AnalyticsService } from '../../../../core/services/analytics.service';
 import { DonationService } from '../../services/donation.service';
-
+
+
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { formatMoney } from '../../utils/donation-currency';
 import { PaymentMarkComponent } from '../../shared/payment-marks.component';
@@ -35,7 +37,7 @@ interface DonationResult {
   standalone: true,
   imports: [PaymentMarkComponent, HmIconComponent, CommonModule, RouterModule],
   templateUrl: './donation-success.component.html',
-  styleUrls: ['./donation-success.component.css', '../../shared/payment-status-action.css'],
+  styleUrls: ['./donation-success.component.css'],
 })
 export class DonationSuccessComponent implements OnInit, OnDestroy {
   private route  = inject(ActivatedRoute);
@@ -47,11 +49,12 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
   private analytics = inject(AnalyticsService);
   private donationService = inject(DonationService);
 
-  // Poll briefly for the verified result. Redirect parameters never prove success.
-  private statusPollTimer: ReturnType<typeof setTimeout> | null = null;
-  private statusPollAttempts = 0;
-  private readonly STATUS_POLL_INTERVAL_MS = 3000;
-  private readonly STATUS_POLL_MAX_ATTEMPTS = 20; // ~60s of quiet, invisible retrying
+  private timer?: ReturnType<typeof setTimeout>;
+  private stopped = false;
+  private startedAt = Date.now();
+  private nextVerification = 0;
+  delayed = false;
+  unavailable = false;
 
   slug       = '';
   ref        = '';
@@ -61,7 +64,7 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
   // ?currency= until then). Absent = ILS.
   currency   = 'ILS';
   donation: DonationResult | null = null;
-  loading    = true;
+
   linkCopied = false;
 
   ngOnInit(): void {
@@ -88,32 +91,44 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
 
     this.slug   = this.route.snapshot.paramMap.get('slug') || '';
     this.ref    = this.route.snapshot.queryParamMap.get('ref')    || '';
-    this.amount = parseFloat(this.route.snapshot.queryParamMap.get('amount') || '0');
-    this.currency = this.route.snapshot.queryParamMap.get('currency') || 'ILS';
+    this.title.setTitle('אימות התרומה | המונים');
+    this.loader.hide();
+    if (!this.ref) { this.unavailable = true; return; }
+    this.pendingMethod = this.donationService.pendingMethod(this.ref);
+    void this.refresh();
+  }
 
-    this.title.setTitle('בדיקת מצב התשלום');
-    if (this.ref) {
-      this.pendingMethod = this.donationService.pendingMethod(this.ref);
-      this.http.get<DonationResult>(`${environment.apiUrl}/api/donations/public/${encodeURIComponent(this.ref)}`)
-        .subscribe({
-          next: (d) => {
-            this.donation = d;
-            this.amount   = parseFloat(String(d.amount));
-            this.currency = d.currency || 'ILS';
-            this.slug = d.campaign_slug;
-            this.loading  = false;
-            this.loader.hide();
-
-            if (d.status === 'paid') this.onPaid(d);
-            else if (d.status === 'failed') this.donationService.clearPayment(d.campaign_id, d.id);
-            else this.scheduleQuietStatusPoll();
-          },
-          error: () => { this.loading = false; this.loader.hide(); },
-        });
-    } else {
-      this.loading = false;
-      this.loader.hide();
+  private async refresh(): Promise<void> {
+    const read = () => firstValueFrom(this.http.get<DonationResult>(
+      environment.apiUrl + '/api/donations/public/' + encodeURIComponent(this.ref)
+    ).pipe(timeout(12000)));
+    try {
+      let d = await read();
+      if (this.stopped) return;
+      if (d.id !== this.ref) { this.unavailable = true; return; }
+      this.donation = d;
+      this.slug = d.campaign_slug;
+      if (d.status === 'pending' && Date.now() >= this.nextVerification) {
+        this.nextVerification = Date.now() + (this.delayed ? 60000 : 12000);
+        const status = await this.donationService.checkAttempt(d.campaign_id, d.id);
+        if (this.stopped) return;
+        if (status.status !== 'pending') d = await read();
+      }
+      if (this.stopped || d.id !== this.ref) return;
+      this.donation = d;
+      this.amount = Number(d.amount);
+      this.currency = d.currency || 'ILS';
+      if (d.status === 'paid') return this.onPaid(d);
+      if (d.status === 'failed') {
+        this.title.setTitle('התשלום לא הושלם | המונים');
+        return this.donationService.clearPayment(d.campaign_id, d.id);
+      }
+    } catch (error: any) {
+      if (error?.status === 404 && !this.donation) { this.unavailable = true; return; }
     }
+    if (this.stopped) return;
+    this.delayed = Date.now() - this.startedAt >= 25000;
+    this.timer = setTimeout(() => void this.refresh(), this.delayed ? 15000 : 3000);
   }
 
   private onPaid(d: DonationResult): void {
@@ -127,40 +142,9 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
     });
   }
 
-  checking = false;
-  async recheck(): Promise<void> {
-    if (this.checking || !this.donation || this.donation.status !== 'pending') return;
-    this.checking = true;
-    if (this.statusPollTimer) clearTimeout(this.statusPollTimer);
-    try { await this.donationService.checkAttempt(this.donation.campaign_id, this.ref); }
-    catch { /* Still uncertain. Refresh only the persisted result. */ }
-    finally { this.checking = false; }
-    this.pollQuietStatus();
-  }
-
   ngOnDestroy(): void {
-    if (this.statusPollTimer) clearTimeout(this.statusPollTimer);
-  }
-
-  private scheduleQuietStatusPoll(): void {
-    this.statusPollTimer = setTimeout(() => this.pollQuietStatus(), this.STATUS_POLL_INTERVAL_MS);
-  }
-
-  private pollQuietStatus(): void {
-    if (!this.ref) return;
-    this.donationService.getStatus(this.ref).subscribe({
-      next: (res) => {
-        if (this.donation) this.donation = { ...this.donation, status: res.status, receipt_id: res.receipt_id, verified_payment_method: res.verified_payment_method };
-        if (this.donation && res.status === 'paid') return this.onPaid(this.donation);
-        if (this.donation && res.status === 'failed') return this.donationService.clearPayment(this.donation.campaign_id, this.ref);
-        this.statusPollAttempts++;
-        if (this.statusPollAttempts < this.STATUS_POLL_MAX_ATTEMPTS) this.scheduleQuietStatusPoll();
-      },
-      error: () => {
-        this.statusPollAttempts++;
-        if (this.statusPollAttempts < this.STATUS_POLL_MAX_ATTEMPTS) this.scheduleQuietStatusPoll();
-      },
-    });
+    this.stopped = true;
+    clearTimeout(this.timer);
   }
 
   get formattedAmount(): string {

@@ -65,6 +65,7 @@ exports.recheckAttempt = async (req,res) => {
 
 exports.getDonationPublic = async (req, res) => {
   try {
+    res.set('Cache-Control','no-store');
     const donation = await donationsService.getDonationPublic(req.params.id);
     if (!donation) return res.status(404).json({ error: 'Not found' });
     res.json(donation);

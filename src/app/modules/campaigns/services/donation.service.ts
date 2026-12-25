@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 export interface Donor {
@@ -263,11 +263,11 @@ export class DonationService {
   }
 
   async checkAttempt(campaignId: string, id: string): Promise<DonationStatusResult> {
-    const result = await firstValueFrom(this.getStatus(id));
+    const result = await firstValueFrom(this.getStatus(id).pipe(timeout(12000)));
     if (result.id !== id || result.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
     if (result.status !== 'pending') return result;
     const checked = await firstValueFrom(this.http.post<DonationStatusResult>(
-      this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId}));
+      this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId}).pipe(timeout(38000)));
     if (checked.id !== id || checked.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
     return checked;
   }

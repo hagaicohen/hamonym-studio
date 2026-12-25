@@ -311,6 +311,11 @@ const server = app.listen(
       `Server running on port ${PORT}`
     );
 
+    // Only donor confirmation runs independently of unrelated operational jobs.
+    if (!sandboxEnabled() && paymentMode() === 'live') {
+      require('./modules/payment/checkout-followup').start();
+    }
+
     // Off by default — see docs/CARDCOM_OPERATIONAL_PROCESSES.md Part י'.
     // No runOnInit: jobs wait for their own next scheduled tick rather than
     // firing on every server start/deploy.

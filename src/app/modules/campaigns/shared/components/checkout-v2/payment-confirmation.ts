@@ -6,19 +6,20 @@ export interface PaymentConfirmation {
   result?: DonationStatusResult;
 }
 
-/** Checkout V2's bounded foreground/background polling, shared by both checkout presentations. */
+/** Checkout V2's paced foreground/background polling, shared by both checkout presentations. */
 export function paymentConfirmation(api: DonationService, donationId: string): Observable<PaymentConfirmation> {
   return new Observable(observer => {
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let nextVerification = 0;
     const requests = new Subscription();
     const schedule = () => {
       if (observer.closed) return;
       attempts++;
       const foreground = attempts < 15;
       observer.next({ state: foreground ? 'confirming' : 'uncertain' });
-      if (attempts >= 63) { observer.complete(); return; }
-      timer = setTimeout(poll, foreground ? 1000 : 5000);
+
+      timer = setTimeout(poll, foreground ? 1500 : 15000);
     };
     const poll = () => {
       if (observer.closed) return;
@@ -28,7 +29,13 @@ export function paymentConfirmation(api: DonationService, donationId: string): O
           if (result.status === 'paid' || result.status === 'failed') {
             observer.next({ state: result.status, result });
             observer.complete();
-          } else schedule();
+           } else {
+            if (result.status === 'pending' && result.campaign_id && Date.now() >= nextVerification) {
+              nextVerification = Date.now() + (attempts < 15 ? 12000 : 60000);
+              void api.checkAttempt(result.campaign_id, donationId).catch(() => undefined);
+            }
+            schedule();
+          }
         },
         // A network failure is an unknown outcome, never permission to retry a charge.
         error: schedule

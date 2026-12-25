@@ -5,7 +5,7 @@ const returned = {id:'d',slug:'JERUSALEM',amount:'15.00',currency:'ILS',ambassad
 for (const status of ['pending','paid']) {
   assert.equal(returnPath({...returned,status}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&a=a%26b');
 }
-assert.equal(returnPath({...returned,status:'failed'}),'/campaigns/JERUSALEM/view?payment=failed&a=a%26b');
+assert.equal(returnPath({...returned,status:'failed'}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&a=a%26b');
 assert.equal(returnPath({...returned,currency:'USD',ambassador_slug:null}),'/campaigns/JERUSALEM/success?ref=d&amount=15.00&currency=USD');
 const parse = require('../src/modules/payment/cardcom/parse-lp-result');
 const parsed = parse('{"TranzactionId":9223372036854775807,"Note":"12345678901234567890","Amount":10.5}');
@@ -23,7 +23,7 @@ assert.ok(check({}, {TranzactionId:31}).length);
 assert.ok(check({}, {}, 'live').length);
 assert.deepEqual(verifyAttempt({}, {}, {}, {}, 'test').reasons, []);
 for (const [vector,method] of Object.entries({ApplePay:'apple_pay',GooglePay:'google_pay',
-  Bit:'bit',PayPal:'paypal',CreditCard:'card','3DS':'unknown',Unspecified:'unknown'})) {
+  Bit:'bit',CardcomBit:'bit',PayPal:'paypal',CreditCard:'card','3DS':'unknown',Unspecified:'unknown'})) {
   assert.equal(methodOf({TranzactionInfo:{ExternalPaymentVector:vector}}).method,method);
 }
 assert.equal(methodOf({ExternalPaymentVector:'PayPal'}).channel,'paypal');
@@ -53,12 +53,17 @@ assert.equal(lowProfileOptions(false).Operation,'ChargeOnly');
 assert.equal(lowProfileOptions(false).AdvancedDefinition.MaxNumOfPayments,1);
 assert.equal(redirectUrl('https://secure.cardcom.solutions/checkout'),'https://secure.cardcom.solutions/checkout');
 for (const invalid of ['http://secure.cardcom.solutions','https://secure.cardcom.solutions.example','https://user@secure.cardcom.co.il']) assert.throws(()=>redirectUrl(invalid));
-for(const [vector,name] of Object.entries({PayPal:'paypal',GooglePay:'google_pay',ApplePay:'apple_pay',Bit:'bit'})) {
+for(const [vector,name] of Object.entries({PayPal:'paypal',GooglePay:'google_pay',ApplePay:'apple_pay',Bit:'bit',CardcomBit:'bit'})) {
   const result={...parsed,TerminalNumber:123,Operation:'ChargeOnly',ExternalPaymentVector:vector};
   const permit={...donation,allowed_payment_methods:['card',name]};
   const verify=(r)=>verifyAttempt(permit,r,{terminalNumber:123},{},'test');
   assert.ok(verify({...result,ExternalPaymentVector:'Unmapped'}).reasons.includes('unverified_payment_vector'));
   assert.deepEqual(verify(result).reasons,[]);
+  if (vector === 'CardcomBit') {
+    const direct = verifyAttempt({...donation,allowed_payment_methods:['bit']},result,{terminalNumber:123},{},'test');
+    assert.deepEqual(direct.reasons,[]);
+    assert.equal(direct.method,'bit');
+  }
   assert.ok(check(result).includes('method_not_permitted_for_attempt'));
   assert.ok(verify({...result,TranzactionInfo:{IsRefund:true}}).reasons.includes('not_a_charge'));
   if(['bit','google_pay'].includes(name)) assert.ok(verify({...result,TranzactionInfo:{NumberOfPayments:2}}).reasons.includes('unsupported_installments'));

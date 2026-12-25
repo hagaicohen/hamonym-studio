@@ -1,20 +1,22 @@
 <div class="success-page" dir="rtl">
 
-  <div class="success-card" *ngIf="!loading">
-
-    @if (donation?.status !== 'paid') {
-      <ham-payment-mark [method]="pendingMethod" [label]="true" />
-      <h1 class="success-title">{{ donation?.status === 'failed' ? 'התשלום לא הושלם' : 'טרם התקבל אישור לתשלום' }}</h1>
-      @if (donation?.status !== 'failed') {
-        <div class="success-subtitle" role="status">
-          התשלום עדיין עשוי להתקבל. תרומה חדשה היא חיוב נפרד.
-          @if (donation?.status === 'pending') {
-            <button type="button" class="payment-status-action" [disabled]="checking" [attr.aria-busy]="checking" (click)="recheck()">
-              <app-icon name="refresh" [size]="16" /> בדיקת מצב התשלום
-            </button>
-          }
-        </div>
+  <main class="success-card" aria-live="polite">
+    <img class="brand" src="/logo-hamonym.svg" alt="המונים">
+    @if (unavailable) {
+      <h1 class="success-title">לא מצאנו את פרטי התרומה</h1>
+      <p class="success-subtitle">כדאי לבדוק שהקישור נפתח במלואו.</p>
+    } @else if (donation?.status === 'failed') {
+      <div class="state-icon" aria-hidden="true">!</div>
+      <h1 class="success-title">התשלום לא הושלם</h1>
+      <p class="success-subtitle">אפשר לחזור לקמפיין ולבחור אמצעי תשלום אחר.</p>
+    } @else if (donation?.status !== 'paid') {
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <h1 class="success-title">אנחנו מאמתים את התרומה שלך</h1>
+      <p class="success-subtitle">{{ campaignTitle }}</p>
+      @if (delayed) {
+        <p class="delay-note">האישור מתעכב. נמשיך לבדוק גם אם תסגרו את הדף. לאחר אישור התרומה נשלח קבלה לדוא״ל שהזנתם. אין צורך לשלם שוב.</p>
       }
+      <ham-payment-mark [method]="pendingMethod" [label]="true" />
     } @else {
     <ham-payment-mark [method]="donation?.verified_payment_method" [label]="true" />
     <!-- Check icon -->
@@ -82,11 +84,6 @@
     <!-- Back -->
     <button class="back-btn" (click)="backToCampaign()">חזרה לדף הקמפיין</button>
 
-  </div>
-
-  <!-- Loading -->
-  <div class="success-loading" *ngIf="loading">
-    <div class="loading-spinner"></div>
-  </div>
+  </main>
 
 </div>

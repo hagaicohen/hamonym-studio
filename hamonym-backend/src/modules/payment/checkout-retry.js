@@ -83,10 +83,16 @@ function incomplete(row, result, terminal) {
     result.PendingReason == null && !result.ExternalPaymentVector;
 }
 
+// Only the obsolete bit spelling mismatch can be re-evaluated. Never clear
+// another reconciliation hold, or accept a checkout selection as payment proof.
+const bitMismatch = `job_name='payment_verification_gate' AND finding_type='gate_v1_mismatch'
+  AND (details->'reasons')::jsonb='["unverified_payment_vector","method_not_permitted_for_attempt"]'::jsonb`;
 const lookup = `SELECT d.id,d.campaign_id,d.status,d.payment_terminal_ref,d.expected_operation,
   d.created_at,d.lp_requested_at,d.lp_page_language,d.lp_timeout_minutes,d.completed_at,d.low_profile_id,d.provider_reference,d.recurring_instruction_id,
   EXTRACT(EPOCH FROM now()-COALESCE(d.lp_requested_at,d.created_at)) AS age_seconds,
   EXISTS(SELECT 1 FROM reconciliation_findings WHERE subject_type='donation' AND subject_id=d.id AND resolved_at IS NULL) AS held,
+  NOT EXISTS(SELECT 1 FROM reconciliation_findings WHERE subject_type='donation' AND subject_id=d.id
+    AND resolved_at IS NULL AND (${bitMismatch}) IS NOT TRUE) AS no_other_hold,
   EXISTS(SELECT 1 FROM receipts WHERE donation_id=d.id) OR
   EXISTS(SELECT 1 FROM donation_settlement_evidence WHERE donation_id=d.id) AS settled,
   EXISTS(SELECT 1 FROM recurring_instructions WHERE id=d.recurring_instruction_id
@@ -125,10 +131,24 @@ async function verify(id, campaignId) {
   const result = await provider.getLpResult({...credentials,lowProfileId:row.low_profile_id});
   const diagnostic = matches(row,result,credentials.terminalNumber) && pendingDiagnostic(result);
   if (diagnostic?.hasReason) console.info('[checkout] CardCom pending attempt', diagnostic);
-  if (result?.ResponseCode === 0 && !row.held && !row.settled && !row.provider_reference && !row.completed_at) {
+  let original;
+  if (row.held && row.no_other_hold && result?.ResponseCode === 0 &&
+      result.ExternalPaymentVector === 'CardcomBit' && matches(row,result,credentials.terminalNumber)) {
+    original = (await db.query(`SELECT raw_payload FROM cardcom_webhook_events
+      WHERE raw_payload->>'ReturnValue'=$1 AND raw_payload->>'LowProfileId'=$2
+      AND raw_payload->>'TranzactionId'=$3 AND processed_at IS NOT NULL AND error IS NULL LIMIT 1`,
+      [id,row.low_profile_id,String(result.TranzactionId)])).rows[0]?.raw_payload;
+  }
+  if (result?.ResponseCode === 0 && (!row.held || original) && !row.settled && !row.provider_reference && !row.completed_at) {
     // Same recovery path as the stale donation job. Re-fetch and run every
     // verification gate before accepting a result, including recurring signup.
-    await require('./handlers/payment.handler').handle({ReturnValue:id, LowProfileId:row.low_profile_id});
+    const outcome = await require('./handlers/payment.handler').handle(original || {ReturnValue:id, LowProfileId:row.low_profile_id});
+    if (original && ['paid','already_paid'].includes(outcome.outcome)) {
+      await db.query(`UPDATE reconciliation_findings SET resolved_at=NOW(),resolved_by='system'
+        WHERE subject_type='donation' AND subject_id=$1 AND resolved_at IS NULL AND ${bitMismatch}
+        AND EXISTS(SELECT 1 FROM donations WHERE id=$1 AND status='paid' AND verified_payment_method='bit'
+          AND provider_reference=$2)`,[id,String(result.TranzactionId)]);
+    }
   } else if (incomplete(row,result,credentials.terminalNumber)) {
     const fresh = await read();
     return {...view(fresh), canReturn:canReturn(row, fresh)};

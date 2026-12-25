@@ -59,15 +59,11 @@ function checkoutUrl(route, response) {
 function returnPath(row) {
   const campaign = '/campaigns/' + encodeURIComponent(row.slug);
   const params = new URLSearchParams();
-  if (row.status === 'failed') {
-    params.set('payment', 'failed');
-  } else {
-    params.set('ref', row.id);
-    params.set('amount', row.amount);
-    if (row.currency && row.currency !== 'ILS') params.set('currency', row.currency);
-  }
+  params.set('ref', row.id);
+  params.set('amount', row.amount);
+  if (row.currency && row.currency !== 'ILS') params.set('currency', row.currency);
   if (row.ambassador_slug) params.set('a', row.ambassador_slug);
-  return campaign + (row.status === 'failed' ? '/view?' : '/success?') + params.toString();
+  return campaign + '/success?' + params.toString();
 }
 
 function lowProfileOptions(recurring) {
@@ -165,7 +161,7 @@ async function safeStatus(db, entityId, context = {}) {
 
 function methodOf(result) {
   const vector = result.ExternalPaymentVector ?? result.TranzactionInfo?.ExternalPaymentVector;
-  const method = new Map([['applepay','apple_pay'],['googlepay','google_pay'],['bit','bit'],
+  const method = new Map([['applepay','apple_pay'],['googlepay','google_pay'],['bit','bit'],['cardcombit','bit'],
     ['paypal','paypal'],['card','card'],['creditcard','card']]).get(
     String(vector ?? '').toLowerCase().replace(/[ _-]/g,'')) || 'unknown';
   return {method, channel: method === 'paypal' ? 'paypal' : method === 'unknown' ? null : 'cardcom'};
