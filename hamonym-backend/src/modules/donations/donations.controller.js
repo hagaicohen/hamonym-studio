@@ -101,7 +101,7 @@ exports.donationTerms = (req, res, next) => {
   return requireAuth(req, res, next);
 };
 
-exports.createDonation = async (req, res) => {
+exports.createDonation = async (req, res, checkOnly) => {
   try {
     const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language } = req.body;
 
@@ -136,12 +136,17 @@ exports.createDonation = async (req, res) => {
     const userAgent = req.headers['user-agent'] || null;
 
     const result = await donationsService.createDonation({
+      checkOnly: checkOnly === true,
       checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
       utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, paymentMethod, note, language, guestTermsVersion,
     });
     res.json(result);
   } catch (err) {
+    if (err.code === 'CHECKOUT_PENDING') {
+      return res.status(409).json({code:err.code, paidId:err.paidId,
+        error:'נמצא ניסיון תשלום קודם. יש לבדוק את מצב התשלום לפני ניסיון נוסף.'});
+    }
     console.error('createDonation error:', safeErrorMeta(err));
     res.status(err.code === 'CAMPAIGN_NOT_PUBLISHED' ? 403 : 400).json({ error: getDonationErrorMessage(err) });
   }

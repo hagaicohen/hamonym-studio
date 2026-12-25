@@ -131,6 +131,7 @@ export interface Receipt {
 // value (only ever written by payment.handler.js's webhook/GetLpResult
 // pipeline) — never HandleSubmit's own client-side signal.
 export interface DonationStatusResult {
+  canReturn?: boolean;
   campaign_id?: string;
   verified_payment_method?: string | null;
   id: string;
@@ -165,6 +166,17 @@ export class DonationService {
     return this.http.post<DonationResult>(this.apiUrl, payload, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
+  }
+
+  checkReservation(payload: DonationPayload) {
+    const token = localStorage.getItem('token');
+    return this.http.post<{retryAllowed:boolean}>(this.apiUrl + '/check-attempt', payload, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+  }
+
+  pendingId(campaignId: string): string | null {
+    return localStorage.getItem(this.pendingPaymentKey(campaignId));
   }
 
   getDonors(slug: string, period: DonorPeriod = 'all'): Observable<{ donors: Donor[]; topDonors: TopDonor[] }> {
@@ -213,6 +225,9 @@ export class DonationService {
     const key = this.pendingPaymentKey(campaignId);
     try {
       if (localStorage.getItem(key)) return false;
+      if (sessionStorage.getItem('checkout-prepared:' + campaignId) === donationId) {
+        sessionStorage.removeItem('checkout-prepared:' + campaignId);
+      }
       localStorage.setItem(key, donationId);
       return true;
     } catch {
@@ -230,13 +245,13 @@ export class DonationService {
     try { return sessionStorage.getItem('donation-choice:' + id); } catch { return null; }
   }
 
-  redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = []): void {
+  redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = [], resume = false): void {
     const url = new URL(result.url);
     if (!result.donationId || url.protocol !== 'https:' || url.port || url.username || url.password ||
         !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) {
       throw new Error('לא התקבלה כתובת תשלום תקינה.');
     }
-    if (!this.beginPayment(campaignId, result.donationId)) throw new Error('קיים תשלום הממתין לאישור.');
+    if (resume ? this.pendingId(campaignId) !== result.donationId : !this.beginPayment(campaignId, result.donationId)) throw new Error('קיים תשלום הממתין לאישור.');
     try {
       if (entries.length) sessionStorage.setItem('paid-selection:' + result.donationId, JSON.stringify(entries));
       this.rememberMethod(result);
@@ -266,6 +281,10 @@ export class DonationService {
   clearPayment(campaignId: string, donationId: string): void {
     const key = this.pendingPaymentKey(campaignId);
     try {
+      sessionStorage.removeItem('checkout-return:' + donationId);
+      if (sessionStorage.getItem('checkout-prepared:' + campaignId) === donationId) {
+        sessionStorage.removeItem('checkout-prepared:' + campaignId);
+      }
       if (localStorage.getItem(key) === donationId) {
         localStorage.removeItem(key);
         sessionStorage.removeItem('paid-selection:' + donationId);

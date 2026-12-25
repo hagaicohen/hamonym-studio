@@ -145,6 +145,9 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
     @if (cart.entries().some(isReward)) { <div class="ham-reward-responsibility"><app-reward-responsibility-notice /></div> }
     @if (feedback()) {
       <div #feedbackBox class="ham-cart-feedback" role="status">{{ feedback() }}</div>
+      @if (retryCheck() && mode() === 'checkout') {
+        <button type="button" class="ham-cart-secondary" [disabled]="submitting()" (click)="finish(true)">בדיקה חוזרת של התשלום</button>
+      }
     }
 
     @if (mode() !== 'cart' && mode() !== 'amount' && payment && !payment.preview) { <p class="ham-cart-security">תשלום מאובטח באמצעות Cardcom. מספר הכרטיס ו־CVV מוזנים בשדות המאובטחים של Cardcom בלבד.</p> }
@@ -222,6 +225,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   backAfterFailure(): void { this.session.set(null); this.setMode('checkout'); }
   readonly feedback = signal('');
+  readonly retryCheck = signal(false);
   readonly kindLabel = CART_KIND_LABEL;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly checkoutForm = viewChild<ElementRef<HTMLFormElement>>('checkoutForm');
@@ -413,7 +417,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.feedback.set('');
   }
 
-  async finish(): Promise<void> {
+  async finish(checkOnly = false): Promise<void> {
     if (this.ended()) return;
     if (!this.privacyAllowed && this.anonymous()) {
       this.feedback.set('הקמפיין אינו מאפשר תרומות אנונימיות. יש להסיר את הבחירה מהסל ולבחור מחדש.');
@@ -442,16 +446,24 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
       const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
         fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined,
-        this.cart.hasRecurring(), paymentMethod);
+        this.cart.hasRecurring(), paymentMethod, checkOnly);
       if (this.destroyed || session?.redirect) return;
       this.submitting.set(false);
+      this.retryCheck.set(false);
+      this.feedback.set('');
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }
       this.render();
     }
     catch (error) {
       if (this.destroyed) return;
       this.submitting.set(false);
-      const response = error as { error?: { error?: string }; message?: string };
+      const response = error as { error?: { error?: string }; message?: string; code?: string };
+      this.retryCheck.set(response.code === 'CHECKOUT_PENDING');
+      if (response.code === 'PAID' || response.code === 'CHECKED') {
+        this.feedback.set(response.message || '');
+        this.render();
+        return;
+      }
       const message = response.error?.error || response.message || 'לא ניתן לפתוח תשלום כרגע. נסו שוב.';
       this.feedback.set(message);
       this.toasts.show('error', 'לא ניתן להמשיך לתשלום', message);

@@ -109,7 +109,15 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     });
   }
 
-  recheck(): void { this.watch(); }
+  async recheck(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    const { campaignId, donationId } = this.session();
+    try { await this.api.checkAttempt(campaignId, donationId); }
+    catch { this.error.set('לא התקבל אישור סופי. אפשר לבדוק שוב.'); }
+    finally { this.busy.set(false); }
+    this.watch();
+  }
 
   ngOnDestroy(): void { this.subscription?.unsubscribe(); }
 }

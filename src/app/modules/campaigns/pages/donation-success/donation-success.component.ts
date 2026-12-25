@@ -127,6 +127,17 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
     });
   }
 
+  checking = false;
+  async recheck(): Promise<void> {
+    if (this.checking || !this.donation || this.donation.status !== 'pending') return;
+    this.checking = true;
+    if (this.statusPollTimer) clearTimeout(this.statusPollTimer);
+    try { await this.donationService.checkAttempt(this.donation.campaign_id, this.ref); }
+    catch { /* Still uncertain. Refresh only the persisted result. */ }
+    finally { this.checking = false; }
+    this.pollQuietStatus();
+  }
+
   ngOnDestroy(): void {
     if (this.statusPollTimer) clearTimeout(this.statusPollTimer);
   }

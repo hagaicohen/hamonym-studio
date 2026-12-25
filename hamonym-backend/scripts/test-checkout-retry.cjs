@@ -41,6 +41,34 @@ for (const extra of [{ResponseCode:0},{ResponseCode:1},{TerminalNumber:200},{Low
  }
  assert.equal((await db.query(release,args)).rows[0].status,'failed');
  assert.equal((await db.query(release,args)).rows.length,0);
+ const {reserve,collision}=require('../src/modules/payment/checkout-reservation');
+ await db.exec(`ALTER TABLE donations ADD COLUMN checkout_user_id bigint, ADD COLUMN donor_email text,
+ ADD COLUMN donor_phone text, ADD COLUMN amount numeric, ADD COLUMN currency text, ADD COLUMN ambassador_id text;
+ UPDATE donations SET checkout_user_id=8, donor_email='A@B.test', donor_phone='012-345', amount=50,currency='ILS'
+ WHERE id='a';`);
+ const keys=['c','ChargeOnly',8,'a@b.test','012345',50,'ILS',null];
+ const find = async (parts={}) => (await db.query(collision,Object.assign([...keys],parts))).rows.length;
+ assert.equal(await find(),0);
+ await db.exec("UPDATE donations SET status='pending' WHERE id='a'");
+ assert.equal(await find({2:null}),1);
+ assert.equal(await find({3:'changed'}),1);
+ assert.equal(await find({2:null,3:'other'}),0);
+ assert.equal(await find({0:'other'}),0);
+ assert.equal(await find({1:'ChargeAndCreateToken'}),0);
+ await db.exec("UPDATE donations SET status='paid',completed_at=now() WHERE id='a'");
+ assert.equal(await find(),1);
+ assert.equal(await find({7:'another-ambassador'}),0);
+ const pool={connect:async()=>({query:db.query.bind(db),release(){}})};
+ const input={checkoutUserId:8,campaignId:'c',donor:{email:'A@B.test',phone:'012345'},amount:50,currency:'ILS'};
+ await assert.rejects(reserve(pool,input,()=>assert.fail()),e=>e.paidId==='a');
+ await assert.rejects(reserve(pool,{...input,checkoutUserId:null},()=>assert.fail()),e=>e.code==='CHECKOUT_PENDING'&&!e.paidId);
+ assert.equal(await reserve(pool,{...input,campaignId:'other'},async()=>77),77);
+ await assert.rejects(reserve(pool,{...input,campaignId:'other'},async c=>{
+   await c.query("UPDATE donations SET amount=75 WHERE id='a'");
+   throw new Error('rollback');
+ }),/rollback/);
+ assert.equal(await find(),1);
+ console.log('PASS account + guest cross-browser collision, paid race, privacy and campaign isolation');
  console.log('PASS expiry + provider matching, receipt/hold protection, concurrent settlement, idempotent release');
  } finally {await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

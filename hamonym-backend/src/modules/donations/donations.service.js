@@ -236,7 +236,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language, guestTermsVersion }) => {
+exports.createDonation = async ({ checkOnly = false, checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -456,64 +456,70 @@ exports.createDonation = async ({ checkoutUserId = null, campaignId, donor, amou
 
   const route = paymentMethods.chooseRoute(paymentMethod, allowed, !!recurring, cartHasRecurring === true);
 
-  // Recurring signup — creates the Hamonym-internal instruction row before
-  // Cardcom knows anything about it (see docs/CARDCOM_RECURRING_IMPLEMENTATION_PLAN.md
-  // §1/§2). The donation links to it from creation, not via a boolean flag.
-  const recurringInstructionId = recurring
-    ? await require('../donations/recurring.service').createSignup({
-        entityId: campaign.entity_id,
-        campaignId,
-        donorName: donor.name,
-        donorEmail: donor.email,
-        donorPhone: donor.phone,
-        amount: donationAmount,
-        currency: donationCurrency,
-        donorRequestedInstallments,
-      })
-    : null;
+  const donationId = await require('../payment/checkout-reservation').reserve(db, {
+    campaignId, checkoutUserId, donor, recurring, amount:donationAmount, currency:donationCurrency, ambassadorId:attributedAmbassadorId
+  }, async client => {
+    if (checkOnly) return null;
+    // Recurring signup — creates the Hamonym-internal instruction row before
+    // Cardcom knows anything about it (see docs/CARDCOM_RECURRING_IMPLEMENTATION_PLAN.md
+    // §1/§2). The donation links to it from creation, not via a boolean flag.
+    const recurringInstructionId = recurring
+      ? await require('../donations/recurring.service').createSignup({
+          entityId: campaign.entity_id,
+          campaignId,
+          donorName: donor.name,
+          donorEmail: donor.email,
+          donorPhone: donor.phone,
+          amount: donationAmount,
+          currency: donationCurrency,
+          donorRequestedInstallments,
+        }, client)
+      : null;
 
-  // 2. Save pending donation
-  const donationRes = await db.query(
-    `${guestTermsVersion ? 'WITH new_donation AS (' : ''}INSERT INTO donations (
-       campaign_id, entity_id, amount,
-       donor_name, donor_email, donor_phone, donor_id_number, donor_address,
-       postal_code, is_anonymous,
-       rewards, status,
-       utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency, donor_user_id, checkout_user_id, payment_terminal_ref, expected_operation, allowed_payment_methods
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22)
-     RETURNING id${guestTermsVersion ? `)
-       INSERT INTO legal_terms_acceptances (version, donation_id)
-       SELECT $23, id FROM new_donation RETURNING donation_id AS id` : ''}`,
-    [
-      campaignId,
-      campaign.entity_id,
-      donationAmount,
-      donor.name,
-      donor.email,
-      donor.phone,
-      donor.idNumber    || null,
-      donor.address     || null,
-      donor.postalCode  || null,
-      donor.isAnonymous || false,
-      JSON.stringify(authoritativeRewards),
-      utmParams  ? JSON.stringify(utmParams) : null,
-      ipAddress  || null,
-      userAgent  || null,
-      recurringInstructionId,
-      attributedAmbassadorId,
-      // Dedication text — reuses the existing donations.note column
-      // (previously write-only from createManualDonation's admin entry
-      // flow); this is its first donor-facing use.
-      note || null,
-      donationCurrency,
-      checkoutUserId,
-      attemptRef,
-      recurring ? 'ChargeAndCreateToken' : 'ChargeOnly',
-      route.allowed,
-      ...(guestTermsVersion ? [guestTermsVersion] : []),
-    ]
-  );
-  const donationId = donationRes.rows[0].id;
+    // 2. Save pending donation
+    const donationRes = await client.query(
+      `${guestTermsVersion ? 'WITH new_donation AS (' : ''}INSERT INTO donations (
+         campaign_id, entity_id, amount,
+         donor_name, donor_email, donor_phone, donor_id_number, donor_address,
+         postal_code, is_anonymous,
+         rewards, status,
+         utm_params, ip_address, user_agent, recurring_instruction_id, ambassador_id, note, currency, donor_user_id, checkout_user_id, payment_terminal_ref, expected_operation, allowed_payment_methods
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',$12,$13,$14,$15,$16,$17,$18,$19,$19,$20,$21,$22)
+       RETURNING id${guestTermsVersion ? `)
+         INSERT INTO legal_terms_acceptances (version, donation_id)
+         SELECT $23, id FROM new_donation RETURNING donation_id AS id` : ''}`,
+      [
+        campaignId,
+        campaign.entity_id,
+        donationAmount,
+        donor.name,
+        donor.email,
+        donor.phone,
+        donor.idNumber    || null,
+        donor.address     || null,
+        donor.postalCode  || null,
+        donor.isAnonymous || false,
+        JSON.stringify(authoritativeRewards),
+        utmParams  ? JSON.stringify(utmParams) : null,
+        ipAddress  || null,
+        userAgent  || null,
+        recurringInstructionId,
+        attributedAmbassadorId,
+        // Dedication text — reuses the existing donations.note column
+        // (previously write-only from createManualDonation's admin entry
+        // flow); this is its first donor-facing use.
+        note || null,
+        donationCurrency,
+        checkoutUserId,
+        attemptRef,
+        recurring ? 'ChargeAndCreateToken' : 'ChargeOnly',
+        route.allowed,
+        ...(guestTermsVersion ? [guestTermsVersion] : []),
+      ]
+    );
+    return donationRes.rows[0].id;
+  });
+  if (checkOnly) return {retryAllowed:true};
   // The donor's campaign language (migration 089) — messages only, never money.
   await require('./donor-language').recordDonorLanguage(donationId, language);
 

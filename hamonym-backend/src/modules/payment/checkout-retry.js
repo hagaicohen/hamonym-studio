@@ -52,26 +52,39 @@ const release = `UPDATE donations d SET status='failed', failure_reason='checkou
       WHERE id=d.recurring_instruction_id AND status='pending_payment' AND cardcom_recurring_id IS NULL))
   RETURNING id, campaign_id, status`;
 
-// At most one lookup per attempt per process per minute. No provider secrets in responses.
-const checked = new Map();
+// Coalesce simultaneous reads only. A subsequent retry always gets a fresh result.
+const checking = new Map();
 async function recheck(id, campaignId) {
+  const key = campaignId + ':' + id;
+  if (checking.has(key)) return checking.get(key);
+  if (checking.size >= 64) throw new Error('Checkout verification busy');
+  const request = verify(id, campaignId).finally(() => checking.delete(key));
+  checking.set(key, request);
+  return request;
+}
+async function verify(id, campaignId) {
   const db = require('../../db/db');
   const read = async () => (await db.query(lookup,[id,campaignId])).rows[0];
   const row = await read();
   if (!row) return null;
   const view = r => ({id, campaign_id:campaignId, status:r.status});
-  if (!expired(row,timeoutMinutes(row))) return view(row);
-  const now = Date.now();
-  for (const [key, until] of checked) if (until <= now) checked.delete(key);
-  if (checked.has(id) || checked.size >= 256) return view(row);
-  checked.set(id,now+60000);
+  if (row.status !== 'pending' || !row.low_profile_id || !row.payment_terminal_ref) return view(row);
   const credentials = await require('../donations/donations.service').resolveCardcomCredentials(id);
   if (require('./payment-methods').terminalRef(credentials.terminalNumber) !== row.payment_terminal_ref) return view(row);
   const provider = require('./donation-provider').getDonationProvider();
   const result = await provider.getLpResult({...credentials,lowProfileId:row.low_profile_id});
-  // A successful LP still belongs to the existing webhook/reconciliation gate.
-  // Do not create a receipt or subscription from a public recheck.
-  if (incomplete(row,result,credentials.terminalNumber)) {
+  if (result?.ResponseCode === 0 && !row.held && !row.settled && !row.provider_reference && !row.completed_at) {
+    // Same recovery path as the stale donation job. Re-fetch and run every
+    // verification gate before accepting a result, including recurring signup.
+    await require('./handlers/payment.handler').handle({ReturnValue:id, LowProfileId:row.low_profile_id});
+  } else if (incomplete(row,result,credentials.terminalNumber)) {
+    const minutes = timeoutMinutes(row);
+    if (!expired(row,minutes)) {
+      const fresh = await read();
+      return {...view(fresh), canReturn: Boolean(fresh.status === 'pending' &&
+        fresh.low_profile_id === row.low_profile_id && !fresh.held && !fresh.settled &&
+        !fresh.provider_reference && !fresh.completed_at && Number(fresh.age_seconds) < minutes * 60)};
+    }
     const updated=await db.query(release,[id,campaignId,row.low_profile_id,row.payment_terminal_ref]);
     if (updated.rows.length) return view(updated.rows[0]);
   }

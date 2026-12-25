@@ -88,8 +88,8 @@ function nextOccurrenceOfAnchorDay(anchorDay, now = new Date()) {
 // recurring_billing_mode/recurring_installments_count (the full-format
 // widget's own campaign-level default) when it's absent — e.g. an older
 // client, or a full-format donation that never sends it.
-exports.createSignup = async ({ entityId, campaignId, donorName, donorEmail, donorPhone, amount, currency = 'ILS', timeIntervalId = 1, donorRequestedInstallments = null }) => {
-  const res = await db.query(
+exports.createSignup = async ({ entityId, campaignId, donorName, donorEmail, donorPhone, amount, currency = 'ILS', timeIntervalId = 1, donorRequestedInstallments = null }, client = db) => {
+  const res = await client.query(
     `INSERT INTO recurring_instructions (entity_id, campaign_id, donor_name, donor_email, donor_phone, amount, time_interval_id, donor_requested_installments, status, currency)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending_payment',$9)
      RETURNING id`,

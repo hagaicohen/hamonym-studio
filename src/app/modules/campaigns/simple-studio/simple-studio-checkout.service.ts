@@ -60,17 +60,17 @@ export class SimpleStudioCheckoutService {
   }
 
   /** Shared by the public page's native cart and the legacy public checkout entry point. */
-  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession>; destroy(): void } {
+  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], checkOnly?: boolean) => Promise<StudioPaymentSession>; destroy(): void } {
     let disposed = false;
     const cancelled = new Subject<void>();
     const submit = this.paymentSubmit(options, cancelled, () => disposed);
     return { submit, destroy: () => { disposed = true; cancelled.next(); cancelled.complete(); } };
   }
 
-  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession> {
+  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], checkOnly?: boolean) => Promise<StudioPaymentSession> {
     let pending = false;
-    let existing: { session: StudioPaymentSession; terms: string; note?: string } | undefined;
-    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']): Promise<StudioPaymentSession> => {
+    let existing: { session: StudioPaymentSession; terms: string } | undefined;
+    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], checkOnly?: boolean): Promise<StudioPaymentSession> => {
       if (disposed()) throw new Error('חלון התשלום נסגר. יש לפתוח אותו מחדש.');
       if (pending) throw new Error('פתיחת התשלום כבר מתבצעת.');
       pending = true;
@@ -126,35 +126,66 @@ export class SimpleStudioCheckoutService {
         new URLSearchParams(location.search).forEach((value, key) => { if (key.startsWith('utm_')) utmParams[key] = value; });
         const dedication = note?.trim() || undefined;
         if (dedication && dedication.length > DONATION_DEDICATION_MAX_LENGTH) throw new Error('הברכה ארוכה מדי.');
-        const previous = await this.donations.previousPayment(campaign.id!);
-        if (previous) throw new Error(previous === 'paid' ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.' : 'ניסיון התשלום הקודם עדיין פתוח או ממתין לאישור. כדי למנוע חיוב כפול, נסו שוב לאחר סיום התשלום או פקיעת הקישור.');
-        const terms = JSON.stringify({ entries, donor, ambassadorId, cartHasRecurring, paymentMethod });
-        if (existing) {
-          const status = await this.donations.checkAttempt(campaign.id!, existing.session.donationId);
-          if (status.status === 'paid') {
+        const payload: DonationPayload = { campaignId: campaign.id!, donor, amount, rewards, participants,
+          currency: options.currency || 'ILS', recurring: monthly.length ? true : undefined,
+          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, cartHasRecurring, paymentMethod, note: dedication, termsAcceptance };
+        const fingerprint = JSON.stringify({ ...payload, utmParams: undefined });
+        const terms = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint)))).join('.');
+        const unresolved = () => Object.assign(new Error('טרם התקבל אישור סופי. כדי למנוע חיוב כפול, בדקו שוב את מצב התשלום לפני שינוי או ניסיון נוסף.'), {code:'CHECKOUT_PENDING'});
+        const success = (id: string): never => {
+          if (!disposed()) location.assign('/campaigns/' + encodeURIComponent(options.draft.slug) + '/success?ref=' + encodeURIComponent(id));
+          throw Object.assign(new Error('התשלום התקבל. עוברים לאישור התרומה.'), {code:'PAID'});
+        };
+        const knownId = this.donations.pendingId(campaign.id!);
+        const preparedKey = 'checkout-prepared:' + campaign.id;
+        const prior = knownId || existing?.session.donationId || sessionStorage.getItem(preparedKey);
+        if (prior) {
+          const status = await this.donations.checkAttempt(campaign.id!, prior).catch(() => { throw unresolved(); });
+          if (disposed()) throw new Error('חלון התשלום נסגר.');
+          if (status.status === 'paid' && (knownId || existing?.terms === terms || !existing)) return success(prior);
+          // A confirmed, consumed group does not block the next group in a mixed cart.
+          if (status.status === 'failed' || status.status === 'paid') {
+            this.donations.clearPayment(campaign.id!, prior);
             existing = undefined;
-            throw new Error('התשלום כבר הושלם. יש לבדוק את הסל לפני תרומה נוספת.');
-          }
-          if (status.status !== 'failed') {
-            if (existing.terms !== terms || existing.note !== dedication) throw new Error('קיים תשלום שטרם הושלם. יש להשלים או לברר אותו לפני שינוי פרטי התרומה.');
+          } else {
+            if (!existing || existing.session.donationId !== prior) {
+              try { existing = JSON.parse(sessionStorage.getItem('checkout-return:' + prior) || 'null') || undefined; }
+              catch { throw unresolved(); }
+            }
+            if (!status.canReturn || !existing || existing.terms !== terms || existing.session.donationId !== prior ||
+                existing.session.campaignId !== campaign.id || existing.session.paymentMethod !== paymentMethod ||
+                (knownId && !existing.session.redirect)) throw unresolved();
+            if (checkOnly) throw Object.assign(new Error('אפשר לחזור לאותו תשלום באמצעות כפתור התשלום.'), {code:'CHECKED'});
+            if (existing.session.redirect) this.donations.redirectToCardcom(campaign.id!, existing.session, entries.map(entry => entry.uid), true);
             return existing.session;
           }
-          existing = undefined;
         }
         if (disposed()) throw new Error('חלון התשלום נסגר.');
-        const result = await firstValueFrom(this.donations.create({ campaignId: campaign.id!, donor, amount, rewards, participants,
-          currency: options.currency || 'ILS', recurring: monthly.length ? true : undefined,
-          installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, cartHasRecurring, paymentMethod, note: dedication, termsAcceptance }).pipe(takeUntil(cancelled)));
+        const handleError = (err: any): never => {
+          if (err?.error?.paidId) return success(err.error.paidId);
+          if (err?.error?.code === 'CHECKOUT_PENDING' || !err?.status || err.status >= 500) throw unresolved();
+          throw err;
+        };
+        if (checkOnly) {
+          const state = await firstValueFrom(this.donations.checkReservation(payload).pipe(takeUntil(cancelled))).catch(handleError);
+          if (!state.retryAllowed) throw unresolved();
+          throw Object.assign(new Error('אין ניסיון פתוח. אפשר להמשיך לתשלום.'), {code:'CHECKED'});
+        }
+        const result = await firstValueFrom(this.donations.create(payload).pipe(takeUntil(cancelled))).catch(handleError);
         if (paymentMethod && paymentMethod !== 'card' && (!result.redirect || result.paymentMethod !== paymentMethod)) {
           throw new Error('לא התקבל מסלול תשלום מתאים לבחירה. אין להמשיך לתשלום.');
         }
         const url = new URL(result.url);
         if (!result.donationId || !result.lowProfileId || url.protocol !== 'https:' || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('לא התקבלה כתובת תשלום מאובטחת ותקינה. לא התקבל אישור לתשלום.');
+        existing = { session: { ...result, campaignId: campaign.id!, url: url.href }, terms };
+        try {
+          sessionStorage.setItem('checkout-return:' + result.donationId, JSON.stringify(existing));
+          if (!result.redirect) sessionStorage.setItem(preparedKey, result.donationId);
+        } catch { /* Browser recovery is optional. */ }
         if (result.redirect) {
           if (cartHasRecurring || monthly.length) throw new Error('סל חודשי מחייב תשלום באשראי.');
           this.donations.redirectToCardcom(campaign.id!, result, entries.map(entry => entry.uid));
         }
-        existing = { session: { ...result, campaignId: campaign.id!, url: url.href }, terms, note: dedication };
         return existing.session;
       } finally { pending = false; }
     };

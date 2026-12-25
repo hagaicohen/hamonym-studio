@@ -6,6 +6,10 @@ const { requireEntityOwnership } = require('../../middleware/entity-permission.m
 
 // Public checkout accepts guests and validates any supplied account token.
 router.post('/',                          controller.donationTerms, controller.createDonation);
+router.post('/check-attempt', controller.donationTerms, (req,res) => {
+  res.set('Cache-Control','no-store');
+  return controller.createDonation(req,res,true);
+});
 router.get('/return',                     controller.handleReturn);
 router.get('/currencies',                 controller.getCurrencies);
 router.post('/public/:id/recheck',        controller.recheckAttempt);
