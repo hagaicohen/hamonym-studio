@@ -1,4 +1,3 @@
-import { HmIconComponent } from '../../../../../shared/ui/design-system/icon.component';
 import { checkoutChoices, resolveChoice, PaymentMarkComponent, PaymentMarksComponent } from '../../../shared/payment-marks.component';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { CAMPAIGN_ENDED } from '../../../shared/mobile-donation';
@@ -7,7 +6,7 @@ import { CardData, safeLink } from '../public-page/cards/card-format';
 import { StudioEmbeddedPaymentComponent } from '../../studio-embedded-payment.component';
 import { StudioPaymentSession } from '../../studio-checkout';
 import { RewardResponsibilityNoticeComponent } from '../../../shared/components/reward-responsibility-notice/reward-responsibility-notice.component';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, ElementRef, OnDestroy, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { CartStoreService } from './cart-store.service';
 import { PublicPartsService } from '../public-page/parts/public-parts.service';
 import { CartIconComponent } from './cart-icon.component';
@@ -21,9 +20,9 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 @Component({
   selector: 'ham-cart-dialog',
   standalone: true,
-  imports: [HmIconComponent, PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
+  imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css', '../../../shared/payment-status-action.css'],
+  styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css'],
   styles: [':host{display:contents}'],
   template: `
 <dialog #dialog id="hamUnifiedCartDialog" class="ham-cart-panel" [class.ham-cart-donation]="mode() === 'amount'" [attr.aria-label]="mode() === 'amount' ? 'בחרו סכום לתרומה' : 'סל הקניות של הקמפיין'"
@@ -147,12 +146,6 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
     @if (feedback()) {
       <div #feedbackBox class="ham-cart-feedback">
         <span role="status">{{ feedback() }}</span>
-        @if (retryCheck() && mode() === 'checkout') {
-          <button type="button" class="ham-cart-secondary payment-status-action"
-                  [disabled]="submitting()" [attr.aria-busy]="submitting()" (click)="finish(true)">
-            <app-icon name="refresh" [size]="16" /> בדיקת מצב התשלום
-          </button>
-        }
       </div>
     }
 
@@ -168,7 +161,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
         <button class="ham-cart-primary" type="button" data-ham-cart-checkout [disabled]="cart.entries().length === 0" (click)="setMode('checkout')">מעבר לתשלום <span>←</span></button>
       } @else if (mode() === 'payment') {
         @if(paymentState()==='paid' && cart.entries().length){<button class="ham-cart-primary" type="button" (click)="backAfterFailure()">המשך ליתר החיובים בסל</button>}
-        @if (paymentState() === 'failed') { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
+        @if (paymentState() !== 'paid' && !submitting()) { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
         @else { <button class="ham-cart-secondary" type="button" (click)="close()">{{ paymentState() === 'paid' ? 'חזרה לקמפיין' : 'סגירה וחזרה לקמפיין' }}</button> }
       } @else {
         <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()">מעבר לתשלום</button>
@@ -178,6 +171,14 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
 </dialog>`
 })
 export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
+  private redirected = false;
+  @HostListener('window:pageshow', ['$event'])
+  onCheckoutReturn(event: PageTransitionEvent): void {
+    if (!event.persisted || !this.redirected) return;
+    this.redirected = false;
+    this.submitting.set(false); this.render();
+  }
+
   private readonly cd = inject(ChangeDetectorRef);
   private destroyed = false;
   ngOnDestroy(): void { this.destroyed = true; }
@@ -220,7 +221,6 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   backAfterFailure(): void { this.session.set(null); this.setMode('checkout'); }
   readonly feedback = signal('');
-  readonly retryCheck = signal(false);
   readonly kindLabel = CART_KIND_LABEL;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly checkoutForm = viewChild<ElementRef<HTMLFormElement>>('checkoutForm');
@@ -411,7 +411,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.feedback.set('');
   }
 
-  async finish(checkOnly = false): Promise<void> {
+  async finish(): Promise<void> {
     if (this.ended()) return;
     if (!this.privacyAllowed && this.anonymous()) {
       this.feedback.set('הקמפיין אינו מאפשר תרומות אנונימיות. יש להסיר את הבחירה מהסל ולבחור מחדש.');
@@ -440,10 +440,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
       const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
         fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined,
-        this.cart.hasRecurring(), paymentMethod, checkOnly);
-      if (this.destroyed || session?.redirect) return;
+        this.cart.hasRecurring(), paymentMethod);
+      if (this.destroyed) return;
+      if (session?.redirect) { this.redirected = true; return; }
       this.submitting.set(false);
-      this.retryCheck.set(false);
       this.feedback.set('');
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }
       this.render();
@@ -452,12 +452,6 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.destroyed) return;
       this.submitting.set(false);
       const response = error as { error?: { error?: string }; message?: string; code?: string };
-      this.retryCheck.set(response.code === 'CHECKOUT_PENDING');
-      if (response.code === 'PAID' || response.code === 'CHECKED') {
-        this.feedback.set(response.message || '');
-        this.render();
-        return;
-      }
       const message = response.error?.error || response.message || 'לא ניתן לפתוח תשלום כרגע. נסו שוב.';
       this.feedback.set(message);
       this.toasts.show('error', 'לא ניתן להמשיך לתשלום', message);

@@ -2,7 +2,7 @@ import { PaymentMarkComponent, PaymentMarksComponent, Method, checkoutChoices, r
 import { donationEnded, CAMPAIGN_ENDED } from '../../mobile-donation';
 import { environment } from '../../../../../../environments/environment';
 import { LegalNoticeComponent } from '../../../../../legal/legal-notice.component';
-import { Component, Input, Output, EventEmitter, OnInit, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
+import { Component, HostListener, Input, Output, EventEmitter, OnInit, inject, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -44,6 +44,14 @@ export interface PendingRegistration {
   styleUrls: ['./checkout-modal.component.css', '../../donation-switch.css'],
 })
 export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit {
+  private redirected = false;
+  @HostListener('window:pageshow', ['$event'])
+  onCheckoutReturn(event: PageTransitionEvent): void {
+    if (!event.persisted || !this.redirected) return;
+    this.redirected = false;
+    this.loading = false;
+  }
+
   private static nextFieldId = 0;
   readonly fieldIdPrefix = 'checkout-modal-' + ++CheckoutModalComponent.nextFieldId;
   @ViewChild('checkoutDialog') private checkoutDialog?: ElementRef<HTMLDialogElement>;
@@ -326,13 +334,6 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
     if (!method) { this.errorMsg = 'יש לבחור אמצעי תשלום זמין.'; return; }
     this.loading  = true;
     this.errorMsg = '';
-    const previous = await this.donationService.previousPayment(this.draft.id);
-    if (previous) {
-      this.loading = false;
-      this.errorMsg = previous === 'paid' ? 'התרומה הקודמת כבר התקבלה.' : 'יש להמתין לאישור התשלום הקודם.';
-      return;
-    }
-
     // `rewards` is real Offering-catalog selections only (server-validated
     // against campaign.rewards by id — see donations.service.js). Registration
     // participants are NOT rewards and never belong here: this used to also
@@ -390,12 +391,12 @@ export class CheckoutModalComponent implements OnInit, OnDestroy, AfterViewInit 
     }).subscribe({
       next: (res) => {
         if (!this.draft.id || !this.donationService.beginPayment(this.draft.id, res.donationId)) {
-          this.errorMsg = 'יש לבדוק את מצב התשלום הקודם.';
+          this.errorMsg = 'בקשת התשלום הזו כבר נשלחה.';
           this.loading = false;
           return;
         }
         document.body.style.overflow = '';
-        this.donationService.rememberMethod(res);
+        this.donationService.rememberMethod(res); this.redirected = true;
         this.analytics.trackEventThenNavigate('donation_started', {
           value:         this.effectiveAmount,
           currency:      'ILS',

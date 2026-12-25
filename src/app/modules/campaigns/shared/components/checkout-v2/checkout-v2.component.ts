@@ -8,7 +8,7 @@ import {AmountCardComponent} from '../amount-card.component';
 import { minimalTextStyle } from '../../../utils/minimal-text-style';
 import { CampaignLanguagePickerComponent } from '../../../../../shared/components/campaign-language-picker/campaign-language-picker.component';
 import { HmAmountButtonsDirective } from '../../../utils/amount-buttons';
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, HostBinding, ViewChild, inject, AfterViewInit, AfterViewChecked, ElementRef } from '@angular/core';
+import { Component, HostListener, Input, Output, EventEmitter, OnInit, OnDestroy, HostBinding, ViewChild, inject, AfterViewInit, AfterViewChecked, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -87,6 +87,14 @@ import { HmMoneyPipe, publicMoney, HmMoneyArgPipe, HmCurrencyPipe } from '../../
   styleUrls: ['./checkout-v2.component.css', '../../donation-switch.css'],
 })
 export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
+  private redirected = false;
+  @HostListener('window:pageshow', ['$event'])
+  onCheckoutReturn(event: PageTransitionEvent): void {
+    if (!event.persisted || !this.redirected) return;
+    this.redirected = false;
+    this.creatingDonation = false;
+  }
+
   private static nextFieldId = 0;
   readonly fieldIdPrefix = 'checkout-v2-' + ++CheckoutV2Component.nextFieldId;
   @ViewChild('checkoutDialog') private checkoutDialog?: ElementRef<HTMLDialogElement>;
@@ -547,16 +555,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   }
 
   // ── Step 3 — payment / Donation+LowProfile lifecycle ────────────
-  // Created exactly once per distinct set of financial terms (amount,
-  // frequency, installments) — see canReuseExistingDonation(). Step3→2→3
-  // navigation and donor-detail-only edits reuse the same donation/
-  // LowProfile; changing the amount/frequency/duration after a LowProfile
-  // was already created creates a NEW donation instead of silently
-  // reusing a now-incompatible session — the old one is simply left as an
-  // abandoned pending row, exactly as already happens today whenever a
-  // donor abandons the existing redirect flow before completing payment
-  // (see test-stale-pending-donations.js — an already-tolerated, already-
-  // reconciled state, not new behavior).
   donationId: string | null = null;
   // CardCom's own hosted LowProfile checkout page (res.url — the same field
   // the proven redirect flow already uses), framed instead of navigated to.
@@ -568,18 +566,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
   // LowProfile POST /api/donations already returns as res.lowProfileId,
   // handed straight to OpenfieldsFormComponent's own [lowProfileId] input.
   lowProfileId: string | null = null;
-  // offeringIds (2026-10-06 bug fix) -- a sorted, joined id string so two
-  // DIFFERENT Offerings that happen to share the same minimumAmount (e.g.
-  // Reward A ₪250 swapped for Reward B ₪250) are never mistaken for the
-  // same financial selection: amount/frequency/installments alone would be
-  // identical for both, which would otherwise let canReuseExistingDonation()
-  // wrongly reuse Reward A's already-created Donation/LowProfile for
-  // Reward B's checkout.
-  private createdTermsSnapshot: { amount: number; currency: DonationCurrency; frequency: 'one-time' | 'monthly'; installments: number | null; offeringIds: string } | null = null;
-
-  private get offeringIdsKey(): string {
-    return this.cartOfferings.map(o => o.id).sort().join(',');
-  }
   creatingDonation = false;
   createDonationError = '';
 
@@ -666,7 +652,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     this.lowProfileId = null;
     this.hostedCheckoutUrl = null;
     this.donationId = null;
-    this.createdTermsSnapshot = null;
     this.createDonationError = 'התשלום נכשל, נסו שוב';
     this.step = 2;
   }
@@ -741,18 +726,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     });
   }
 
-  private canReuseExistingDonation(): boolean {
-    if (!this.donationId || !this.createdTermsSnapshot) return false;
-    if (CHECKOUT_V2_OPENFIELDS_ENABLED ? !this.lowProfileId : !this.hostedCheckoutUrl) return false;
-    const s = this.createdTermsSnapshot;
-    return s.amount === this.chargeAmount
-      // A snapshot without a currency predates multi-currency: ILS.
-      && (s.currency ?? 'ILS') === this.currency
-      && s.frequency === this.donationFrequency
-      && s.installments === (this.donationFrequency === 'monthly' ? this.selectedInstallments : null)
-      && s.offeringIds === this.offeringIdsKey;
-  }
-
   guestTermsAccepted = false;
 
   async goToStep3(): Promise<void> {
@@ -763,27 +736,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     }
     this.submitted = true;
     if (!this.step2Valid || this.creatingDonation) return;
-    if (!this.selectedMethod) { this.createDonationError = 'יש לבחור אמצעי תשלום זמין.'; return; }
-    const campaignId = this.draft.id;
-    if (campaignId) {
-      this.creatingDonation = true;
-      const previous = await this.donationService.previousPayment(campaignId);
-      this.creatingDonation = false;
-      if (previous) {
-        this.createDonationError = previous === 'paid'
-          ? 'ניסיון התשלום הקודם כבר הושלם בהצלחה.'
-          : 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.';
-        return;
-      }
-    }
-    if (this.canReuseExistingDonation() && this.selectedMethod !== 'card') {
-      this.createDonationError = 'כבר נפתח תשלום בכרטיס. יש לסגור את ניסיון התשלום לפני החלפת האמצעי.';
-      return;
-    }
-    if (this.canReuseExistingDonation()) {
-      this.step = 3;
-      return;
-    }
     if (!this.selectedMethod) { this.createDonationError = 'יש לבחור אמצעי תשלום זמין.'; return; }
     this.createDonationAndAdvance();
   }
@@ -837,7 +789,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     }).subscribe({
       next: (res) => {
         if (res.redirect && this.donationFrequency !== 'monthly') {
-          try { this.donationService.redirectToCardcom(this.draft.id!, res); }
+          try { this.donationService.redirectToCardcom(this.draft.id!, res); this.redirected = true; }
           catch { this.creatingDonation = false; this.createDonationError = 'לא ניתן להמשיך לתשלום. בדקו את מצב התרומה.'; }
           return;
         }
@@ -856,13 +808,6 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
           this.hostedCheckoutUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res.url);
         }
         this.donationId = res.donationId;
-        this.createdTermsSnapshot = {
-          amount: this.chargeAmount,
-          currency: this.currency,
-          frequency: this.donationFrequency,
-          installments: this.donationFrequency === 'monthly' ? this.selectedInstallments : null,
-          offeringIds: this.offeringIdsKey,
-        };
         // Parity with the old modal's onSubmit(): fired once, right at the
         // moment checkout hands off to payment — there it's immediately
         // before the CardCom redirect, here it's immediately before Step 3
@@ -917,7 +862,7 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
     const donationId = this.donationId;
     if (!campaignId || !donationId) return;
     if (!this.donationService.beginPayment(campaignId, donationId)) {
-      this.createDonationError = 'קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.';
+      this.createDonationError = 'בקשת התשלום הזו כבר נשלחה.';
       return;
     }
     this.paymentState = 'processing';
@@ -939,7 +884,12 @@ export class CheckoutV2Component implements OnInit, OnDestroy, AfterViewInit, Af
 
   // ── Navigation / close ───────────────────────────────────────────
   goBack(): void {
-    if (this.step > 1 && this.paymentState === 'idle') this.step = (this.step - 1) as 1 | 2;
+    if (this.step <= 1 || this.creatingDonation || this.paymentState === 'processing' || this.paymentState === 'paid') return;
+    this.confirmation?.unsubscribe();
+    this.paymentState = 'idle';
+    this.donationId = this.lowProfileId = this.hostedCheckoutUrl = null;
+    this.createDonationError = '';
+    this.step = (this.step - 1) as 1 | 2;
   }
 
   close(): void {

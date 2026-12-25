@@ -163,20 +163,9 @@ export class DonationService {
 
   create(payload: DonationPayload): Observable<DonationResult> {
     const token = localStorage.getItem('token');
-    return this.http.post<DonationResult>(this.apiUrl, payload, {
+    return this.http.post<DonationResult>(this.apiUrl, { ...payload, submissionKey: crypto.randomUUID() }, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
-  }
-
-  checkReservation(payload: DonationPayload) {
-    const token = localStorage.getItem('token');
-    return this.http.post<{retryAllowed:boolean}>(this.apiUrl + '/check-attempt', payload, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-  }
-
-  pendingId(campaignId: string): string | null {
-    return localStorage.getItem(this.pendingPaymentKey(campaignId));
   }
 
   getDonors(slug: string, period: DonorPeriod = 'all'): Observable<{ donors: Donor[]; topDonors: TopDonor[] }> {
@@ -215,24 +204,12 @@ export class DonationService {
       .pipe(map(r => r.counts ?? {}));
   }
 
-  // Keep only the donation ID. Reloading or reopening checkout must not
-  // turn a submitted payment with an unknown result into a new payment.
-  private pendingPaymentKey(campaignId: string): string {
-    return 'hamonym:pending-payment:' + campaignId;
-  }
+  private readonly started = new Set<string>();
 
-  beginPayment(campaignId: string, donationId: string): boolean {
-    const key = this.pendingPaymentKey(campaignId);
-    try {
-      if (localStorage.getItem(key)) return false;
-      if (sessionStorage.getItem('checkout-prepared:' + campaignId) === donationId) {
-        sessionStorage.removeItem('checkout-prepared:' + campaignId);
-      }
-      localStorage.setItem(key, donationId);
-      return true;
-    } catch {
-      return false;
-    }
+  beginPayment(_campaignId: string, donationId: string): boolean {
+    if (!donationId || this.started.has(donationId)) return false;
+    this.started.add(donationId);
+    return true;
   }
 
   rememberMethod(result: DonationResult): void {
@@ -245,15 +222,15 @@ export class DonationService {
     try { return sessionStorage.getItem('donation-choice:' + id); } catch { return null; }
   }
 
-  redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = [], resume = false): void {
+  redirectToCardcom(campaignId: string, result: DonationResult, entries: string[] = []): void {
     const url = new URL(result.url);
     if (!result.donationId || url.protocol !== 'https:' || url.port || url.username || url.password ||
         !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) {
       throw new Error('לא התקבלה כתובת תשלום תקינה.');
     }
-    if (resume ? this.pendingId(campaignId) !== result.donationId : !this.beginPayment(campaignId, result.donationId)) throw new Error('קיים תשלום הממתין לאישור.');
+    if (!this.beginPayment(campaignId, result.donationId)) throw new Error('בקשת התשלום הזו כבר נשלחה.');
     try {
-      if (entries.length) sessionStorage.setItem('paid-selection:' + result.donationId, JSON.stringify(entries));
+      try { if (entries.length) sessionStorage.setItem('paid-selection:' + result.donationId, JSON.stringify(entries)); } catch { /* Optional cart recovery */ }
       this.rememberMethod(result);
       window.location.assign(url.href);
     } catch (error) {
@@ -264,7 +241,6 @@ export class DonationService {
 
   confirmRedirect(campaignId: string, donationId: string): void {
     try {
-      if (localStorage.getItem(this.pendingPaymentKey(campaignId)) !== donationId) return;
       const selection = 'paid-selection:' + donationId;
       const paid = new Set<string>(JSON.parse(sessionStorage.getItem(selection) || '[]'));
       const key = 'hamonym-public-cart:' + campaignId;
@@ -278,21 +254,12 @@ export class DonationService {
     } finally { this.clearPayment(campaignId, donationId); }
   }
 
-  clearPayment(campaignId: string, donationId: string): void {
-    const key = this.pendingPaymentKey(campaignId);
+  clearPayment(_campaignId: string, donationId: string): void {
+    this.started.delete(donationId);
     try {
-      sessionStorage.removeItem('checkout-return:' + donationId);
-      if (sessionStorage.getItem('checkout-prepared:' + campaignId) === donationId) {
-        sessionStorage.removeItem('checkout-prepared:' + campaignId);
-      }
-      if (localStorage.getItem(key) === donationId) {
-        localStorage.removeItem(key);
-        sessionStorage.removeItem('paid-selection:' + donationId);
-        sessionStorage.removeItem('donation-choice:' + donationId);
-      }
-    } catch {
-      // Storage can become unavailable while payment confirmation is running.
-    }
+      sessionStorage.removeItem('paid-selection:' + donationId);
+      sessionStorage.removeItem('donation-choice:' + donationId);
+    } catch { /* Storage is optional. */ }
   }
 
   async checkAttempt(campaignId: string, id: string): Promise<DonationStatusResult> {
@@ -303,23 +270,6 @@ export class DonationService {
       this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId}));
     if (checked.id !== id || checked.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
     return checked;
-  }
-
-  async previousPayment(campaignId: string): Promise<'pending' | 'paid' | null> {
-    try {
-      const id = localStorage.getItem(this.pendingPaymentKey(campaignId));
-      if (!id) return null;
-      const result = await this.checkAttempt(campaignId, id);
-      if (localStorage.getItem(this.pendingPaymentKey(campaignId)) !== id) return 'pending';
-      if (result.status === 'paid' || result.status === 'failed') {
-        if (result.status === 'paid') this.confirmRedirect(campaignId, id);
-        else this.clearPayment(campaignId, id);
-        return result.status === 'paid' ? 'paid' : null;
-      }
-    } catch {
-      // A failed status lookup does not establish that no money moved.
-    }
-    return 'pending';
   }
 
   getStatus(id: string): Observable<DonationStatusResult> {

@@ -101,7 +101,7 @@ exports.donationTerms = (req, res, next) => {
   return requireAuth(req, res, next);
 };
 
-exports.createDonation = async (req, res, checkOnly) => {
+exports.createDonation = async (req, res) => {
   try {
     const { campaignId, donor, amount, currency, rewards, participants, utmParams, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language } = req.body;
 
@@ -135,17 +135,22 @@ exports.createDonation = async (req, res, checkOnly) => {
     const ipAddress = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip;
     const userAgent = req.headers['user-agent'] || null;
 
+    const { submissionKey } = req.body;
+    // Older clients omit this field. Never derive an intent from contact details.
+    if (submissionKey !== undefined && (typeof submissionKey !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionKey))) {
+      return res.status(400).json({error:'INVALID_SUBMISSION_KEY'});
+    }
     const result = await donationsService.createDonation({
-      checkOnly: checkOnly === true,
+      submissionKey,
       checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
       utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, paymentMethod, note, language, guestTermsVersion,
     });
     res.json(result);
   } catch (err) {
-    if (err.code === 'CHECKOUT_PENDING') {
-      return res.status(409).json({code:err.code, paidId:err.paidId,
-        error:'נמצא ניסיון תשלום קודם. יש לבדוק את מצב התשלום לפני ניסיון נוסף.'});
+    if (err.code === 'CHECKOUT_REPLAY') {
+      return res.status(409).json({code:err.code, error:'בקשת התשלום הזו כבר נשלחה.'});
     }
     console.error('createDonation error:', safeErrorMeta(err));
     res.status(err.code === 'CAMPAIGN_NOT_PUBLISHED' ? 403 : 400).json({ error: getDonationErrorMessage(err) });

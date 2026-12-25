@@ -27,8 +27,8 @@ import { DonationPayload } from '../services/donation.service';
         @if (!mixed() && !recurring() && !submitted() && !busy() && session().paymentMethods?.includes('card')) {
           <details><summary>תשלום בדף המאובטח של CardCom</summary><p>אפשר להמשיך לאותו תשלום בחלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
         }
-      } @else { <p role="status">בודקים את אישור התשלום מול השרת… אין לשלם שוב עד לקבלת התוצאה.</p> }
-      @if (state() === 'uncertain') { <p role="status">לאחר השלמת התשלום בטופס אפשר לבדוק את האישור כאן. אין לשלם שוב אם התוצאה אינה ברורה.</p><button type="button" (click)="recheck()">בדוק אישור תשלום</button> }
+      } @else { <p role="status">בודקים את אישור התשלום מול השרת… תרומה חדשה היא חיוב נפרד.</p> }
+      @if (state() === 'uncertain') { <p role="status">לאחר השלמת התשלום בטופס אפשר לבדוק את האישור כאן. התשלום עדיין עשוי להתקבל. תרומה חדשה היא חיוב נפרד.</p><button type="button" (click)="recheck()">בדוק אישור תשלום</button> }
     }
   `,
   styles: [`
@@ -63,7 +63,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     if (this.busy() || this.submitted() || !this.fields()?.isReady) return;
     const { campaignId, donationId } = this.session();
     if (!this.api.beginPayment(campaignId, donationId)) {
-      this.error.set('קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
+      this.error.set('בקשת התשלום הזו כבר נשלחה.');
       return;
     }
     this.busy.set(true); this.locked.emit(true); this.error.set('');
@@ -72,7 +72,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     const accepted = outcome === 'accepted';
     this.busy.set(false);
     // A timeout is uncertain, not permission to create another charge.
-    if (!accepted) { this.error.set(this.fields()?.lastError || 'לא התקבל אישור מ־Cardcom. יש לבדוק את תוצאת התשלום לפני ניסיון נוסף.'); }
+    if (!accepted) { this.error.set(this.fields()?.lastError || 'לא התקבל אישור מ־Cardcom. ייתכן שהתשלום עדיין יתקבל.'); }
     if (outcome === 'idle' || outcome === 'declined') {
       this.api.clearPayment(campaignId, donationId);
       this.locked.emit(false);
@@ -91,20 +91,22 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     const { campaignId, donationId } = this.session();
     if (!this.api.beginPayment(campaignId, donationId)) {
       event.preventDefault();
-      this.error.set('קיים ניסיון תשלום שממתין לאישור. יש לבדוק שוב לפני ניסיון נוסף.');
+      this.error.set('בקשת התשלום הזו כבר נשלחה.');
       return;
     }
     this.submitted.set(true);
     this.watch();
   }
 
+  private destroyed = false;
   private watch(): void {
+    if (this.destroyed) return;
     this.subscription?.unsubscribe();
     this.subscription = paymentConfirmation(this.api, this.session().donationId).subscribe(result => {
       if (result.result) this.api.clearPayment(this.session().campaignId, this.session().donationId);
       if (result.result?.status === 'paid') this.verifiedMethod.set(result.result.verified_payment_method ?? null);
       this.state.set(result.state);
-      this.locked.emit(result.state==='confirming');
+      this.locked.emit(false);
       this.changed.emit(result.state);
     });
   }
@@ -119,5 +121,5 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     this.watch();
   }
 
-  ngOnDestroy(): void { this.subscription?.unsubscribe(); }
+  ngOnDestroy(): void { this.destroyed = true; this.subscription?.unsubscribe(); }
 }

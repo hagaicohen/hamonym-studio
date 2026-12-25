@@ -8,7 +8,8 @@ const { requireEntityOwnership } = require('../../middleware/entity-permission.m
 router.post('/',                          controller.donationTerms, controller.createDonation);
 router.post('/check-attempt', controller.donationTerms, (req,res) => {
   res.set('Cache-Control','no-store');
-  return controller.createDonation(req,res,true);
+  // Compatibility with cached clients. This endpoint never creates a donation.
+  return res.json({retryAllowed:true});
 });
 router.get('/return',                     controller.handleReturn);
 router.get('/currencies',                 controller.getCurrencies);

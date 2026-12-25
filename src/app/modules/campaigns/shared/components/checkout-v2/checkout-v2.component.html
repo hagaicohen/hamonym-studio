@@ -356,7 +356,7 @@
              not competing visually with the primary CTA below it
              (2026-09-24: the pill/border version made it fight the main
              action instead of clearly reading as secondary). -->
-        <button type="button" class="cv2-back-btn" *ngIf="step > 1 && paymentState === 'idle'" (click)="goBack()">{{ 'publicPage.checkoutV2.back' | hmPublic }}</button>
+        <button type="button" class="cv2-back-btn" *ngIf="step > 1 && !creatingDonation && paymentState !== 'processing' && paymentState !== 'paid'" (click)="goBack()">{{ 'publicPage.checkoutV2.back' | hmPublic }}</button>
 
         <div role="alert" class="cv2-api-error cv2-api-error--footer" *ngIf="step === 2 && createDonationError">{{ createDonationError | hmPublic }}</div>
 

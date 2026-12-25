@@ -110,34 +110,29 @@ for (const extra of [{ResponseCode:0},{ResponseCode:1},{TerminalNumber:200},{Low
  assert.equal((await read()).status,'pending');
  // Separate scenario: a failure already confirmed by the settlement process.
  await db.exec("UPDATE donations SET status='failed' WHERE id='a'");
- const {reserve,collision}=require('../src/modules/payment/checkout-reservation');
- await db.exec(`ALTER TABLE donations ADD COLUMN checkout_user_id bigint, ADD COLUMN donor_email text,
- ADD COLUMN donor_phone text, ADD COLUMN amount numeric, ADD COLUMN currency text, ADD COLUMN ambassador_id text;
- UPDATE donations SET checkout_user_id=8, donor_email='A@B.test', donor_phone='012-345', amount=50,currency='ILS'
- WHERE id='a';`);
- const keys=['c','ChargeOnly',8,'a@b.test','012345',50,'ILS',null];
- const find = async (parts={}) => (await db.query(collision,Object.assign([...keys],parts))).rows.length;
- assert.equal(await find(),0);
- await db.exec("UPDATE donations SET status='pending' WHERE id='a'");
- assert.equal(await find({2:null}),1);
- assert.equal(await find({3:'changed'}),1);
- assert.equal(await find({2:null,3:'other'}),0);
- assert.equal(await find({0:'other'}),0);
- assert.equal(await find({1:'ChargeAndCreateToken'}),0);
- await db.exec("UPDATE donations SET status='paid',completed_at=now() WHERE id='a'");
- assert.equal(await find(),1);
- assert.equal(await find({7:'another-ambassador'}),0);
+ const {reserve}=require('../src/modules/payment/checkout-reservation');
  const pool={connect:async()=>({query:db.query.bind(db),release(){}})};
- const input={checkoutUserId:8,campaignId:'c',donor:{email:'A@B.test',phone:'012345'},amount:50,currency:'ILS'};
- await assert.rejects(reserve(pool,input,()=>assert.fail()),e=>e.paidId==='a');
- await assert.rejects(reserve(pool,{...input,checkoutUserId:null},()=>assert.fail()),e=>e.code==='CHECKOUT_PENDING'&&!e.paidId);
- assert.equal(await reserve(pool,{...input,campaignId:'other'},async()=>77),77);
- await assert.rejects(reserve(pool,{...input,campaignId:'other'},async c=>{
-   await c.query("UPDATE donations SET amount=75 WHERE id='a'");
-   throw new Error('rollback');
- }),/rollback/);
- assert.equal(await find(),1);
- console.log('PASS account + guest cross-browser collision, paid race, privacy and campaign isolation');
+ await db.exec(`ALTER TABLE donations ADD COLUMN entity_id uuid, ADD COLUMN client_submission_key uuid,
+ ADD COLUMN donor_email text, ADD COLUMN amount numeric, ADD COLUMN checkout_user_id bigint;
+ CREATE UNIQUE INDEX uq_donations_entity_client_submission_key ON donations(entity_id,client_submission_key)
+ WHERE client_submission_key IS NOT NULL;`);
+ const uuid=require('node:crypto').randomUUID;
+ const entity=uuid(), key=uuid();
+ const attempt=(id,k)=>reserve(pool,async c=>{
+   await c.query("INSERT INTO recurring_instructions(id,status) VALUES ($1,'pending')",[id]);
+   await c.query(`INSERT INTO donations(id,campaign_id,status,entity_id,client_submission_key,donor_email,amount,checkout_user_id)
+    VALUES ($1,'c','pending',$2,$3,'donor@example.test',50,8)`,[id,entity,k]);
+   return id;
+ });
+ assert.equal(await attempt('first',key),'first');
+ assert.equal(await attempt('next',uuid()),'next');
+ await assert.rejects(attempt('duplicate',key),e=>e.code==='CHECKOUT_REPLAY');
+ await db.exec("UPDATE donations SET status='paid' WHERE id='first'");
+ assert.equal(await attempt('after-paid',uuid()),'after-paid');
+ await assert.rejects(attempt('duplicate',key),e=>e.code==='CHECKOUT_REPLAY');
+ assert.equal((await db.query("SELECT id FROM recurring_instructions WHERE id='duplicate'")).rows.length,0);
+ assert.deepEqual((await db.query("SELECT status FROM donations WHERE entity_id=$1 ORDER BY id",[entity])).rows.map(r=>r.status),['pending','paid','pending']);
+ console.log('PASS independent submissions, pending + paid history, exact replay and recurring rollback');
  console.log('PASS disabled revocation, parameter encoding, pending diagnostics, expiry hold, receipt and settlement guards');
  } finally {await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

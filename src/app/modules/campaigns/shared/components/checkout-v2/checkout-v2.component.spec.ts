@@ -74,15 +74,16 @@ describe('CheckoutV2Component — Reward Checkout amount fix', () => {
     expect(component.commitmentSubLabel).toBe('תרומה חודשית');
   });
 
-  it('20. financial snapshot reuse (no reward) is unchanged -- amount/frequency/installments alone still gate reuse', () => {
+  it('allows a new attempt during confirmation without reusing the old payment', () => {
     const { component } = render();
-    component.selectAmount(100);
-    (component as any).donationId = 'd1';
-    (component as any).lowProfileId = 'lp1';
-    (component as any).createdTermsSnapshot = { amount: 100, frequency: 'one-time', installments: null, offeringIds: '' };
-    expect((component as any).canReuseExistingDonation()).toBe(true);
-    component.selectAmount(200);
-    expect((component as any).canReuseExistingDonation()).toBe(false);
+    component.step = 3;
+    component.paymentState = 'confirming';
+    component.donationId = 'd1';
+    component.lowProfileId = 'lp1';
+    component.goBack();
+    expect(component.step).toBe(2);
+    expect(component.donationId).toBeNull();
+    expect(component.lowProfileId).toBeNull();
   });
 
   // ── 2/3 — the actual bug fix ──
@@ -180,28 +181,22 @@ describe('CheckoutV2Component — Reward Checkout amount fix', () => {
     const { component } = render({ offerings: [reward250] });
     (component as any).donationId = 'd-for-r1';
     (component as any).lowProfileId = 'lp-for-r1';
-    (component as any).createdTermsSnapshot = {
-      amount: 250, frequency: 'one-time', installments: null, offeringIds: 'r1',
-    };
-    expect((component as any).canReuseExistingDonation()).toBe(true); // same reward still -> reuse is correct
-
-    // Swap to a DIFFERENT reward that happens to cost the same ₪250 total
-    // combination is irrelevant here -- just confirm identity, not amount, is what changes.
+    component.step = 3;
+    component.goBack();
     const sameAmountDifferentReward: Offering = { id: 'r3', title: 'תשורה אחרת', description: '', minimumAmount: 250, stock: null, imageUrl: null };
     component.cartOfferings = [sameAmountDifferentReward];
-    expect((component as any).canReuseExistingDonation()).toBe(false);
+    expect(component.lowProfileId).toBeNull();
   });
 
-  it('changing to a higher-priced reward (r2, ₪500) also correctly invalidates reuse', () => {
+  it('changing to a higher-priced reward (r2, ₪500) keeps the prior payment detached', () => {
     const { component } = render({ offerings: [reward250] });
     (component as any).donationId = 'd-for-r1';
     (component as any).lowProfileId = 'lp-for-r1';
-    (component as any).createdTermsSnapshot = {
-      amount: 250, frequency: 'one-time', installments: null, offeringIds: 'r1',
-    };
+    component.step = 3;
+    component.goBack();
     component.cartOfferings = [reward500];
     expect(component.chargeAmount).toBe(500);
-    expect((component as any).canReuseExistingDonation()).toBe(false);
+    expect(component.lowProfileId).toBeNull();
   });
 
   // ── Post-payment cart/stock staleness fix (2026-10-06) ──
