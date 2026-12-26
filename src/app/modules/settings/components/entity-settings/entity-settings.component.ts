@@ -1,6 +1,6 @@
 import { sharedCategoryName } from '../../../../shared/config/shared-category-catalog';
 import { joinCategories } from '../../../../shared/ui/category-picker/category-selection';
-import { PaymentMarkComponent, paymentMarkAssets } from '../../../campaigns/shared/payment-marks.component';
+import { PaymentMarkComponent, paymentLabels, supportedStatuses } from '../../../campaigns/shared/payment-marks.component';
 import { RouterLink } from '@angular/router';
 // entity-settings.component.ts
 
@@ -253,8 +253,10 @@ export class EntitySettingsComponent implements OnInit, OnDestroy {
   readonly icons = {UserRound, CreditCard, Target, WalletCards, Eye, FileText};
   readonly titles = areaTitles;
   readonly categories = sharedCategoryName;
-  readonly paymentLabels = new Map<string,string>(paymentMarkAssets.map(item => [item.method, item.label]));
+  readonly paymentLabels = paymentLabels;
   activeArea: Area | null = null;
+
+  get paymentStatuses() { return supportedStatuses(this.entity?.payment_method_status); }
 
   get categoryIds(): string[] {
     return joinCategories(this.entity.primary_category, this.entity.secondary_categories);

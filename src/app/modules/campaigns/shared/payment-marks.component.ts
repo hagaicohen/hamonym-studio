@@ -16,7 +16,6 @@ export interface PaymentAvailability {
 
 // Fixed local assets only. No remote URLs from campaign content.
 export const paymentMarkAssets = [
-  {method:'paypal', label:'PayPal', src:'/payment-marks/paypal.svg'},
   {method:'apple_pay', label:'Apple Pay', src:'/payment-marks/apple_pay.svg'},
   {method:'google_pay', label:'Google Pay', src:'/payment-marks/google_pay.png'},
   {method:'card', label:'כרטיס אשראי', src:'/payment-marks/card.svg'},
@@ -37,6 +36,18 @@ export function acceptedMarks(source: PaymentAvailability | undefined, amount: n
 }
 
 export type Method = typeof paymentMarkAssets[number]['method'];
+
+export function isPaymentMethod(value: unknown): value is Method {
+  return paymentMarkAssets.some(asset => asset.method === value);
+}
+
+export const paymentLabels: ReadonlyMap<string, string> = new Map(
+  paymentMarkAssets.map(item => [item.method, item.method === 'card' ? 'אשראי' : item.label] as const)
+);
+
+export function supportedStatuses(rows: readonly {method: string; status: string}[] | null | undefined) {
+  return rows?.filter(row => isPaymentMethod(row.method)) ?? [];
+}
 
 @Component({
   selector: 'ham-payment-mark',

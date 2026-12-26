@@ -1,3 +1,4 @@
+import { paymentLabels, supportedStatuses } from '../../../../campaigns/shared/payment-marks.component';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, WalletCards, Pencil, TriangleAlert } from 'lucide-angular';
@@ -27,6 +28,9 @@ export class EntityPaymentSectionViewComponent {
 
   @Output()
   testConnection = new EventEmitter<void>();
+
+  readonly paymentLabels = paymentLabels;
+  get paymentStatuses() { return supportedStatuses(this.entity?.payment_method_status); }
 
   readonly WalletCards = WalletCards;
   readonly PencilIcon = Pencil;

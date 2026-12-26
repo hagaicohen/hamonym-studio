@@ -1,4 +1,4 @@
-import { PaymentMarkComponent } from '../../../campaigns/shared/payment-marks.component';
+import { PaymentMarkComponent, isPaymentMethod } from '../../../campaigns/shared/payment-marks.component';
 import { AdminMobileSortComponent, AdminSortDirection } from '../../../../shared/components/admin-mobile/admin-mobile-sort.component';
 import { DropdownComponent } from '../../../../shared/ui/dropdown/dropdown.component';
 import { AdminMobileCardDirective, AdminMobileDetailsComponent, injectAdminMobile } from '../../../../shared/components/admin-mobile/admin-mobile-presentation';
@@ -205,6 +205,7 @@ const DONATION_STATUS_LABELS: Record<string, string> = {
   styleUrls: ['./platform-cardcom-ops-page.component.css', '../../styles/admin-mobile.css', '../../styles/admin-mobile-foundation.css'],
 })
 export class PlatformCardcomOpsPageComponent implements OnInit {
+  readonly isPaymentMethod = isPaymentMethod;
   readonly mobile = injectAdminMobile();
   private cardcomOps = inject(CardcomOpsService);
   private http = inject(HttpClient);

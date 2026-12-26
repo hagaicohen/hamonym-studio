@@ -76,10 +76,10 @@
         <span class="badge" [class.good]="entity.cardcom_configured" [class.neutral]="!entity.cardcom_configured">{{ entity.cardcom_configured ? '● מוגדר' : 'לא מוגדר' }}</span>
       </div>
       <div class="hub-methods">
-        @for (item of entity.payment_method_status; track item.method) {
+        @for (item of paymentStatuses; track item.method) {
           <div>
             <span class="pay-brand"><ham-payment-mark [method]="item.method" [decorative]="true" /></span>
-            <span dir="auto">{{ item.method === 'card' ? 'אשראי' : paymentLabels.get(item.method) || item.method }}</span>
+            <span dir="auto">{{ paymentLabels.get(item.method) || item.method }}</span>
             @switch (item.status) {
               @case ('available') { <span class="tiny-status good">זמין</span> }
               @case ('enabled') { <span class="tiny-status pending">מופעל · טרם אומת</span> }

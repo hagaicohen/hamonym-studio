@@ -211,7 +211,7 @@
     </div>
 
     <div class="drawer-body">
-      @if (selected.verified_payment_method && selected.verified_payment_method !== 'unknown') {
+      @if (isPaymentMethod(selected.verified_payment_method)) {
         <div class="drawer-row"><span class="dr-label">אמצעי תשלום</span>
           <ham-payment-mark [method]="selected.verified_payment_method" [label]="true" />
         </div>

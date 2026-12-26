@@ -1,7 +1,7 @@
 const { createHash } = require('node:crypto');
 const paymentMode = () => require('../../middleware/sandbox-access').paymentMode();
 
-const wallets = ['apple_pay', 'google_pay', 'bit', 'paypal'];
+const wallets = ['apple_pay', 'google_pay', 'bit'];
 // CardCom wallet checkout is hosted on live merchant terminals only.
 // Returning true is necessary but never sufficient: require a verified row too.
 function released(method, mode) {
@@ -26,7 +26,7 @@ function chooseRoute(method, available, recurring, mixed) {
       && !eligibleWallets.includes(method)) {
     throw Object.assign(new Error('Payment method unavailable'), {code: 'PAYMENT_METHOD_UNAVAILABLE'});
   }
-  const field = method === 'bit' ? 'UrlToBit' : method === 'paypal' ? 'UrlToPayPal' : 'Url';
+  const field = method === 'bit' ? 'UrlToBit' : 'Url';
   return {
     field, method,
     redirect: legacy ? eligibleWallets.length > 0 : method !== 'card',
@@ -160,6 +160,9 @@ async function safeStatus(db, entityId, context = {}) {
   }
 }
 
+// Settlement must still recognize historic attempts and reject unexpected
+// vectors on new attempts. Never use this set for checkout or activation.
+const settlementWallets = new Set([...wallets, 'paypal']);
 // GetLpResult.ExternalPaymentVector is a source indicator, not the checkout
 // choice. Accept only known spellings. 3DS and NoneOrUnknown prove no brand.
 const externalMethods = new Map([
@@ -203,11 +206,11 @@ function verifyAttempt(donation, result, credentials, payload = {}, environment 
   const vector = result.ExternalPaymentVector ?? info.ExternalPaymentVector;
   if (actual.method === 'unknown' && vector != null && String(vector).trim() &&
       (donation.expected_operation === 'ChargeAndCreateToken' ||
-       donation.allowed_payment_methods?.some(method => wallets.includes(method))))
+       donation.allowed_payment_methods?.some(method => settlementWallets.has(method))))
     reasons.push('unverified_payment_vector');
   const directWallet = donation.allowed_payment_methods?.length === 1 &&
     ['bit','paypal'].includes(donation.allowed_payment_methods[0]);
-  if ((directWallet || wallets.includes(actual.method)) && !donation.allowed_payment_methods?.includes(actual.method))
+  if ((directWallet || settlementWallets.has(actual.method)) && !donation.allowed_payment_methods?.includes(actual.method))
     reasons.push('method_not_permitted_for_attempt');
   if (info.IsRefund === true || ['Cancel', 'Refund', 'BalanceQuery'].includes(info.DealType))
     reasons.push('not_a_charge');
@@ -216,7 +219,7 @@ function verifyAttempt(donation, result, credentials, payload = {}, environment 
     reasons.push('unsupported_installments');
   if (donation.expected_operation === 'ChargeAndCreateToken' && !result.TokenInfo?.Token)
     reasons.push('recurring_token_missing');
-  if (wallets.includes(actual.method) && donation.expected_operation !== 'ChargeOnly')
+  if (settlementWallets.has(actual.method) && donation.expected_operation !== 'ChargeOnly')
     reasons.push('unsupported_recurring_method');
   return { reasons, ...actual };
 }

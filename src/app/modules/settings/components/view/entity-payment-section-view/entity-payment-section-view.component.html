@@ -52,12 +52,12 @@
 
 </div>
 
-@if (entity?.payment_method_status?.length) {
+@if (paymentStatuses.length) {
   <section aria-label="אמצעי תשלום">
     <h3>אמצעי תשלום</h3>
-    @for (item of entity.payment_method_status; track item.method) {
+    @for (item of paymentStatuses; track item.method) {
       <div class="info-row">
-        <span class="info-label">{{ item.method === 'card' ? 'אשראי' : item.method === 'apple_pay' ? 'Apple Pay' : item.method === 'google_pay' ? 'Google Pay' : item.method === 'paypal' ? 'PayPal' : 'bit' }}</span>
+        <span class="info-label">{{ paymentLabels.get(item.method) }}</span>
         @switch (item.status) {
           @case ('enabled') { <span>מופעל · טרם אומת בעסקה</span> }
           @case ('available') { <span>זמין</span> }

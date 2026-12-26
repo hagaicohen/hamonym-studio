@@ -184,7 +184,7 @@
     <app-admin-details-drawer mobileBottomSheet heading="פרטי עסקה" (closed)="selectedDonation = null">
       <dl class="sa-detail-list">
         <dt>סכום</dt><dd><bdi>{{ donation.amount | currency:(donation.currency || 'ILS') }}</bdi></dd>
-        @if (donation.verified_payment_method && donation.verified_payment_method !== 'unknown') {
+        @if (isPaymentMethod(donation.verified_payment_method)) {
           <dt>אמצעי תשלום</dt><dd><ham-payment-mark [method]="donation.verified_payment_method" [label]="true" /></dd>
         }
         <dt>תורם</dt><dd>{{ donation.is_anonymous ? 'אנונימי' : (donation.donor_name || '—') }}</dd>

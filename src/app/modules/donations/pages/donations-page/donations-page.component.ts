@@ -42,7 +42,7 @@ interface Kpi {
 
 interface Campaign { id: string; title: string; }
 
-import { PaymentMarkComponent } from '../../../campaigns/shared/payment-marks.component';
+import { PaymentMarkComponent, isPaymentMethod } from '../../../campaigns/shared/payment-marks.component';
 interface Donation {
   verified_payment_method?: string | null;
   rewards?: Array<{id?:string;title:string;minimumAmount?:number}>;
@@ -95,6 +95,7 @@ const COLUMNS_STORAGE_KEY = 'donations-hidden-columns';
   styleUrl: './donations-page.component.css',
 })
 export class DonationsPageComponent implements OnInit, OnDestroy {
+  readonly isPaymentMethod = isPaymentMethod;
   purchasedRewards(donation:Donation): Array<{id:string;title:string;quantity:number}> {
     const grouped=new Map<string,{id:string;title:string;quantity:number}>();
     for(const reward of donation.rewards || []){

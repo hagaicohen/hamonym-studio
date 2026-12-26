@@ -1,3 +1,4 @@
+import type { Method } from '../shared/payment-marks.component';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, firstValueFrom, map, timeout } from 'rxjs';
@@ -94,7 +95,7 @@ export interface DonationPayload {
   // the existing redirect flow's own response shape when absent/false.
   embedded?: boolean;
   cartHasRecurring?: boolean;
-  paymentMethod?: 'card' | 'bit' | 'paypal' | 'apple_pay' | 'google_pay';
+  paymentMethod?: Method;
 }
 
 export interface DonationResult {

@@ -22,9 +22,8 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
  assert.equal(historical.verified_payment_method,null);
  assert.equal(historical.allowed_payment_methods,null);
  const [a,b]=(await db.query('SELECT id FROM entities ORDER BY cardcom_terminal_number')).rows;
- const profile={action:'enable',entityId:a.id,terminalNumber:'100',method:'paypal',currencies:['ILS'],validUntil:'2080-01-01',evidenceRef:'verified-record',terminalVerified:true,managerApproved:true,recurringCardOnlyConfirmed:true};
- await assert.rejects(apply(client,profile));
- Object.assign(profile,{paypalRecipientVerified:true,paypalReconciliationVerified:true,paypalRefundVerified:true});
+ const profile={action:'enable',entityId:a.id,terminalNumber:'100',method:'google_pay',currencies:['ILS'],validUntil:'2080-01-01',evidenceRef:'verified-record',terminalVerified:true,managerApproved:true,recurringCardOnlyConfirmed:true};
+ await assert.rejects(apply(client,{...profile,method:'paypal'}));
  await assert.rejects(apply(client,{...profile,entityId:b.id}));
  await assert.rejects(apply(client,{...profile,method:'bit',currencies:['USD']}));
  await apply(client,profile);
@@ -36,7 +35,7 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
  async function available(entity,context=ctx,config=state) {
    return (await resolveMethods(client,entity,context,config)).filter(x=>x.status==='available').map(x=>x.method);
  }
- assert.deepEqual(await available(a.id),['card','paypal']);
+ assert.deepEqual(await available(a.id),['card','google_pay']);
  assert.deepEqual(await available(b.id),['card']);
  for(const extra of [{mixed:true},{recurring:true},{currency:'USD'},{attemptRef:terminalRef('200','live')}])
    assert.deepEqual(await available(a.id,{...ctx,...extra}),['card']);
@@ -63,9 +62,9 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
  const activeWallet={...profile,action:'activate',activationConfirmed:true,entityId:b.id,terminalNumber:'200'};
  const otherState={...state,terminal:'200'};
  const otherContext={...ctx,attemptRef:terminalRef('200','live')};
- await assert.rejects(apply(client,{...activeWallet,paypalRecipientVerified:false}));
+ await assert.rejects(apply(client,{...activeWallet,method:'paypal'}));
  await assert.rejects(apply(client,{...activeWallet,method:'apple_pay',activationConfirmed:false}));
- for (const method of ['bit','apple_pay','google_pay','paypal']) {
+ for (const method of ['bit','apple_pay','google_pay']) {
    await apply(client,{...activeWallet,method});
    const item=(await resolveMethods(client,b.id,otherContext,otherState)).find(x=>x.method===method);
    assert.equal(item.verified,false);
@@ -73,13 +72,13 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
    assert.equal(item.status,'available');
    assert.deepEqual(item.rule.currencies,['ILS']);
  }
- assert.deepEqual(await available(b.id,otherContext,otherState),['card','apple_pay','google_pay','bit','paypal']);
+ assert.deepEqual(await available(b.id,otherContext,otherState),['card','apple_pay','google_pay','bit']);
  assert.deepEqual(await available(a.id),['card']);
  for (const change of [{mixed:true},{recurring:true},{currency:'USD'}])
    assert.deepEqual(await available(b.id,{...otherContext,...change},otherState),['card']);
- assert.deepEqual(await available(b.id,{...otherContext,minor:500001},otherState),['card','apple_pay','google_pay','paypal']);
- for (const method of ['paypal','apple_pay','google_pay','bit']) await apply(client,{...profile,method});
- assert.deepEqual(await available(a.id),['card','apple_pay','google_pay','bit','paypal']);
+ assert.deepEqual(await available(b.id,{...otherContext,minor:500001},otherState),['card','apple_pay','google_pay']);
+ for (const method of ['apple_pay','google_pay','bit']) await apply(client,{...profile,method});
+ assert.deepEqual(await available(a.id),['card','apple_pay','google_pay','bit']);
  assert.deepEqual(await available(a.id,{...ctx,recurring:true}),['card']);
  await db.exec("CREATE TABLE recurring_instructions(id int primary key,status text,total_installments int,updated_at timestamptz,cardcom_recurring_id text); INSERT INTO recurring_instructions(id,status) VALUES(1,'pending_payment');");
  const claim=fs.readFileSync(__dirname+'/../src/modules/donations/recurring.service.js','utf8')
@@ -101,17 +100,17 @@ const {terminalRef,resolveMethods}=require('../src/modules/payment/payment-metho
      ADD COLUMN donor_name text, ADD COLUMN donor_email text, ADD COLUMN donor_phone text,
      ADD COLUMN donor_id_number text, ADD COLUMN donor_address text, ADD COLUMN postal_code text,
      ADD COLUMN rewards jsonb, ADD COLUMN utm_params jsonb, ADD COLUMN ip_address text, ADD COLUMN user_agent text,
-     ADD COLUMN recurring_instruction_id uuid, ADD COLUMN note text, ADD COLUMN donor_user_id int, ADD COLUMN checkout_user_id int;`);
+     ADD COLUMN recurring_instruction_id uuid, ADD COLUMN note text, ADD COLUMN donor_user_id int, ADD COLUMN checkout_user_id int, ADD COLUMN client_submission_key text;`);
  await db.query("INSERT INTO campaigns VALUES ($1,'campaign')",[a.id]);
  await db.query("INSERT INTO campaign_ambassadors VALUES ($1,$2,'person','active',null)",[b.id,a.id]);
  const source=fs.readFileSync(__dirname+'/../src/modules/donations/donations.service.js','utf8');
  const pendingInsert=source.slice(source.indexOf('// 2. Save pending donation')).match(/INSERT INTO donations \([^$]+VALUES \([^)]*\)\s+RETURNING id/)[0];
- const termsInsert=source.match(/INSERT INTO legal_terms_acceptances \(version, donation_id\)\s+SELECT \$23, id FROM new_donation RETURNING donation_id AS id/)[0];
+ const termsInsert=source.match(/INSERT INTO legal_terms_acceptances \(version, donation_id\)\s+SELECT \$24, id FROM new_donation RETURNING donation_id AS id/)[0];
  const returnQuery=source.match(/SELECT d.id, d.status, d.amount, d.currency, c.slug, a.slug AS ambassador_slug[^\x60]+/)[0];
  for (const guest of [false,true]) {
    const query=guest ? 'WITH new_donation AS ('+pendingInsert+') '+termsInsert : pendingInsert;
    const values=[a.id,a.id,10,'name',null,null,null,null,null,true,'[{"id":"reward"}]',
-     null,null,null,null,b.id,null,'ILS',guest?null:7,row.terminal_ref,'ChargeOnly',['card','bit']];
+     null,null,null,null,b.id,null,'ILS',guest?null:7,row.terminal_ref,'ChargeOnly',['card','bit'],null];
    if (guest) values.push('accepted');
    const created=(await db.query(query,values)).rows[0];
    const saved=(await db.query('SELECT * FROM donations WHERE id=$1',[created.id])).rows[0];

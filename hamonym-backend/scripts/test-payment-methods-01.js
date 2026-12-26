@@ -41,12 +41,13 @@ assert.equal(ruleFor({...grant, currencies:['USD']}, now), null);
 assert.equal(ruleFor({...grant, method:'other'}, now), null);
 assert.deepEqual(ruleFor({...grant, terminal_ref:'private', entity_id:'hidden'}, now),
   {method:'bit', currencies:['ILS'], maxMinor:500000, expiresAt:grant.valid_until});
-for (const name of ['bit','apple_pay','google_pay','paypal']) {
+for (const name of ['bit','apple_pay','google_pay']) {
   assert.equal(released(name,'live'), true);
   assert.equal(released(name,'test'), false);
   assert.equal(released(name,'disabled'), false);
 }
-assert.equal(released('paypal','test'), false);
+assert.equal(released('paypal','live'), false);
+assert.equal(ruleFor({...grant,method:'paypal'}, now), null);
 assert.equal(released('unexpected','live'),false);
 assert.equal(lowProfileOptions(true).Operation,'ChargeAndCreateToken');
 assert.equal(lowProfileOptions(false).Operation,'ChargeOnly');
@@ -87,12 +88,20 @@ for(const invalid of [{LowProfileId:'another'},{ReturnValue:'another'},
 // PAYMENT-METHODS-02: pure policy and response routing, no network or transactions.
 const available = ['card','bit','paypal','apple_pay','google_pay'].map(method =>
   ({method, status:'available', rule:method === 'card' ? undefined : {method}}));
+// Even a stale grants response cannot re-enable a retired route.
+assert.throws(() => chooseRoute('paypal',available,false,false), {code:'PAYMENT_METHOD_UNAVAILABLE'});
+for (const choice of [undefined,'card','apple_pay','google_pay']) {
+  const route = chooseRoute(choice,available,false,false);
+  assert.deepEqual(route.allowed,['card','bit','apple_pay','google_pay']);
+  const outcome = verifyAttempt({...donation,allowed_payment_methods:route.allowed},
+    {...parsed,Operation:'ChargeOnly',TerminalNumber:123,ExternalPaymentVector:'PayPal'},{terminalNumber:123},{},'test');
+  assert.ok(outcome.reasons.includes('method_not_permitted_for_attempt'));
+}
 const links = {
   Url:'https://secure.cardcom.solutions/checkout',
   UrlToBit:'https://secure.cardcom.solutions/api/LPC5/Bit?example=1',
-  UrlToPayPal:'https://secure.cardcom.solutions/External/LowProfileRedirectToPayPal.aspx?example=1',
 };
-for (const [method, key] of Object.entries({bit:'UrlToBit',paypal:'UrlToPayPal',card:'Url',apple_pay:'Url',google_pay:'Url'})) {
+for (const [method, key] of Object.entries({bit:'UrlToBit',card:'Url',apple_pay:'Url',google_pay:'Url'})) {
   const route = chooseRoute(method,available,false,false);
   assert.equal(checkoutUrl(route,links),links[key]);
   assert.equal(route.redirect,method!=='card');

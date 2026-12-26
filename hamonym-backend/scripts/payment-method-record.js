@@ -23,8 +23,6 @@ async function configure(client, record) {
   }
   if (record.action === 'activateBit' || record.action === 'activate') {
     check(record.action !== 'activateBit' || method === 'bit');
-    check(method !== 'paypal' || (record.paypalRecipientVerified === true &&
-      record.paypalReconciliationVerified === true && record.paypalRefundVerified === true));
     check(entity.status === 'active' && !entity.is_hidden &&
       entity.cardcom_is_production && entity.cardcom_connection_status === 'success' &&
       record.managerApproved === true && (record.action === 'activateBit'
@@ -40,8 +38,6 @@ async function configure(client, record) {
   check(entity.status === 'active' && !entity.is_hidden && entity.cardcom_is_production &&
     entity.cardcom_connection_status === 'success' && record.managerApproved === true &&
     record.terminalVerified === true && record.recurringCardOnlyConfirmed === true);
-  check(method !== 'paypal' || (record.paypalRecipientVerified === true &&
-    record.paypalReconciliationVerified === true && record.paypalRefundVerified === true));
   check(Array.isArray(currencies) && currencies.length &&
     currencies.every(code => ['ILS','EUR','USD'].includes(code) && (method !== 'bit' || code === 'ILS')));
   check(maxMinor == null || (Number.isSafeInteger(maxMinor) && maxMinor > 0));
