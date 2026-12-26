@@ -20,6 +20,8 @@ import { HmIconComponent } from '../../../../../shared/ui/design-system/icon.com
   styleUrls: ['./entity-billing-section-view.component.css', '../../entity-settings/entity-settings-section.css'],
 })
 export class EntityBillingSectionViewComponent {
+  @Input() summary = false;
+
   @Input()
   entity: any;
 

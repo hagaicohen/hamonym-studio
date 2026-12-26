@@ -1,3 +1,16 @@
+@if (summary) {
+  <div class="billing-state">
+    <span class="billing-indicator" [class.configured]="hasBillingMethod && (!isMasav || masavConfig?.authorized)" aria-hidden="true"></span>
+    <div>
+      <h3>{{ !hasBillingMethod ? 'טרם הוגדר אמצעי חיוב' : isMasav ? 'הוראת קבע בנקאית (מס״ב)' : 'כרטיס אשראי' }}</h3>
+      <p>{{ hasBillingMethod && isMasav ? masavStatusLabel : 'לתשלום דמי השירות של המונים' }}</p>
+    </div>
+  </div>
+  <div class="billing-footer">
+    <span>כרטיס אשראי או הוראת קבע בנקאית (מס״ב)</span>
+    <button class="btn primary" type="button" (click)="edit.emit()">{{ hasBillingMethod ? 'עריכת אמצעי חיוב' : 'הגדרת אמצעי חיוב' }}</button>
+  </div>
+} @else {
 <div class="settings-card">
   @if (hasUnsavedChanges) {
     <div class="unsaved-banner">
@@ -143,3 +156,5 @@
     }
   }
 </div>
+
+}

@@ -2,43 +2,150 @@
 @if (loadError) { <p role="alert">{{ loadError }}</p> }
 @if (!loadingEntity && !loadError && draftEntity) {
 
-<div class="workspace cm-v7" dir="rtl">
-  <header class="heading">
-    <div>
-      <h1>ניהול {{ entityTypeLabel }}</h1>
-      <p>הגדרות ופרטי הארגון</p>
+<div class="org-center" dir="rtl">
+  <div class="wrap">
+    <div class="breadcrumb"><a routerLink="/entities">ארגונים</a> ‹ ניהול {{ entityTypeLabel }}</div>
+    <header class="hub-identity">
+      <div class="identity-main">
+        <div class="identity-logo">
+          @if (entity.logo_url) { <img [src]="entity.logo_url" alt=""> }
+          @else { <lucide-icon [img]="Building2" [size]="28" aria-hidden="true" /> }
+        </div>
+        <div>
+          <div class="identity-meta">ניהול {{ entityTypeLabel }}</div>
+          <h1>{{ savedName }}</h1>
+          <div class="identity-details">
+            <span>{{ entityTypeLabel }}</span>
+            @if (entity.registration_number) { <span class="identity-separator"></span><bdi>{{ entity.registration_number }}</bdi> }
+            @if (organizationStatusLabel) { <span class="badge" [class.good]="entity.status === 'active'" [class.warn]="entity.status === 'pending_review' || entity.status === 'changes_requested'">{{ organizationStatusLabel }}</span> }
+          </div>
+        </div>
+      </div>
+      <a class="btn identity-back" routerLink="/entities">חזרה לארגונים ←</a>
+    </header>
+    <div class="hub-grid" aria-label="מרכז ניהול הארגון">
+    <article class="hub-card hub-profile">
+      <div class="hub-cardhead">
+        <div class="hub-headertext">
+          <span class="hub-icon"><lucide-icon [img]="icons.UserRound" [size]="19" aria-hidden="true" /></span>
+          <h2>פרופיל ה{{ entityTypeLabel }}</h2>
+        </div>
+        <button type="button" class="hub-link" aria-haspopup="dialog" (click)="openArea('profile')">ניהול פרופיל <span aria-hidden="true">‹</span></button>
+      </div>
+      <div class="hub-profile-body">
+        <div class="hub-data">
+          <div class="hub-field"><span>שם הישות</span><strong>{{ entity.legal_name || entity.display_name || '—' }}</strong></div>
+          <div class="hub-field"><span>שם להצגה</span><strong>{{ entity.display_name || '—' }}</strong></div>
+          <div class="hub-field"><span>קטגוריות</span><strong>
+            @for (id of categoryIds; track id) { {{ categories(id) || '—' }}{{ $last ? '' : ', ' }} } @empty { — }
+          </strong></div>
+          <div class="hub-field"><span>איש קשר</span><strong>{{ entity.contact_full_name || '—' }}</strong></div>
+        </div>
+        <div class="hub-documents">
+          <h3>מסמכים נדרשים</h3>
+          <div class="hub-doc">
+            <lucide-icon [img]="icons.FileText" [size]="16" aria-hidden="true" /> תעודת התאגדות
+            <span class="tiny-status" [class.good]="entity.association_certificate_name">{{ entity.association_certificate_name ? 'הועלה ✓' : 'לא הועלה' }}</span>
+          </div>
+          @if (entity.entity_type === 'association') {
+            <div class="hub-doc">
+              <lucide-icon [img]="icons.FileText" [size]="16" aria-hidden="true" /> אישור סעיף 46 (אופציונלי)
+              <span class="tiny-status" [class.good]="entity.tax_document_name">{{ entity.tax_document_name ? 'הועלה ✓' : 'לא הועלה' }}</span>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="hub-profile-footer">
+        <span class="small-type">סוגי קמפיינים</span>
+        @for (type of campaignTypes; track type.id) {
+          @if (entity.campaign_types?.includes(type.id)) { <span>{{ type.title }}</span> }
+        }
+        @if (!entity.campaign_types?.length) { — }
+      </div>
+    </article>
+    <article class="hub-card hub-clearing">
+      <div class="hub-cardhead">
+        <div class="hub-headertext">
+          <span class="hub-icon"><lucide-icon [img]="icons.CreditCard" [size]="19" aria-hidden="true" /></span>
+          <h2>סליקת תרומות</h2>
+        </div>
+        <button type="button" class="hub-link" aria-haspopup="dialog" (click)="openArea('payment')">ניהול מסוף <span aria-hidden="true">‹</span></button>
+      </div>
+      <div class="connection-line">
+        <strong>CardCom</strong>
+        <span class="badge" [class.good]="entity.cardcom_configured" [class.neutral]="!entity.cardcom_configured">{{ entity.cardcom_configured ? '● מוגדר' : 'לא מוגדר' }}</span>
+      </div>
+      <div class="hub-methods">
+        @for (item of entity.payment_method_status; track item.method) {
+          <div>
+            <span class="pay-brand"><ham-payment-mark [method]="item.method" [decorative]="true" /></span>
+            <span dir="auto">{{ item.method === 'card' ? 'אשראי' : paymentLabels.get(item.method) || item.method }}</span>
+            @switch (item.status) {
+              @case ('available') { <span class="tiny-status good">זמין</span> }
+              @case ('enabled') { <span class="tiny-status pending">מופעל · טרם אומת</span> }
+              @case ('pending') { <span class="tiny-status pending">ממתין לאימות</span> }
+              @case ('unavailable') { <span class="tiny-status neutral">לא זמין</span> }
+              @default { <span class="tiny-status neutral">לא מוגדר</span> }
+            }
+          </div>
+        } @empty { <p class="small-type">אין נתוני זמינות להצגה</p> }
+      </div>
+    </article>
+    <article class="hub-card hub-goals">
+      <div class="hub-cardhead">
+        <div class="hub-headertext">
+          <span class="hub-icon"><lucide-icon [img]="icons.Target" [size]="19" aria-hidden="true" /></span>
+          <h2>יעדי גיוס</h2>
+        </div>
+        <button type="button" class="hub-link" aria-haspopup="dialog" (click)="openArea('goals')">ניהול יעדים <span aria-hidden="true">‹</span></button>
+      </div>
+      <div class="goal-balance">
+        <div><span class="small-type">יעד חודשי</span><div class="big-number"><bdi>{{ (entity.monthly_goal || 0) | number }}</bdi><span>₪</span></div></div>
+        <div><span class="small-type">יעד שנתי</span><div class="big-number"><bdi>{{ (entity.yearly_goal || 0) | number }}</bdi><span>₪</span></div></div>
+      </div>
+    </article>
+    <article class="hub-card hub-billing">
+      <div class="hub-cardhead">
+        <div class="hub-headertext">
+          <span class="hub-icon"><lucide-icon [img]="icons.WalletCards" [size]="19" aria-hidden="true" /></span>
+          <h2>אמצעי חיוב</h2>
+        </div>
+        <button type="button" class="hub-link" aria-haspopup="dialog" (click)="openArea('billing')">ניהול חיוב <span aria-hidden="true">‹</span></button>
+      </div>
+      <app-entity-billing-section-view class="summary" [summary]="true" [entity]="entity" [masavConfig]="masavConfig"
+        (edit)="openArea('billing'); editingSection !== 'billing' && startEdit('billing')" />
+    </article>
+    <article class="hub-visibility">
+      <div class="hub-headertext">
+        <span class="hub-icon"><lucide-icon [img]="icons.Eye" [size]="19" aria-hidden="true" /></span>
+        <div>
+          <h2>נראות ומחיקה</h2>
+          <p>{{ entity.is_hidden ? 'הארגון והקמפיינים שלו מוסתרים מהציבור' : 'הסתרת הארגון, ניהול נראות ומחיקה לפי ההרשאות הקיימות' }}</p>
+        </div>
+      </div>
+      <button type="button" class="hub-link" aria-haspopup="dialog" (click)="openArea('visibility')">ניהול נראות <span aria-hidden="true">‹</span></button>
+    </article>
     </div>
-    <a class="back-link" routerLink="/entities">חזרה לארגונים</a>
-  </header>
-  <div class="org-identity">
-    @if (draftEntity.logo_url) {
-      <img [src]="draftEntity.logo_url" alt="">
-    } @else {
-      <div class="org-logo-placeholder"><lucide-icon [img]="Building2" [size]="24" aria-hidden="true"></lucide-icon></div>
-    }
-    <div class="org-name">
-      <h2>{{ entityName }}</h2>
-      <p>{{ entityTypeLabel }} @if (draftEntity.registration_number) { · <bdi>{{ draftEntity.registration_number }}</bdi> }</p>
-    </div>
-    @if (organizationStatusLabel) {
-      <span class="org-status" [class.active]="draftEntity.status === 'active'" [class.pending]="draftEntity.status === 'pending_review' || draftEntity.status === 'changes_requested'">
-        {{ organizationStatusLabel }}
-      </span>
-    }
+    <app-approval-status-card *ngIf="draftEntity?.id" [entityId]="draftEntity!.id" [refreshKey]="draftEntity.status + ':' + draftEntity.updated_at" [canSubmit]="!editMode && !saveState.isSaving && !saveError && dirtySections.size === 0" (entityUpdated)="onReviewSubmitted($event)"></app-approval-status-card>
   </div>
+</div>
 
-
-  <!-- INTERNAL NAVIGATION -->
-
-  <nav class="cm-tabs" aria-label="ניהול עמותה">
-    <button type="button" [attr.aria-pressed]="activeTab === 'profile'" (click)="activeTab = 'profile'">פרופיל</button>
-    <button type="button" [attr.aria-pressed]="activeTab === 'goals'" (click)="activeTab = 'goals'">יעדים</button>
-    <button type="button" [attr.aria-pressed]="activeTab === 'payment'" (click)="activeTab = 'payment'">סליקת תרומות</button>
-    <button type="button" [attr.aria-pressed]="activeTab === 'billing'" (click)="activeTab = 'billing'">אמצעי חיוב</button>
-    <button type="button" [attr.aria-pressed]="activeTab === 'visibility'" (click)="activeTab = 'visibility'">נראות ומחיקה</button>
-  </nav>
-
-  <section class="profile-panel" [hidden]="activeTab !== 'profile'">
+<dialog #detail id="detail-drawer" dir="rtl" aria-labelledby="detail-title"
+  (cancel)="$event.preventDefault(); closeArea()" (click)="$event.target === detail && closeArea()">
+  <header class="detail-head">
+    <div>
+      <span class="detail-org">{{ savedName }}</span>
+      <h2 id="detail-title">
+        @if (deleteConfirmOpen) { מחיקת ״{{ entityName }}״ }
+        @else if (visibilityConfirmOpen) { {{ draftEntity.is_hidden ? 'הצגת העמותה מחדש' : 'הסתרת העמותה' }} }
+        @else if (activeArea === 'profile') { פרופיל ה{{ entityTypeLabel }} }
+        @else if (activeArea) { {{ titles[activeArea] }} }
+      </h2>
+    </div>
+    <button type="button" class="btn close-detail" aria-label="סגירה" (click)="closeArea()">×</button>
+  </header>
+  <div class="detail-scroll">
+  <section class="profile-panel" [hidden]="activeArea !== 'profile'">
     <!-- BASIC INFO -->
 
     <div #basicInfoSection>
@@ -67,7 +174,6 @@
         </app-entity-basic-info-section-edit>
       }
     </div>
-
 
     <!-- PROFILE -->
 
@@ -100,7 +206,7 @@
     </div>
   </section>
 
-  <div #goalsSection [hidden]="activeTab !== 'goals'">
+  <div #goalsSection [hidden]="activeArea !== 'goals'">
     @if (!editMode || editingSection !== "goals") {
       <div class="unsaved-card-wrap" [class.has-unsaved]="dirtySections.has('goals')">
         <app-entity-goals-section-view
@@ -124,7 +230,7 @@
     }
   </div>
 
-  <div #paymentSection [hidden]="activeTab !== 'payment'">
+  <div #paymentSection [hidden]="activeArea !== 'payment'">
     @if (!editMode || editingSection !== "payment") {
       <div class="unsaved-card-wrap" [class.has-unsaved]="dirtySections.has('payment')">
         <app-entity-payment-section-view
@@ -151,10 +257,9 @@
     }
   </div>
 
-
   <!-- BILLING -->
 
-  <div #billingSection [hidden]="activeTab !== 'billing'">
+  <div #billingSection [hidden]="activeArea !== 'billing'">
     @if (!editMode || editingSection !== "billing") {
       <div class="unsaved-card-wrap" [class.has-unsaved]="dirtySections.has('billing')">
         <app-entity-billing-section-view
@@ -181,8 +286,7 @@
     }
   </div>
 
-
-  <section class="visibility-panel" [hidden]="activeTab !== 'visibility'">
+  <section class="visibility-panel" [hidden]="activeArea !== 'visibility' || deleteConfirmOpen || visibilityConfirmOpen">
     <header>
       <h2>נראות ומחיקת העמותה</h2>
       <p>פעולות המשפיעות על כלל הקמפיינים של העמותה</p>
@@ -201,19 +305,8 @@
       <button type="button" class="cm-button danger" (click)="openDeleteEntityModal()">מחיקת העמותה</button>
     </div>
   </section>
-  <app-approval-status-card *ngIf="draftEntity?.id" [entityId]="draftEntity!.id" [refreshKey]="draftEntity.status + ':' + draftEntity.updated_at" [canSubmit]="!editMode && !saveState.isSaving && !saveError && dirtySections.size === 0" (entityUpdated)="onReviewSubmitted($event)"></app-approval-status-card>
-</div>
 
-@if (deleteConfirmOpen || visibilityConfirmOpen) {
-  <div class="drawer-shade" aria-hidden="true" (click)="closeActionDrawer()"></div>
-  <section class="action-drawer cm-drawer" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="entity-action-title" (keydown.escape)="closeActionDrawer()">
-    <header class="heading">
-      <h2 id="entity-action-title">
-        @if (deleteConfirmOpen) { מחיקת ״{{ entityName }}״ }
-        @else { {{ draftEntity.is_hidden ? 'הצגת העמותה מחדש' : 'הסתרת העמותה' }} }
-      </h2>
-      <button type="button" class="cm-button" aria-label="סגירה" (click)="closeActionDrawer()">×</button>
-    </header>
+  @if (deleteConfirmOpen || visibilityConfirmOpen) {
     <div class="drawer-body">
       @if (deleteConfirmOpen) {
         <p>פעולה זו תסתיר את העמותה ואת כל הקמפיינים שלה מהציבור באופן מיידי.</p>
@@ -235,6 +328,7 @@
         <button type="button" class="cm-button cm-primary" [disabled]="isTogglingVisibility" (click)="toggleEntityVisibility()">אישור</button>
       }
     </footer>
-  </section>
-}
+  }
+  </div>
+</dialog>
 }

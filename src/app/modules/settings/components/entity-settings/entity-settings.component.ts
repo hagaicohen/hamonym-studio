@@ -1,9 +1,12 @@
+import { sharedCategoryName } from '../../../../shared/config/shared-category-catalog';
+import { joinCategories } from '../../../../shared/ui/category-picker/category-selection';
+import { PaymentMarkComponent, paymentMarkAssets } from '../../../campaigns/shared/payment-marks.component';
 import { RouterLink } from '@angular/router';
 // entity-settings.component.ts
 
-import { Component, OnInit, OnDestroy, inject, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ViewChild, ElementRef, afterNextRender, Injector } from '@angular/core';
 
-import { firstValueFrom, Subject, Subscription, takeUntil } from 'rxjs';
+import { firstValueFrom, Subject, Subscription, skip, takeUntil } from 'rxjs';
 
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -11,7 +14,7 @@ import { CommonModule } from '@angular/common';
 
 import { FormsModule } from '@angular/forms';
 
-import { LucideAngularModule, Building2 } from 'lucide-angular';
+import { LucideAngularModule, Building2, UserRound, CreditCard, Target, WalletCards, Eye, FileText } from 'lucide-angular';
 
 import { CurrentEntityService } from '../../../../core/services/current-entity.service';
 
@@ -52,13 +55,22 @@ import { ApprovalStatusCardComponent } from '../approval-status-card/approval-st
 import { SectionSaveState } from '../../models/section-save-state.model';
 import { LoadingOverlayComponent } from '../../../../shared/components/loading-overlay/loading-overlay.component';
 
+const areaTitles = {
+  profile: 'פרופיל הארגון',
+  payment: 'סליקת תרומות',
+  goals: 'יעדי גיוס',
+  billing: 'אמצעי חיוב',
+  visibility: 'נראות ומחיקה',
+} as const;
+type Area = keyof typeof areaTitles;
+
 @Component({
   selector: 'app-entity-settings',
 
   standalone: true,
 
   imports: [
-    RouterLink,
+    RouterLink, PaymentMarkComponent,
     CommonModule,
     FormsModule,
     LucideAngularModule,
@@ -154,6 +166,7 @@ export class EntitySettingsComponent implements OnInit, OnDestroy {
     this.routeSubscription = this.route.paramMap.subscribe(params => {
       const version = ++this.scopeVersion;
       this.scopeChanged.next();
+      this.activeArea = null;
       this.entity = this.draftEntity = null;
       this.masavConfig = null;
       this.editMode = false;
@@ -176,7 +189,8 @@ export class EntitySettingsComponent implements OnInit, OnDestroy {
           this.draftEntity = structuredClone(entity);
           this.loadingEntity = false;
           this.loadMasavConfig();
-          if (this.route.snapshot.queryParamMap.get('edit') === 'true') this.startEdit();
+          this.syncDrawer();
+          this.route.queryParamMap?.pipe(skip(1), takeUntil(this.scopeChanged)).subscribe(() => this.syncDrawer());
         },
         error: err => {
           if (version !== this.scopeVersion) return;
@@ -234,11 +248,56 @@ export class EntitySettingsComponent implements OnInit, OnDestroy {
     this.saveState = {isSaving:false, saveCompleted:false, saveFailed:true};
   }
 
-  activeTab: 'profile' | 'goals' | 'payment' | 'billing' | 'visibility' = 'profile';
+  @ViewChild('detail') private detail?: ElementRef<HTMLDialogElement>;
+  private readonly injector = inject(Injector);
+  readonly icons = {UserRound, CreditCard, Target, WalletCards, Eye, FileText};
+  readonly titles = areaTitles;
+  readonly categories = sharedCategoryName;
+  readonly paymentLabels = new Map<string,string>(paymentMarkAssets.map(item => [item.method, item.label]));
+  activeArea: Area | null = null;
+
+  get categoryIds(): string[] {
+    return joinCategories(this.entity.primary_category, this.entity.secondary_categories);
+  }
+
+  get savedName(): string {
+    return this.entity?.display_name || this.entity?.legal_name || 'ללא שם';
+  }
+
+  openArea(area: Area): void {
+    void this.router.navigate([], {relativeTo: this.route, queryParamsHandling: 'merge',
+      queryParams: {section: area, edit: null}});
+  }
+
+  private syncDrawer(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const directEdit = query.get('edit') === 'true';
+    const section = query.get('section');
+    this.activeArea = section && Object.prototype.hasOwnProperty.call(areaTitles, section)
+      ? section as Area : directEdit ? 'profile' : null;
+    if (this.activeArea !== 'visibility') this.closeActionDrawer();
+    if (directEdit && !this.editMode && this.activeArea === 'profile') this.startEdit('basic-info');
+    // The native modal owns focus containment and restores focus to its opener.
+    afterNextRender(() => {
+      const dialog = this.detail?.nativeElement;
+      if (!dialog) return;
+      if (this.activeArea && !dialog.open) dialog.showModal();
+      else if (!this.activeArea && dialog.open) dialog.close();
+    }, {injector: this.injector});
+  }
+
+  closeArea(): void {
+    if (this.deleteConfirmOpen || this.visibilityConfirmOpen) {
+      this.closeActionDrawer();
+      return;
+    }
+    if (this.saveState.isSaving) return;
+    // Keep the editors mounted, including secure fields and local file selections.
+    void this.router.navigate([], {relativeTo: this.route, replaceUrl: true,
+      queryParamsHandling: 'merge', queryParams: {section: null, edit: null}});
+  }
 
   startEdit(section?: string): void {
-    if (section === 'goals' || section === 'payment' || section === 'billing') this.activeTab = section;
-    else if (section === 'profile' || section === 'basic-info') this.activeTab = 'profile';
     if (!this.entity || this.loadingEntity) return;
     this.saveError = '';
 
