@@ -7,7 +7,7 @@ import { acceptedMarks, PaymentMarkComponent } from '../shared/payment-marks.com
 import { gadiVisibility } from './gadi-identity';
 import { visibleStudioAmbassadorCount } from '../utils/ambassador-count';
 import { campaignCategoryId, sharedCategoryName } from '../../../shared/config/shared-category-catalog';
-import { Area, GadiDesign, heroImage } from './gadi-template';
+import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
 
 @Component({
   selector:'ham-gadi-opening',
@@ -15,17 +15,18 @@ import { Area, GadiDesign, heroImage } from './gadi-template';
   imports:[NgTemplateOutlet, CurrencyPipe, DecimalPipe, HmIconComponent, PaymentMarkComponent, FundraisingMeterComponent],
   template:`
     @if (shown('hero')) {
-      <section class="photo" [attr.data-height]="config.heroHeight" [style.--focus]="config.focus+'%'" [style.--shade]="config.shade/100"
-        [style.--align]="config.heroAlign==='center'?'center':config.heroAlign==='left'?'flex-end':'flex-start'"
-        [style.text-align]="config.heroText || config.heroAlign || 'right'" (click)="select.emit('hero')">
+      @let placement = layoutSettings;
+      <section class="photo" [attr.data-height]="placement.heroHeight" [style.--focus]="placement.focus+'%'" [style.--shade]="config.shade/100"
+        [style.--align]="placement.heroAlign==='center'?'center':placement.heroAlign==='left'?'flex-end':'flex-start'"
+        [style.text-align]="placement.heroText || placement.heroAlign || 'right'" (click)="select.emit('hero')">
         @if (image; as cover) {<img class="cover" [src]="cover" alt="">}
         <div class="wrap">
           @if (hero.showOrgLogo && hero.orgLogo) {
-            <div class="seal" [style.width.px]="config.frameSize" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
+            <div class="seal" [style.width.px]="placement.frameSize" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
               [style.border-radius.%]="config.logoRadius" [style.opacity]="config.logoOpacity / 100"
-              [style.align-self]="config.logoPosition === 'center' ? 'center' : config.logoPosition === 'left' ? 'flex-end' : 'flex-start'">
+              [style.align-self]="placement.logoPosition === 'center' ? 'center' : placement.logoPosition === 'left' ? 'flex-end' : 'flex-start'">
               <img [src]="hero.orgLogo" alt="לוגו הקמפיין"
-                [style.width.%]="config.logoSize ?? 70" [style.height.%]="config.logoSize ?? 77">
+                [style.width.%]="placement.logoSize ?? 70" [style.height.%]="placement.logoSize ?? 77">
             </div>
           }
           @if (hero.showText !== false && (!mobile || hero.showTextMobile !== false)) {
@@ -51,13 +52,13 @@ import { Area, GadiDesign, heroImage } from './gadi-template';
       </section>
     }
     <section class="wrap trust">
-      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>}
       @if((draft.showEntityName && draft.entityName) || config.section46){
         <div class="organization">
           @if(draft.showEntityName && draft.entityName){<span><app-icon name="building"/>גוף מגייס <strong>{{draft.entityName}}</strong></span>}
           @if(config.section46){<span class="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9"/></svg>אישור לפי סעיף 46</span>}
         </div>
       }
+      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>}
       <div class="mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
     </section>
     @if (shown('stats')) {
@@ -98,6 +99,7 @@ export class GadiOpeningComponent {
   @Input() tools: TemplateRef<unknown> | null = null;
   @Input() personal = false;
 
+  get layoutSettings() { return heroSettings(this.config,this.mobile); }
   get image() { return heroImage(this.draft); }
   get category() { return sharedCategoryName(campaignCategoryId(this.draft.category) || ''); }
   get ambassadorCount() {

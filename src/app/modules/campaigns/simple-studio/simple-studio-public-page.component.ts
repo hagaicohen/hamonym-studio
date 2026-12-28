@@ -565,6 +565,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     requestAnimationFrame(()=>{
       const target=Array.from(preview.querySelectorAll<HTMLElement>(`[data-part="${section}"], [data-ham-mobile-panel="${section}"], [data-ham-panorama-panel="${section}"]`)).find(e=>e.getClientRects().length && getComputedStyle(e).display!=='none') || tab;
       if(!target)return;
+      if(this.gadi && this.mvpDevice){
+        target.scrollIntoView({block:'start',behavior:'instant'});
+        return;
+      }
       const header=preview.querySelector<HTMLElement>('[data-part="header"]');
       const sticky=header && ['sticky','fixed'].includes(getComputedStyle(header).position)?header.offsetHeight:0;
       window.scrollTo({top:Math.max(0,scrollY+target.getBoundingClientRect().top-sticky-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});

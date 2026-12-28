@@ -11,6 +11,7 @@ import { STORY_SLIDES_ROOT, StorySlidesService } from '../simple-studio/vendor-v
   selector:'ham-campaign-story-editor',
   standalone:true,
   imports:[StoryBuilderComponent],
+  host:{'(document:keydown.escape)':'dismiss()'},
   encapsulation:ViewEncapsulation.ShadowDom,
   providers:[
     StoryBuilderService,StorySlidesService,
@@ -21,8 +22,9 @@ import { STORY_SLIDES_ROOT, StorySlidesService } from '../simple-studio/vendor-v
     {provide:STORY_BUILDER_DOCUMENT,useExisting:forwardRef(()=>CampaignStoryEditorComponent)},
   ],
   template:`@if (notice) {<div role="status">{{notice}}</div>}<link rel="stylesheet" href="/simple-studio/v462/assets/legacy/original-styles.css">
+    <button type="button" class="exit" aria-label="סגירת עורך הסיפור" (click)="dismiss()">×</button>
     <div ham-story-builder id="storyBuilder" class="sb-overlay" backLabel="חזרה לעריכת הקמפיין" (click)="galleryClick($event)"></div>`,
-  styles:[`:host{display:block;min-width:0} #storyBuilder.sb-overlay.open{
+  styles:[`:host{display:block;min-width:0}.exit{display:block;margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:0;font:24px Arial;cursor:pointer} #storyBuilder.sb-overlay.open{
     position:relative!important;inset:auto!important;z-index:auto!important;min-height:0;height:84dvh;border-radius:8px;overflow:hidden
   }@media (max-width:768px){:host #storyBuilder.sb-overlay.open{min-height:min(52dvh,420px);height:74dvh}} `],
 })
@@ -51,7 +53,7 @@ export class CampaignStoryEditorComponent implements StoryBuilderDocumentAdapter
   connect(engine: StoryBuilderService) {
     if (this.engine) return;
     this.engine = engine;
-    this.current.content.story = structuredClone(this.story());
+    this.current.content.story = this.story();
     this.current.theme.font = this.font();
     engine.attachHost({
       create:sbNew,newId:sbId,find:sbFind,inline:storyInline,migrateLead:()=>{},select:()=>{},
@@ -62,6 +64,7 @@ export class CampaignStoryEditorComponent implements StoryBuilderDocumentAdapter
     engine.openEditor();
     this.syncUndo();
   }
+  dismiss() { if(this.engine?.isOpen) this.engine.close(); }
   private finish() {
     if (this.pending) { this.closing = true; this.notice = 'ממתינים לסיום ההעלאה'; }
     else this.closed.emit();
@@ -73,7 +76,7 @@ export class CampaignStoryEditorComponent implements StoryBuilderDocumentAdapter
   }
   element(id:string) { return this.elementRef.nativeElement.shadowRoot?.getElementById(id) ?? null; }
   viewNodes(nodes: StoryNode[]) { return structuredClone(nodes); }
-  persist() { this.updated.emit(structuredClone(this.current.content.story)); }
+  persist() { this.updated.emit(this.current.content.story); }
   snapshot() { this.recordStoryEdit(JSON.stringify(this.current)); }
   recordStoryEdit(before:string) {
     this.undo = [...this.undo.slice(-49),before];

@@ -80,23 +80,33 @@
                 <label class="check"><input type="checkbox" [ngModel]="content['campaignInfo'].showManager" (ngModelChange)="edit({},{campaignInfo:{showManager:$event}})">הצגת מנהל הקמפיין לציבור</label>
               }
               @case ('hero'){
+                <strong>תמונת פתיחה · {{device==='mobile'?'מובייל':'דסקטופ'}}</strong>
                 <label>כותרת משנה<input [ngModel]="content['hero'].subtitle" (ngModelChange)="edit({},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
                 <div class="logo-choices" role="group" aria-label="גובה תמונת הפתיחה">
                   @for(size of heightKeys;track size){
-                    <button type="button" [attr.aria-pressed]="config.heroHeight===size" (click)="theme({heroHeight:size})">{{heights[size]}}</button>
+                    <button type="button" [attr.aria-pressed]="placement.heroHeight===size" (click)="adjust({heroHeight:size})">{{heights[size]}}</button>
                   }
                 </div>
                 <label>{{heroImage(d) ? 'החלפת תמונת הפתיחה' : 'בחירת תמונת פתיחה'}}
                   @if(heroImage(d); as cover){<img class="media-thumb" [src]="cover" alt="תמונת הפתיחה הנוכחית">}
                   <input type="file" #image accept="image/jpeg,image/png,image/webp" (change)="upload(image,'image')"></label>
                 @if (heroImage(d)) {<button type="button" (click)="setHero('')">הסרת תמונת הפתיחה</button>}
-                <label>מיקום גוש הכותרות<select [ngModel]="config.heroAlign || 'right'" (ngModelChange)="theme({heroAlign:$event,heroText:config.heroText || config.heroAlign || 'right'})">
-                  @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
-                </select></label>
-                <label>יישור הטקסט<select [ngModel]="config.heroText || config.heroAlign || 'right'" (ngModelChange)="theme({heroText:$event})">
-                  @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
-                </select></label>
-                <label>מיקוד התמונה · {{config.focus}}%<input type="range" min="0" max="100" [ngModel]="config.focus" (ngModelChange)="theme({focus:$event})"></label>
+                @for (option of positions; track option[0]){
+                  @if(option[0]!=='logoPosition' || content['hero'].orgLogo){
+                    <strong>{{option[1]}}</strong>
+                    <div class="position-options" role="group" [attr.aria-label]="option[1]">
+                      @for(pos of heroPositions;track pos){
+                        <button type="button" [attr.aria-label]="option[1]+' '+labels[pos]" [title]="option[1]+' '+labels[pos]"
+                          [attr.aria-pressed]="(placement[option[0]] || 'right')===pos" (click)="setPosition(option[0],pos)">
+                          <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M2 3h20M2 13h20"/><path [attr.d]="pos==='right'?'M10 8h12M10 18h12':pos==='center'?'M6 8h12M6 18h12':'M2 8h12M2 18h12'"/>
+                          </svg>
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+                <label>מיקוד התמונה · {{placement.focus}}%<input type="range" min="0" max="100" [ngModel]="placement.focus" (ngModelChange)="adjust({focus:$event})"></label>
                 <label>עוצמת הצללה · {{config.shade}}%<input type="range" min="10" max="85" [ngModel]="config.shade" (ngModelChange)="theme({shade:$event})"></label>
                 <label>לוגו הקמפיין
                   @if(content['hero'].orgLogo){<img class="media-thumb logo-thumb" [src]="content['hero'].orgLogo" alt="הלוגו הנוכחי">}
@@ -122,19 +132,16 @@
                       <i class="glass" aria-hidden="true"></i><span>זכוכית עדינה<small>ללוגו שקוף</small></span>
                     </button>
                   </div>
-                  <label>מיקום הלוגו<select [ngModel]="config.logoPosition" (ngModelChange)="theme({logoPosition:$event})">
-                    @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
-                  </select></label>
-                  <label>גודל הלוגו כולל המסגרת · {{config.frameSize ?? 128}}px
-                    <input type="range" min="48" max="220" [ngModel]="config.frameSize ?? 128" (ngModelChange)="theme({frameSize:$event})">
+                  <label>גודל הלוגו כולל המסגרת · {{placement.frameSize ?? 128}}px
+                    <input type="range" min="48" max="220" [ngModel]="placement.frameSize ?? 128" (ngModelChange)="adjust({frameSize:$event})">
                   </label>
                   <label>רדיוס פינות המסגרת · {{config.logoRadius}}%
                     <input type="range" min="0" max="50" step="1" [ngModel]="config.logoRadius"
-                      (ngModelChange)="theme({logoRadius:$event,logoSize:config.logoSize ?? 70})">
+                      (ngModelChange)="theme({logoRadius:$event})">
                   </label>
-                  <label>גודל הלוגו בתוך המסגרת · {{config.logoSize ?? 70}}%
+                  <label>גודל הלוגו בתוך המסגרת · {{placement.logoSize ?? 70}}%
                     <input type="range" min="43" [max]="logoSizeLimit(config.logoRadius)" step="1"
-                      [ngModel]="config.logoSize ?? 70" (ngModelChange)="theme({logoSize:$event})">
+                      [ngModel]="placement.logoSize ?? 70" (ngModelChange)="adjust({logoSize:$event})">
                   </label>
                   <p>הגודל המרבי מותאם לרדיוס כדי שהלוגו יישאר שלם.</p>
                   <label>אטימות הלוגו · {{config.logoOpacity}}%
@@ -143,7 +150,7 @@
                   </label>
                   <div class="pair">
                     <button type="button" (click)="theme({logoOpacity:20})">לוגו עדין</button>
-                    <button type="button" (click)="theme({heroText:'right',frameSize:undefined,heroAlign:'right',logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
+                    <button type="button" (click)="resetHero()">איפוס תצוגה</button>
                   </div>
                 }
                 <h3>צבעים ופונטים</h3>
@@ -156,24 +163,23 @@
               }
               @case ('story') {
                 <h3>סיפור ומדיה</h3>
-                <div class="pair">@for (key of screens; track key) {
-                  <label>יישור {{key==='desktop'?'דסקטופ':'מובייל'}}
-                    <select [ngModel]="config[key]" (ngModelChange)="setOption(key,$event)">
-                      @for (value of alignments; track value) {<option [value]="value">{{labels[value]}}</option>}
-                    </select>
-                  </label>
-                }</div>
+                <strong>יישור הסיפור · {{device==='mobile'?'מובייל':'דסקטופ'}}</strong>
+                <div class="position-options story-align" role="group" aria-label="יישור הסיפור">
+                  @for(pos of alignments;track pos){
+                    <button type="button" [attr.aria-label]="'יישור הסיפור '+labels[pos]" [title]="labels[pos]" [attr.aria-pressed]="config[device]===pos" (click)="setOption(device,pos)">
+                      <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 3h20M2 13h20"/><path [attr.d]="pos==='right'?'M10 8h12M10 18h12':pos==='center'?'M6 8h12M6 18h12':pos==='justify'?'M2 8h20M2 18h20':'M2 8h12M2 18h12'"/>
+                      </svg>
+                    </button>
+                  }
+                </div>
                 <label>כותרת הסיפור<input [ngModel]="story.heading" (ngModelChange)="edit({},{story:{heading:$event}})"></label>
                 @if(legacyStory(story)){
                   <small>סיפור היסטורי בתצורת מקטעים נשמר לתצוגה בלבד בעורך המקורי.</small>
                 } @else {
-                @if(!advanced){
-                @if(intro;as block){
-                  <ham-wizard-story-toolbar [editor]="introEditor"/>
-                  <ham-wizard-story-editor #introEditor [initialHtml]="block.value || ''" (htmlChange)="updateBlock(block,$event)"/>
-                } @else {<button (click)="addBlock('text')">הוספת פסקת פתיחה</button>}
-                }
-                <button (click)="advanced=true">פתיחת עורך סיפור מתקדם</button>
+                <app-rich-text-editor [selectionTypography]="true" [prototypeUx]="true" direction="rtl"
+                  [ngModel]="intro?.value || ''" (ngModelChange)="writeIntro($event)"/>
+                <button type="button" (click)="openStory()">פתיחת עורך סיפור מתקדם</button>
                 @for(block of blocks;track blockKey(block,$index)){
                   <small>{{$index+1}} · {{block.type==='text'?'טקסט':block.type==='image'?'תמונה':block.type==='video'?'וידאו':block.type==='gallery'?'סליידר תמונות':'מקטע תוכן'}}</small>
                 }
@@ -193,10 +199,14 @@
                 <label>יעד גיוס (₪)<input type="text" appMoneyInput min="0" [ngModel]="goalInput" (ngModelChange)="setGoal($event)"></label>
                 @if (goalInput === null || !validMoney(goalInput,0)) {<small role="alert">יש להזין יעד תקין עם עד שתי ספרות אחרי הנקודה.</small>}
                 @else if (goalInput === 0) {<small>לפני הפרסום נדרש יעד גדול מאפס.</small>}
-                <label>תאריך התחלה<input type="date" [ngModel]="d.startDate" (ngModelChange)="edit({startDate:$event})"></label>
+                <ham-campaign-date label="תאריך התחלה" [value]="d.startDate" [invalidText]="badStart" (invalidChange)="badStart=$event" (valueChange)="edit({startDate:$event})"/>
                 <label class="check"><input type="checkbox" [ngModel]="d.campaignLifecycle==='ongoing'" (ngModelChange)="setOngoing($event)">קמפיין מתמשך ללא מועד סיום</label>
                 @if (d.campaignLifecycle !== 'ongoing') {
-                  <label>תאריך סיום<input type="date" [min]="d.startDate" [ngModel]="d.endDate" (ngModelChange)="setEnd($event)"></label>
+                  <ham-campaign-date label="תאריך סיום" [min]="d.startDate" [value]="d.endDate" [invalidText]="badEnd" (invalidChange)="badEnd=$event" (valueChange)="setEnd($event)"/>
+                  @if(days!==null){
+                    @if((days ?? 0) < 1){<small role="alert">תאריך הסיום אינו יכול להיות לפני תאריך ההתחלה.</small>}
+                    @else{<small>משך הקמפיין · {{days}} ימים</small>}
+                  }
                 }
                 <button (click)="restoreAmounts()">שחזור סכומי ברירת המחדל</button>
                 <label class="check"><input type="checkbox" [ngModel]="d.allowMonthlyDonation" (ngModelChange)="edit({allowMonthlyDonation:$event})">אפשר תרומה חודשית</label>
@@ -302,6 +312,7 @@
           <div class="screen" [class.phone]="device==='mobile'" [style.zoom]="scale" [style.height.px]="height">
             <app-simple-studio-public-page [draft]="d" [mvpDevice]="device" [mvpEdit]="!donor" [mvpReplay]="replay"
               [ambassador]="ambassador" [ambassadorId]="ambassador?.id" (mvpSelect)="go($event)" [frozenComparison]="true"/>
+            <app-platform-footer class="mvp-preview-footer"/>
           </div></div>
         </div>
       </section>
@@ -310,7 +321,7 @@
       <div class="publish-shade"></div>
       <section role="dialog" aria-modal="true" class="publish" [class.wide]="advanced" (keydown.escape)="rewardIndex=null" tabindex="0">
         @if(advanced){
-          <ham-campaign-story-editor [story]="story" [font]="config.body" (updated)="edit({},{story:$event})" (closed)="advanced=false"/>
+          <ham-campaign-story-editor [story]="story" [font]="config.body" (updated)="edit({},{story:$event})" (closed)="closeStory()"/>
         } @else {
           <ham-guided-reward [rows]="d.offerings" [selected]="d.offerings[rewardIndex!]" (cancel)="rewardIndex=null" (applied)="edit({offerings:$event});rewardIndex=null"/>
         }

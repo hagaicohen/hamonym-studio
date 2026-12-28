@@ -109,7 +109,7 @@ fieldset{min-height:0;padding:18px 20px;overflow-wrap:anywhere}
 .publish{display:block;max-height:92dvh;overflow:auto;z-index:101}
 .publish-shade{z-index:100}
 .publish.wide{width:97vw;padding:8px;max-height:96dvh}
-ham-wizard-story-editor,ham-wizard-story-toolbar{display:block;min-width:0;overflow-wrap:anywhere}
+app-rich-text-editor{display:block;min-width:0;overflow-wrap:anywhere}
 .publish .steps{position:sticky;top:-22px;background:white;z-index:2}
 .publish fieldset{overflow:visible}
 .story-item video{max-width:100%;max-height:240px}
@@ -118,3 +118,10 @@ ham-wizard-story-editor,ham-wizard-story-toolbar{display:block;min-width:0;overf
 fieldset .primary{color:white}
 @media(max-width:1130px){aside{width:340px}.workspace{gap:9px;padding:9px}.tools{gap:4px}.tools button{padding:6px}}
 @media(max-width:760px){aside{width:100%;max-height:none}fieldset{overflow:visible}nav{padding:0 4px}.stage{height:720px}.tools strong{flex-basis:100%}.steps{padding:8px}.steps small{font-size:10px}header button{font-size:12px;padding:7px}.publish{padding:10px}}
+
+.position-options.story-align{grid-template-columns:repeat(4,1fr)}
+.position-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.position-options button{justify-content:center;margin:0}
+.position-options button[aria-pressed=true]{background:#e5f3ff;border-color:#0064b8;color:#0064b8}
+
+ham-campaign-date{margin-block:12px}

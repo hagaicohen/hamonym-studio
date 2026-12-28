@@ -1,13 +1,14 @@
 import { Component, ElementRef, ViewChild, signal, HostListener, inject, OnInit, OnDestroy } from '@angular/core';
 import { canPrepareCampaign } from '../pages/campaign-creation-entry/creation-flow';
+import { CampaignDateComponent } from './campaign-date.component';
 import { GuidedRewardComponent } from './guided-reward.component';
 import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PlatformFooterComponent } from '../../../shared/ui/platform-footer.component';
 import { AccountMenuComponent } from '../../../shared/components/account-menu/account-menu.component';
 import { CampaignStoryEditorComponent } from './campaign-story-editor.component';
-import { WizardStoryEditorComponent } from '../simple-studio/vendor-v462/wizard/wizard-story-editor.component';
-import { WizardStoryToolbarComponent } from '../simple-studio/vendor-v462/wizard/wizard-story-toolbar.component';
+import { RichTextEditorComponent } from '../../../shared/ui/rich-text-editor/rich-text-editor.component';
 import { hasLegacyStorySections } from '../simple-studio/vendor-v462/story-builder/story-sections';
 import { storyBlocksAfterEdit, type StoryBlock } from './gadi-story';
 import { HmIconComponent } from '../../../shared/ui/design-system/icon.component';
@@ -28,11 +29,11 @@ import { MoneyInputDirective } from '../../../shared/directives/money-input.dire
 import { MAX_SUGGESTED_AMOUNTS } from '../utils/amount-buttons';
 import { readableCampaignUrl } from '../simple-studio/vendor-v462/management/pages/publication-checks.component';
 import { availableSlugFormat, enteredSlug, englishSlug, generatedSlug, hebrewSlug, validCampaignSlug } from './gadi-slug';
-import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, heroImage, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
+import { Area, GadiDesign, HeroSettings, heroSettings, deviceChange, alignments, bodies, canEditGadi, colors, gadiDesign, headings, heroImage, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
 
 @Component({
   standalone: true,
-  imports: [GuidedRewardComponent, FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, AccountMenuComponent, CampaignStoryEditorComponent, WizardStoryEditorComponent, WizardStoryToolbarComponent],
+  imports: [PlatformFooterComponent, CampaignDateComponent, GuidedRewardComponent, FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, AccountMenuComponent, CampaignStoryEditorComponent, RichTextEditorComponent],
   providers: [CampaignStudioStateService, CampaignApiService],
   templateUrl: './mvp-studio.component.html',
   styleUrl: './mvp-studio.component.css',
@@ -128,9 +129,43 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   removeReward(index:number){
     if(confirm('להסיר את התשורה מהקמפיין?')) this.edit({offerings:this.draft!.offerings.filter((_,i)=>i!==index)});
   }
+  @ViewChild(RichTextEditorComponent) private rich?: RichTextEditorComponent;
+  private selection?: {from:number;to:number;id?:string};
   advanced=false;
+  writeIntro(html:string){
+    const first=this.intro;
+    if(first) this.updateBlock(first,html);
+    else if(html) this.addBlock('text',html);
+  }
+  openStory(){
+    const selection=this.rich?.editor?.state.selection;
+    this.selection=selection && {from:selection.from,to:selection.to,id:this.intro?.id};
+    this.advanced=true;
+  }
+  closeStory(){
+    this.advanced=false;
+    const selection=this.selection;
+    requestAnimationFrame(()=>{
+      const editor=this.rich?.editor;
+      if(!editor || editor.isDestroyed || !selection || selection.id!==this.intro?.id)return;
+      const end=editor.state.doc.content.size;
+      editor.commands.setTextSelection({from:Math.min(selection.from,end),to:Math.min(selection.to,end)});
+      editor.commands.focus(undefined,{scrollIntoView:false});
+    });
+  }
   readonly legacyStory = hasLegacyStorySections;
   get intro(){return this.blocks.find(block=>block.type==='text');}
+  get placement() { return heroSettings(this.config,this.device==='mobile'); }
+  adjust(change:Partial<HeroSettings>) { this.theme(deviceChange(this.config,this.device==='mobile',change)); }
+  readonly positions = [
+    ['heroAlign','מיקום גוש הכותרות'],['heroText','יישור הטקסט'],['logoPosition','מיקום הלוגו']
+  ] as const;
+  setPosition(key:'heroAlign'|'heroText'|'logoPosition',value:'right'|'center'|'left'){this.adjust({[key]:value});}
+  resetHero(){
+    const position=this.device==='mobile'?'center':'right';
+    this.theme({...deviceChange(this.config,this.device==='mobile',{heroText:position,heroAlign:position,logoPosition:position,
+      frameSize:undefined,logoSize:68,focus:50,heroHeight:'regular'}),logoOpacity:100,logoStyle:'round',logoRadius:50});
+  }
   readonly heroPositions = ['right','center','left'] as const;
   readonly heights = {low:'נמוכה',regular:'רגילה',high:'גבוהה'} as const;
   readonly heightKeys = ['low','regular','high'] as const;
@@ -198,7 +233,10 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
 
   private load(draft: CampaignDraft) {
-    this.draft = this.base = draft;
+    // Only the saved baseline needs isolation from the original builder's in-place edits.
+    this.base = {...draft,layout:structuredClone(draft.layout)};
+    this.draft = draft;
+    this.badStart=this.badEnd='';
     this.checks=null;
     this.goalInput = draft.targetAmount ?? 0;
     for (const {key} of this.amountGroups) this.amountInputs[key] = (draft[key] ?? []).map(Number);
@@ -241,11 +279,21 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
   resetTheme() { this.theme({ ...colors, heading:'Karantina', body:'Rubik' }); }
   setOption(key: keyof GadiDesign, value: string) { this.theme({[key]:value}); }
+  badStart='';
+  badEnd='';
+  get days(){
+    const d=this.draft;
+    if(!d?.startDate || !d.endDate || d.campaignLifecycle==='ongoing')return null;
+    // Calendar days, including the opening and closing dates.
+    return 1+(Date.parse(d.endDate.slice(0,10))-Date.parse(d.startDate.slice(0,10)))/86400000;
+  }
+  get invalidDates(){return this.badStart || this.badEnd || (this.days!==null && this.days<1);}
   setEnd(value: string) {
     this.edit({endDate:value, campaignLifecycle:value ? 'one-time' : 'ongoing'}, {campaignInfo:{endAt:value}});
     this.markNoEnd(!value);
   }
   setOngoing(ongoing: boolean) {
+    this.badEnd='';
     this.edit({campaignLifecycle: ongoing ? 'ongoing' : 'one-time', ...(ongoing && {endDate:''})},
       ongoing ? {campaignInfo:{endAt:''}} : {});
     this.markNoEnd(ongoing);
@@ -315,6 +363,9 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       this.checks=this.publisher.checks(d,entity)
         .filter(item=>!d.publishedAt || item.id!=='saved')
         .map(item=>item.id==='saved' && this.dirty ? {...item,complete:false,detail:'יש לשמור את הטיוטה לפני הפרסום.'}:item);
+      if(this.invalidDates || (d.campaignLifecycle!=='ongoing' && !d.endDate)){
+        this.checks=this.checks.map(item=>item.id==='dates'?{...item,complete:false,detail:'בחרו תאריכים תקינים או קמפיין מתמשך.'}:item);
+      }
       if(this.config.faq.some(q=>!q.question.trim()||!q.answer.trim()))
         this.checks.push({id:'faq',label:'שאלות נפוצות',required:true,complete:false,detail:'השלימו או הסירו שאלה חלקית.',action:'settings'});
     } catch {this.message='בדיקת המוכנות נכשלה. יש לנסות שוב.';}
@@ -429,6 +480,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     }
     const datesChanged = !d.id || d.startDate !== this.base.startDate || d.endDate !== this.base.endDate ||
       d.campaignLifecycle !== this.base.campaignLifecycle;
+    if (this.badStart || this.badEnd) { this.area='campaign'; this.message='יש לתקן את התאריך שהוזן.'; return; }
     if (datesChanged && d.startDate && d.endDate && d.endDate < d.startDate) {
       this.message = 'תאריך הסיום אינו יכול להיות לפני תאריך ההתחלה.';
       this.area = 'campaign';

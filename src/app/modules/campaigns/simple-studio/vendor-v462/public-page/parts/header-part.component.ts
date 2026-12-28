@@ -40,8 +40,8 @@ interface MenuLink { label: string; index: number | null; target: string; }
 @if (gadi) {
   @if (!mobile) {
     <nav class="gadi-links" aria-label="ניווט הקמפיין">
-      @if (parts.campaign['visible']?.story !== false) {<button type="button" data-nav-target="story">על הקמפיין</button>}
-      @if (parts.campaign['visible']?.rewards !== false && parts.campaign['content']?.rewards?.items?.length) {<button type="button" data-nav-target="rewards">תשורות</button>}
+      @if (parts.campaign['visible']?.story !== false) {<button type="button" (click)="platformActions?.navigate('story')">על הקמפיין</button>}
+      @if (parts.campaign['visible']?.rewards !== false && parts.campaign['content']?.rewards?.items?.length) {<button type="button" (click)="platformActions?.navigate('rewards')">תשורות</button>}
       @if (parts.campaign['mvp']?.faq?.length) {<a [attr.href]="faqLink">שאלות נפוצות</a>}
     </nav>
   }
@@ -56,13 +56,19 @@ interface MenuLink { label: string; index: number | null; target: string; }
   <button type="button" class="header-hamburger" aria-label="פתיחת תפריט האתר" aria-haspopup="dialog" (click)="drawer.showModal()">☰</button>
   <dialog #drawer class="gadi-drawer" aria-label="תפריט האתר" (click)="drawer.close()">
     <div class="gadi-menu" (click)="$event.stopPropagation()">
-      <div class="gadi-menu-head"><strong>המונים</strong><button type="button" aria-label="סגירת תפריט" (click)="drawer.close()">✕</button></div>
+      <div class="gadi-menu-head"><strong>המונים</strong><button type="button" aria-label="סגירת תפריט" autofocus (click)="drawer.close()">✕</button></div>
       <div ham-campaign-account class="ham-account-wrap" [user]="user"></div>
-      <nav (click)="drawer.close()">
-        @for (link of menuLinks; track link.target) {<button type="button" [attr.data-nav-target]="link.target">{{link.label}}</button>}
-        @for (link of menuAdditions; track link.target) {<button type="button" [attr.data-nav-target]="link.target">{{link.label}}</button>}
+      <nav aria-label="קישורי האתר" (click)="drawer.close()">
+        <a href="/">דף הבית</a>
+        <a href="/campaigns/discover">גילוי קמפיינים</a>
+        <a href="/help">עזרה</a>
+      </nav>
+      <nav aria-label="קישורי הקמפיין" (click)="drawer.close()">
+        @if (shareMenu) {<button type="button" [attr.popovertarget]="shareMenu">שיתוף הקמפיין</button>}
+        @for (link of menuLinks; track link.target) {<button type="button" (click)="platformActions?.navigate(link.target)">{{link.label}}</button>}
+        @for (link of menuAdditions; track link.target) {<button type="button" (click)="platformActions?.navigate(link.target)">{{link.label}}</button>}
         @if (parts.campaign['mvp']?.faq?.length) {<a [attr.href]="faqLink">שאלות נפוצות</a>}
-        @if (showAmbassadorAction) {<button type="button" data-ambassador="true">{{platformActions?.ambassadorActionLabel?.() || text(h['action'])}}</button>}
+        @if (showAmbassadorAction) {<button type="button" (click)="platformActions?.join()">{{platformActions?.ambassadorActionLabel?.() || text(h['action'])}}</button>}
       </nav>
     </div>
   </dialog>

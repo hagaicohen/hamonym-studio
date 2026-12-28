@@ -125,11 +125,15 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 .gadi-v1 #preview.preview:is(#preview):not([hidden]){margin:0!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important}
 .gadi-v1 #preview.preview:is(#preview) .campaign-header{display:flex!important;justify-content:space-between!important;align-items:center!important}
 .gadi-v1 #preview.preview:is(#preview) :is(.header-hamburger,.ham-cart-header-button){background:transparent!important;border:none!important;box-shadow:none!important;color:var(--g-ink)!important;font-size:26px!important}
-.gadi-v1 #preview.preview:is(#preview) .gadi-drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(390px,92vw);height:100dvh;max-height:none;border:0;border-radius:0;padding:0;background:white;color:var(--g-ink);font:500 18px var(--g-font),sans-serif}
-.gadi-drawer::backdrop{background:#12284070}
-.gadi-menu{padding:24px 30px;min-height:100%;box-sizing:border-box}
-.gadi-menu-head{display:flex;justify-content:space-between;font-size:24px;align-items:center}
-.gadi-menu nav{display:grid;border-top:1px solid #d9e3ed;padding-top:12px;margin-top:14px}
+.gadi-v1 #preview.preview:is(#preview) .gadi-drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(390px,92vw);height:100dvh;max-width:none;max-height:none;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;padding:0;background:white;color:var(--g-ink);font:500 18px var(--g-font),sans-serif}
+.gadi-v1 .gadi-drawer::backdrop{background:#06173199}
+html:has(.gadi-v1 .gadi-drawer[open]),body:has(.gadi-v1 .gadi-drawer[open]),
+html:has(.gadi-v1):has(#hamUnifiedCartDialog[open]),body:has(.gadi-v1):has(#hamUnifiedCartDialog[open]){
+  overflow:hidden!important;overscroll-behavior:none
+}
+.gadi-v1 .gadi-menu{padding:24px 30px;min-height:100%;box-sizing:border-box}
+.gadi-v1 .gadi-menu-head{display:flex;justify-content:space-between;font-size:24px;align-items:center}
+.gadi-v1 .gadi-menu nav{display:grid;border-top:1px solid #d9e3ed;padding-top:12px;margin-top:14px}
 .gadi-v1 #preview.preview:is(#preview) .gadi-menu :is(a,button){padding:10px 0;font:inherit;text-decoration:none;color:inherit;text-align:right;background:transparent;border:none;cursor:pointer}
 .gadi-v1 #preview.preview:is(#preview) .campaign-body{max-width:1280px!important;box-sizing:border-box;display:flex!important;flex-direction:column;overflow:visible!important}
 .gadi-v1 #preview.preview:is(#preview) .ham-desktop-content-columns{width:100%!important;max-width:none!important;direction:rtl!important;margin:0!important;grid-template-areas:none!important}
@@ -266,3 +270,24 @@ body:has(.gadi-mobile) #hamUnifiedCartDialog.ham-cart-panel{width:100vw!importan
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):not(:has(.donation-amount:nth-child(5))) .guided-rewards{grid-row:1/3;margin-top:59px;align-self:start}
 .gadi-v1 #preview.preview:is(#preview) .guided-rewards svg{width:19px;height:19px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.6;margin-inline-end:6px}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving :is(.donation-continue,.below-donation-action){order:1}
+
+.gadi-v1 #preview.preview:is(#preview) [data-part=header] .campaign-header{min-height:0!important;max-height:var(--g-header)!important}
+.gadi-v1 #preview.preview:is(#preview) [data-part=footer]{width:100%!important;max-width:none!important;margin-inline:0!important;border-radius:0!important}
+.gadi-v1 #preview.preview:is(#preview) .ham-footer-main{padding-inline:calc((100% - var(--g-wrap))/2)!important}
+.gadi-v1 + app-platform-footer{container:mvp-footer / inline-size;display:block;width:100%;background:#f5f6f8}
+.gadi-v1 + app-platform-footer footer{width:min(1280px,92%);margin:auto;padding-inline:0;min-height:44px;flex-direction:row;justify-content:space-between}
+@container mvp-footer (max-width:800px){
+  .gadi-v1 + app-platform-footer footer{width:calc(100% - 2 * max(16px,4.5cqw));flex-direction:column;justify-content:center;gap:4px;padding-block:6px}
+  .gadi-v1 + app-platform-footer nav{column-gap:10px}
+  .gadi-v1 + app-platform-footer nav a{font-size:clamp(11px,3.1cqw,12px)}
+}
+@container gadi (min-width:601px) and (max-width:800px){
+  .gadi-v1.gadi-mobile #preview.preview:is(#preview){--g-header:calc(65px + env(safe-area-inset-top,0px))}
+}
+
+@container gadi (max-width:480px){
+  .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign{padding-inline:10px;gap:4px;font-size:12px}
+  .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign app-icon{display:none}
+}
+.gadi-v1 #preview.preview:is(#preview) .gadi-drawer{scrollbar-width:none}
+body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1 .gadi-drawer[open]){overflow:hidden!important}

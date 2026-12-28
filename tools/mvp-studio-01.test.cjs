@@ -106,6 +106,24 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
   reply=throwError(()=>new Error('Unauthorized'));
   assert.equal(await check(),'/campaigns');
 });
+test('R2 independent device settings preserve pre-device campaigns on first edit',()=>{
+  const {deviceChange,heroSettings}=bundle.exports;
+  const draft=fresh(), cfg=gadiDesign(draft);
+  assert.equal(heroSettings(cfg,false).logoPosition,'right');
+  assert.equal(heroSettings(cfg,true).logoPosition,'center');
+  const prev=design({heroText:'left',logoPosition:'center',heroHeight:'high',frameSize:142,focus:45,logoSize:62});
+  const old=heroSettings(prev,true);
+  const moved=withDesign(draft,{...cfg,...deviceChange(cfg,false,{heroAlign:'left'})});
+  assert.equal(heroSettings(gadiDesign(moved),false).heroText,'right');
+  const resized=withDesign(draft,{...cfg,...deviceChange(cfg,false,{frameSize:200})});
+  assert.equal(gadiDesign(JSON.parse(JSON.stringify(resized))).mobileHero.frameSize,undefined);
+  const patch={heroAlign:'left',heroText:'center',logoPosition:'right',frameSize:175,logoSize:55,focus:87,heroHeight:'low'};
+  for(const mobile of [true,false]){
+    const next=gadiDesign(JSON.parse(JSON.stringify(withDesign(draft,{...prev,...deviceChange(prev,mobile,patch)}))));
+    assert.deepEqual(heroSettings(next,mobile),patch);
+    assert.deepEqual(heroSettings(next,!mobile),old);
+  }
+});
 test('R1 keeps existing defaults and saves independent HERO choices and declaration',()=>{
   const draft=fresh(), doc=draft.layout.simpleStudio;
   delete doc.mvp.heroHeight; delete doc.mvp.section46;
@@ -125,7 +143,9 @@ test('Validated and independent design options, no source mutation',()=>{
   const changed=withDesign(draft,{...cfg,desktop:'left',accent:'url(bad)',body:'injected',animate:false});
   assert.equal(changed.layout.foreign,'preserve');
   assert.deepEqual(gadiDesign(changed),{...cfg,desktop:'left',animate:false});
-  assert.deepEqual(gadiDesign(draft),design({heroHeight:'regular',section46:true}));
+  assert.deepEqual(gadiDesign(draft),cfg);
+  assert.equal(cfg.section46,true);
+  assert.equal(cfg.heroHeight,'regular');
   assert.equal(design({faq:[null,{}]}).faq.length,0);
 });
 test('Logo V2 preserves earlier logos and caps every size to the rounded frame',()=>{

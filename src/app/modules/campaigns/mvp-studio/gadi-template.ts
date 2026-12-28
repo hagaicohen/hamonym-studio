@@ -25,6 +25,7 @@ export interface GadiDesign {
   heroHeight?: 'low'|'regular'|'high';
   heroText?: 'right'|'center'|'left';
   frameSize?: number;
+  mobileHero?: HeroSettings;
   heroAlign?: 'right' | 'center' | 'left';
   focus: number;
   shade: number;
@@ -33,6 +34,21 @@ export interface GadiDesign {
   logoRadius: number;
   logoSize?: number;
   faq: Question[];
+}
+
+export type HeroSettings = Pick<GadiDesign,'heroAlign'|'heroText'|'logoPosition'|'frameSize'|'logoSize'|'heroHeight'|'focus'>;
+
+export function heroSettings(config:GadiDesign, mobile:boolean):HeroSettings {
+  const {heroAlign,heroText,logoPosition,frameSize,logoSize,heroHeight,focus} = config;
+  const base = {heroAlign,heroText:heroText ?? heroAlign ?? 'right',logoPosition,frameSize,logoSize,heroHeight,focus};
+  return mobile && config.mobileHero ? config.mobileHero : base;
+}
+
+export function deviceChange(config:GadiDesign, mobile:boolean, patch:Partial<HeroSettings>): Partial<GadiDesign> {
+  // Snapshot the previous fallback before the first desktop change on an R1 draft.
+  const previous = heroSettings(config,true);
+  return mobile ? {mobileHero:{...previous,...patch}}
+    : {heroText:heroSettings(config,false).heroText,...patch,mobileHero:previous};
 }
 
 function choice<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
@@ -55,7 +71,14 @@ function percent(value: unknown, min: number, max: number, fallback: number) {
 export function design(source: Partial<GadiDesign> = {}): GadiDesign {
   const logoRadius = percent(source.logoRadius, 0, 50, 50);
   const logoStyle = choice(['old','round','clear'] as const, source.logoStyle, 'round');
-  return { id: GADI, desktop: choice(alignments, source.desktop, 'justify'),
+  let mobileHero: HeroSettings | undefined;
+  if (source.mobileHero) {
+    // A stored mobile preset is complete. Missing optional values mean native
+    // sizing, even if desktop was subsequently resized and saved.
+    const mobile = design({logoStyle,logoRadius,...source.mobileHero,mobileHero:undefined});
+    mobileHero = heroSettings(mobile,false);
+  }
+  return { id: GADI, mobileHero, desktop: choice(alignments, source.desktop, 'justify'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
     logoStyle, logoRadius,
     section46: source.section46 === true,
@@ -110,7 +133,8 @@ export function newGadiDraft(base: CampaignDraft, picture?: string | null): Camp
     campaignKind: 'donation', modules: Object.fromEntries(
       ['rewards','races','sponsors','ambassadors','updates','donors','comments'].map(key => [key, { items: [] }])) };
   migrateCampaignState(doc);
-  doc['mvp'] = design({heroHeight:'regular',section46:true});
+  doc['mvp'] = design({heroHeight:'regular',section46:true,
+    mobileHero:{heroAlign:'center',heroText:'center',logoPosition:'center',heroHeight:'regular',focus:50}});
   Object.assign(doc['visible'], { title: false, comments: false, races: false });
   const content = doc['content'];
   Object.assign(content.header, { height:82, brandWidth:132, navGap:22, textColor:colors.ink, desktopNavStyle:'hamburger' });
