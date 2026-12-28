@@ -3,6 +3,7 @@ import { InjectionToken } from '@angular/core';
 
 /** Platform actions supplied only to the public renderer; Studio retains its editing behavior. */
 export interface StudioPublicActions {
+  savedIntroAlignment?(): { title: string; description: string };
   user(): { isLoggedIn: boolean; name: string; photo?: string } | null;
   account(action: string): void;
   donate(): void;

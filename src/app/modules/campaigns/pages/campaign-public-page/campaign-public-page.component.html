@@ -80,7 +80,7 @@
             }
           </div>
         }
-        <app-simple-studio-public-page [showCardcomTrust]="showDonationCardcom" [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
+        <app-simple-studio-public-page [class.ham-default-intro]="useIntroBackground(state.draft)" [showCardcomTrust]="showDonationCardcom" [archiveReadOnly]="archiveReadOnly" [ambassadorRouteBlocked]="ambassadorRoutePending || !!ambassadorRouteIssue"
           [canEditAmbassador]="isAmbassadorMode" (editAmbassador)="editMyAmbassadorPage()" [draft]="state.draft" [ambassadorId]="currentAmbassador?.id" [myAmbassador]="myAmbassador" [ambassadorLookupReady]="ambassadorLookupReady" [ambassador]="currentAmbassador" (ambassadorJoined)="retryAmbassadorLookup()" />
       } @else if (isMinimalFormat) {
         @defer (on immediate) {

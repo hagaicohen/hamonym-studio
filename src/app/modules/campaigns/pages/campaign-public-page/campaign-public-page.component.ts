@@ -95,6 +95,13 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   // Each language is named in itself (common.language.*, same in both dictionaries).
   readonly languageNames: Record<ContentLang, string> = { he: 'common.language.he', en: 'common.language.en' };
   languages: ContentLang[] = ['he'];
+  useIntroBackground(draft: CampaignDraft): boolean {
+    const doc = draft.layout.simpleStudio as { content?: { title?: Record<string, unknown> } } | undefined;
+    const title = doc?.content?.title;
+    if (!title || title['summaryDesign'] || title['background'] || title['bg'] || title['backgroundColor']) return false;
+    return !!(String(title['title'] ?? '').trim() || String(title['description'] ?? '').trim());
+  }
+
   private stored: CampaignDraft | null = null;
   private slug = '';
 

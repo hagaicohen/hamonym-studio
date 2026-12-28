@@ -164,6 +164,19 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       }, ...(this.archiveReadOnly ? [] : [{
         provide: STUDIO_CHECKOUT, useValue: { availability: () => this.draft, submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
       }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
+        // Read the saved fields before Studio fills in template defaults.
+        savedIntroAlignment: () => {
+          const saved = this.draft.layout.simpleStudio as { content?: { title?: Record<string, unknown> } } | undefined;
+          const title = saved?.content?.title;
+          const align = (key: string) => {
+            const value = title?.[key];
+            if (value === 'center' || value === 'left' || value === 'right' || value === 'justify') return value;
+            // Legacy templates include textAlign: right even without a selection.
+            const legacy = title?.['textAlign'];
+            return legacy === 'center' || legacy === 'left' ? legacy : undefined;
+          };
+          return { title: align('titleAlign') ?? 'right', description: align('descriptionAlign') ?? 'justify' };
+        },
         user: () => { const user=this.auth.currentUser(); return user?{isLoggedIn:true,name:user.full_name,photo:user.picture || undefined}:null; },
         account: (action:string) => { if (!this.archiveReadOnly) this.account(action); }, donate: () => this.donate(), join: () => { if (!this.archiveReadOnly) this.openAmbassadorAction(); },
         navigate: (section:string) => this.navigate(section), share: (action:string) => { if (!this.archiveReadOnly) this.share(action); },
