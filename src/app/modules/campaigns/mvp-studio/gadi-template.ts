@@ -22,6 +22,9 @@ export interface GadiDesign {
   animate: boolean;
   logoPosition: 'right' | 'center' | 'left';
   logoOpacity: number;
+  logoStyle: 'old' | 'round' | 'clear';
+  logoRadius: number;
+  logoSize?: number;
   faq: Question[];
 }
 
@@ -32,9 +35,25 @@ function color(value: unknown, fallback: string) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
 
+// Inscribe a square in the rounded frame so even an opaque logo fits at every radius.
+export function logoSizeLimit(radius: number) {
+  return Math.min(92, Math.floor(100 - (2 - Math.SQRT2) * radius));
+}
+
+function percent(value: unknown, min: number, max: number, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
+}
+
 export function design(source: Partial<GadiDesign> = {}): GadiDesign {
+  const logoRadius = percent(source.logoRadius, 0, 50, 50);
+  const logoStyle = choice(['old','round','clear'] as const, source.logoStyle, 'round');
   return { id: GADI, desktop: choice(alignments, source.desktop, 'justify'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
+    logoStyle, logoRadius,
+    // Pre-V2 logos used separate width and height. Keep them until the fit is edited.
+    logoSize: logoStyle === 'old' && source.logoSize == null && logoRadius === 50
+      ? undefined : percent(source.logoSize, 43, logoSizeLimit(logoRadius), 68),
     logoPosition: choice(['right','center','left'] as const, source.logoPosition, 'right'),
     logoOpacity: typeof source.logoOpacity === 'number' && Number.isFinite(source.logoOpacity)
       ? Math.max(5, Math.min(100, source.logoOpacity)) : 100,
@@ -45,7 +64,11 @@ export function design(source: Partial<GadiDesign> = {}): GadiDesign {
 }
 
 export function gadiDesign(draft: CampaignDraft): GadiDesign | null {
-  return isGadiCampaign(draft) ? design(draft.layout.simpleStudio!['mvp'] as GadiDesign) : null;
+  if (!isGadiCampaign(draft)) return null;
+  const doc = draft.layout.simpleStudio!;
+  const settings = doc['mvp'] as GadiDesign;
+  const hero = (doc['content'] as {hero?: {orgLogo?: string}} | undefined)?.hero;
+  return design(!settings.logoStyle && hero?.orgLogo ? {...settings, logoStyle:'old'} : settings);
 }
 
 export function newGadiDraft(base: CampaignDraft): CampaignDraft {

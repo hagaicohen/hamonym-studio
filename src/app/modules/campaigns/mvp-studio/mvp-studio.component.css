@@ -9,7 +9,17 @@ header img{width:112px;display:block}
 .identity{border-inline-start:1px solid #dce3e9;padding-inline-start:16px;color:#637486;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .identity,.tools strong,.workspace,.stage,.canvas,fieldset{flex:1;min-width:0}
 h1,h2,h3{margin:0;color:#152b40}
-h1{font-size:17px}h1 span{font-weight:400;color:#637486}
+h1.identity{font-size:17px;color:#152b40}
+.logo-choices{display:grid;gap:6px}
+.logo-choices button{margin:0;text-align:start;color:#152b40}
+.logo-choices small{display:block;color:#536779;font-weight:400}
+.logo-choices i{display:grid;place-items:center;width:32px;aspect-ratio:1;border-radius:50%;background:#72869a;border:1px solid #cddae7}
+.logo-choices i:before{content:'';width:58%;aspect-ratio:1;background:white;border-radius:2px}
+.logo-choices .white{background:white}
+.logo-choices .white:before{background:#0064b8;border-radius:50%}
+.logo-choices .glass{background:linear-gradient(145deg,#bbd1e1,#37546f)}
+.logo-choices .glass:before{background:transparent;border:2px solid white;border-radius:50%}
+fieldset input[type=range]{accent-color:#0064b8;padding-inline:0}
 .tools,.caption{padding:9px 22px}
 header button,.tools button{border-radius:9px;padding:8px 14px}
 fieldset input[type=file]{font-size:12px;color:#637486;padding:5px}

@@ -5,7 +5,10 @@
 .photo:after{content:'';background:linear-gradient(270deg,#061729b3,transparent 72%),linear-gradient(0deg,#05132790,transparent 65%);z-index:-1}
 .photo .wrap{box-sizing:border-box;min-height:clamp(385px,32cqw,560px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:36px 0}
 .seal{width:128px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffffff36,#04172b7a 82%);border:1px solid #ffffff65;backdrop-filter:blur(2px)}
-.seal img{width:70%;height:77%;object-fit:contain}
+.seal{flex:none;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.seal.round{background:white;border-color:#ffffffd9;box-shadow:0 0 0 4px #ffffff28,0 5px 20px #06162638;backdrop-filter:none}
+.seal.clear{border-color:#ffffff75;background:linear-gradient(145deg,#ffffff3d,#07192c75 82%);backdrop-filter:blur(3px)}
+.seal img{display:block;min-width:0;min-height:0;object-fit:contain}
 h1{font:400 clamp(72px,7.2cqw,112px)/1.08 var(--g-head),Rubik,sans-serif;margin:18px 0 3px;max-width:100%}
 p{font-size:clamp(22px,2.1cqw,34px);margin:0 0 21px}
 button{padding:0;border:0;font:inherit;background:transparent;color:inherit;cursor:pointer}

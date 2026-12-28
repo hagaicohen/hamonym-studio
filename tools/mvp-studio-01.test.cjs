@@ -108,6 +108,27 @@ test('Validated and independent design options, no source mutation',()=>{
   assert.deepEqual(gadiDesign(draft),design());
   assert.equal(design({faq:[null,{}]}).faq.length,0);
 });
+test('Logo V2 preserves earlier logos and caps every size to the rounded frame',()=>{
+  const draft=fresh();
+  const cfg=gadiDesign(draft);
+  assert.deepEqual([cfg.logoStyle,cfg.logoRadius,cfg.logoSize],['round',50,68]);
+  for(const [radius,limit] of [[0,92],[25,85],[50,70]]){
+    const changed=withDesign(draft,{...cfg,logoStyle:'clear',logoRadius:radius,logoSize:99,logoOpacity:20,logoPosition:'left'});
+    const saved=gadiDesign(JSON.parse(JSON.stringify(changed)));
+    assert.deepEqual([saved.logoStyle,saved.logoSize,saved.logoOpacity,saved.logoPosition],['clear',limit,20,'left']);
+  }
+  assert.equal(design({logoRadius:100,logoSize:-1}).logoSize,43);
+  const doc=draft.layout.simpleStudio;
+  for(const key of ['logoStyle','logoSize','logoRadius'])delete doc.mvp[key];
+  doc.content.hero.orgLogo='original.png';
+  const previous=gadiDesign(draft);
+  assert.equal(previous.logoStyle,'old');
+  assert.equal(previous.logoSize,undefined);
+  const reloaded=JSON.parse(JSON.stringify(withDesign(draft,{...previous,logoOpacity:50})));
+  assert.equal(gadiDesign(reloaded).logoSize,undefined);
+  assert.equal(reloaded.layout.simpleStudio.content.hero.orgLogo,'original.png');
+});
+
 test('App navigation releases the loader for MVP creation and leaves other campaign loaders alone',()=>{
   const ts=require('typescript'),{Subject,EMPTY}=require('rxjs');
   const source=fs.readFileSync(path.join(root,'src/app/app.component.ts'),'utf8');
@@ -437,7 +458,7 @@ test('Create and reopen retain design, content and version through API serialize
     },
     get(url){assert.ok(url.endsWith('/fixture'));return of(structuredClone(row));}
   });
-  const draft=withDesign({...fresh(),title:'בדיקה'},design({mobile:'left',faq:[{id:'q',question:'שאלה',answer:'תשובה'}]}));
+  const draft=withDesign({...fresh(),title:'בדיקה'},design({mobile:'left',logoStyle:'clear',logoRadius:15,logoSize:81,faq:[{id:'q',question:'שאלה',answer:'תשובה'}]}));
   const saved=await firstValueFrom(api.create('org',draft));
   const {campaign}=await firstValueFrom(api.getForStudio(saved.id));
   assert.equal(campaign.updatedAt,row.updated_at);

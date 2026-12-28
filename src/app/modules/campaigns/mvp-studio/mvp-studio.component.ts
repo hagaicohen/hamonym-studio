@@ -14,7 +14,7 @@ import { UploadService } from '../../../core/services/upload.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { SimpleStudioPublicPageComponent } from '../simple-studio/simple-studio-public-page.component';
-import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, newGadiDraft, withDesign } from './gadi-template';
+import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, logoSizeLimit, newGadiDraft, withDesign } from './gadi-template';
 
 @Component({
   standalone: true,
@@ -59,6 +59,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   readonly groups: [Area,string][] = [['hero','פרטי הקמפיין'],['story','סיפור ומדיה'],['campaign','יעד ותרומה'],
     ['rewards','תשורות'],['community','קהילה ועדכונים'],['faq','שאלות נפוצות'],['theme','צבעים ופונטים']];
   readonly alignments = alignments;
+  readonly logoSizeLimit = logoSizeLimit;
   readonly icons = ['image','file','chart','gift','users','message','palette'] as const;
   readonly labels = { right:'ימין', left:'שמאל', justify:'שני הצדדים', center:'מרכז' };
   readonly headings = headings;
@@ -152,6 +153,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     this.theme({faq:this.config.faq.flatMap(q => q.id !== id ? [q] : fields ? [{...q,...fields}] : [])});
   }
   selectLogo(url: string, organization = false) {
+    if (url && this.config.logoSize == null) this.theme({logoStyle:'round', logoSize:68});
     this.edit({ campaignLogoUrl: organization || !url ? null : url },
       { hero: { orgLogo: url, showOrgLogo: !!url } });
   }

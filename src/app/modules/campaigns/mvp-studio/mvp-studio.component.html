@@ -1,7 +1,7 @@
 <main dir="rtl">
   <header>
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
-    <div class="identity"><h1>Simple Studio <span>/ MVP</span></h1>{{draft?.title || 'קמפיין חדש'}}</div>
+    <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
     <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>{{ draft?.publishedAt ? 'שמירת שינויים' : 'שמירת טיוטה' }}</button>
   </header>
@@ -46,6 +46,27 @@
                   }
                 </div>
                 @if (content['hero'].showOrgLogo && content['hero'].orgLogo) {
+                  <h3>התאמת לוגו</h3>
+                  <div class="logo-choices" role="group" aria-label="מסגרת הלוגו">
+                    <button type="button" [attr.aria-pressed]="config.logoStyle==='old'" (click)="theme({logoStyle:'old'})">
+                      <i aria-hidden="true"></i><span>מסגרת שקופה<small>המראה המקורי</small></span>
+                    </button>
+                    <button type="button" [attr.aria-pressed]="config.logoStyle==='round'" (click)="theme({logoStyle:'round'})">
+                      <i class="white" aria-hidden="true"></i><span>עיגול לבן<small>ללוגו עם רקע לבן</small></span>
+                    </button>
+                    <button type="button" [attr.aria-pressed]="config.logoStyle==='clear'" (click)="theme({logoStyle:'clear'})">
+                      <i class="glass" aria-hidden="true"></i><span>זכוכית עדינה<small>ללוגו שקוף</small></span>
+                    </button>
+                  </div>
+                  <label>רדיוס פינות המסגרת · {{config.logoRadius}}%
+                    <input type="range" min="0" max="50" step="1" [ngModel]="config.logoRadius"
+                      (ngModelChange)="theme({logoRadius:$event,logoSize:config.logoSize ?? 70})">
+                  </label>
+                  <label>גודל הלוגו בתוך המסגרת · {{config.logoSize ?? 70}}%
+                    <input type="range" min="43" [max]="logoSizeLimit(config.logoRadius)" step="1"
+                      [ngModel]="config.logoSize ?? 70" (ngModelChange)="theme({logoSize:$event})">
+                  </label>
+                  <p>הגודל המרבי מותאם לרדיוס כדי שהלוגו יישאר שלם.</p>
                   <label>מיקום הלוגו בתמונת הפתיחה
                     <select [ngModel]="config.logoPosition" (ngModelChange)="theme({logoPosition:$event})">
                       <option value="right">ימין (ברירת מחדל)</option>
@@ -59,7 +80,7 @@
                   </label>
                   <div class="pair">
                     <button type="button" (click)="theme({logoOpacity:20})">לוגו עדין</button>
-                    <button type="button" (click)="theme({logoPosition:'right',logoOpacity:100})">איפוס תצוגה</button>
+                    <button type="button" (click)="theme({logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
                   </div>
                 }
                 <p>הגוף המגייס, האישורים ואמצעי התשלום מגיעים מהגדרות הארגון.</p>
