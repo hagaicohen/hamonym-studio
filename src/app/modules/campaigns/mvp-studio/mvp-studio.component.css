@@ -135,3 +135,13 @@ ham-campaign-date{margin-block:12px}
 :host ::ng-deep main ham-campaign-date .entry:has(input:focus-visible){outline:2px solid #0064b8;outline-offset:1px}
 :host ::ng-deep main ham-campaign-date .entry input:focus{outline:none!important}
 :host ::ng-deep .toolbar-btn[aria-pressed=true]{background:#e2f3ff;color:#0064b8}
+
+.readiness .blocked,fieldset [role=alert]{color:#b42318}
+.readiness .warning{color:#875500}
+.readiness .in-progress,.in-progress{display:flex;align-items:center;gap:8px;color:#175c96}
+.spinner{display:inline-block;box-sizing:border-box;width:16px;height:16px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:checking .8s linear infinite}
+@keyframes checking{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+.live-confirmation{background:#effaf3;color:#14633d;padding:18px;display:grid;gap:14px;border-radius:12px;text-align:center}
+.live-confirmation .link{overflow-wrap:anywhere;white-space:normal}
+.live-confirmation .view-live{color:white;background:#166044;padding:12px;border-radius:9px;text-decoration:none;font-weight:600}

@@ -2,11 +2,11 @@
   <header [attr.inert]="advanced || rewardIndex!==null ? '' : null">
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
     <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
-    <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
+    <button [disabled]="!dirty || busy || publishing" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
     @if (!draft?.publishedAt) {
-    <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>שמירת טיוטה</button>
+    <button class="primary" [disabled]="!draft || busy || publishing || !dirty" (click)="save()"><app-icon name="save"/>שמירת טיוטה</button>
     }
-    <button class="review" [disabled]="!draft || publishing" (click)="go('review')">בדיקה ופרסום</button>
+    <button class="review" [disabled]="!draft || busy || publishing" (click)="go('review')">בדיקה ופרסום</button>
     <app-account-menu [publicPage]="true"/>
   </header>
   @if (draft; as d) {
@@ -167,6 +167,10 @@
                   <button [attr.aria-pressed]="updatesOpen" (click)="updatesOpen=true">עדכונים</button>
                 </div>
                 @if(updatesOpen){
+                  @if(d.id){
+                    <p>שמירת שינויים בעדכוני תוכן בקמפיין קיים ממתינה לתמיכה בשרת.</p>
+                    @if(unsavedUpdates){<button (click)="discardUpdateEdits()">ביטול שינויי עדכונים בלבד</button>}
+                  }
                   <label>תצוגת עדכונים<select [ngModel]="config.updateView" (ngModelChange)="theme({updateView:$event})">
                     <option value="rows">שורות</option><option value="cards">כרטיסים</option>
                     <option value="compact">קומפקטי</option><option value="timeline">ציר זמן</option>
@@ -296,30 +300,58 @@
                 }
               }
               @case ('review'){
-                @if(busy){<p>בודקים את נתוני הקמפיין…</p>}
-                @else if(checks){
-                  @for(check of checks;track check.id){
-                    <div class="readiness"><strong>{{check.label}}</strong>
-                      @if(check.complete){<span>תקין</span>}
-                      @else {<small>{{check.detail}}</small>
-                        @if(check.action && check.action!=='organization'){<button (click)="fix(check)">{{check.id==='saved'?'שמירת טיוטה':'מעבר לתיקון'}}</button>}
-                      }
-                    </div>
-                  }
-                  <button class="primary" [disabled]="missing.length>0 || !d.id || (d.publishedAt ? !dirty : dirty)" (click)="publish()">{{d.publishedAt?'פרסום שינויים':'פרסום הקמפיין'}}</button>
-                } @else {<p>{{message}}</p>}
+                @if(publishing){
+                  <p role="status" class="in-progress"><span class="spinner" aria-hidden="true"></span>{{pendingVerification?'מאמתים את הפרסום…':'מפרסם…'}}</p>
+                }@else if(liveUrl){
+                  <section class="live-confirmation" role="status">
+                    <h2>{{publishedChanges?'השינויים פורסמו בהצלחה':'הקמפיין שלך באוויר!'}}</h2>
+                    <bdi dir="ltr" class="link">@for(part of displayUrl(liveUrl);track $index){<bdi>{{part}}</bdi>}</bdi>
+                    <a class="view-live" [href]="liveUrl" target="_blank" rel="noopener">לצפייה בקמפיין החי</a>
+                    <button (click)="copyUrl(liveUrl)">{{copied?'הקישור הועתק':'העתקת הקישור'}}</button>
+                    <a [routerLink]="['/campaigns',d.id,'dashboard']">חזרה לניהול הקמפיין</a>
+                  </section>
+                }@else{
+                  <h3>בדיקת מוכנות לפרסום</h3>
+                  @if(reviewError){<p role="alert">{{reviewError}}</p>}
+                  @if(pendingVerification){
+                    <button (click)="retryConfirmation()">בדיקת מצב הפרסום</button>
+                  }@else if(checks){
+                    <p role="status">{{completedChecks}} מתוך {{checks.length}} בדיקות הסתיימו</p>
+                    @for(check of checks;track check.id){
+                      <div class="readiness">
+                        <strong>{{check.label}}</strong>
+                        @if(check.id==='entity' && checkingEntity){
+                          <span class="in-progress"><i class="spinner" aria-hidden="true"></i>בבדיקה</span>
+                        }@else if(check.id==='entity' && entityUnavailable){
+                          <span class="blocked">לא ניתן לאמת</span>
+                        }@else if(check.complete){
+                          <span>✓ תקין</span>
+                        }@else{
+                          <span [class.blocked]="check.required" [class.warning]="!check.required">{{check.required?'נדרש תיקון':'לתשומת לב'}}</span>
+                          <small>{{check.detail}}</small>
+                          @if(check.action && check.action!=='organization'){<button (click)="fix(check)">{{check.id==='saved'?'שמירת טיוטה':'מעבר לתיקון'}}</button>}
+                        }
+                      </div>
+                    }
+                    @if(!checkingEntity && !missing.length){
+                      <p role="status">{{d.publishedAt ? (dirty?'השינויים מוכנים לשמירה':'אין שינויים לפרסום') : 'מוכן לפרסום'}}</p>
+                    }
+                    @if(d.publishedAt && dirty && d.status==='published'){<p>הגרסה הקודמת באוויר עד לפרסום השינויים.</p>}
+                    <button class="primary" [disabled]="missing.length>0 || !d.id || (d.publishedAt ? !dirty : dirty)" (click)="publish()">{{d.publishedAt?(d.status==='published'?'פרסום שינויים':'שמירת שינויים'):'פרסום הקמפיין'}}</button>
+                  }@else{<p>טרם נבדק</p>}
+                }
               }
             }
             @if(!d.id && (area==='campaign'||area==='rewards'||area==='community')){<p>גישה לניהול הקמפיין תיפתח לאחר שמירת הטיוטה.</p>}
-            @if(d.id){<a [routerLink]="['/campaigns',d.id,'dashboard']">ניהול הקמפיין</a>}
+            @if(d.id && !liveUrl){<a [routerLink]="['/campaigns',d.id,'dashboard']">ניהול הקמפיין</a>}
           </fieldset>
-          <div class="steps"><button [disabled]="step===0" (click)="go(groups[step-1][0])">הקודם</button>
+          <div class="steps" [attr.inert]="publishing ? '' : null"><button [disabled]="step===0" (click)="go(groups[step-1][0])">הקודם</button>
             <small>אפשר לעבור לכל שלב</small>
-            <button class="primary" (click)="go(step===6?'review':groups[step+1][0])">{{step===6?'בדיקת מוכנות':'הבא ←'}}</button>
+            <button class="primary" [disabled]="step===6 && busy" (click)="go(step===6?'review':groups[step+1][0])">{{step===6?'בדיקה חוזרת':'הבא ←'}}</button>
           </div>
         </aside>
       }
-      <section class="stage">
+      <section class="stage" [attr.inert]="publishing ? '' : null">
         <section class="tools">
           <strong>תצוגה חיה</strong>
       <div class="switch">

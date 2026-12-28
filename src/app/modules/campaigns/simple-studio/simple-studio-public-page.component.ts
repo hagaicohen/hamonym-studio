@@ -1,5 +1,6 @@
 
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
+import { FundraisingAnimationSession } from '../shared/components/fundraising-animation';
 import { GadiOpeningComponent } from '../mvp-studio/gadi-opening.component';
 import { GadiFrequencyComponent } from '../mvp-studio/gadi-frequency.component';
 import { Area, storyManager, GadiDesign, gadiDesign, gadiProjection, monthlyTerm, selectMonthly } from '../mvp-studio/gadi-template';
@@ -41,6 +42,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignMobileActionsComponent, CampaignPendingComponent, CampaignJoinDialogComponent, GadiOpeningComponent, GadiFrequencyComponent],
+  providers: [FundraisingAnimationSession],
   styleUrls: ['../mvp-studio/gadi-page.css'],
   host: {
     '[class.gadi-v1]':'!!gadi', '[class.gadi-mobile]':'!!gadi && gadiMobile',
@@ -54,7 +56,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <ng-template #opening let-tools>
     @if (gadi) {
-      <ham-gadi-opening [draft]="draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile" [personal]="!!ambassador" [tools]="tools"
+      <ham-gadi-opening [draft]="draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile" [ambassador]="ambassador" [tools]="tools"
         (select)="mvpEdit && mvpSelect.emit($event)" (donors)="gadiDonors()" />
     }
     </ng-template>
@@ -398,6 +400,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       } else {
         const stats = this.environment.get(CampaignStateService).current.content.stats;
         Object.assign(stats, { raised:this.draft.currentAmount, donors:this.draft.supportersCount, goal:this.draft.targetAmount });
+        if(this.gadi && this.ambassador)Object.assign(stats,this.personalMetrics(this.ambassador));
       }
       if (this.gadi && this.gadiMonthlyAllowed) this.monthly = !!this.gadiCart?.selectedLine()?.recurring;
       editor.renderPublicPage();
@@ -437,7 +440,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       // Archive inputs contain the updated read-only projection as protected assets arrive.
       this.environment.get(CampaignStateService).replace(this.displayDocument());
       this.environment.get(EditorService).renderPublicPage();
-    } else if (changes['draft']) {
+    } else if (changes['draft'] || (this.gadi && changes['ambassador'])) {
       this.updateLive(this.draft);
     }
     this.maybeOpenRequestedJoin();
@@ -450,6 +453,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     if (!this.archiveReadOnly && copy.content?.campaignInfo) {
       copy.content.campaignInfo.endAt = this.draft.campaignLifecycle === 'ongoing' ? '' : (this.draft.endDateTime ?? '');
     }
+    if(this.gadi && this.ambassador)Object.assign(copy.content.stats,this.personalMetrics(this.ambassador));
     normalizeCampaignDisplayContent(copy.content);
     return copy;
   }
@@ -468,6 +472,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
 
   private get ambassadorActionLabel(): string | null {
     if (!this.ambassadorLookupReady || (!this.mvpDevice && this.draft.status !== 'published')) return null;
+    if (this.gadi && this.myAmbassador && (!this.myAmbassador.id || !this.myAmbassador.slug))return null;
     if (this.myAmbassador) return this.myAmbassador.status === 'active' && this.myAmbassador.id !== this.ambassador?.id
       ? 'לדף השגריר שלי' : null;
     const ambassadors = this.environment?.get(CampaignStateService).current.management?.modules?.ambassadors;
@@ -477,6 +482,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private openAmbassadorAction(): void {
     if(this.mvpDevice){this.mvpSelect.emit('community');return;}
     if (!this.ambassadorLookupReady) return;
+    if (this.gadi && (!this.ambassadorActionLabel || this.joining))return;
     if (this.myAmbassador?.slug) {
       if (this.myAmbassador.status === 'active' && this.myAmbassador.id !== this.ambassador?.id) {
         void this.router.navigate(['/campaigns', this.draft.slug, this.myAmbassador.slug]);
@@ -600,11 +606,15 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     }));
   }
 
+  private personalMetrics(person:Ambassador){
+    return {raised:person.raisedTotal,goal:person.goalAmount??0,donors:person.donorCount};
+  }
   private inventoryRevision=0;
   @Input() mvpClaims?:ReadonlyMap<string,number>;
   private updateLive(draft: CampaignDraft): void {
     if (this.frozenComparison || this.archiveReadOnly || !this.environment || draft.id !== this.draft.id) return;
-    const live = JSON.stringify([draft.currentAmount, draft.supportersCount, draft.targetAmount, draft.endDate]);
+    const live = JSON.stringify([draft.currentAmount, draft.supportersCount, draft.targetAmount, draft.endDate,
+      this.gadi && this.ambassador ? [this.ambassador.id,this.ambassador.raisedTotal,this.ambassador.goalAmount,this.ambassador.donorCount] : null]);
     if (live === this.lastLive) return;
     this.lastLive = live;
     const document = this.environment.get(CampaignStateService).current;
@@ -612,6 +622,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     const end = draft.endDate ? Date.parse(draft.endDate) : NaN;
     Object.assign(document.content.stats, { raised: draft.currentAmount || 0, donors: draft.supportersCount || 0,
       goal: draft.targetAmount, meterDays: Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 86400000)) : null });
+    if(this.gadi && this.ambassador)Object.assign(document.content.stats,this.personalMetrics(this.ambassador));
     const revision=++this.inventoryRevision;
     for(const item of document.content.rewards?.items || []){
       const reward=draft.offerings.find(row=>row.id===item.businessId);

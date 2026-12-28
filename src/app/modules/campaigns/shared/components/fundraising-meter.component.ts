@@ -55,6 +55,7 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
   @Input() goal = 0;
   @Input() goalLabel = 'מתוך יעד של';
   @Input() animated = true;
+  @Input() entryOnly = false;
   @Input() animationKey = 'meter';
   @Input() replay = 0;
   @Input({transform: booleanAttribute}) personal = false;
@@ -100,7 +101,8 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
     this.lastReplay = this.replay;
     this.activeKey = key;
 
-    if (!this.animated || typeof requestAnimationFrame === 'undefined'
+    const prior=this.session.get(key);
+    if ((this.entryOnly && prior && prior.to!==actualAmount) || !this.animated || typeof requestAnimationFrame === 'undefined'
         || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       this.frames.stop();
       this.session.settle(key, actualAmount, now);
@@ -108,8 +110,8 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
       return;
     }
 
-    const transition = this.session.retarget(key, actualAmount, now, continuing ? this.displayed() : undefined);
-    if (transition.from === transition.to || now - transition.startedAt >= FUNDRAISING_DURATION) {
+    const transition = this.session.retarget(key, actualAmount, now, continuing ? this.displayed() : undefined, this.entryOnly ? 1450 : undefined);
+    if (transition.from === transition.to || now - transition.startedAt >= (transition.duration ?? FUNDRAISING_DURATION)) {
       this.frames.stop();
       this.displayed.set(transition.to);
       return;

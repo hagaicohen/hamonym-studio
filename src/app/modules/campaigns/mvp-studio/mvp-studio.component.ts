@@ -85,6 +85,9 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   ];
   get step() { return this.groups.findIndex(group=>group[0]===this.area); }
   go(area:Area) {
+    if(this.publishing || (area==='review' && this.busy))return;
+    this.liveUrl='';
+    this.reviewError='';
     if(this.area===area && !this.donor && area!=='review')return;
     this.donor=false;
     this.area = area==='faq'?'story':area==='theme'?'hero':area;
@@ -221,6 +224,14 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   slugState: 'idle'|'checking'|'available'|'taken'|'invalid'|'error' = 'idle';
   copied = false;
   publishing = false;
+  checkingEntity=false;
+  reviewError='';
+  liveUrl='';
+  publishedChanges=false;
+  get completedChecks(){
+    return this.checks?.filter(item=>item.id!=='entity'||(!this.checkingEntity && !this.entityUnavailable)).length??0;
+  }
+  entityUnavailable=false;
   checks: PublicationCheck[] | null = null;
   area: Area = 'details';
   device: 'desktop'|'mobile' = 'desktop';
@@ -307,6 +318,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     const content = { ...this.content };
     for (const [key, value] of Object.entries(parts)) content[key] = { ...content[key], ...value };
     this.draft = { ...d, ...fields, layout: { ...d.layout, simpleStudio: { ...d.layout.simpleStudio, content } } };
+    this.pendingVerification=null;
     this.dirty = true;
     this.message = 'יש שינויים שלא נשמרו';
   }
@@ -314,6 +326,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   theme(fields: Partial<GadiDesign>) {
     this.draft = withDesign(this.draft!, { ...this.config, ...fields });
     this.config = gadiDesign(this.draft)!;
+    this.pendingVerification=null;
     this.dirty = true;
     this.message = 'יש שינויים שלא נשמרו';
   }
@@ -385,55 +398,134 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       return false;
     }
   }
-  async copyUrl() {
-    if (!this.addressSaved || !this.fullUrl) return;
-    const url = this.fullUrl;
-    try { await navigator.clipboard.writeText(url); this.copied = this.addressSaved && url === this.fullUrl; }
+  async copyUrl(url=this.fullUrl) {
+    if (!this.addressSaved || !url) return;
+    try { await navigator.clipboard.writeText(url); this.copied = this.addressSaved && (url === this.fullUrl || url === this.liveUrl); }
     catch { this.message = 'ההעתקה נכשלה. אפשר לסמן את הכתובת ולהעתיק ידנית.'; }
+  }
+
+  private readiness(d:CampaignDraft, entity:{status?:string}|null){
+    const rows=this.publisher.checks(d,entity)
+      .filter(item=>!d.publishedAt || item.id!=='saved')
+      .map(item=>{
+        if(item.id==='saved' && this.dirty)return {...item,complete:false,detail:'יש לשמור את הטיוטה לפני הפרסום.'};
+        if(item.id==='dates' && (this.invalidDates || (d.campaignLifecycle!=='ongoing' && !d.endDate)))
+          return {...item,complete:false,detail:'בחרו תאריכים תקינים או קמפיין מתמשך.'};
+        return item;
+      });
+    if(this.config.faq.some(q=>!q.question.trim()||!q.answer.trim()))
+      rows.push({id:'faq',label:'שאלות נפוצות',required:true,complete:false,detail:'השלימו או הסירו שאלה חלקית.',action:'settings'});
+    if(this.unsavedUpdates)rows.push({id:'updates',label:'עדכוני הקמפיין',required:true,complete:false,
+      detail:'השרת עדיין אינו תומך בשמירת עריכות בעדכוני תוכן. אפשר לבטל רק את שינויי העדכונים.',action:'settings'});
+    return rows;
   }
 
   async review() {
     const d=this.draft;
-    if (!d || this.busy || this.publishing) return;
+    if(!d || this.busy || this.publishing)return;
+    if(this.pendingVerification && !this.dirty){await this.retryConfirmation();return;}
+    this.reviewError='';
+    this.liveUrl='';
+    this.entityUnavailable=false;
+    this.checkingEntity=true;
+    this.checks=this.readiness(d,null);
     this.busy=true;
-    this.checks=null;
     try {
       const entity=await firstValueFrom(this.entities.getEntityById(d.entityId!));
       if(this.destroyed || this.draft!==d || this.area!=='review')return;
-      this.checks=this.publisher.checks(d,entity)
-        .filter(item=>!d.publishedAt || item.id!=='saved')
-        .map(item=>item.id==='saved' && this.dirty ? {...item,complete:false,detail:'יש לשמור את הטיוטה לפני הפרסום.'}:item);
-      if(this.invalidDates || (d.campaignLifecycle!=='ongoing' && !d.endDate)){
-        this.checks=this.checks.map(item=>item.id==='dates'?{...item,complete:false,detail:'בחרו תאריכים תקינים או קמפיין מתמשך.'}:item);
-      }
-      if(this.config.faq.some(q=>!q.question.trim()||!q.answer.trim()))
-        this.checks.push({id:'faq',label:'שאלות נפוצות',required:true,complete:false,detail:'השלימו או הסירו שאלה חלקית.',action:'settings'});
-    } catch {this.message='בדיקת המוכנות נכשלה. יש לנסות שוב.';}
-    finally { this.busy=false; }
+      if(entity.id!==d.entityId)throw new Error();
+      this.checks=this.readiness(d,entity);
+    } catch {
+      this.entityUnavailable=true;
+      this.reviewError='לא ניתן לאמת את מצב הארגון. נסו לבדוק שוב.';
+    } finally {this.checkingEntity=false;this.busy=false;}
   }
   get missing() { return (this.checks ?? []).filter(check => check.required && !check.complete); }
   fix(check: PublicationCheck) {
     if(check.id==='saved'){void this.save();return;}
+    if(check.id==='updates'){this.updatesOpen=true;this.go('story');return;}
+    if(check.id==='faq')this.updatesOpen=false;
     this.go(check.id==='target'||check.id==='dates'?'campaign':check.id==='hero'?'hero':check.id==='faq'?'story':'details');
   }
-  async publish() {
-    const id = this.base?.id;
-    if (!id || this.busy || this.publishing || !this.checks || this.missing.length || this.area!=='review') return;
-    if (this.base.publishedAt) { if(this.dirty) await this.save(true); return; }
-    if (this.dirty) return;
-    this.publishing = true;
-    this.message = 'מפרסם…';
-    try {
-      await this.publisher.publish(id);
-      const {campaign} = await firstValueFrom(this.api.getForStudio(id));
-      if (this.destroyed) return;
-      this.checks = null;
+  pendingVerification:{id:string;changes:boolean;expected?:string}|null=null;
+  async retryConfirmation(){
+    if(this.publishing || this.busy || !this.pendingVerification || this.dirty)return;
+    this.publishing=true;
+    try{await this.confirmPublication();}finally{this.publishing=false;}
+  }
+  private async confirmPublication(){
+    if(!this.pendingVerification)return;
+    const {id,changes,expected}=this.pendingVerification;
+    this.reviewError='';
+    try{
+      const {campaign}=await firstValueFrom(this.api.getForStudio(id));
+      if(this.destroyed)return;
+      if(campaign.id!==id || !canEditGadi(campaign) || campaign.entityId!==this.base.entityId)throw new Error();
+
+      if(changes && (!expected || campaign.updatedAt!==expected)){
+        this.reviewError=this.message='גרסת הקמפיין בשרת שונה מהגרסה שנשמרה. יש לטעון מחדש לפני עריכה נוספת.';
+        return;
+      }
       this.load(campaign);
-      this.go('details');
-      this.message = 'הקמפיין פורסם';
-    } catch (error) {
-      this.message = error instanceof Error && error.message ? error.message : 'הפרסום נכשל. הקמפיין נשאר טיוטה.';
-    } finally { this.publishing = false; }
+      if(campaign.status!=='published' || !campaign.publishedAt || !campaign.slug || campaign.isHidden){
+        this.reviewError=this.message=campaign.isHidden?'הקמפיין מוסתר ואינו זמין לציבור.':'השרת עדיין לא אישר שהקמפיין באוויר.';
+        return;
+      }
+      const live=await firstValueFrom(this.api.getBySlugPublic(campaign.slug));
+      if(this.destroyed)return;
+      if(live.id!==id || live.slug!==campaign.slug || live.status!=='published' || live.isHidden ||
+         (changes && !live.updatedAt) || (live.updatedAt && live.updatedAt!==campaign.updatedAt))throw new Error();
+      const url=this.publisher.url(campaign);
+      if(!url)throw new Error();
+      this.liveUrl=url+'/view';
+      this.pendingVerification=null;
+      this.publishedChanges=changes;
+      this.message=changes?'השינויים פורסמו':'הקמפיין פורסם';
+    }catch{
+      this.reviewError=this.message='הבקשה התקבלה אך הגרסה הציבורית טרם אומתה. אפשר לבדוק שוב ללא פרסום נוסף.';
+    }
+  }
+  get unsavedUpdates(){return !!this.draft?.id && this.draft.updates!==this.base.updates;}
+  discardUpdateEdits(){
+    if(this.unsavedUpdates && confirm('לבטל רק את השינויים בעדכוני התוכן?')) {
+      this.edit({updates:this.base.updates});
+      this.updateId='';
+      this.reviewError='';
+    }
+  }
+  async publish() {
+    const id=this.base?.id;
+    if(!id || this.pendingVerification || this.busy || this.publishing || !this.checks || this.missing.length || this.area!=='review')return;
+    const changes=!!this.base.publishedAt;
+    if(changes!==this.dirty)return;
+    this.publishing=true;
+    this.reviewError='';
+    this.liveUrl='';
+    this.message='מפרסם…';
+
+    try {
+      if(changes){
+        const saved=await this.save(true);
+        if(!saved){this.reviewError=this.message;return;}
+        if(saved.status!=='published'){
+          this.reviewError=this.message='השינויים נשמרו. הקמפיין נשאר במצבו הקודם ואינו באוויר.';
+          return;
+        }
+      }else{
+        const result=await this.publisher.publish(id);
+        if(result.id!==id || result.status!=='published')throw new Error('לא התקבל אישור לפרסום הקמפיין.');
+      }
+      this.pendingVerification={id,changes,expected:this.base.updatedAt};
+      await this.confirmPublication();
+    } catch(error){
+      const failure=error as {status?:number;error?:{error?:string;status?:string}};
+      const reason=failure?.error?.error;
+      this.reviewError=this.message=failure?.error?.status==='pending_approval'
+        ? 'הפרסום ממתין לאישור הארגון.'
+        : typeof reason==='string' && /[א-ת]/.test(reason) ? reason
+        : error instanceof Error && error.message && !('status' in error) ? error.message
+        : 'לא התקבל אישור פרסום. אפשר לבדוק את המוכנות ולנסות שוב.';
+    } finally {this.publishing=false;}
   }
 
   blockKey(block: StoryBlock, index: number) { return block.id ?? index; }
@@ -502,9 +594,14 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   reset() {
     if (confirm('לבטל את השינויים מאז השמירה האחרונה?')) {this.load(this.base);this.go('details');}
   }
-  async save(publishChanges=false) {
+  async save(publishChanges=false):Promise<CampaignDraft|undefined> {
     const d = this.draft;
-    if (!d || this.busy || this.publishing || !canEditGadi(d)) return;
+    if (!d || this.busy || this.publishing!==publishChanges || !canEditGadi(d)) return;
+    // The deployed server does not yet persist mvp_updates on PATCH.
+    if(this.unsavedUpdates){
+      this.reviewError=this.message='שמירת עדכוני תוכן בקמפיין קיים עדיין אינה זמינה בשרת. השינויים נשארו בעורך.';
+      return;
+    }
     if(d.publishedAt && (!publishChanges || this.area!=='review' || !this.checks || this.missing.length)) return;
     if (!d.id) {
       const selected = this.context.active();
@@ -541,16 +638,19 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
         return;
       }
     }
-    if (d.publishedAt && !confirm('לפרסם את השינויים בדף הקמפיין עכשיו?')) return;
+    if (d.publishedAt && !confirm(d.status==='published'?'לפרסם את השינויים בדף הקמפיין עכשיו?':'לשמור את השינויים ללא שינוי מצב הקמפיין?')){
+      this.message='השינויים נשארו בעורך.';return;
+    }
     this.busy = true;
-    this.message = 'שומר שינויים…';
+    this.message = publishChanges?'מפרסם…':'שומר שינויים…';
     try {
       const saved = await firstValueFrom(d.id ? this.api.saveMvpDraft(d, this.base, d.offerings!==this.base.offerings || d.offeringsEnabled!==this.base.offeringsEnabled) : this.api.create(d.entityId!,d));
       if (this.destroyed) return;
-      if (!saved.id || (d.id && d.id !== saved.id) || saved.status !== d.status || !canEditGadi(saved)) throw new Error();
+      if (!saved.id || (d.id && d.id !== saved.id) || saved.status !== d.status || !canEditGadi(saved) ||
+          (publishChanges && (!saved.updatedAt || saved.updatedAt===this.base.updatedAt))) throw new Error();
       this.load({ ...saved, entityName: d.entityName, entityLogo: d.entityLogo });
       this.checks=null;
-      if (d.publishedAt) {this.go('details'); this.message='השינויים פורסמו';}
+      if (publishChanges)return saved;
       if (!d.id) this.location.replaceState('/mvp-studio/' + saved.id);
     } catch (error) {
       const failure = error as {status?:number;error?:{error?:string}};
@@ -565,9 +665,11 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
         : 'השמירה נכשלה. השינויים נשארו בעורך.';
     } finally { this.busy = false; }
     if(this.area==='review' && !this.dirty) await this.review();
+    else if(this.area==='review')this.reviewError=this.message;
+    return undefined;
   }
-  canLeave() { return !this.busy && (!this.dirty || confirm('לצאת ללא שמירת השינויים?')); }
+  canLeave() { return !this.busy && !this.publishing && (!this.dirty || confirm('לצאת ללא שמירת השינויים?')); }
   @HostListener('window:beforeunload', ['$event'])
-  beforeUnload(event: BeforeUnloadEvent) { if (this.dirty || this.busy) event.preventDefault(); }
+  beforeUnload(event: BeforeUnloadEvent) { if (this.dirty || this.busy || this.publishing) event.preventDefault(); }
   ngOnDestroy() { this.observer?.disconnect(); clearTimeout(this.slugTimer); this.destroyed = true; }
 }

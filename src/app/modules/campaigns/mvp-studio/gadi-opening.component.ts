@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HmIconComponent } from '../../../shared/ui/design-system/icon.component';
+import type { Ambassador } from '../services/ambassador.service';
 import { CampaignDraft } from '../services/campaign-studio-state.service';
 import { FundraisingMeterComponent } from '../shared/components/fundraising-meter.component';
 import { acceptedMarks, PaymentMarkComponent } from '../shared/payment-marks.component';
@@ -37,11 +38,11 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
             @if(shown('campaignInfo') && info.showLocation && info.location){<span><app-icon name="map-pin"/>{{info.location}}</span>}
             @if (shown('campaignInfo') && info.showCategory !== false && category) {<span><app-icon name="sprout"/>{{category}}</span>}
             @if (ambassadorCount) {<span><app-icon name="user"/>{{ambassadorCount | number}} שגרירים</span>}
-            @if(shown('stats') && stats.showDonors && draft.supportersCount != null){
+            @if(shown('stats') && stats.showDonors && donorsTotal != null){
               @if (shown('donors')) {
-                <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{draft.supportersCount | number}} תורמים</button>
+                <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{donorsTotal | number}} תורמים</button>
               } @else {
-                <span><app-icon name="users"/>{{draft.supportersCount | number}} תורמים</span>
+                <span><app-icon name="users"/>{{donorsTotal | number}} תורמים</span>
               }
             }
             @if (shown('stats') && stats.showDays && draft.campaignLifecycle !== 'ongoing' && draft.endDate) {
@@ -58,17 +59,17 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
           @if(config.section46){<span class="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9"/></svg>אישור לפי סעיף 46</span>}
         </div>
       }
-      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>}
+      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [attr.data-method]="mark.method" [method]="mark.method"/>}</div>}
       <div class="mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
     </section>
     @if (shown('stats')) {
       <section class="wrap fund" (click)="select.emit('campaign')">
-        <app-fundraising-meter [raised]="draft.currentAmount ?? 0" [goal]="draft.targetAmount"
-          [animated]="config.animate" [replay]="replay" [presentation]="meter"/>
+        <app-fundraising-meter [raised]="raised" [goal]="goal"
+          [animationKey]="meterKey" [entryOnly]="true" [animated]="config.animate" [replay]="replay" [presentation]="meter"/>
         <ng-template #meter let-m>
           <div class="row">
-            @if(stats.showRaised !== false){<strong [attr.aria-label]="draft.currentAmount ?? 0"><bdi>{{m.displayed() | currency:'ILS':'symbol':'1.0-2'}}</bdi></strong>}
-            @if(stats.showGoal !== false && draft.targetAmount>0){<span>מתוך יעד של <bdi>{{draft.targetAmount | currency:'ILS':'symbol':'1.0-2'}}</bdi></span>}
+            @if(stats.showRaised !== false){<strong [attr.aria-label]="raised"><bdi>{{m.displayed() | currency:'ILS':'symbol':'1.0-2'}}</bdi></strong>}
+            @if(stats.showGoal !== false && goal>0){<span>מתוך יעד של <bdi>{{goal | currency:'ILS':'symbol':'1.0-2'}}</bdi></span>}
             @if(showMeter){<b><bdi>{{m.percent | number:'1.0-2'}}%</bdi></b>}
           </div>
           @if(showMeter){
@@ -78,7 +79,7 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
           }
           @if (showMeter) {
             <div class="meta">
-              <span>{{(draft.currentAmount ?? 0) >= draft.targetAmount ? 'היעד הושג' : 'נותרו ' + ((draft.targetAmount - (draft.currentAmount ?? 0)) | currency:'ILS':'symbol':'1.0-2') + ' ליעד'}}</span>
+              <span>{{(raised) >= goal ? 'היעד הושג' : 'נותרו ' + ((goal - (raised)) | currency:'ILS':'symbol':'1.0-2') + ' ליעד'}}</span>
               @if (stats.showDays && draft.endDate && draft.campaignLifecycle !== 'ongoing') {<span>סיום הגיוס {{draft.endDate.split('-').reverse().join('.')}}</span>}
             </div>
           }
@@ -97,7 +98,12 @@ export class GadiOpeningComponent {
   @Output() donors = new EventEmitter<void>();
   get doc() { return this.draft.layout.simpleStudio! as Record<string,any>; }
   @Input() tools: TemplateRef<unknown> | null = null;
-  @Input() personal = false;
+  @Input() ambassador: Ambassador|null=null;
+  get personal(){return !!this.ambassador;}
+  get raised(){return this.ambassador ? this.ambassador.raisedTotal : this.draft.currentAmount ?? 0;}
+  get goal(){return this.ambassador ? this.ambassador.goalAmount ?? 0 : this.draft.targetAmount;}
+  get donorsTotal(){return this.ambassador ? this.ambassador.donorCount : this.draft.supportersCount;}
+  get meterKey(){return 'mvp:'+this.draft.id+':'+(this.ambassador?.id??'campaign');}
 
   get layoutSettings() { return heroSettings(this.config,this.mobile); }
   get image() { return heroImage(this.draft); }
@@ -110,7 +116,7 @@ export class GadiOpeningComponent {
   get stats() { return this.doc['content'].stats; }
   get info() { return this.doc['content'].campaignInfo; }
   get marks() { return acceptedMarks(this.draft,0,'ILS',false); }
-  get showMeter() { return gadiVisibility(this.draft).progress && this.draft.targetAmount > 0; }
+  get showMeter() { return gadiVisibility(this.draft).progress && this.goal > 0; }
   shown(key: string) {
     return this.doc['visible']?.[key] !== false && this.doc['deviceVisibility']?.[key] !== (this.mobile?'desktop':'mobile');
   }
