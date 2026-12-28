@@ -12,6 +12,17 @@ export function isGadiCampaign(draft: CampaignDraft): boolean {
     draft.layout.pageFormat !== 'minimal' && (!draft.ownerType || draft.ownerType === 'campaign');
 }
 
+// These are presentation choices only. Never change the persisted donor or meter switches.
+export function gadiVisibility(draft: CampaignDraft) {
+  const content = draft.layout.simpleStudio?.['content'] as Record<string, any> | undefined;
+  const stats = content?.['stats'];
+  const raised = stats?.showRaised !== false;
+  return {
+    progress: raised && stats?.showGoal !== false && stats?.showProgress !== false,
+    donations: raised && content?.['donors']?.showAmounts !== false,
+  };
+}
+
 export function canEditGadi(draft: CampaignDraft) {
   if (!isGadiCampaign(draft) || draft.isLocked) return false;
   const doc = draft.layout.simpleStudio!;

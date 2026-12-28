@@ -77,3 +77,11 @@ nav{flex-wrap:nowrap;overflow:auto}nav button{flex:none}
 .tools strong{flex-basis:100%}
 footer{flex-wrap:wrap}
 }
+.url{display:grid;gap:6px;padding:0!important}
+.url small{color:#536779}
+.url [aria-invalid=true]{border-color:#c0392b}
+.link{font-size:12px;color:#0064b8;overflow-wrap:anywhere;flex:1}
+.publish-shade{position:fixed;inset:0;background:#0f1d2b66;z-index:20}
+.publish{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:21;background:white;border-radius:14px;padding:22px;width:min(460px,92vw);display:grid;gap:12px;box-shadow:0 20px 50px #0003}
+.publish ul{margin:0;padding-inline-start:18px;display:grid;gap:8px;font-size:14px}
+.publish li button{margin-inline-start:8px;min-height:28px;padding:2px 10px}

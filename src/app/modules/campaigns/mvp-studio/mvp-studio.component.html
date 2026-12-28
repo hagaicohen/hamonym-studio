@@ -3,6 +3,9 @@
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
     <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
+    @if (draft?.id && draft?.status === 'draft') {
+      <button [disabled]="busy || publishing" (click)="openPublish()"><app-icon name="send"/>פרסום</button>
+    }
     <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>{{ draft?.publishedAt ? 'שמירת שינויים' : 'שמירת טיוטה' }}</button>
   </header>
   @if (draft; as d) {
@@ -29,6 +32,43 @@
                 <h3>פרטי הקמפיין</h3>
                 <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
                 <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
+                <label>קטגוריה
+                  <select [ngModel]="d.category || ''" (ngModelChange)="edit({category:$event})">
+                    <option value="">ללא קטגוריה</option>
+                    @for (c of categories; track c.id) {<option [value]="c.id">{{c.label}}</option>}
+                  </select>
+                </label>
+                <section class="url">
+                  <label>כתובת הקמפיין
+                    <input dir="auto" [ngModel]="slugValue" [readonly]="slugLocked" placeholder="לדוגמה: חג-שמח-לכולם"
+                      (ngModelChange)="setSlug($event)" [attr.aria-invalid]="slugState==='invalid' || slugState==='taken'">
+                  </label>
+                  @if (slugLocked) {
+                    <small>כתובת של קמפיין שפורסם אינה ניתנת לשינוי.</small>
+                  } @else {
+                    @if (suggestions.length) {
+                      <div class="pair">@for (s of suggestions; track s[0]) {
+                        <button type="button" (click)="setSlug(s[1])">{{s[0]}}: <bdi>{{s[1]}}</bdi></button>
+                      }</div>
+                    }
+                    <small role="status">@switch (slugState) {
+                      @case ('checking') {בודק זמינות…}
+                      @case ('available') {הכתובת פנויה. היא תישמר עם הטיוטה.}
+                      @case ('taken') {הכתובת כבר בשימוש.}
+                      @case ('invalid') {אותיות, ספרות ומקפים בלבד, 3–70 תווים.}
+                      @case ('error') {לא ניתן לבדוק זמינות כרגע.}
+                      @default {@if (!slugValue) {יש לבחור כתובת לפני הפרסום.}}
+                    }</small>
+                  }
+                  @if (!addressSaved) {<small role="status">טרם נשמר</small>}
+                  @if (fullUrl) {
+                    <div class="pair"><bdi dir="ltr" class="link">{{fullUrl}}</bdi>
+                      @if (addressSaved) {
+                        <button type="button" (click)="copyUrl()"><app-icon name="copy"/>{{copied ? 'הועתק' : 'העתקה'}}</button>
+                      }
+                    </div>
+                  }
+                </section>
                 <label>מיקום<input [ngModel]="content['campaignInfo'].location" (ngModelChange)="edit({},{campaignInfo:{location:$event}})"></label>
                 <label>מנהל הקמפיין לתצוגה ציבורית
                   <input [ngModel]="managerProfile.manager" (ngModelChange)="editManager({manager:$event})">
@@ -126,7 +166,16 @@
               @case ('campaign') {
                 <h3>יעד ותרומה</h3>
                 <label>יעד גיוס (₪)<input type="number" min="0" [ngModel]="d.targetAmount" (ngModelChange)="edit({targetAmount:$event},{stats:{goal:$event}})"></label>
-                <label>תאריך סיום<input type="date" [ngModel]="d.endDate" (ngModelChange)="setEnd($event)"></label>
+                <label>תאריך התחלה<input type="date" [ngModel]="d.startDate" (ngModelChange)="edit({startDate:$event})"></label>
+                <label class="check"><input type="checkbox" [ngModel]="d.campaignLifecycle==='ongoing'" (ngModelChange)="setOngoing($event)">קמפיין מתמשך ללא מועד סיום</label>
+                @if (d.campaignLifecycle !== 'ongoing') {
+                  <label>תאריך סיום<input type="date" [min]="d.startDate" [ngModel]="d.endDate" (ngModelChange)="setEnd($event)"></label>
+                }
+                <h3>הצגה בדף הקמפיין</h3>
+                @for (item of exposure; track item[0]) {
+                  <label class="check"><input type="checkbox" [ngModel]="stats[item[0]] !== false"
+                    (ngModelChange)="setStat(item[0],$event)">{{item[1]}}</label>
+                }
                 <label class="check"><input type="checkbox" [ngModel]="config.animate" (ngModelChange)="theme({animate:$event})">הנפשת מד הגיוס בפתיחת העמוד</label>
                 <button [disabled]="!config.animate" (click)="replay=replay+1"><app-icon name="refresh"/>הפעלת האנימציה מחדש</button>
                 @if(d.id){<a [routerLink]="['/campaigns',d.id,'donation']">הגדרות תרומה וסכומים</a>}
@@ -185,6 +234,25 @@
         </div>
       </section>
     </div>
+  }
+  @if (checks) {
+    <div class="publish-shade" (click)="checks=null"></div>
+    <section class="publish" role="dialog" aria-modal="true" aria-labelledby="mvp-publish" (keydown.escape)="checks=null">
+      <h2 id="mvp-publish">פרסום הקמפיין</h2>
+      @if (missing.length) {
+        <p>לפני הפרסום יש להשלים:</p>
+        <ul>@for (check of missing; track check.id) {
+          <li><strong>{{check.label}}</strong> · {{check.detail}}
+            @if (check.action !== 'organization') {<button type="button" (click)="fix(check)">תיקון</button>}</li>
+        }</ul>
+      } @else {
+        <p>הקמפיין יפורסם בכתובת <bdi dir="ltr">{{fullUrl}}</bdi>. לאחר הפרסום לא ניתן לשנות את הכתובת.</p>
+      }
+      <div class="pair">
+        <button type="button" (click)="checks=null">ביטול</button>
+        <button type="button" class="primary" [disabled]="publishing || missing.length" (click)="publish()">{{publishing ? 'מפרסם…' : 'פרסום'}}</button>
+      </div>
+    </section>
   }
   <footer role="status">{{message}} <span>תצוגה מקדימה · ללא חיוב</span></footer>
 </main>

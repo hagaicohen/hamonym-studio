@@ -33,6 +33,7 @@ import { AnalyticsService } from '../../../../core/services/analytics.service';
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
 import { HmCampaignContentDirective, HmPublicTextPipe, publicText } from '../../../../core/i18n/content-language';
 import { CampaignDraft } from '../../services/campaign-studio-state.service';
+import { gadiVisibility, isGadiCampaign } from '../../mvp-studio/gadi-identity';
 import { ContentLang, localizeDraft, publicLanguages } from '../../utils/content-i18n';
 import { langParam, recallCampaignLanguage, rememberCampaignLanguage } from '../../utils/campaign-language-memory';
 import { HmMoneyArgPipe } from '../../../../core/i18n/money';
@@ -256,7 +257,13 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   private goalCelebrationTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly celebratedGoals = new Set<string>();
 
+  get showDonationAmounts(): boolean {
+    const draft = this.state.draft;
+    return !isGadiCampaign(draft) || gadiVisibility(draft).donations;
+  }
+
   get goalAchieved(): boolean {
+    if (isGadiCampaign(this.state.draft) && !gadiVisibility(this.state.draft).progress) return false;
     const target = this.state.draft.targetAmount ?? 0;
     return target > 0 && (this.state.draft.currentAmount ?? 0) >= target;
   }
@@ -485,7 +492,8 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
     this.lastSeenAt = sinceParm ? new Date(sinceParm) : this.snapshotTakenAt;
     this.slug = slug;
     this.stored = data;
-    this.languages = publicLanguages(data);
+    // Gadi's story and controls are Hebrew-only. Keep the canonical title with them.
+    this.languages = isGadiCampaign(data) ? ['he'] : publicLanguages(data);
     const requested = langParam(this.route.snapshot.queryParamMap.get('lang')) ?? recallCampaignLanguage(slug)?.lang ?? 'he';
     const lang = this.languages.includes(requested) ? requested : 'he';
     // A link to a version that is not available opens Hebrew, without a misleading ?lang=.

@@ -19,6 +19,10 @@ function getStatusCode(
     case 'Campaign not found':
       return 404;
 
+    case 'Invalid campaign date':
+    case 'Invalid campaign end date':
+    case 'Invalid campaign date order':
+    case 'Invalid campaign lifecycle':
     case 'Invalid campaign slug':
     case 'Slug is required':
     case 'Entity ID is required':
@@ -58,6 +62,12 @@ function getErrorMessage(
 
   switch (error.message) {
 
+    case 'Invalid campaign date order':
+      return 'תאריך הסיום אינו יכול להיות מוקדם מתאריך ההתחלה';
+    case 'Invalid campaign date':
+    case 'Invalid campaign end date':
+    case 'Invalid campaign lifecycle':
+      return 'תאריכי הקמפיין או סוג התקופה אינם תקינים';
     case 'Invalid campaign slug':
       return 'Invalid campaign slug: use 3-70 letters, numbers and single hyphens.';
     case 'Explicit publication required': return 'יש לשמור את הטיוטה ולפרסם אותה בפעולה נפרדת לאחר אישור הארגון';

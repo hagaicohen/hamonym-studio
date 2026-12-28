@@ -2,14 +2,14 @@
   @for (toast of active; track toast.id) {
     <div class="donation-toast"
          [class.visible]="toast.visible"
-         [class.large]="isLarge(toast.item.amount)"
+         [class.large]="showAmount && isLarge(toast.item.amount)"
          (click)="dismiss(toast.id)">
-      <div class="toast-icon"><app-icon [name]="isLarge(toast.item.amount) ? 'party' : 'heart'" /></div>
+      <div class="toast-icon"><app-icon [name]="showAmount && isLarge(toast.item.amount) ? 'party' : 'heart'" /></div>
       <div class="toast-body">
         <div class="toast-name">
           {{ toast.item.isAnonymous ? 'תורם אנונימי' : toast.item.name }}
         </div>
-        <div class="toast-amount">תרם {{ toast.item.amount | number:'1.0-0' }} {{ symbol(toast.item.currency) }}</div>
+        <div *ngIf="showAmount" class="toast-amount">תרם {{ toast.item.amount | number:'1.0-0' }} {{ symbol(toast.item.currency) }}</div>
         <div class="toast-note" *ngIf="toast.item.note">{{ toast.item.note }}</div>
         <div class="toast-time">{{ timeAgo(toast.item.completedAt) }}</div>
       </div>

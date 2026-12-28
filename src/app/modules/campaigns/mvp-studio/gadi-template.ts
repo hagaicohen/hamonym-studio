@@ -2,7 +2,7 @@ import type { CampaignDraft } from '../services/campaign-studio-state.service';
 import type { CartStoreService } from '../simple-studio/vendor-v462/cart/cart-store.service';
 import { blankCampaign, migrateCampaignState } from '../simple-studio/vendor-v462/core/campaign-defaults';
 
-import { GADI, isGadiCampaign } from './gadi-identity';
+import { GADI, gadiVisibility, isGadiCampaign } from './gadi-identity';
 export { canEditGadi } from './gadi-identity';
 export const alignments = ['right', 'center', 'justify', 'left'] as const;
 export const headings = ['Karantina', 'Rubik', 'Arial'] as const;
@@ -97,7 +97,7 @@ export function newGadiDraft(base: CampaignDraft): CampaignDraft {
   content.donate.boxAmounts = presets(base);
   Object.assign(content.donate, { boxHeading: 'תרומה מהירה', boxColumns: 4, boxCardHeight: 54,
     boxCardRadius: 9, boxOtherStyle: 'button', boxCardBorderWidth: 1, boxGap: 8 });
-  return withDesign({ ...base, endDate: '', layout: { ...base.layout, simpleStudio: doc } }, design());
+  return withDesign({ ...base, endDate: '', campaignLifecycle: 'ongoing', layout: { ...base.layout, simpleStudio: doc } }, design());
 }
 
 export function withDesign(draft: CampaignDraft, input: GadiDesign): CampaignDraft {
@@ -123,6 +123,9 @@ export function gadiProjection(draft: CampaignDraft) {
   const doc = structuredClone(draft.layout.simpleStudio!) as Record<string, any>;
   Object.assign(doc['visible'], { hero: false, campaignInfo: false, stats: false });
   const c = doc['content'];
+  const visible = gadiVisibility(draft);
+  c.stats.showProgress = visible.progress;
+  if (c.donors) c.donors.showAmounts = visible.donations;
   c.donate.boxAmounts = presets(draft);
   c.donate.boxAllowOther = draft.allowCustomAmount;
   const previous = new Map<string,object>(c.rewards.items.map((item: {businessId:string}) => [item.businessId,item]));

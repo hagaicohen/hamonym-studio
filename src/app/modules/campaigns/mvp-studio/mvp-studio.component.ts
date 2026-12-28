@@ -14,6 +14,10 @@ import { UploadService } from '../../../core/services/upload.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { SimpleStudioPublicPageComponent } from '../simple-studio/simple-studio-public-page.component';
+import { CampaignPublicationService } from '../services/campaign-publication.service';
+import type { PublicationCheck } from '../simple-studio/vendor-v462/management/pages/publication-checks.component';
+import { ENTITY_CATEGORIES } from '../../../shared/config/entity-categories';
+import { englishSlug, generatedSlug, hebrewSlug, validCampaignSlug } from './gadi-slug';
 import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
 
 @Component({
@@ -32,6 +36,9 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   private readonly entities = inject(EntitiesService);
   private readonly auth = inject(AuthService);
   private readonly uploads = inject(UploadService);
+  private readonly publisher = inject(CampaignPublicationService);
+  private slugTimer?: ReturnType<typeof setTimeout>;
+  private slugRequest = 0;
   private base!: CampaignDraft;
   private destroyed = false;
   private observer?: ResizeObserver;
@@ -66,6 +73,13 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   readonly bodies = bodies;
   readonly palette = [['accent','צבע הדגשות'],['cta','כפתור תרומה'],['ink','צבע טקסט']] as const;
   readonly screens = ['desktop','mobile'] as const;
+  readonly categories = ENTITY_CATEGORIES;
+  readonly exposure = [['showRaised','סכום שגויס'],['showGoal','יעד הגיוס'],['showProgress','מד התקדמות'],
+    ['showDonors','מספר התורמים'],['showDays','תאריך סיום הגיוס']] as const;
+  slugState: 'idle'|'checking'|'available'|'taken'|'invalid'|'error' = 'idle';
+  copied = false;
+  publishing = false;
+  checks: PublicationCheck[] | null = null;
   area: Area = 'hero';
   device: 'desktop'|'mobile' = 'desktop';
   donor = false;
@@ -84,6 +98,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
           return;
         }
         this.load(campaign);
+        if (this.route.snapshot.queryParamMap.has('publish') && campaign.status === 'draft') void this.openPublish();
       } else {
         const active = this.context.active();
         if (active?.role !== 'entity-manager' || !active.context?.id) {
@@ -108,6 +123,10 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     this.draft = this.base = draft;
     this.config = gadiDesign(draft)!;
     this.dirty = false;
+    clearTimeout(this.slugTimer);
+    this.slugRequest++;
+    this.copied = false;
+    this.slugState = 'idle';
     this.message = draft.publishedAt ? 'הקמפיין שמור' : draft.id ? 'טיוטה שמורה' : 'טיוטה חדשה';
   }
 
@@ -142,10 +161,101 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   resetTheme() { this.theme({ ...colors, heading:'Karantina', body:'Rubik' }); }
   setOption(key: keyof GadiDesign, value: string) { this.theme({[key]:value}); }
   setEnd(value: string) {
-    this.edit({endDate:value}, {campaignInfo:{endAt:value}});
+    this.edit({endDate:value, campaignLifecycle:value ? 'one-time' : 'ongoing'}, {campaignInfo:{endAt:value}});
+    this.markNoEnd(!value);
+  }
+  setOngoing(ongoing: boolean) {
+    this.edit({campaignLifecycle: ongoing ? 'ongoing' : 'one-time', ...(ongoing && {endDate:''})},
+      ongoing ? {campaignInfo:{endAt:''}} : {});
+    this.markNoEnd(ongoing);
+  }
+  private markNoEnd(noEndDate: boolean) {
     const doc = this.draft!.layout.simpleStudio!;
     const management = doc['management'] as Record<string,any>;
-    doc['management'] = {...management, entryWizard:{...management['entryWizard'], noEndDate:!value}};
+    doc['management'] = {...management, entryWizard:{...management['entryWizard'], noEndDate}};
+  }
+  get stats() { return this.content['stats'] as Record<string, unknown>; }
+  setStat(key: string, shown: boolean) { this.edit({}, {stats:{[key]:shown}}); }
+
+  get slugLocked() { return !!this.base?.publishedAt; }
+  get slugValue() {
+    return !this.slugLocked && generatedSlug(this.base?.slug) && this.base.slug === this.draft?.slug ? '' : this.draft?.slug ?? '';
+  }
+  get addressSaved() { return !!this.base?.id && !!this.slugValue && this.base.slug === this.draft?.slug; }
+  get fullUrl() { return this.draft && this.slugValue && (this.slugLocked || !generatedSlug(this.slugValue)) ? this.publisher.url(this.draft) : ''; }
+  get suggestions() {
+    const title = this.draft?.title ?? '';
+    const english = this.draft?.contentI18n?.en?.values?.['title']?.trim() ?? '';
+    const hasEnglish = /[A-Za-z]/.test(english) && !/[א-ת]/.test(english);
+    const latin = englishSlug(hasEnglish ? english : title);
+    const label = hasEnglish || !/[א-ת]/.test(title) ? 'מהכותרת באנגלית' : 'תעתיק באותיות לטיניות';
+    const options = [[label, latin]];
+    if (/[א-ת]/.test(title)) options.unshift(['הצעה בעברית', hebrewSlug(title)]);
+    return options.filter(([,slug]) => validCampaignSlug(slug));
+  }
+  setSlug(value: string) {
+    if (this.slugLocked) return;
+    const slug = value.trim();
+    this.edit({slug: slug || this.base.slug || ''});
+    this.copied = false;
+    this.slugRequest++;
+    clearTimeout(this.slugTimer);
+    if (!slug || slug === this.base.slug) { this.slugState = 'idle'; return; }
+    if (generatedSlug(slug) || !validCampaignSlug(slug)) { this.slugState = 'invalid'; return; }
+    this.slugState = 'checking';
+    this.slugTimer = setTimeout(() => void this.checkSlug(slug), 400);
+  }
+  private async checkSlug(slug: string): Promise<boolean> {
+    const request = ++this.slugRequest;
+    try {
+      const available = await firstValueFrom(this.api.checkSlugAvailable(slug, this.draft?.id));
+      if (request === this.slugRequest && !this.destroyed) this.slugState = available ? 'available' : 'taken';
+      return available;
+    } catch {
+      if (request === this.slugRequest) this.slugState = 'error';
+      return false;
+    }
+  }
+  async copyUrl() {
+    if (!this.addressSaved || !this.fullUrl) return;
+    const url = this.fullUrl;
+    try { await navigator.clipboard.writeText(url); this.copied = this.addressSaved && url === this.fullUrl; }
+    catch { this.message = 'ההעתקה נכשלה. אפשר לסמן את הכתובת ולהעתיק ידנית.'; }
+  }
+
+  async openPublish() {
+    const d = this.base;
+    if (!d?.id || d.status !== 'draft') return;
+    if (this.dirty) { this.message = 'יש לשמור את השינויים לפני הפרסום.'; return; }
+    this.busy = true;
+    try {
+      const entity = await firstValueFrom(this.entities.getEntityById(d.entityId!));
+      if (!this.destroyed) this.checks = this.publisher.checks(d, entity);
+    } catch { this.message = 'בדיקת מוכנות הפרסום נכשלה. יש לנסות שוב.'; }
+    finally { this.busy = false; }
+  }
+  get missing() { return (this.checks ?? []).filter(check => check.required && !check.complete); }
+  fix(check: PublicationCheck) {
+    this.checks = null;
+    if (check.id === 'target' || check.id === 'dates') this.area = 'campaign';
+    else if (check.action === 'save') { if (check.id === 'saved') void this.save(); else this.area = 'hero'; }
+    else if (check.action !== 'organization') this.area = 'hero';
+  }
+  async publish() {
+    const id = this.base?.id;
+    if (!id || this.publishing || this.missing.length) return;
+    this.publishing = true;
+    this.message = 'מפרסם…';
+    try {
+      await this.publisher.publish(id);
+      const {campaign} = await firstValueFrom(this.api.getForStudio(id));
+      if (this.destroyed) return;
+      this.checks = null;
+      this.load(campaign);
+      this.message = 'הקמפיין פורסם';
+    } catch (error) {
+      this.message = error instanceof Error && error.message ? error.message : 'הפרסום נכשל. הקמפיין נשאר טיוטה.';
+    } finally { this.publishing = false; }
   }
 
   blockKey(block: StoryBlock, index: number) { return block.id ?? index; }
@@ -200,6 +310,27 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       this.message = 'יש לבדוק את הכותרת, היעד ושדות השאלות והתשובות.';
       return;
     }
+    const datesChanged = !d.id || d.startDate !== this.base.startDate || d.endDate !== this.base.endDate ||
+      d.campaignLifecycle !== this.base.campaignLifecycle;
+    if (datesChanged && d.startDate && d.endDate && d.endDate < d.startDate) {
+      this.message = 'תאריך הסיום אינו יכול להיות לפני תאריך ההתחלה.';
+      this.area = 'campaign';
+      return;
+    }
+    if (d.slug !== (this.base.slug ?? '') && d.slug) {
+      clearTimeout(this.slugTimer);
+      if (generatedSlug(d.slug) || !validCampaignSlug(d.slug)) { this.slugState = 'invalid'; this.area = 'hero'; this.message = 'כתובת הקמפיין אינה תקינה.'; return; }
+      this.slugState = 'checking';
+      this.busy = true;
+      const available = await this.checkSlug(d.slug);
+      this.busy = false;
+      if (this.destroyed) return;
+      if (!available || this.draft !== d) {
+        this.area = 'hero';
+        this.message = !available && (this.slugState as string) === 'taken' ? 'כתובת הקמפיין כבר בשימוש. יש לבחור כתובת אחרת.' : 'לא ניתן לאמת את כתובת הקמפיין. השינויים לא נשמרו.';
+        return;
+      }
+    }
     if (d.publishedAt && !confirm('השינויים יישמרו ישירות בקמפיין שכבר פורסם. להמשיך?')) return;
     this.busy = true;
     this.message = 'שומר שינויים…';
@@ -210,7 +341,14 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       this.load({ ...saved, entityName: d.entityName, entityLogo: d.entityLogo });
       if (!d.id) this.location.replaceState('/mvp-studio/' + saved.id);
     } catch (error) {
-      this.message = (error as {status?:number}).status === 409
+      const failure = error as {status?:number;error?:{error?:string}};
+      if (failure.status === 409 && failure.error?.error === 'כתובת הקמפיין כבר קיימת') {
+        this.slugState = 'taken';
+        this.area = 'hero';
+        this.message = 'כתובת הקמפיין כבר בשימוש. יש לבחור כתובת אחרת ולשמור שוב.';
+        return;
+      }
+      this.message = failure.status === 409
         ? 'הקמפיין השתנה במקביל. השינויים לא נשלחו מחדש. יש לטעון את הגרסה העדכנית.'
         : 'השמירה נכשלה. השינויים נשארו בעורך.';
     } finally { this.busy = false; }
@@ -218,5 +356,5 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   canLeave() { return !this.busy && (!this.dirty || confirm('לצאת ללא שמירת השינויים?')); }
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent) { if (this.dirty || this.busy) event.preventDefault(); }
-  ngOnDestroy() { this.observer?.disconnect(); this.destroyed = true; }
+  ngOnDestroy() { this.observer?.disconnect(); clearTimeout(this.slugTimer); this.destroyed = true; }
 }

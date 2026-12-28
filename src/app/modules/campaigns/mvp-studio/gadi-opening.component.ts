@@ -4,6 +4,7 @@ import { HmIconComponent } from '../../../shared/ui/design-system/icon.component
 import { CampaignDraft } from '../services/campaign-studio-state.service';
 import { FundraisingMeterComponent } from '../shared/components/fundraising-meter.component';
 import { acceptedMarks, PaymentMarkComponent } from '../shared/payment-marks.component';
+import { gadiVisibility } from './gadi-identity';
 import { Area, GadiDesign } from './gadi-template';
 
 @Component({
@@ -24,7 +25,7 @@ import { Area, GadiDesign } from './gadi-template';
             </div>
           }
           @if (hero.showText !== false && (!mobile || hero.showTextMobile !== false)) {
-            <h1>{{hero.title}}</h1>
+            <h1>{{draft.title}}</h1>
             @if(hero.subtitle){<p>{{hero.subtitle}}</p>}
           }
           <div class="facts">
@@ -55,8 +56,8 @@ import { Area, GadiDesign } from './gadi-template';
           [animated]="config.animate" [replay]="replay" [presentation]="meter"/>
         <ng-template #meter let-m>
           <div class="row">
-            @if(stats.showRaised){<strong [attr.aria-label]="draft.currentAmount ?? 0"><bdi>{{m.displayed() | currency:'ILS':'symbol':'1.0-2'}}</bdi></strong>}
-            @if(stats.showGoal && draft.targetAmount>0){<span>מתוך יעד של <bdi>{{draft.targetAmount | currency:'ILS':'symbol':'1.0-2'}}</bdi></span>}
+            @if(stats.showRaised !== false){<strong [attr.aria-label]="draft.currentAmount ?? 0"><bdi>{{m.displayed() | currency:'ILS':'symbol':'1.0-2'}}</bdi></strong>}
+            @if(stats.showGoal !== false && draft.targetAmount>0){<span>מתוך יעד של <bdi>{{draft.targetAmount | currency:'ILS':'symbol':'1.0-2'}}</bdi></span>}
             @if(showMeter){<b><bdi>{{m.percent | number:'1.0-2'}}%</bdi></b>}
           </div>
           @if(showMeter){
@@ -67,7 +68,7 @@ import { Area, GadiDesign } from './gadi-template';
           @if (showMeter) {
             <div class="meta">
               <span>{{(draft.currentAmount ?? 0) >= draft.targetAmount ? 'היעד הושג' : 'נותרו ' + ((draft.targetAmount - (draft.currentAmount ?? 0)) | currency:'ILS':'symbol':'1.0-2') + ' ליעד'}}</span>
-              @if (draft.endDate && draft.campaignLifecycle !== 'ongoing') {<span>סיום הגיוס {{draft.endDate.split('-').reverse().join('.')}}</span>}
+              @if (stats.showDays && draft.endDate && draft.campaignLifecycle !== 'ongoing') {<span>סיום הגיוס {{draft.endDate.split('-').reverse().join('.')}}</span>}
             </div>
           }
         </ng-template>
@@ -88,7 +89,7 @@ export class GadiOpeningComponent {
   get stats() { return this.doc['content'].stats; }
   get info() { return this.doc['content'].campaignInfo; }
   get marks() { return acceptedMarks(this.draft,0,'ILS',false); }
-  get showMeter() { return this.stats.showRaised && this.stats.showGoal && this.stats.showProgress && this.draft.targetAmount>0; }
+  get showMeter() { return gadiVisibility(this.draft).progress && this.draft.targetAmount > 0; }
   shown(key: string) {
     return this.doc['visible']?.[key] !== false && this.doc['deviceVisibility']?.[key] !== (this.mobile?'desktop':'mobile');
   }

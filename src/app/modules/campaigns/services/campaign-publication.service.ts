@@ -7,6 +7,8 @@ import { CampaignApiService } from './campaign-api.service';
 import { CampaignDraft } from './campaign-studio-state.service';
 import { publishEntityApproved, publishMissingFields } from '../builder/steps/campaign-publish-step/publish-readiness';
 import { validCampaignSlug } from '../simple-studio/studio-slug';
+import { isGadiCampaign } from '../mvp-studio/gadi-identity';
+import { generatedSlug } from '../mvp-studio/gadi-slug';
 import { parseIsoDate } from '../simple-studio/vendor-v462/management/management-model.service';
 import type { PublicationCheck } from '../simple-studio/vendor-v462/management/pages/publication-checks.component';
 
@@ -56,7 +58,7 @@ export class CampaignPublicationService {
     return [
       { id: 'saved', label: 'טיוטה שמורה בשרת', required: true, complete: saved, detail: saved ? 'השינויים נשמרו בשרת.' : 'יש שינויים לא שמורים ב־Studio. יש לשמור או לבטל אותם לפני הפרסום.', action: 'save' },
       ...fields.map(([id, label, detail, action]) => {
-        const complete = !missing.includes(`studio.missing.${id}`) && (id !== 'slug' || validCampaignSlug(draft.slug)) && (id !== 'dates' || !!parseIsoDate(draft.startDate));
+        const complete = !missing.includes(`studio.missing.${id}`) && (id !== 'slug' || (validCampaignSlug(draft.slug) && !(isGadiCampaign(draft) && generatedSlug(draft.slug)))) && (id !== 'dates' || !!parseIsoDate(draft.startDate));
         return { id, label, detail: complete ? 'הנתון שנשמר בשרת עומד בתנאי הפרסום.' : detail, complete, required: true, action };
       }),
       { id: 'entity', label: 'אישור הארגון', required: true, complete: publishEntityApproved(entity), detail: publishEntityApproved(entity) ? 'הארגון פעיל לפי השרת.' : 'נדרש אישור הארגון לפני הפרסום.', action: 'organization' },

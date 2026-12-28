@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const { outputFiles } = require('esbuild').buildSync({
   stdin: { resolveDir: path.join(root, 'src/app/modules/campaigns'), loader:'ts',
     contents: `export * from './mvp-studio/gadi-template';
+      export * from './mvp-studio/gadi-slug';
       export * from './mvp-studio/gadi-story';
       export * from './campaign-editor-route';
       export * from './pages/campaign-creation-entry/creation-flow';
@@ -59,15 +60,20 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
     '../services/current-context.service':{CurrentContextService:'context'},
     '../../modules/campaigns/services/campaign-api.service':{CampaignApiService:'api'},
     '../../modules/campaigns/pages/campaign-creation-entry/creation-flow':bundle.exports,
-    '../../modules/campaigns/mvp-studio/gadi-identity':{canEditGadi}
+    '../../modules/campaigns/mvp-studio/gadi-identity':{canEditGadi},
+    '../../modules/campaigns/campaign-editor-route':bundle.exports
   };
   const guard={};
   vm.runInThisContext('(function(exports,require,localStorage){'+js+'\n})')(guard,name=>imports[name],{getItem:()=>true});
-  const check=(keys=[],path='campaigns/:id/edit')=>firstValueFrom(guard.campaignEditorGuard({
-    paramMap:{get:()=>draft.id},routeConfig:{path},queryParamMap:{keys}
+  const check=(keys=[],path='campaigns/:id/edit',values={})=>firstValueFrom(guard.campaignEditorGuard({
+    paramMap:{get:()=>draft.id},routeConfig:{path},
+    queryParamMap:{keys,get:key=>values[key] ?? null,has:key=>keys.includes(key)}
   },{}));
   assert.equal(await check(),'/mvp-studio/campaign');
-  assert.equal(await check(['returnStep']),true);
+  assert.equal(await check(['returnStep'],'campaigns/:id/edit',{returnStep:'3'}),true);
+  assert.equal(await check(['returnStep'],'campaigns/:id/edit',{returnStep:'10'}),'/mvp-studio/campaign');
+  assert.equal(await check(['publish']),'/mvp-studio/campaign');
+  assert.equal(await check(['publish'],'campaigns/:id/simple-studio'),true);
   assert.equal(await check([],'campaigns/:id/simple-studio'),true);
   assert.equal(await check([],'mvp-studio/:id'),true);
   const create=(kind)=>guard.campaignEditorGuard({
@@ -86,6 +92,7 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
   const live={...draft,status:'published',publishedAt:'2026-01-01',updatedAt:'2026-01-02'};
   reply=of(live);
   assert.equal(await check(['ref']),'/mvp-studio/campaign');
+  assert.equal(await check(['returnStep'],'campaigns/:id/edit',{returnStep:'10'}),true);
   for(const patch of [{isLocked:true},{layout:{...draft.layout,pageFormat:'minimal'}},{layout:{simpleStudio:{
     ...draft.layout.simpleStudio,management:{campaignKind:'race'}}}}]){
     reply=of({...live,...patch});
@@ -167,7 +174,8 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
   }}).outputText;
   let org='org',status='active',id=null,writes=0;
   const services={
-    ActivatedRoute:{snapshot:{paramMap:{get:()=>id}}},
+    ActivatedRoute:{snapshot:{paramMap:{get:()=>id},queryParamMap:{has:()=>false}}},
+    CampaignPublicationService:{url:d=>'https://example.test/'+d.slug},
     CurrentContextService:{active:()=>({role:'entity-manager',context:{id:org}})},
     EntitiesService:{getEntityById:key=>rxjs.of({id:key,status})},
     AuthService:{currentUser:()=>({})},
@@ -178,7 +186,7 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
   const decorator=()=>()=>{};
   const imports={
     '@angular/core':{inject:t=>services[t],Component:decorator,ViewChild:decorator,HostListener:decorator,signal:v=>()=>v},
-    rxjs,'./gadi-template':bundle.exports,'../pages/campaign-creation-entry/creation-flow':bundle.exports
+    rxjs,'./gadi-template':bundle.exports,'./gadi-slug':bundle.exports,'../pages/campaign-creation-entry/creation-flow':bundle.exports
   };
   const studio={};
   vm.runInThisContext('(function(exports,require){'+js+'\n})')(studio,
@@ -216,6 +224,13 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
   assert.equal(editor.content.hero.orgLogo,'org.png');
   editor.selectLogo('');
   assert.equal(editor.content.hero.showOrgLogo,false);
+  editor.edit({title:'שבת שלום',contentI18n:{en:{values:{title:'Shabbat Together'}}}});
+  assert.equal(editor.suggestions[1][1],'shabbat-together');
+  editor.edit({contentI18n:{en:{values:{title:'שבת שלום'}}}});
+  assert.match(editor.suggestions[1][0],/תעתיק/);
+  editor.setEnd('2026-12-01');
+  editor.setEnd('');
+  assert.equal(editor.draft.campaignLifecycle,'ongoing');
   editor.draft.title='New';
   editor.draft.targetAmount=100;
   org='other';
@@ -229,6 +244,20 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
   const existing=new studio.MvpStudioComponent();
   await existing.ngOnInit();
   assert.equal(existing.draft.id,id);
+  existing.load({...existing.draft,title:'test',targetAmount:30,slug:'draft-2026-event'});
+  assert.ok(existing.addressSaved);
+  existing.setSlug('my-address');
+  assert.equal(existing.addressSaved,false);
+  await existing.copyUrl();
+  assert.equal(existing.copied,false);
+  services.CampaignApiService.checkSlugAvailable=()=>rxjs.of(true);
+  services.CampaignApiService.saveMvpDraft=()=>rxjs.throwError(()=>({status:409,error:{error:'כתובת הקמפיין כבר קיימת'}}));
+  await existing.save();
+  assert.equal(existing.slugState,'taken');
+  assert.match(existing.message,/כתובת הקמפיין כבר בשימוש/);
+  assert.equal(existing.addressSaved,false);
+  existing.load(existing.draft);
+  assert.ok(existing.addressSaved);
   assert.equal(writes,0);
 });
 
@@ -417,12 +446,13 @@ test('Meter caps fill only',()=>{
   }
 });
 
-function transactionFixture(overrides={},authorized=true){
+function transactionFixture(overrides={},authorized=true,writeError){
   const current={entity_id:'org',status:'draft',updated_at:'2026-01-01T00:00:00Z',layout:fresh().layout,...overrides};
   const writes=[];
   const transaction={release(){},async query(sql,params){
     if(sql.includes('FOR UPDATE'))return {rows:[current]};
     if(/UPDATE\s+campaigns/.test(sql)){
+      if(writeError)throw writeError;
       writes.push(params);
       return {rows:[current]};
     }
@@ -431,6 +461,7 @@ function transactionFixture(overrides={},authorized=true){
   const stubs={
     '../../db/db':{query:async()=>({rows:[current]}),connect:async()=>transaction},
     '../../middleware/entity-permission.middleware':{isEntityMember:async()=>authorized},
+    './donation-policy':require('../hamonym-backend/src/modules/campaigns/donation-policy'),
     './display-manager':{save:async()=>{}},'./studio-rich-text':{sanitizeStoryLayout:v=>v},
     './content-i18n':{hasOptionUidColumn:async()=>false},'../dashboard/dashboard.service':{invalidateDashboard(){}}
   };
@@ -546,4 +577,92 @@ test('A save conflict returns 409 and never retries',async()=>{
   const f=transactionFixture({updated_at:'2026-01-01T00:00:00.050Z'});
   await assert.rejects(f.save(),{status:409});
   assert.equal(f.writes.length,0);
+});
+
+test('MVP-STUDIO-03: address suggestions are valid Hebrew and English slugs, generated drafts are not chosen',()=>{
+  const {hebrewSlug,englishSlug,generatedSlug,validCampaignSlug}=bundle.exports;
+  assert.equal(hebrewSlug('  חג שמח, לכולם! '),'חג-שמח-לכולם');
+  assert.equal(hebrewSlug('בְּרֵאשִׁית 2026'),'בראשית-2026');
+  assert.equal(englishSlug('שבת שלום'),'shabbat-shalom');
+  assert.equal(englishSlug('Café Ünity 2026'),'cafe-unity-2026');
+  assert.equal(englishSlug('!!!'),'');
+  for(const slug of [hebrewSlug('קמפיין לדוגמה'),englishSlug('קמפיין לדוגמה')]) assert.ok(validCampaignSlug(slug),slug);
+  assert.ok(hebrewSlug('א'.repeat(90)).length<=70);
+  assert.ok(generatedSlug('draft-1735000000000-ab12c'));
+  for(const chosen of ['draft-plan','draft-2026','draft-1735000000000-123456','draft-1-abcde','draft-1735000000000-ab12C'])
+    assert.equal(generatedSlug(chosen),false);
+  assert.equal(generatedSlug(undefined),false);
+});
+test('MVP-STUDIO-03: new MVP drafts are ongoing, and saves send only changed foundation fields',()=>{
+  assert.equal(fresh().campaignLifecycle,'ongoing');
+  assert.equal(fresh().endDate,'');
+  let body;
+  const api=campaignClient({patch:(_,b)=>{body=b;return require('rxjs').EMPTY;}});
+  const base={...fresh(),id:'draft',updatedAt:'2026-01-01T00:00:00Z',slug:'draft-1-abcde',category:'',startDate:'2026-01-01'};
+  api.saveMvpDraft({...base},base);
+  assert.deepEqual(Object.keys(body.mvp_changes),['layout']);
+  api.saveMvpDraft({...base,slug:'חג-שמח',category:'health',startDate:'2026-02-01',endDate:'2026-03-01',campaignLifecycle:'one-time'},base);
+  assert.deepEqual(body.mvp_changes.slug,'חג-שמח');
+  assert.equal(body.mvp_changes.category,'health');
+  assert.equal(body.mvp_changes.start_date,'2026-02-01');
+  assert.equal(body.mvp_changes.campaign_lifecycle,'one-time');
+  api.saveMvpDraft({...base,category:''},{...base,category:'health'});
+  assert.equal(body.mvp_changes.category,null);
+});
+test('MVP-STUDIO-03: server accepts the chosen address and lifecycle, keeps published addresses and refuses stock',async()=>{
+  const f=transactionFixture();
+  await f.save({slug:'חג-שמח',start_date:'2026-02-01',campaign_lifecycle:'ongoing'});
+  assert.equal(f.writes.length,1);
+  assert.ok(f.writes[0].includes('חג-שמח'));
+  assert.ok(f.writes[0].includes('ongoing'));
+  await assert.rejects(transactionFixture().save({slug:'bad slug!'}),/Invalid campaign slug/);
+  await assert.rejects(transactionFixture().save({rewards:[]}),/Invalid MVP/);
+});
+test('MVP-STUDIO-03: a generated draft address blocks only MVP publication',async()=>{
+  const f=transactionFixture();
+  const row={id:'c',entity_id:'org',is_locked:false,title:'קמפיין',slug:'draft-1735000000000-ab12c',cover_image_url:'https://x/y.jpg',
+    hero_type:'image',target_amount:1000,campaign_lifecycle:'ongoing',layout:fresh().layout,entity_status:'active'};
+  const client=r=>({query:async()=>({rows:[r]})});
+  await assert.rejects(f.service.lockForPublication(client(row),'c',null),/address must be chosen/);
+  await f.service.lockForPublication(client({...row,slug:'חג-שמח'}),'c',null);
+  await f.service.lockForPublication(client({...row,layout:{}}),'c',null);
+  await f.service.lockForPublication(client({...row,slug:'draft-2026-event'}),'c',null);
+});
+
+test('MVP-STUDIO-03-R1: derived exposure never overwrites the saved donor preference',()=>{
+  const d=fresh(), c=d.layout.simpleStudio.content;
+  Object.assign(c.stats,{showProgress:true,showRaised:false,showGoal:true});
+  c.donors.showAmounts=true;
+  const before=structuredClone(c);
+  const view=gadiProjection(d).content;
+  assert.equal(view.stats.showProgress,false);
+  assert.equal(view.donors.showAmounts,false);
+  assert.deepEqual(c,before);
+  Object.assign(c.stats,{showRaised:true,showGoal:false});
+  assert.equal(gadiProjection(d).content.stats.showProgress,false);
+  assert.equal(gadiProjection(d).content.donors.showAmounts,true);
+  c.donors.showAmounts=false;
+  c.stats.showGoal=true;
+  assert.equal(gadiProjection(d).content.donors.showAmounts,false);
+  assert.equal(gadiProjection(d).content.stats.showProgress,true);
+});
+test('MVP-STUDIO-03-R1: only a slug index conflict is a slug 409', async()=>{
+  const error={code:'23505',constraint:'campaigns_slug_unique_active'};
+  await assert.rejects(transactionFixture({},true,error).save({slug:'new-address'}),
+    e=>e.status===409 && e.message==='Campaign slug already exists');
+  await assert.rejects(transactionFixture({},true,{...error,constraint:'other_key'}).save(),e=>e.code==='23505');
+});
+test('MVP-STUDIO-03-R1: partial dates, lifecycle changes, clearing and untouched legacy dates',async()=>{
+  const row={start_date:'2026-01-10',end_date:'2026-01-20',campaign_lifecycle:'one-time'};
+  await assert.rejects(transactionFixture(row).save({start_date:'2026-01-21'}),/date order/);
+  await assert.rejects(transactionFixture(row).save({end_date:'2026-01-09'}),/date order/);
+  await assert.rejects(transactionFixture(row).save({end_date:'2026-02-30'}),/Invalid campaign end date/);
+  await transactionFixture(row).save({end_date:'2026-01-10'});
+  const old={...row,start_date:'2026-01-22'};
+  await transactionFixture(old).save({title:'Unrelated edit'});
+  await assert.rejects(transactionFixture(old).save({campaign_lifecycle:'ongoing'}),/date order/);
+  const cleared=transactionFixture(row);
+  await cleared.save({end_date:null});
+  assert.ok(cleared.writes[0].includes('ongoing'));
+  assert.ok(cleared.writes[0].includes(null));
 });

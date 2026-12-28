@@ -121,7 +121,7 @@
     (closed)="showFailedPopup = false">
   </app-payment-failed-popup>
 
-  <app-donation-toast />
+  <app-donation-toast [showAmount]="showDonationAmounts" />
 </div>
 
 @if (ambassadorEditorError) { <p role="alert">{{ ambassadorEditorError }}</p> }

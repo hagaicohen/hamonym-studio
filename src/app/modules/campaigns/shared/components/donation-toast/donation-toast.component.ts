@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, Input, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DonationToastItem } from '../../../services/donation.service';
 import { currencySymbol } from '../../../utils/donation-currency';
@@ -18,6 +18,7 @@ interface ActiveToast {
   styleUrls: ['./donation-toast.component.css'],
 })
 export class DonationToastComponent implements OnDestroy {
+  @Input() showAmount = true;
   active: ActiveToast[] = [];
 
   private nextId  = 0;

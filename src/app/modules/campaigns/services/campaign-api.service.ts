@@ -312,6 +312,10 @@ export class CampaignApiService {
       ...(draft.campaignLogoUrl !== base.campaignLogoUrl && { campaign_logo_url: draft.campaignLogoUrl }),
       ...(draft.targetAmount !== base.targetAmount && { target_amount: draft.targetAmount }),
       ...(draft.endDate !== base.endDate && { end_date: draft.endDate || null }),
+      ...(draft.startDate !== base.startDate && { start_date: draft.startDate || null }),
+      ...(draft.campaignLifecycle !== base.campaignLifecycle && { campaign_lifecycle: draft.campaignLifecycle }),
+      ...(draft.slug !== base.slug && { slug: draft.slug }),
+      ...(draft.category !== base.category && { category: draft.category || null }),
     };
     return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {
       mvp_base: base.updatedAt, mvp_changes: changes,

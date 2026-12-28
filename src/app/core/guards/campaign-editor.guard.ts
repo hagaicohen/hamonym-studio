@@ -5,6 +5,7 @@ import { CurrentContextService } from '../services/current-context.service';
 import { CampaignApiService } from '../../modules/campaigns/services/campaign-api.service';
 import { creationIntent } from '../../modules/campaigns/pages/campaign-creation-entry/creation-flow';
 import { canEditGadi } from '../../modules/campaigns/mvp-studio/gadi-identity';
+import { PUBLISH_STEP } from '../../modules/campaigns/campaign-editor-route';
 
 export const campaignEditorGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state) => {
   const context     = inject(CurrentContextService);
@@ -39,6 +40,10 @@ export const campaignEditorGuard: CanActivateFn = (route: ActivatedRouteSnapshot
             ['returnStep', 'returnRewardId', 'returnCampaignId', 'publish', 'action'].includes(key));
           if (path === 'campaigns/:id/edit' && ordinary && canEditGadi(data)) {
             return router.createUrlTree(['/mvp-studio', campaignId], {queryParams:route.queryParams, fragment:route.fragment ?? undefined});
+          }
+          const publishing = route.queryParamMap.get('returnStep') === String(PUBLISH_STEP) || route.queryParamMap.has('publish');
+          if (path === 'campaigns/:id/edit' && publishing && data.status === 'draft' && canEditGadi(data)) {
+            return router.createUrlTree(['/mvp-studio', campaignId], {queryParams:{publish:1}});
           }
           if (path === 'mvp-studio/:id' && !canEditGadi(data)) {
             return router.createUrlTree(['/campaigns', campaignId, 'edit'], {queryParams:route.queryParams});

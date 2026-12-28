@@ -9,6 +9,35 @@ function validateCampaignSlug(value) {
 }
 exports.validateCampaignSlug = validateCampaignSlug;
 
+function campaignWriteError(err) {
+  if (err.code === '23505' && ['campaigns_slug_unique_active', 'campaigns_slug_key'].includes(err.constraint)) {
+    return Object.assign(new Error('Campaign slug already exists'), {status:409});
+  }
+  return err;
+}
+
+function checkCampaignDates(changes, previous = {}) {
+  const start = changes.start_date === undefined ? previous.start_date : changes.start_date;
+  const end = changes.end_date === undefined ? previous.end_date : changes.end_date;
+  const lifecycle = changes.campaign_lifecycle ?? previous.campaign_lifecycle;
+  if (changes.campaign_lifecycle !== undefined && changes.campaign_lifecycle !== previous.campaign_lifecycle &&
+      !['one-time','ongoing'].includes(changes.campaign_lifecycle)) {
+    throw new Error('Invalid campaign lifecycle');
+  }
+  const time = value => value == null ? null : new Date(value).getTime();
+  if (time(start) === time(previous.start_date) && time(end) === time(previous.end_date) &&
+      lifecycle === previous.campaign_lifecycle) return;
+  for (const value of [start,end]) {
+    if (value == null) continue;
+    if (!(value instanceof Date || typeof value === 'string') || !Number.isFinite(time(value)) || (typeof value === 'string' &&
+        (!/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value) ||
+          new Date(value.slice(0,10)).toISOString().slice(0,10) !== value.slice(0,10)))) {
+      throw new Error('Invalid campaign date');
+    }
+  }
+  if (start != null && end != null && time(end) < time(start)) throw new Error('Invalid campaign date order');
+}
+
 const db =
   require('../../db/db');
 
@@ -223,6 +252,10 @@ exports.lockForPublication = async (client, campaignId, manager) => {
   const blockers = getPublishBlockers(row);
   if (blockers.length) throw new Error(blockers[0]);
   validateCampaignSlug(row.slug);
+  // MVP campaigns choose their address in the Studio. A generated draft address is never published.
+  if (row.layout?.simpleStudio?.mvp?.id === 'gadi-mvp-v1' && /^draft-\d{13}-[a-z0-9]{5}$/.test(row.slug)) {
+    throw new Error('Campaign address must be chosen before publishing');
+  }
 };
 
 /*
@@ -291,6 +324,8 @@ exports.createCampaign =
       throw err;
     }
 
+    const endDate = require('./donation-policy').campaignEnd(data.end_date) || null;
+    checkCampaignDates({...data, start_date:data.start_date || null, end_date:endDate});
     displayManager.checkLayout(data.layout);
     if (data.layout?.simpleStudio?.management?.managerRevision && !data.display_manager) {
       throw designError(400, 'Manager details required');
@@ -421,7 +456,7 @@ exports.createCampaign =
 
             data.target_amount || 0,
             data.start_date || null,
-            require('./donation-policy').campaignEnd(data.end_date) || null,
+            endDate,
 
             data.logo_placement || 'overlay',
             data.logo_strip_align || 'center',
@@ -518,17 +553,7 @@ exports.createCampaign =
 
     } catch (err) {
       if (transaction) await transaction.query('ROLLBACK');
-      if (
-        err.code === '23505'
-      ) {
-
-        throw new Error(
-          'Campaign slug already exists'
-        );
-
-      }
-
-      throw err;
+      throw campaignWriteError(err);
     } finally { transaction?.release(); }
 
   };
@@ -1032,7 +1057,8 @@ exports.updateCampaign =
     const mvpBase = data.mvp_base;
     const expectedStatus = data.mvp_expected_status === undefined ? 'draft' : data.mvp_expected_status;
     if (mvpBase !== undefined) {
-      const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount','end_date']);
+      const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount',
+        'end_date','start_date','campaign_lifecycle','slug','category']);
       if (typeof mvpBase !== 'string' || data.mvp_changes?.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1'
           || Object.keys(data.mvp_changes).some(key => !fields.has(key))) {
         throw designError(400, 'Invalid MVP draft');
@@ -1132,7 +1158,15 @@ exports.updateCampaign =
       throw new Error('Invalid campaign location');
     }
     data = { ...data };
-    if (data.end_date) {
+    const datesSupplied = ['start_date','end_date','campaign_lifecycle'].some(key => data[key] !== undefined);
+    if (data.start_date === '') data.start_date = null;
+    if (data.end_date === '' || data.end_date === null) {
+      data.end_date = null;
+      // An old full-document save may echo an already empty deadline.
+      if (mvpBase !== undefined || !data.layout || campaignResult.rows[0].end_date != null) {
+        data.campaign_lifecycle = 'ongoing';
+      }
+    } else if (data.end_date !== undefined) {
       data.end_date = require('./donation-policy').campaignEnd(data.end_date, data.layout ? campaignResult.rows[0].end_date : null);
     }
     const managerUpdate = data.display_manager;
@@ -1186,20 +1220,27 @@ exports.updateCampaign =
       ) ELSE blocks END`);
     }
 
-    const transaction = registrationOptions !== undefined || protectLayout || data.status === 'published' ? await db.connect() : null;
+    const transaction = registrationOptions !== undefined || protectLayout || datesSupplied || data.status === 'published' ? await db.connect() : null;
     try {
       if(transaction)await transaction.query('BEGIN');
       if (data.status === 'published') {
         await exports.lockForPublication(transaction, campaignId, { userId, entityId: campaignResult.rows[0].entity_id });
       }
       let previousLayout;
-      if (protectLayout) {
-        const { rows: [latest] } = await transaction.query(
-          'SELECT entity_id, is_locked, layout' + (mvpBase === undefined ? '' : ', updated_at, status, published_at') +
+      let latest;
+      if (protectLayout || datesSupplied) {
+        const { rows } = await transaction.query(
+          'SELECT entity_id, is_locked' + (protectLayout ? ', layout' : '') +
+          (datesSupplied ? ', start_date, end_date, campaign_lifecycle' : '') +
+          (mvpBase === undefined ? '' : ', updated_at, status, published_at') +
           ' FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
+        latest = rows[0];
         if (!latest) throw new Error('Campaign not found');
         if (latest.is_locked) throw new Error('Campaign is locked');
         if (latest.entity_id !== campaignResult.rows[0].entity_id) throw new Error('Unauthorized');
+        if (datesSupplied) checkCampaignDates(data, latest);
+      }
+      if (protectLayout) {
         previousLayout = latest.layout;
         let incomingLayout = data.layout;
         if (mvpBase !== undefined) {
@@ -1286,17 +1327,7 @@ exports.updateCampaign =
     } catch (err) {
       if(transaction)await transaction.query('ROLLBACK');
 
-      if (
-        err.code === '23505'
-      ) {
-
-        throw new Error(
-          'Campaign slug already exists'
-        );
-
-      }
-
-      throw err;
+      throw campaignWriteError(err);
 
     } finally { transaction?.release(); }
 
