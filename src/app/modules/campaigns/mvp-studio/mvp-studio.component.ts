@@ -331,7 +331,9 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     this.message = 'יש שינויים שלא נשמרו';
   }
   resetTheme() { this.theme({ ...colors, storyHeading:'Karantina', heading:'Karantina', body:'Rubik' }); }
-  setOption(key: keyof GadiDesign, value: string) { this.theme({[key]:value}); }
+  setOption(key: keyof GadiDesign, value: string) {
+    this.theme({[key]:value,...(key==='mobile' && {mobileStoryCentered:value==='center'})});
+  }
   badStart='';
   badEnd='';
   get days(){

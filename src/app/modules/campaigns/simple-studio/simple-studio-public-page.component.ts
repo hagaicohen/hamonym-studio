@@ -52,6 +52,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     '[style.--g-story-head]':'font(gadi?.storyHeading)', '[style.--g-head]':'font(gadi?.heading)', '[style.--g-font]':'font(gadi?.body)',
     '[style.--g-amounts]':'gadi ? amountColumns : null',
     '[style.--g-align]':'gadiMobile ? gadi?.mobile : gadi?.desktop',
+    '[style.--g-last]':"gadiMobile && gadi ? (gadi.mobile==='justify' ? 'right' : gadi.mobile) : null",
   },
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
     <ng-template #opening let-tools>

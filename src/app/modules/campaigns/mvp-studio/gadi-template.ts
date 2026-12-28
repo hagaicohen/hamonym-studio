@@ -14,6 +14,7 @@ export interface GadiDesign {
   id: typeof GADI;
   desktop: typeof alignments[number];
   mobile: typeof alignments[number];
+  mobileStoryCentered?: boolean;
   storyHeading?: 'Karantina'|'Rubik';
   updateView?: 'rows'|'cards'|'compact'|'timeline';
   heading: typeof headings[number];
@@ -83,7 +84,10 @@ export function design(source: Partial<GadiDesign> = {}): GadiDesign {
   return { id: GADI, mobileHero, desktop: choice(alignments, source.desktop, 'justify'),
     storyHeading: source.storyHeading==='Rubik'?'Rubik':'Karantina',
     updateView: choice(['rows','cards','compact','timeline'] as const, source.updateView, 'rows'),
-    mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
+    // The old mobile default was center. Only an explicit new selection opts back in.
+    mobile: source.mobile==='center' && !source.mobileStoryCentered ? 'justify' : choice(alignments, source.mobile, 'justify'),
+    ...(source.mobileStoryCentered===true && {mobileStoryCentered:true}),
+    heading: choice(headings, source.heading, 'Karantina'),
     logoStyle, logoRadius,
     section46: source.section46 === true,
     heroHeight: source.heroHeight && choice(['low','regular','high'] as const,source.heroHeight,'regular'),

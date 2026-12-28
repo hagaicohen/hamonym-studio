@@ -99,7 +99,11 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 }
 .gadi-v1 #preview.preview:is(#preview) .story :is(.sb-rich,.sb-rich p){text-align:var(--g-align)!important}
 .gadi-v1 #preview.preview:is(#preview) .story .sb-rich :is(h1,h2,h3,h4,h5,h6):not([style*="font-family"]){font-family:var(--g-head),Arial,sans-serif!important;line-height:1.08}
-.gadi-v1 #preview.preview:is(#preview).mobile .story .sb-rich :is(h1,h2,h3,h4,h5,h6,li,blockquote){text-align:var(--g-align)!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .story :is(h1,h2,h3,h4,h5,h6){text-align:center!important;text-align-last:auto!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .story .sb-rich :is(p,li,blockquote):not(:has(img,video,iframe)){
+ direction:rtl;text-align:var(--g-align)!important;text-align-last:var(--g-last,right)!important
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .story .sb-rich :is(ul,ol){direction:rtl;text-align:right!important}
 .gadi-v1 #preview.preview:is(#preview) .story .block-heading,.gadi-faq h2{font:400 50px/1.08 var(--g-head),Rubik,sans-serif!important;color:var(--g-ink)!important}
 .gadi-v1 #preview.preview:is(#preview) .story [data-sb-story-id=subtitle] .sb-rich{font:400 34px/1.08 var(--g-head),Rubik,sans-serif!important}
 .gadi-v1 #preview.preview:is(#preview) .story [data-sb-story-id=note]{border-block:1px solid #d9e3ed;padding-block:18px!important}
@@ -111,7 +115,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 .gadi-v1 #preview.preview:is(#preview) :is(.ham-mobile-tabs,.ham-panorama-tabs) button[aria-selected=true]{box-shadow:inset 0 -5px var(--stripe)!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .ham-mobile-content{overflow:visible!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .campaign-body,.gadi-mobile .gadi-faq{width:calc(100% - 2 * var(--g-side))!important;overflow:visible!important}
-.gadi-v1 #preview.preview:is(#preview).mobile .story .block-heading{font-size:40px!important;text-align:var(--g-align)!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .story .block-heading{font-size:40px!important;text-align:center!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .story .sb-rich,.gadi-mobile .gadi-faq p{font-size:18px!important;line-height:1.65!important}
 .gadi-v1 #preview.preview:is(#preview).mobile [data-part=donationBox]{padding:12px 0 15px!important}
 .gadi-faq{order:80;padding-block:26px!important;overflow-wrap:anywhere}
@@ -177,9 +181,23 @@ body.hamonym-simple-public:has(.gadi-public){overflow:visible!important}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box :is(.donation-other,.donation-custom-entry,.donation-demo-note){grid-area:auto/2}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .donation-continue{grid-area:1/3/3/4!important}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .below-donation-action{grid-area:1/3/3/4!important;align-self:end;margin-block:61px 0!important}
-.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 5px}
-.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency{grid-area:1/2;align-self:center;font-size:14px}
-.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) .donation-box h3{grid-area:1/1!important;font-size:clamp(22px,7cqw,31px)!important}
+.gadi-v1.gadi-mobile #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency){
+ display:grid;direction:rtl;grid-template-columns:minmax(0,1fr) min(55%,210px);grid-template-rows:48px;gap:9px 5px
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency{display:contents;font-size:14px}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency .modes{
+ grid-area:1/2;align-self:center;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));direction:rtl;gap:0;width:100%
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency .modes button{
+ width:100%;height:44px;box-sizing:border-box;padding:2px;white-space:normal;line-height:1.2;
+ border:0;border-bottom:2px solid transparent;font-weight:400;text-align:center
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving .modes button[aria-pressed=true]{border-bottom-color:var(--g-accent);font-weight:600}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving .modes bdi{white-space:nowrap}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency :is(.choices,.action){grid-column:1/-1;min-width:0;width:100%}
+.gadi-v1.gadi-monthly #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) :is([data-part=donationBox],.donation-box){display:contents!important}
+.gadi-v1.gadi-monthly #preview.preview:is(#preview).mobile .gadi-giving .donation-box > :not(h3){display:none!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) .donation-box h3{grid-area:1/1!important;align-self:center;font-size:clamp(21px,6.6cqw,31px)!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .donation-box > :not(h3){grid-column:1/-1!important;width:100%!important;margin:0!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .donation-amounts{gap:5px!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .donation-amount strong{font-size:clamp(14px,4.7cqw,18px)!important}
@@ -266,7 +284,9 @@ body:has(.gadi-mobile) #hamUnifiedCartDialog.ham-cart-panel{width:100vw!importan
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other) .guided-rewards{grid-column:3/6}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) .donation-box:has(.guided-rewards) input.donation-other{grid-column:1!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) .donation-box:has(.donation-other) .guided-rewards{grid-column:2!important;min-height:44px}
-.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency{justify-self:end}
+.gadi-v1 #preview.preview:is(#preview).desktop:has(.ham-desktop-content-columns .ham-sidebar-offers .reward-tile) .gadi-giving .guided-rewards{
+ display:none!important;margin:0;padding:0
+}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):not(:has(.donation-amount:nth-child(5))) .guided-rewards{grid-row:1/3;margin-top:59px;align-self:start}
 .gadi-v1 #preview.preview:is(#preview) .guided-rewards svg{width:19px;height:19px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.6;margin-inline-end:6px}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving :is(.donation-continue,.below-donation-action){order:1}
@@ -286,7 +306,7 @@ body:has(.gadi-mobile) #hamUnifiedCartDialog.ham-cart-panel{width:100vw!importan
 }
 
 @container gadi (max-width:480px){
-  .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign{padding-inline:10px;gap:4px;font-size:12px}
+  .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign{padding-inline:10px;gap:7px;font-size:12px}
   .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign app-icon{display:none}
 }
 .gadi-v1 #preview.preview:is(#preview) .gadi-drawer{scrollbar-width:none}
@@ -350,7 +370,7 @@ body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1
 
 /* MVP trust strip, bottom metrics and reward states */
 .gadi-v1 #preview.preview:is(#preview) .trust .marks ham-payment-mark img{
- width:var(--mark-width)!important;height:var(--mark-height)!important;max-width:100%;object-fit:contain;border:0;border-radius:0;background:transparent;padding:0
+ width:var(--mark-width)!important;height:var(--mark-height)!important;max-width:100%;object-fit:contain;border:0;border-radius:0;background:transparent;padding:0;filter:grayscale(1) contrast(1.25)
 }
 .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign app-icon{display:none}
 .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign::before{
@@ -379,3 +399,23 @@ body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1
 .gadi-v1 #preview .guided-list .reward-sold-out img{filter:grayscale(1)}
 .gadi-v1 #preview .guided-list .reward-sold-out .guided-choice :is(strong,b){color:#173650}
 .gadi-v1 #preview .guided-list .reward-sold-out .guided-choice small:last-child{color:#56606a}
+
+.gadi-v1 #preview.preview:is(#preview).mobile .mvp-tools .join-campaign{
+ display:inline-flex!important;flex-flow:row nowrap;align-items:center;justify-content:center;
+ gap:7px;max-width:100%;min-width:0;box-sizing:border-box;height:auto!important;
+ line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .mvp-tools .join-campaign::before{
+ position:static!important;transform:none!important;flex:0 0 17px;width:17px;height:17px;margin:0
+}
+/* Move the measured fixed dock clearance below the legal links, including the safe area. */
+.with-platform-footer:has(> .gadi-public.gadi-mobile > .ham-actions-live){
+ --campaign-fixed-actions-clearance:var(--ham-bar-space,calc(88px + env(safe-area-inset-bottom,0px)));
+ margin-block-end:0!important
+}
+.gadi-public.gadi-mobile:has(> .ham-actions-live) + app-platform-footer{
+ padding-block-end:var(--campaign-fixed-actions-clearance,var(--ham-bar-space,calc(88px + env(safe-area-inset-bottom,0px))))
+}
+.gadi-mobile + app-platform-footer footer{flex-direction:column;align-items:center;text-align:center;gap:5px;padding-block:10px}
+.gadi-mobile + app-platform-footer nav{justify-content:center;flex-wrap:wrap}
+.gadi-mobile + app-platform-footer app-cardcom-trust{max-width:100%;justify-content:center}

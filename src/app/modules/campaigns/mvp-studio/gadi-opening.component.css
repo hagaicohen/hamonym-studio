@@ -21,7 +21,6 @@ button{padding:0;border:0;font:inherit;background:transparent;color:inherit;curs
 .trust:not(:has(span,ham-payment-mark,button)){display:none}
 .organization>span+.tax{border-inline-start:1px solid #d9e3ed;padding-inline-start:14px}
 .tax svg{width:25px;height:25px;color:#487018;stroke:currentColor;stroke-width:1.7;fill:none}
-.trust .marks{margin-inline-start:auto;gap:26px;filter:grayscale(1)}
 .trust .organization{display:flex;flex-wrap:wrap;gap:14px;min-width:0;overflow-wrap:anywhere}
 .organization>span{display:flex;align-items:center;gap:9px}
 .mvp-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;margin-inline-start:auto}.mvp-tools:empty{display:none}
@@ -49,25 +48,36 @@ p{font-size:clamp(18px,5cqw,24px);margin:0 0 5px}
 .trust,.fund{padding:12px 0}.trust{font-size:14px;flex-direction:column;gap:10px}.tax svg{width:17px;height:18px}.organization>span+.tax{padding-inline-start:9px;font-size:clamp(12px,3.25cqw,15px)}
 .trust{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .trust .organization{justify-content:flex-start;gap:5px;font-size:13px}.organization>span{gap:5px}.organization>span+.tax{border:0;padding-inline-start:0}.organization>span strong{min-width:0}
-.trust .marks{grid-column:1/-1;grid-row:2;justify-content:center;gap:16px;margin:0}
 .mvp-tools{margin:0;grid-column:2;grid-row:1;justify-self:end}
 .meta{font-size:clamp(12px,3.45cqw,15px)}.row{gap:4px}.row strong{font-size:clamp(21px,7cqw,29px)}.row b{font-size:22px}.row span{font-size:13px}
 }
 
 .trust{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px}
 .trust .organization{grid-column:1;grid-row:1}
-.trust .marks{grid-column:2;grid-row:1;gap:clamp(20px,2cqw,26px);margin:0;flex-wrap:nowrap;justify-content:center}
-.trust .mvp-tools{grid-column:3;grid-row:1;justify-self:end}
-.marks ham-payment-mark{--mark-width:auto;--mark-height:23px;min-width:0}
-.marks [data-method=bit]{--mark-height:27px}
-.marks [data-method=card]{--mark-width:34px;--mark-height:25px}
+.trust .marks{grid-column:2;grid-row:1;gap:9px;margin:0;flex-wrap:nowrap;justify-content:center;min-width:0}
+.trust .mvp-tools{grid-column:3;grid-row:1;justify-self:end;min-width:0;max-width:100%}
+.marks ham-payment-mark{
+ --mark-width:auto;--mark-height:21px;min-width:0;justify-content:center;
+ box-sizing:border-box;height:38px;border:1px solid #d1d9df;border-radius:6px;
+ padding-inline:9px;background:#fff;box-shadow:none
+}
+.marks [data-method=bit]{--mark-height:23px}
+.marks [data-method=card]{--mark-width:31px;--mark-height:22px}
 .track{direction:rtl}
 .track>div{margin-inline-end:auto}
 @container gadi (max-width:800px){
- .trust{grid-template-columns:minmax(0,1fr) auto;gap:10px 6px}
+ .trust{grid-template-columns:minmax(0,1fr) fit-content(48%);gap:10px 6px}
  .trust .mvp-tools{grid-column:2}
- .trust .marks{grid-column:1/-1;grid-row:2;gap:clamp(8px,2.7cqw,12px)}
- .marks ham-payment-mark{--mark-height:clamp(16px,6.25cqw,21px)}
- .marks [data-method=bit]{--mark-height:23px}
- .marks [data-method=card]{--mark-width:28px;--mark-height:21px}
+ .trust .organization>span{min-width:0;max-width:100%;white-space:normal}
+ .organization :is(svg,app-icon){flex:none}
+ .trust .marks{grid-column:1/-1;grid-row:2;gap:7px}
+ .marks ham-payment-mark{--mark-height:19px;height:34px;padding-inline:clamp(4px,1.5cqw,8px)}
+ .marks [data-method=bit]{--mark-height:22px}
+ .marks [data-method=card]{--mark-width:27px;--mark-height:20px}
+}
+@container gadi (max-width:359px){
+ .trust{grid-template-columns:minmax(0,1fr)}
+ .trust .organization,.trust .mvp-tools,.trust .marks{grid-column:1;grid-row:auto;justify-self:center;justify-content:center}
+ .trust .mvp-tools{order:1}
+ .trust .marks{order:2}
 }
