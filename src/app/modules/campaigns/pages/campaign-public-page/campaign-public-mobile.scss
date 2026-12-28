@@ -1,7 +1,10 @@
 // Public pages only. The renderer also runs inside the desktop editor.
 @media (max-width: 767px) {
   :host ::ng-deep app-simple-studio-public-page.ham-default-intro #preview.preview.mobile:not([data-archive-review]):not(.ham-kind-simple) {
-    [data-part="title"] .title-block:has(h2:not(:empty), .campaign-short-description:not(:empty), .intro-manager),
+    // Separate :has selectors keep Angular from scoping nested renderer nodes to the parent.
+    [data-part="title"] .title-block:has(h2:not(:empty)),
+    [data-part="title"] .title-block:has(.campaign-short-description:not(:empty)),
+    [data-part="title"] .title-block:has(.intro-manager),
     [data-part="title"]:has(> .ham-split-summary):not(:has(h1)) {
       box-sizing: border-box;
       background-color: color-mix(in srgb, var(--ham-campaign-accent, #246f65) 6%, #faf9f6);
