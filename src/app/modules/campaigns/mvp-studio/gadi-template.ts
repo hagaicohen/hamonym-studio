@@ -8,7 +8,7 @@ export const alignments = ['right', 'center', 'justify', 'left'] as const;
 export const headings = ['Karantina', 'Rubik', 'Arial'] as const;
 export const bodies = ['Rubik', 'Arial'] as const;
 export const colors = { accent: '#0064b8', cta: '#a9c832', ink: '#122840' };
-export type Area = 'hero'|'story'|'campaign'|'rewards'|'community'|'faq'|'theme';
+export type Area = 'details'|'review'|'hero'|'story'|'campaign'|'rewards'|'community'|'faq'|'theme';
 export interface Question { id: string; question: string; answer: string }
 export interface GadiDesign {
   id: typeof GADI;
@@ -21,6 +21,9 @@ export interface GadiDesign {
   cta: string;
   animate: boolean;
   logoPosition: 'right' | 'center' | 'left';
+  heroAlign?: 'right' | 'center' | 'left';
+  focus: number;
+  shade: number;
   logoOpacity: number;
   logoStyle: 'old' | 'round' | 'clear';
   logoRadius: number;
@@ -51,6 +54,8 @@ export function design(source: Partial<GadiDesign> = {}): GadiDesign {
   return { id: GADI, desktop: choice(alignments, source.desktop, 'justify'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
     logoStyle, logoRadius,
+    heroAlign: source.heroAlign && choice(['right','center','left'] as const,source.heroAlign,'right'),
+    focus:percent(source.focus,0,100,50), shade:percent(source.shade,10,85,68),
     // Pre-V2 logos used separate width and height. Keep them until the fit is edited.
     logoSize: logoStyle === 'old' && source.logoSize == null && logoRadius === 50
       ? undefined : percent(source.logoSize, 43, logoSizeLimit(logoRadius), 68),
@@ -105,7 +110,7 @@ export function newGadiDraft(base: CampaignDraft, picture?: string | null): Camp
   content.donate.boxAmounts = presets(base);
   Object.assign(content.donate, { boxHeading: 'תרומה מהירה', boxColumns: 4, boxCardHeight: 54,
     boxCardRadius: 9, boxOtherStyle: 'button', boxCardBorderWidth: 1, boxGap: 8 });
-  return withDesign({ ...base, endDate: '', campaignLifecycle: 'ongoing', layout: { ...base.layout, simpleStudio: doc } }, design());
+  return withDesign({ ...base, endDate: '', campaignLifecycle: 'ongoing', layout: { ...base.layout, simpleStudio: doc } }, doc['mvp']);
 }
 
 export function withDesign(draft: CampaignDraft, input: GadiDesign): CampaignDraft {

@@ -23,7 +23,14 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
   imports: [PaymentMarkComponent, PaymentMarksComponent, LegalNoticeComponent, DonationBoxComponent, RewardResponsibilityNoticeComponent, CartIconComponent, StudioEmbeddedPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cart-dialog.component.css', '../../../shared/donation-switch.css'],
-  styles: [':host{display:contents}'],
+  styles: [`:host{display:contents}
+    .guided-info{padding:14px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #d9e3ed}
+    .guided-info img{width:64px;height:48px;border-radius:6px;object-fit:cover}
+    .guided-info small{display:block;margin-top:4px}
+    .guided-mode{display:flex;gap:10px;margin-bottom:16px}
+    .guided-mode button{font:inherit;color:inherit;padding:10px;border:1px solid #d9e3ed;background:white;border-radius:9px}
+    .guided-mode button[aria-pressed=true]{color:#0064b8;border-color:currentColor}
+  `],
   template: `
 <dialog #dialog id="hamUnifiedCartDialog" class="ham-cart-panel" [class.ham-cart-donation]="mode() === 'amount'" [attr.aria-label]="mode() === 'amount' ? 'בחרו סכום לתרומה' : 'סל הקניות של הקמפיין'"
   (click)="onBackdrop($event)" (cancel)="submitting() ? $event.preventDefault() : forgetPageFocus()" (close)="closed.emit()">
@@ -39,6 +46,16 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
     </header>
 
     <div class="ham-cart-body">
+      @if (payment?.guided; as guided) {
+        @let campaign=guided.draft();
+        <div class="guided-info">
+          @if (campaign.coverImageUrl) {<img [src]="campaign.coverImageUrl" alt="">}
+          <div><strong>{{campaign.title}}</strong>
+            @if(campaign.showEntityName && campaign.entityName){<small>{{campaign.entityName}}</small>}
+            @if(mode()==='amount' && !donationAmbassador() && guided.ambassadorName()){<small>דרך {{guided.ambassadorName()}}</small>}
+          </div>
+        </div>
+      }
       @if (mode() === 'amount') {
         <div class="ham-donation-body" data-ambassador-donation-drawer>
           @if (donationAmbassador(); as ambassador) {
@@ -51,9 +68,20 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
                 <small>שגריר בקמפיין ״{{ ambassador.campaignTitle }}״</small></div>
             </div>
           }
+          @if (guidedPicker && payment?.guided?.monthlyAllowed()) {
+            <div class="guided-mode">
+              <button type="button" [attr.aria-pressed]="!monthly" (click)="frequency(false)">חד־פעמית</button>
+              <button type="button" [attr.aria-pressed]="monthly" (click)="frequency(true)">חודשית</button>
+            </div>
+          }
           <h3 class="ham-donation-label">סכום התרומה</h3>
           <div ham-donation-box #donationAmounts [inDrawer]="true" [donate]="amountSettings"
             (click)="chooseAmount($event)" (input)="updateAmount()"></div>
+          @if(guidedPicker && amountValid){
+            <p>{{monthly?'תרומה חודשית':'תרומה חד־פעמית'}} · {{money(chosenPrice)}}
+              @if(monthly){ {{term ? 'למשך '+term+' חודשים' : 'עד לביטול'}} }
+            </p>
+          }
           @if (feedback()) { <p role="alert">{{ feedback() }}</p> }
         </div>
       } @else if (mode() === 'cart') {
@@ -91,6 +119,12 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
           }
         </div>
         <div class="ham-cart-summary">
+          @if(payment?.guided){
+            <div><span>לתשלום כעת</span><strong>{{money(cart.dueNow())}}</strong></div>
+            @if(cart.grandTotal()>cart.dueNow()){
+              <div><span>יתרת חיובים בתשלומים קצובים</span><strong>{{money(cart.grandTotal()-cart.dueNow())}}</strong></div>
+            }
+          }
           <div><span>תשלום חד־פעמי</span><strong>{{ money(oneTimeAmount()) }}</strong></div>
           @for (group of paymentGroups(); track group.id) { @if(!group.id.startsWith('once:')){<div><span>{{ group.title }}</span><strong>{{ money(group.amount) }} לחודש</strong></div>} }
           @if (cart.hasRecurring()) {
@@ -155,7 +189,8 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
     <footer class="ham-cart-footer">
       @if (mode() === 'amount') {
         <div class="ham-donation-submit">
-          <button class="ham-cart-primary" type="button" [disabled]="!amountValid" (click)="continueDonation()">ממשיכים לתרומה</button>
+          <button class="ham-cart-primary" type="button" [disabled]="!amountValid" (click)="continueDonation(guidedPicker)">ממשיכים לתרומה</button>
+          @if(guidedPicker){<button class="ham-cart-secondary" type="button" [disabled]="!amountValid" (click)="continueDonation()">הוספה לסל</button>}
           @if (donationAmbassador()) { <small>התרומה תשויך לשגריר הנבחר</small> }
         </div>
       } @else if (mode() === 'cart') {
@@ -289,6 +324,29 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly donationElement = viewChild('donationAmounts', { read: ElementRef });
   amountSettings: CardData = {};
   amountValid = false;
+  monthly = false;
+  chosenPrice=0;
+  private initialSelection=false;
+  get guidedPicker(){ return !!this.payment?.guided && this.chooseAmountFirst() && !this.donationAmbassador(); }
+  get term(){
+    const d=this.payment?.guided?.draft();
+    return d?.recurringBillingMode==='fixed_installments' ? d.recurringInstallmentsCount : undefined;
+  }
+  frequency(monthly:boolean){
+    const host=this.payment?.guided;
+    if(!host || !this.guidedPicker || (monthly && !host.monthlyAllowed()))return;
+    const draft=host.draft();
+    if(this.monthly===monthly && this.donationBox())return;
+    this.monthly=monthly;
+    this.donationBox()?.clear();
+    this.amountSettings={...this.amountSettings,boxAmounts:monthly
+      ? draft.monthlyAmounts.map(amount=>({amount,kind:'once'}))
+      : this.cart.campaign().content?.donate?.boxAmounts ?? []};
+    const selected=this.cart.selectedLine();
+    this.initialSelection=!!selected && !!selected.recurring===monthly;
+    this.chosenPrice=this.initialSelection ? selected!.price : 0;
+    this.amountValid=this.chosenPrice>0;
+  }
   readonly photo = safeLink;
 
   ngOnInit(): void {
@@ -297,6 +355,8 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ...(this.parts.donationBox() ?? this.cart.campaign().content?.donate),
         boxLayout: 'grid', boxColumns: 3,
       };
+      if(this.guidedPicker)this.frequency(!!this.payment?.guided?.monthlyAllowed() &&
+        (this.cart.selectedLine()?.recurring ?? !!this.payment?.guided?.monthly()));
       this.mode.set('amount');
     } else {
       this.mode.set(this.checkout() && this.cart.entries().length ? 'checkout' : 'cart');
@@ -334,6 +394,8 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const input = element?.querySelector<HTMLInputElement>('[data-donation-custom-input]');
     const value = key === 'other' ? Number((input?.value ?? '').replace(/[₪,\s]/g, ''))
       : key == null ? 0 : Number(this.amountSettings['boxAmounts']?.[Number(key)]?.amount);
+    this.initialSelection=false;
+    this.chosenPrice=value;
     this.amountValid = Number.isFinite(value) && value > 0;
   }
 
@@ -343,8 +405,23 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.render();
   }
 
-  continueDonation(): void {
+  continueDonation(direct=false): void {
     if (this.ended()) return;
+    const host=this.payment?.guided;
+    if(host && this.guidedPicker){
+      if(!this.amountValid || this.mode()!=='amount')return;
+      const key=this.donationBox()?.selected;
+      if(!this.initialSelection){
+        if(key==null)return;
+        if(this.monthly)host.selectMonthly(this.chosenPrice,key==='other');
+        else if(!(key==='other'?this.cart.setCustomAmount(this.chosenPrice):this.cart.addPreset(key)))return;
+      }
+      const selected=this.cart.selectedLine();
+      if(!selected || selected.price!==this.chosenPrice || !!selected.recurring!==this.monthly)return;
+      host.setMonthly(this.monthly);
+      this.setMode(direct?'checkout':'cart');
+      return;
+    }
     const ambassador = this.donationAmbassador();
     if (!this.amountValid || (!ambassador && !this.chooseAmountFirst()) || !this.cart.addDonation(
       this.donationElement()?.nativeElement ?? null, ambassador, this.amountSettings['boxAmounts']
@@ -378,6 +455,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.previous = document.activeElement;
     this.openedAt = this.parts.revision;
     dialog.showModal();
+    if(this.guidedPicker && this.initialSelection){
+      const key=this.amountSettings['boxAmounts']?.findIndex((a:{amount:number})=>Number(a.amount)===this.chosenPrice);
+      if(key>=0)this.donationBox()?.choose(String(key));
+    }
     dialog.querySelector<HTMLElement>('.ham-cart-close')?.focus({ preventScroll: true });
   }
 

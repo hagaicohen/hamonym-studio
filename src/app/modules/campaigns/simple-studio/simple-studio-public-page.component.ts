@@ -2,7 +2,7 @@
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { GadiOpeningComponent } from '../mvp-studio/gadi-opening.component';
 import { GadiFrequencyComponent } from '../mvp-studio/gadi-frequency.component';
-import { Area, GadiDesign, gadiDesign, gadiProjection, monthlyTerm } from '../mvp-studio/gadi-template';
+import { Area, storyManager, GadiDesign, gadiDesign, gadiProjection, monthlyTerm, selectMonthly } from '../mvp-studio/gadi-template';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { GADI_SLOTS, STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
@@ -48,6 +48,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     '[class.gadi-edit]':'mvpEdit', '[class.gadi-public]':'!!gadi && !mvpDevice',
     '[style.--g-ink]':'gadi?.ink', '[style.--g-accent]':'gadi?.accent', '[style.--g-cta]':'gadi?.cta',
     '[style.--g-head]':'font(gadi?.heading)', '[style.--g-font]':'font(gadi?.body)',
+    '[style.--g-amounts]':'gadi ? amountColumns : null',
     '[style.--g-align]':'gadiMobile ? gadi?.mobile : gadi?.desktop',
   },
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
@@ -57,6 +58,16 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
         (select)="mvpEdit && mvpSelect.emit($event)" (donors)="gadiDonors()" />
     }
     </ng-template>
+    <ng-template #manager>
+      @if (managerCredit; as person) {
+        <div class="mvp-manager" dir="rtl" (click)="mvpEdit && mvpSelect.emit('details')">
+          @if (person.photo && failedPhoto !== person.photo) {
+            <img [src]="person.photo" alt="" (error)="failedPhoto=person.photo">
+          } @else {<span aria-hidden="true">{{person.initials}}</span>}
+          <div><strong>{{person.manager}}</strong><small>{{person.role.trim() || 'מנהל הקמפיין'}}</small></div>
+        </div>
+      }
+    </ng-template>
     <ng-template #frequency>
       @if (gadi && gadiCart && !ambassadorRouteBlocked && gadiMonthlyAllowed) {
         <ham-gadi-frequency [draft]="draft" [cart]="gadiCart" [trust]="showCardcomTrust()" [monthly]="monthly"
@@ -65,10 +76,10 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
       }
     </ng-template>
     <ng-template #faq>
-      @if (gadi && gadi.faq.length) {
+      @if (gadi && visibleFaq.length) {
         <section id="gadi-faq" class="gadi-faq" (click)="mvpEdit && mvpSelect.emit('faq')">
           <h2>שאלות נפוצות</h2>
-          @for (item of gadi.faq; track item.id) {
+          @for (item of visibleFaq; track item.id) {
             <div class="gadi-answer">
               <button type="button" [attr.aria-expanded]="expandedQuestion===item.id" (click)="toggleQuestion(item.id)">{{item.question}}</button>
               <p [hidden]="expandedQuestion!==item.id">{{item.answer}}</p>
@@ -80,7 +91,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     <div id="preview" [hidden]="!!error" [attr.data-archive-review]="archiveReadOnly ? '' : null" #page dir="rtl" [attr.inert]="ambassadorRouteBlocked ? '' : null" [style.--ham-campaign-accent]="campaignAccent" data-renderer="simple-studio-v462"></div>
     @if (rendered() && gadi && mvpDevice === 'mobile' && !error && !ambassadorRouteBlocked && !joining &&
          !draft.isHidden && environmentAllowsGadiDock) {
-      <div ham-campaign-mobile-actions [preview]="true" [accent]="gadi.cta"></div>
+      <div ham-campaign-mobile-actions [preview]="mvpEdit" [accent]="gadi.cta" (donate)="previewDonation()"></div>
     }
     @if (rendered() && mobileDonation && !joining) {
       <div ham-campaign-mobile-actions [accent]="mobileAccent"
@@ -139,6 +150,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   gadi: GadiDesign | null = null;
   monthly = false;
   font(name?:string) { return name && name !== 'Arial' ? 'Gadi'+name : name; }
+  get amountColumns() { return Math.max(1,Math.min(4,this.draft.suggestedAmounts?.length ?? 0)); }
   get gadiCart() { return this.environment?.get(CartStoreService); }
   get gadiMonthlyAllowed() {
     const doc = this.draft.layout.simpleStudio as Record<string,any>;
@@ -147,6 +159,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       doc['visible'].donate !== false && (this.mvpDevice || this.draft.status === 'published') &&
       !donationEnded(this.draft);
   }
+  get visibleFaq() { return this.gadi?.faq.filter(q => q.question.trim() && q.answer.trim()) ?? []; }
   expandedQuestion?: string;
   toggleQuestion(id: string) {
     this.expandedQuestion = this.expandedQuestion === id ? undefined : id;
@@ -156,8 +169,21 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     this.monthly = monthly;
     this.environment?.get(CampaignCardsService).refreshPublicActions();
   }
+  // Only the MVP host supplies drawer options. Preview retains the disabled payment adapter.
+  private readonly guided = {
+    amountAllowed:()=>{
+      const doc = this.environment?.get(CampaignStateService).current;
+      return !!doc && !this.ambassadorRouteBlocked && !this.archiveReadOnly && !this.mvpEdit &&
+        doc.visible?.donate !== false && doc.content?.donate?.boxEnabled !== false &&
+        !!this.environment?.get(PublicPartsService).deviceAllowed('donate');
+    },
+    draft:()=>this.draft, monthlyAllowed:()=>!!this.gadiMonthlyAllowed, monthly:()=>this.monthly,
+    setMonthly:(value:boolean)=>{this.monthly=value;},
+    selectMonthly:(price:number,custom:boolean)=>selectMonthly(this.draft,this.gadiCart!,price,custom),
+    ambassadorName:()=>this.ambassador?.fullName, edit:()=>this.mvpEdit
+  };
   openGadiCart() {
-    if (this.gadi && this.gadiMonthlyAllowed && !this.ambassadorRouteBlocked) this.environment?.get(CampaignCartService).open(false);
+    if (this.gadi && this.gadiMonthlyAllowed && !this.ambassadorRouteBlocked) this.environment?.get(CampaignCartService).openMobileDonation();
   }
   private readonly narrow = window.matchMedia('(max-width:800px), (max-height:500px) and (max-width:960px)');
   get gadiMobile() { return this.mvpDevice ? this.mvpDevice === 'mobile' : this.narrow.matches; }
@@ -189,6 +215,16 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Input() archiveReadOnly = false;
   readonly showCardcomTrust = input(false);
   @Input() frozenComparison = false;
+  failedPhoto = '';
+  get managerCredit() {
+    const doc = this.draft.layout.simpleStudio as Record<string,any>;
+    const info = doc['content']?.campaignInfo;
+    const person = storyManager(info);
+    if (!info?.showManager || !person.manager.trim() || doc['visible']?.campaignInfo === false ||
+      doc['deviceVisibility']?.campaignInfo === (this.gadiMobile ? 'desktop' : 'mobile')) return null;
+    return {...person, initials:person.manager.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('')};
+  }
+  @ViewChild('manager', {static:true}) manager!: TemplateRef<unknown>;
   @ViewChild('opening', {static:true}) opening!: TemplateRef<unknown>;
   @ViewChild('frequency', {static:true}) frequency!: TemplateRef<unknown>;
   @ViewChild('faq', {static:true}) faq!: TemplateRef<unknown>;
@@ -247,7 +283,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       }
       this.environment = createEnvironmentInjector([...STUDIO_SERVICES,
         ...(this.gadi ? [{provide:GADI_SLOTS, useValue:{
-          active:() => !!this.gadi, opening:this.opening, frequency:this.frequency, faq:this.faq
+          active:() => !!this.gadi, opening:this.opening, manager:this.manager, frequency:this.frequency, faq:this.faq
         }}] : []),
         { provide: PUBLIC_CONTACT, useValue: (revision:string) =>
           revision && revision === (this.draft.layout.simpleStudio as any)?.management?.managerRevision
@@ -255,10 +291,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         provide: STUDIO_AMBASSADOR_COUNT,
         useValue: () => this.archiveReadOnly || this.ambassador ? undefined : this.draft.ambassadorCount,
       }, ...(this.mvpDevice ? [{ provide: STUDIO_CHECKOUT, useValue: {
-        preview: true, enabled: () => false, availability: () => this.draft,
+        guided:this.gadi ? this.guided : undefined, preview: true, enabled: () => false, availability: () => this.draft,
         submit: async () => { throw new Error('אין חיוב בתצוגה המקדימה'); },
       }}] : this.archiveReadOnly ? [] : [{
-        provide: STUDIO_CHECKOUT, useValue: { availability: () => this.draft, submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
+        provide: STUDIO_CHECKOUT, useValue: { guided:this.gadi ? this.guided : undefined, availability: () => this.draft, submit: async (...args: Parameters<ReturnType<SimpleStudioCheckoutService['paymentAdapter']>['submit']>) => (await this.loadPayment()).submit(...args), enabled: () => this.draft.status === 'published' && !this.ambassadorRouteBlocked, showCardcomTrust: () => this.showCardcomTrust() }
       }]), {provide: STUDIO_PUBLIC_ACTIONS, useValue: {
         // Read the saved fields before Studio fills in template defaults.
         savedIntroAlignment: () => {
@@ -333,8 +369,13 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       const editor = this.environment.get(EditorService);
       editor.setDeviceOnly(this.device);
       editor.startPublicPage();
+      // The shared finalizer stops amount clicks when checkout is disabled. In a donor
+      // preview, register the isolated cart first and leave payment disabled throughout.
+      if (this.mvpDevice && this.gadi) {
+        this.environment.get(CampaignCartService).start();
+        this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId,this.ambassador?.fullName);
+      }
       this.environment.get(CampaignRenderFinalizerService).start();
-      if (this.mvpDevice && this.gadi) this.environment.get(CampaignCartService).start();
       if (!this.archiveReadOnly && !this.frozenComparison && !this.mvpDevice) {
         this.environment.get(CampaignCartService).start();
         this.environment.get(RaceRegistrationService).start();
@@ -382,6 +423,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     this.gadi = this.archiveReadOnly ? null : gadiDesign(this.draft);
     if (!this.environment) return;
     if (this.mvpDevice && this.gadi) {
+      if(changes['ambassador'] || changes['ambassadorId'])this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId,this.ambassador?.fullName);
       const editor = this.environment.get(EditorService);
       editor.setDeviceOnly(this.device);
       this.environment.get(CampaignStateService).replace(this.displayDocument());
@@ -425,14 +467,15 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private get ambassadorActionLabel(): string | null {
-    if (!this.ambassadorLookupReady || this.draft.status !== 'published') return null;
+    if (!this.ambassadorLookupReady || (!this.mvpDevice && this.draft.status !== 'published')) return null;
     if (this.myAmbassador) return this.myAmbassador.status === 'active' && this.myAmbassador.id !== this.ambassador?.id
       ? 'לדף השגריר שלי' : null;
     const ambassadors = this.environment?.get(CampaignStateService).current.management?.modules?.ambassadors;
-    return ambassadors?.enabled === false ? null : 'הצטרפו כשגרירים';
+    return ambassadors?.enabled === false || (this.gadi && ambassadors?.showJoin===false) ? null : 'הצטרפו כשגרירים';
   }
 
   private openAmbassadorAction(): void {
+    if(this.mvpDevice){this.mvpSelect.emit('community');return;}
     if (!this.ambassadorLookupReady) return;
     if (this.myAmbassador?.slug) {
       if (this.myAmbassador.status === 'active' && this.myAmbassador.id !== this.ambassador?.id) {
@@ -475,6 +518,9 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       (doc.visible?.rewards !== false && parts.deviceAllowed('rewards') && !!doc.content?.rewards?.items?.length);
   }
 
+  previewDonation() {
+    if (this.mvpDevice && this.gadi && !this.mvpEdit && !this.blockEndedDonation()) this.environment?.get(CampaignCartService).openMobileDonation();
+  }
   openMobileDonation(): void {
     const env = this.environment;
     if (!env || !this.mobileDonation || this.joining || this.blockEndedDonation()) return;
@@ -496,6 +542,10 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   private donate(fromAmbassadorCard = false):void {
     if (this.archiveReadOnly || this.blockEndedDonation()) return;
     if (!fromAmbassadorCard) this.environment?.get(CartStoreService).selectDonationAmbassador();
+    if (this.gadi && this.environment && !this.ambassadorRouteBlocked) {
+      this.environment.get(CampaignCartService).openMobileDonation();
+      return;
+    }
     const minimal=this.page.nativeElement.querySelector<HTMLElement>('[ham-simple-donation]');
     if(minimal){minimal.scrollIntoView({behavior:'smooth',block:'start'});return;}
     const box=this.page.nativeElement.querySelector<HTMLElement>('.donation-box');
@@ -509,7 +559,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     const preview=this.page.nativeElement;
     if(this.environment!.get(CampaignStateService).current.visible?.[section]===false)return;
     if(!this.environment!.get(PublicPartsService).deviceAllowed(section))return;
-    const tab=preview.querySelector<HTMLElement>(`[data-ham-mobile-tab="${section}"], [data-ham-panorama-tab="${section}"]`);
+    const mobileSection=this.gadi && section==='rewards' && this.gadiMobile ? 'story' : section;
+    const tab=preview.querySelector<HTMLElement>(`[data-ham-mobile-tab="${mobileSection}"], [data-ham-panorama-tab="${section}"]`);
     tab?.click();
     requestAnimationFrame(()=>{
       const target=Array.from(preview.querySelectorAll<HTMLElement>(`[data-part="${section}"], [data-ham-mobile-panel="${section}"], [data-ham-panorama-panel="${section}"]`)).find(e=>e.getClientRects().length && getComputedStyle(e).display!=='none') || tab;

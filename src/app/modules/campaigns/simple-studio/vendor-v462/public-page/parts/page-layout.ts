@@ -289,6 +289,19 @@ export function pageLayout(input: LayoutInput): PageLayout {
     }
     const story = page.find('story');
     if (story) story.data['gadi'] = 'true';
+    // On compact screens the rewards follow the story in the same reading flow.
+    const rewards = page.find('rewards');
+    if (input.device === 'mobile' && story && rewards?.parent?.t === 'mpanel' && layout.mobileTabs) {
+      const panel = rewards.parent;
+      story.after(rewards);
+      panel.detach();
+      layout.mobileTabs = layout.mobileTabs.filter(tab => tab.id !== 'rewards');
+      if (input.mobileTab() === 'rewards') {
+        input.setMobileTab('story');
+        for (const tab of layout.mobileTabs) tab.current = tab.id === 'story';
+        if (story.parent) story.parent.hidden = false;
+      }
+    }
     const narrative = findBox(page, 'ham-desktop-story-column');
     (narrative ?? body).append(part('gadiFaq'));
     const tabs = ['story', 'donors', 'ambassadors', 'updates', 'comments', 'rewards'];

@@ -25,7 +25,12 @@ function validateMvpFields(data) {
       throw new Error('Invalid campaign amounts');
     }
   }
-  for (const key of ['allow_custom_amount','enable_suggested_amounts']) {
+  if (data.rewards !== undefined && (!Array.isArray(data.rewards) ||
+      data.rewards.some(row => !row || typeof row.id !== 'string' || !row.id || typeof row.title !== 'string' ||
+        !row.title.trim() || !money(row.minimumAmount, 0.01) ||
+        (row.stock != null && (!Number.isSafeInteger(row.stock) || row.stock < 0))) ||
+      new Set(data.rewards.map(row => row.id)).size !== data.rewards.length)) throw new Error('Invalid campaign amounts');
+  for (const key of ['allow_custom_amount','enable_suggested_amounts','allow_monthly_donation','rewards_enabled']) {
     if (data[key] !== undefined && typeof data[key] !== 'boolean') throw new Error('Invalid campaign amounts');
   }
 }
@@ -1080,16 +1085,24 @@ exports.updateCampaign =
 
     // An MVP envelope keeps older servers from accepting a partial layout as a full document.
     const mvpBase = data.mvp_base;
+    const rewardEdit = mvpBase === undefined ? undefined : data.mvp_rewards;
     const expectedStatus = data.mvp_expected_status === undefined ? 'draft' : data.mvp_expected_status;
     if (mvpBase !== undefined) {
       const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount',
         'end_date','start_date','campaign_lifecycle','slug','category',
-        'suggested_amounts','monthly_amounts','enable_suggested_amounts','allow_custom_amount']);
+        'suggested_amounts','monthly_amounts','enable_suggested_amounts','allow_custom_amount',
+        'allow_monthly_donation']);
       if (typeof mvpBase !== 'string' || data.mvp_changes?.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1'
           || Object.keys(data.mvp_changes).some(key => !fields.has(key))) {
         throw designError(400, 'Invalid MVP draft');
       }
       data = data.mvp_changes;
+      if (rewardEdit !== undefined) {
+        if (!Array.isArray(rewardEdit?.before) || !Array.isArray(rewardEdit.rows) || typeof rewardEdit.enabled !== 'boolean') {
+          throw designError(400,'Invalid MVP rewards');
+        }
+        data = {...data, rewards:rewardEdit.rows, rewards_enabled:rewardEdit.enabled};
+      }
       validateMvpFields(data);
     }
     // A stale document save is never a publish action. The publish API sends
@@ -1264,6 +1277,7 @@ exports.updateCampaign =
           'SELECT entity_id, is_locked' + (protectLayout ? ', layout' : '') +
           (datesSupplied ? ', start_date, end_date, campaign_lifecycle' : '') +
           (mvpBase === undefined ? '' : ', updated_at, status, published_at') +
+          (rewardEdit === undefined ? '' : ', rewards') +
           ' FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
         latest = rows[0];
         if (!latest) throw new Error('Campaign not found');
@@ -1275,6 +1289,9 @@ exports.updateCampaign =
         previousLayout = latest.layout;
         let incomingLayout = data.layout;
         if (mvpBase !== undefined) {
+          if (rewardEdit && !require('node:util').isDeepStrictEqual(latest.rewards ?? [], rewardEdit.before)) {
+            throw designError(409, 'The MVP campaign has changed');
+          }
           // The expected status is a precondition only. Never write it to the campaign.
           const eligible = expectedStatus === 'draft' ? !latest.published_at :
             ['published', 'paused', 'ended'].includes(expectedStatus) && !!latest.published_at;

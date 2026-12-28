@@ -91,6 +91,7 @@ export class BlockPartComponent {
 export const GADI_SLOTS = new InjectionToken<{
   active: () => boolean;
   opening: TemplateRef<unknown>;
+  manager: TemplateRef<unknown>;
   frequency: TemplateRef<unknown>;
   faq: TemplateRef<unknown>;
 
@@ -503,6 +504,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [attr.id]="n.data.shareMenu || null" [attr.popover]="n.data.shareMenu ? 'auto' : null" [cfg]="c['share']" [strip]="!!n.data.shareMenu || !publicMobile && (layout.shareStrip || !!dynamicAmbassador)" [inlineIcons]="publicMobile || !!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && !gadiSlots?.active() && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (ambassadorPanelAnchor === 'share') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('nav') {<section ham-campaign-nav-part [cls]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
   @case ('story') {
+    @if (n.data.gadi === 'true' && !storyHidden(n)) {<ng-container [ngTemplateOutlet]="gadiSlots?.manager ?? null" />}
     <section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
   @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style">@if (archiveParts && (c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) && !donors.length) {<p class="ham-panorama-empty">רשימת תורמים מאושרת אינה זמינה.</p>} @else {<div ham-donors-collection [items]="donors"></div>}</section>}

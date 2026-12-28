@@ -5,11 +5,11 @@
 /* Share the Studio layout tree. Only the opted-in template changes the placement of its parts. */
 app-simple-studio-public-page.gadi-v1 {
   container:gadi / inline-size;display:flex;flex-direction:column;min-width:0;direction:rtl;
-  --g-header:82px;--g-side:max(16px,4.5cqw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --g-wrap:min(1280px,92%);--g-header:82px;--g-side:max(16px,4.5cqw,env(safe-area-inset-left),env(safe-area-inset-right));
   --g-offset:var(--g-header);background:white;color:var(--g-ink);
   font:17px/1.5 var(--g-font),Arial,sans-serif;
 }
-.gadi-v1.gadi-mobile{--g-header:calc(62px + env(safe-area-inset-top,0px));--g-offset:calc(var(--g-header) + 56px)}
+.gadi-v1.gadi-mobile{--g-wrap:calc(100% - 2 * var(--g-side));--g-header:calc(62px + env(safe-area-inset-top,0px));--g-offset:calc(var(--g-header) + 56px)}
 html:has(.gadi-public),body:has(.gadi-public){scrollbar-width:none;scroll-padding-block:82px calc(85px + env(safe-area-inset-bottom))}
 html:has(.gadi-public.gadi-mobile),body:has(.gadi-public.gadi-mobile){scroll-padding-top:calc(118px + env(safe-area-inset-top))}
 html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scrollbar{display:none}
@@ -38,7 +38,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 }
 @supports not selector(:popover-open){.gadi-v1 #preview.preview:is(#preview) .gadi-share{display:none}}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-share span{display:none!important}
-.gadi-v1 #preview.preview:is(#preview) .gadi-giving{width:min(1280px,92%);margin:auto;order:-1;display:flex;align-items:center;gap:3%}
+.gadi-v1 #preview.preview:is(#preview) .gadi-giving{width:var(--g-wrap);margin:auto;order:-1;display:flex;align-items:center;gap:3%}
 .gadi-v1 #preview.preview:is(#preview) .gadi-giving ham-gadi-frequency{width:auto;margin:0;flex:1 0 24%}
 .gadi-v1 #preview.preview:is(#preview) .gadi-giving [data-part=donationBox]{min-width:0;flex:1 1 100%;order:0!important}
 .gadi-v1 #preview.preview:is(#preview).desktop .donation-box .db-carousel-stage{grid-area:1/2;min-width:0}
@@ -58,7 +58,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
   box-sizing:border-box;min-height:var(--g-header);background:white!important;padding:0!important;
 }
 .gadi-v1 #preview.preview:is(#preview) [data-part=header] .campaign-header{
-  width:min(1280px,92%)!important;margin:auto!important;height:var(--g-header)!important;box-sizing:border-box;
+  width:var(--g-wrap)!important;margin:auto!important;height:var(--g-header)!important;box-sizing:border-box;
   padding:0!important;background:white!important;color:var(--g-ink)!important;
 }
 .gadi-v1 #preview.preview:is(#preview) .campaign-logo svg{width:132px!important}
@@ -75,7 +75,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 .gadi-v1.gadi-mobile #preview.preview:is(#preview) [data-part=header] .campaign-header{padding-top:env(safe-area-inset-top)!important;width:calc(100% - 2 * var(--g-side))!important}
 .gadi-v1.gadi-mobile #preview.preview:is(#preview) .campaign-logo svg{width:104px!important}
 .gadi-v1 #preview.preview:is(#preview) [data-part=footer]{order:100!important}
-.gadi-v1 #preview.preview:is(#preview) .campaign-body,.gadi-faq{width:min(1280px,92%)!important;margin-inline:auto!important;min-width:0;padding:0!important;background:white!important}
+.gadi-v1 #preview.preview:is(#preview) .campaign-body,.gadi-faq{width:var(--g-wrap)!important;margin-inline:auto!important;min-width:0;padding:0!important;background:white!important}
 .gadi-v1 #preview.preview:is(#preview) .ham-desktop-content-columns{
   display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)!important;
   gap:32px 6%!important;padding:0!important;align-items:start;
@@ -87,7 +87,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 .gadi-v1 #preview.preview:is(#preview) .ham-desktop-content-columns:not(:has(.reward-tile)) .ham-desktop-story-column{grid-column:1/-1!important}
 .gadi-v1 #preview.preview:is(#preview) [data-part=donationBox]{grid-area:1/1/2/-1!important;order:-1!important;width:100%!important;padding:24px 0!important;border-bottom:1px solid #d9e3ed}
 .gadi-v1 #preview.preview:is(#preview) .donation-box{border:none!important;background:white!important;box-shadow:none!important;padding:0!important}
-.gadi-v1 #preview.preview:is(#preview).desktop .donation-box{display:grid!important;grid-template-columns:24% minmax(0,1fr) 24%;gap:12px 3%;align-items:center}
+.gadi-v1 #preview.preview:is(#preview).desktop .donation-box{display:grid!important;grid-template-columns:25% minmax(0,1fr) 25%;gap:12px 3%;align-items:center}
 .gadi-v1 #preview.preview:is(#preview).desktop .donation-amounts{grid-area:1/2;min-width:0}
 .gadi-v1 #preview.preview:is(#preview).desktop .donation-continue{grid-area:1/3}
 .gadi-v1 #preview.preview:is(#preview).desktop :is(.donation-other,.donation-custom-entry,.donation-demo-note){grid-column:2}
@@ -142,7 +142,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
 .gadi-v1 #preview.preview:is(#preview) :is([data-ham-panorama-tab],[data-ham-mobile-tab])[aria-selected=true]{color:var(--g-accent)!important;box-shadow:inset 0 -5px var(--stripe)!important}
 
 .gadi-v1 #preview.preview:is(#preview) .gadi-faq{width:100%!important;order:90;align-self:stretch}
-.gadi-v1 #preview.preview:is(#preview) .donation-amounts{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.gadi-v1 #preview.preview:is(#preview) .donation-amounts{grid-template-columns:repeat(var(--g-amounts,4),minmax(0,1fr))!important;gap:8px!important}
 .gadi-v1 #preview.preview:is(#preview) .donation-amount{border:1px solid #bfcfdd!important;background:white!important;color:var(--g-ink)!important;min-width:0!important;padding:4px!important;border-radius:9px!important}
 .gadi-v1 #preview.preview:is(#preview) .donation-amount strong{font:600 clamp(15px,2cqw,20px) var(--g-font),sans-serif!important}
 .gadi-v1 #preview.preview:is(#preview) .donation-amount[aria-pressed=true]{border-color:var(--g-accent)!important;background:#eef7ff!important}
@@ -163,17 +163,17 @@ body.hamonym-simple-public:has(.gadi-public){overflow:visible!important}
 .gadi-v1 #preview.preview:is(#preview) .gadi-share{padding:10px 20px;border-color:#cddae7}
 .gadi-v1 #preview.preview:is(#preview).mobile .ham-mobile-tabs button{min-width:0!important;width:auto!important;flex:1 1 0!important;white-space:nowrap;justify-content:center!important}
 .gadi-v1 #preview.preview:is(#preview).mobile :is(.ham-mobile-content,.campaign-body){overflow:visible!important;transform:none!important;contain:none!important}
-.gadi-v1 #preview.preview:is(#preview) .gadi-giving{border-bottom:1px solid #d9e3ed;padding:18px 0!important}
+.gadi-v1 #preview.preview:is(#preview) .gadi-giving{border-bottom:1px solid #d9e3ed;padding:29px 0 31px!important;align-items:start}
 .gadi-v1 #preview.preview:is(#preview) .gadi-giving [data-part=donationBox]{padding:0!important;border:0!important}
-.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview) .gadi-giving:has(ham-gadi-frequency){display:grid;grid-template-columns:25% minmax(0,1fr) 25%;gap:10px 3%}
+.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview) .gadi-giving:has(ham-gadi-frequency){display:grid;grid-template-columns:25% minmax(0,1fr) 25%;gap:6px 3%}
 .gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview) .gadi-giving:has(ham-gadi-frequency) :is([data-part=donationBox],.donation-box){display:contents!important}
 .gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview) .gadi-giving ham-gadi-frequency{grid-area:2/1;align-self:start}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box h3{grid-area:1/1!important}
-.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .donation-amounts{grid-area:1/2/3/3!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .donation-amounts{grid-area:1/2/3/3!important;align-self:start}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box :is(.donation-other,.donation-custom-entry,.donation-demo-note){grid-area:auto/2}
 .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .donation-continue{grid-area:1/3/3/4!important}
-.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .below-donation-action{grid-area:3/3!important}
-.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency){grid-template-columns:minmax(0,1fr) auto;gap:10px 2px}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .below-donation-action{grid-area:1/3/3/4!important;align-self:end;margin-block:61px 0!important}
+.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency){grid-template-columns:minmax(0,1fr) auto;gap:5px 2px}
 .gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).mobile .gadi-giving ham-gadi-frequency{grid-area:1/2;align-self:center;font-size:14px}
 .gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving:has(ham-gadi-frequency) .donation-box h3{grid-area:1/1!important;font-size:clamp(22px,7cqw,31px)!important}
 .gadi-v1 #preview.preview:is(#preview).mobile .donation-box > :not(h3){grid-column:1/-1!important;width:100%!important;margin:0!important}
@@ -202,10 +202,60 @@ body.hamonym-simple-public:has(.gadi-public){overflow:visible!important}
 }
 @keyframes gadi-dock{from{visibility:hidden}to{visibility:visible}}
 
-.gadi-v1 #preview.preview:is(#preview) .mvp-tools .mvp-share-strip{display:flex!important;justify-content:center;max-width:100%;margin:10px 0 0;padding:0!important}
+.gadi-v1 #preview.preview:is(#preview) .mvp-tools .mvp-share-strip{display:flex!important;justify-content:center;max-width:100%;margin:0;padding:0!important}
 .gadi-v1 #preview.preview:is(#preview) .mvp-share-strip .share-actions{display:flex!important;gap:6px;flex-wrap:nowrap}
-.gadi-v1 #preview.preview:is(#preview) .mvp-share-strip button{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;padding:9px}
+.gadi-v1 #preview.preview:is(#preview) .mvp-share-strip button{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;padding:6px;border:1px solid #d7e1e7}
 .gadi-v1 #preview.preview:is(#preview) .mvp-share-strip svg{width:21px;height:21px}
-.gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign{display:inline-flex!important;align-items:center;gap:7px;justify-content:center;position:static;width:auto;margin:7px auto 11px;padding:9px 15px;min-height:44px;border:0;border-radius:24px;background:color-mix(in srgb,var(--g-accent) 9%,white);color:var(--g-accent);font:600 13px var(--g-font),sans-serif;cursor:pointer}
-.gadi-v1 #preview.preview:is(#preview) [data-part=footer]{padding-inline:24px!important;box-sizing:border-box;overflow-wrap:anywhere}
-.gadi-v1 #preview.preview:is(#preview).mobile [data-part=footer]{padding-inline:14px!important}
+.gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign{display:inline-flex!important;align-items:center;gap:7px;justify-content:center;position:relative;width:auto;margin:0;padding:9px 15px;min-height:38px;border:0;border-radius:24px;background:color-mix(in srgb,var(--g-accent) 9%,white);color:var(--g-accent);font:600 13px var(--g-font),sans-serif;cursor:pointer}
+.gadi-v1 #preview.preview:is(#preview) [data-part=footer]{padding-inline:0!important;box-sizing:border-box;overflow-wrap:anywhere}
+
+
+.gadi-v1 #preview.preview:is(#preview) [data-part=footer] > :is(.ham-footer-main,.ham-footer-bottom-data,.ham-footer-copyright){
+  box-sizing:border-box!important;padding-inline:calc((100% - var(--g-wrap))/2)!important;width:100%!important;max-width:none!important
+}
+.gadi-v1 #preview.preview:is(#preview) .ham-footer-columns{max-width:none!important;width:100%!important;margin-inline:auto!important;padding-inline:0!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .campaign-body{padding-block:34px 65px!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .ham-desktop-content-columns:not(:has(.reward-tile)) .ham-desktop-story-column{
+  max-width:850px!important;justify-self:center
+}
+.gadi-v1 #preview.preview:is(#preview) :is(.ham-panorama-tabs,.ham-mobile-tabs){margin-bottom:20px!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving{padding:10px 0!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving .modes button{min-height:44px;padding-block:5px}
+.gadi-v1 #preview.preview:is(#preview).mobile .donation-amounts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.gadi-v1 #preview.preview:is(#preview) .story :is(img,video,iframe){max-width:100%}
+.gadi-v1 #preview.preview:is(#preview) .mvp-manager{display:flex;align-items:center;gap:8px;margin:0 0 12px;text-align:right;font:14px/1.27 var(--g-font),Arial,sans-serif;color:var(--g-ink);overflow-wrap:anywhere}
+.gadi-v1 .mvp-manager :is(img,span){width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover}
+.gadi-v1 .mvp-manager span{display:grid;place-items:center;background:#e9eef2;color:#49647c;font-size:12px}
+.gadi-v1 .mvp-manager small{display:block;font-size:12px;color:#637486}
+.gadi-v1 *,body:has(.gadi-v1) ham-cart-dialog *{scrollbar-width:none}
+.gadi-v1 *::-webkit-scrollbar,body:has(.gadi-v1) ham-cart-dialog *::-webkit-scrollbar{display:none}
+body:has(.gadi-mobile) #hamUnifiedCartDialog.ham-cart-panel{width:100vw!important;max-width:100vw!important}
+
+.gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign::before{content:none}
+.gadi-v1 #preview.preview:is(#preview).mobile :is(.ham-mobile-content,.ham-mobile-tab-panel,[data-part=story],[data-part=rewards]){margin-inline:0!important;inset-inline:auto!important}
+.gadi-v1 #preview.preview:is(#preview) .ham-sidebar-offers,
+.gadi-v1 #preview.preview:is(#preview) .ham-sidebar-offers [data-part=rewards]{border:0!important;box-shadow:none!important;padding-inline:0!important;box-sizing:border-box!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency) .donation-box .donation-continue{align-self:start!important;margin:0!important}
+.gadi-v1 #preview.preview:is(#preview) .gadi-giving .donation-demo-note{display:none!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-other{margin:0!important;min-height:44px!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .modes button{padding:4px 0;min-height:32px}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .modes{gap:22px}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-amount{min-height:54px!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving .donation-amount{min-height:44px!important}
+.gadi-v1 #preview.preview:is(#preview).mobile .gadi-giving .donation-other{min-height:44px!important;padding-block:6px!important}
+.gadi-v1.gadi-mobile:not(.gadi-public) > [ham-campaign-mobile-actions]{position:sticky!important;bottom:0!important;z-index:20}
+
+/* Keep the custom amount in the middle track alongside the preset buttons. */
+.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other){
+  grid-template-columns:25% 3% minmax(0,1fr) 8px 14% 3% 25%;column-gap:0
+}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other) .donation-box .donation-amounts{grid-area:1/3/3/4!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other) .donation-box .donation-other{grid-area:1/5/3/6!important;min-height:54px!important;width:100%;white-space:normal!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other) .donation-box :is(.donation-continue,.below-donation-action){grid-column:7!important}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other) .donation-box .donation-custom-entry{grid-area:3/3/4/6!important}
+.gadi-v1 #preview.preview:is(#preview).mobile [data-part=rewards]{width:100%!important;padding:24px 0 0!important;box-sizing:border-box}
+@container gadi (min-width:801px) and (max-width:1180px){
+  .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-amount strong{font-size:15px!important}
+  .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-amounts{gap:4px!important}
+  .gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .modes{font-size:14px;gap:8px}
+}

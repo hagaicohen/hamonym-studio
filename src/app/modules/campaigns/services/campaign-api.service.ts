@@ -302,7 +302,7 @@ export class CampaignApiService {
     }).pipe(tap(() => this.studioState.markSaved(draft)), map(r => this.fromSnake(r)));
   }
 
-  saveMvpDraft(draft: CampaignDraft, base: CampaignDraft): Observable<CampaignDraft> {
+  saveMvpDraft(draft: CampaignDraft, base: CampaignDraft, includeRewards = false): Observable<CampaignDraft> {
     if (!base.id || base.id !== draft.id || base.status !== draft.status || !base.updatedAt) throw new Error('חסרה גרסת טיוטה');
     const changes = {
       layout: { simpleStudio: draft.layout.simpleStudio },
@@ -319,10 +319,12 @@ export class CampaignApiService {
       ...(draft.allowCustomAmount !== base.allowCustomAmount && {allow_custom_amount:draft.allowCustomAmount}),
       ...(draft.suggestedAmounts !== base.suggestedAmounts && {suggested_amounts:draft.suggestedAmounts}),
       ...(draft.monthlyAmounts !== base.monthlyAmounts && {monthly_amounts:draft.monthlyAmounts}),
+      ...(draft.allowMonthlyDonation !== base.allowMonthlyDonation && {allow_monthly_donation:draft.allowMonthlyDonation}),
       ...(draft.category !== base.category && { category: draft.category || null }),
     };
     return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {
       mvp_base: base.updatedAt, mvp_changes: changes,
+      ...(includeRewards && {mvp_rewards:{before:base.offerings, enabled: draft.offeringsEnabled, rows:draft.offerings}}),
       ...(base.status !== 'draft' && { mvp_expected_status: base.status })
     },
       { headers: this.headers() }).pipe(map(row => this.fromSnake(row)));

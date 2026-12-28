@@ -7,7 +7,7 @@ import { acceptedMarks, PaymentMarkComponent } from '../shared/payment-marks.com
 import { gadiVisibility } from './gadi-identity';
 import { visibleStudioAmbassadorCount } from '../utils/ambassador-count';
 import { campaignCategoryId, sharedCategoryName } from '../../../shared/config/shared-category-catalog';
-import { Area, GadiDesign, storyManager, heroImage } from './gadi-template';
+import { Area, GadiDesign, heroImage } from './gadi-template';
 
 @Component({
   selector:'ham-gadi-opening',
@@ -15,13 +15,15 @@ import { Area, GadiDesign, storyManager, heroImage } from './gadi-template';
   imports:[NgTemplateOutlet, CurrencyPipe, DecimalPipe, HmIconComponent, PaymentMarkComponent, FundraisingMeterComponent],
   template:`
     @if (shown('hero')) {
-      <section class="photo" (click)="select.emit('hero')">
+      <section class="photo" [style.--focus]="config.focus+'%'" [style.--shade]="config.shade/100"
+        [style.--align]="config.heroAlign==='center'?'center':config.heroAlign==='left'?'flex-end':'flex-start'"
+        [style.text-align]="config.heroAlign || 'right'" (click)="select.emit('hero')">
         @if (image; as cover) {<img class="cover" [src]="cover" alt="">}
         <div class="wrap">
           @if (hero.showOrgLogo && hero.orgLogo) {
             <div class="seal" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
               [style.border-radius.%]="config.logoRadius" [style.opacity]="config.logoOpacity / 100"
-              [style.align-self]="config.logoPosition === 'center' ? 'center' : config.logoPosition === 'left' ? 'flex-end' : 'flex-start'">
+              [style.align-self]="(config.heroAlign ?? config.logoPosition) === 'center' ? 'center' : (config.heroAlign ?? config.logoPosition) === 'left' ? 'flex-end' : 'flex-start'">
               <img [src]="hero.orgLogo" alt="לוגו הקמפיין"
                 [style.width.%]="config.logoSize ?? 70" [style.height.%]="config.logoSize ?? 77">
             </div>
@@ -32,8 +34,8 @@ import { Area, GadiDesign, storyManager, heroImage } from './gadi-template';
           }
           <div class="facts">
             @if(shown('campaignInfo') && info.showLocation && info.location){<span><app-icon name="map-pin"/>{{info.location}}</span>}
-            @if (shown('campaignInfo') && info.showCategory !== false && category) {<span>{{category}}</span>}
-            @if (ambassadorCount) {<span><app-icon name="users"/>{{ambassadorCount | number}} שגרירים</span>}
+            @if (shown('campaignInfo') && info.showCategory !== false && category) {<span><app-icon name="sprout"/>{{category}}</span>}
+            @if (ambassadorCount) {<span><app-icon name="user"/>{{ambassadorCount | number}} שגרירים</span>}
             @if(shown('stats') && stats.showDonors && draft.supportersCount != null){
               @if (shown('donors')) {
                 <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{draft.supportersCount | number}} תומכים</button>
@@ -48,18 +50,10 @@ import { Area, GadiDesign, storyManager, heroImage } from './gadi-template';
         </div>
       </section>
     }
-    @if ((draft.entityName && draft.showEntityName) || showManager || marks.length) {
+    @if ((draft.entityName && draft.showEntityName) || marks.length) {
       <section class="wrap trust">
         <div class="organization">
           @if(draft.showEntityName && draft.entityName){<span><app-icon name="building"/>גוף מגייס <strong>{{draft.entityName}}</strong></span>}
-          @if (showManager) {
-            <div class="manager" (click)="select.emit('hero')">
-              @if (manager.photo && failedPhoto !== manager.photo) {
-                <img [src]="manager.photo" alt="" (error)="failedPhoto=manager.photo">
-              } @else {<span aria-hidden="true">{{initials}}</span>}
-              <div><strong>{{manager.manager}}</strong><small>{{manager.role.trim() || 'מנהל הקמפיין'}}</small></div>
-            </div>
-          }
         </div>
         <div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>
       </section>
@@ -102,12 +96,9 @@ export class GadiOpeningComponent {
   get doc() { return this.draft.layout.simpleStudio! as Record<string,any>; }
   @Input() tools: TemplateRef<unknown> | null = null;
   @Input() personal = false;
-  failedPhoto = '';
+
   get image() { return heroImage(this.draft); }
   get category() { return sharedCategoryName(campaignCategoryId(this.draft.category) || ''); }
-  get manager() { return storyManager(this.info); }
-  get showManager() { return this.shown('campaignInfo') && this.info.showManager && !!this.manager.manager.trim(); }
-  get initials() { return this.manager.manager.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join(''); }
   get ambassadorCount() {
     return !this.personal && visibleStudioAmbassadorCount(this.draft.ambassadorCount,
       this.shown('ambassadors'), this.doc['management']?.modules?.ambassadors);

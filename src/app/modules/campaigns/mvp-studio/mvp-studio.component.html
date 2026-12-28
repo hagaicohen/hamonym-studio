@@ -1,37 +1,31 @@
 <main dir="rtl">
-  <header>
+  <header [attr.inert]="advanced || rewardIndex!==null ? '' : null">
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
     <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
-    @if (draft?.id && draft?.status === 'draft') {
-      <button [disabled]="busy || publishing" (click)="openPublish()"><app-icon name="send"/>פרסום</button>
+    @if (!draft?.publishedAt) {
+    <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>שמירת טיוטה</button>
     }
-    <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>{{ draft?.publishedAt ? 'שמירת שינויים' : 'שמירת טיוטה' }}</button>
+    <button class="review" [disabled]="!draft || publishing" (click)="go('review')">בדיקה ופרסום</button>
   </header>
   @if (draft; as d) {
-    <section class="tools">
-      <strong><app-icon name="columns"/> עורך מאוחד</strong>
-      <button [attr.aria-pressed]="donor" (click)="donor=!donor"><app-icon name="eye"/>{{donor?'חזרה לעריכה':'מצב תורם'}}</button>
-      <div class="switch">
-        <button [attr.aria-pressed]="device==='desktop'" (click)="device='desktop'; zoom=null">דסקטופ</button>
-        <button [attr.aria-pressed]="device==='mobile'" (click)="device='mobile'; zoom=null">מובייל</button>
-      </div>
-    </section>
-    <div class="workspace">
+    @if (!donor) {
+      <nav [attr.inert]="advanced || rewardIndex!==null ? '' : null" aria-label="שלבי עריכת הקמפיין">
+        @for(group of groups;track group[0];let i=$index){
+          <button [attr.aria-current]="area===group[0]?'step':null" (click)="go(group[0])"><span>{{i+1}}</span>{{group[1]}}</button>
+        }
+      </nav>
+    }
+    <div class="workspace" [attr.inert]="advanced || rewardIndex!==null ? '' : null">
       @if (!donor) {
         <aside>
-          <section><h2>עריכת קמפיין</h2>בחרו תחום עריכה או לחצו על רכיב בתצוגה.</section>
-          <nav>
-            @for (group of groups; track group[0]) {
-              <button [attr.aria-pressed]="area===group[0]" (click)="area=group[0]"><app-icon [name]="icons[$index]"/>{{group[1]}}</button>
-            }
-          </nav>
-          <fieldset [disabled]="busy">
-            @switch (area) {
-              @case ('hero') {
-                <h3>פרטי הקמפיין</h3>
+          <section><small>שלב {{step+1}} מתוך 7</small><h2>{{groups[step][2]}}</h2>{{groups[step][3]}}</section>
+          <fieldset [disabled]="busy || publishing" tabindex="0" aria-label="שדות עריכה">
+            @switch(area){
+              @case ('details') {
                 <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
-                <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
+                <label>גוף מגייס<input readonly [value]="d.entityName || ''"></label>
+                <label>מיקום<input [ngModel]="content['campaignInfo'].location" (ngModelChange)="edit({},{campaignInfo:{location:$event}})"></label>
                 <app-category-selector inputId="mvp-category" label="חיפוש קטגוריה" [multiple]="false"
                   [selected]="d.category ? [categoryId(d.category) || d.category] : []"
                   (selectedChange)="edit({category:$event[0] || ''})" />
@@ -67,7 +61,6 @@
                     </div>
                   }
                 </section>
-                <label>מיקום<input [ngModel]="content['campaignInfo'].location" (ngModelChange)="edit({},{campaignInfo:{location:$event}})"></label>
                 <label>מנהל הקמפיין לתצוגה ציבורית
                   <input [ngModel]="managerProfile.manager" (ngModelChange)="editManager({manager:$event})">
                 </label>
@@ -81,10 +74,24 @@
                 @if (managerProfile.photo) {
                   <button type="button" (click)="editManager({photo:''})">הסרת תמונת המנהל</button>
                 }
+                <label class="check"><input type="checkbox" [ngModel]="content['campaignInfo'].showManager" (ngModelChange)="edit({},{campaignInfo:{showManager:$event}})">הצגת מנהל הקמפיין לציבור</label>
+              }
+              @case ('hero'){
+                <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
+                <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
                 <label>{{heroImage(d) ? 'החלפת תמונת הפתיחה' : 'בחירת תמונת פתיחה'}}
                   @if(heroImage(d); as cover){<img class="media-thumb" [src]="cover" alt="תמונת הפתיחה הנוכחית">}
                   <input type="file" #image accept="image/jpeg,image/png,image/webp" (change)="upload(image,'image')"></label>
                 @if (heroImage(d)) {<button type="button" (click)="setHero('')">הסרת תמונת הפתיחה</button>}
+                  <label>יישור הלוגו, הכותרת ופרטי הקמפיין
+                    <select [ngModel]="config.heroAlign || 'right'" (ngModelChange)="theme({heroAlign:$event,logoPosition:$event})">
+                      <option value="right">ימין (ברירת מחדל)</option>
+                      <option value="center">מרכז</option>
+                      <option value="left">שמאל</option>
+                    </select>
+                  </label>
+                <label>מיקוד התמונה · {{config.focus}}%<input type="range" min="0" max="100" [ngModel]="config.focus" (ngModelChange)="theme({focus:$event})"></label>
+                <label>עוצמת הצללה · {{config.shade}}%<input type="range" min="10" max="85" [ngModel]="config.shade" (ngModelChange)="theme({shade:$event})"></label>
                 <label>לוגו הקמפיין
                   @if(content['hero'].orgLogo){<img class="media-thumb logo-thumb" [src]="content['hero'].orgLogo" alt="הלוגו הנוכחי">}
                   <input type="file" #logo accept="image/jpeg,image/png,image/webp" (change)="upload(logo,'logo')"></label>
@@ -118,23 +125,22 @@
                       [ngModel]="config.logoSize ?? 70" (ngModelChange)="theme({logoSize:$event})">
                   </label>
                   <p>הגודל המרבי מותאם לרדיוס כדי שהלוגו יישאר שלם.</p>
-                  <label>מיקום הלוגו בתמונת הפתיחה
-                    <select [ngModel]="config.logoPosition" (ngModelChange)="theme({logoPosition:$event})">
-                      <option value="right">ימין (ברירת מחדל)</option>
-                      <option value="center">מרכז</option>
-                      <option value="left">שמאל</option>
-                    </select>
-                  </label>
                   <label>אטימות הלוגו · {{config.logoOpacity}}%
                     <input type="range" min="5" max="100" step="5" [ngModel]="config.logoOpacity"
                       (ngModelChange)="theme({logoOpacity:$event})">
                   </label>
                   <div class="pair">
                     <button type="button" (click)="theme({logoOpacity:20})">לוגו עדין</button>
-                    <button type="button" (click)="theme({logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
+                    <button type="button" (click)="theme({heroAlign:'right',logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
                   </div>
                 }
-                <p>הגוף המגייס, האישורים ואמצעי התשלום מגיעים מהגדרות הארגון.</p>
+                <h3>צבעים ופונטים</h3>
+                @for (item of palette; track item[0]) {
+                  @if(item[0]!=='cta'){<label>{{item[1]}}<span class="check"><input type="color" [ngModel]="config[item[0]]" (ngModelChange)="setOption(item[0],$event)">{{config[item[0]]}}</span></label>}
+                }
+                <label>פונט כותרות<select [ngModel]="config.heading" (ngModelChange)="theme({heading:$event})">@for (font of headings;track font){<option>{{font}}</option>}</select></label>
+                <label>פונט טקסט וכפתורים<select [ngModel]="config.body" (ngModelChange)="theme({body:$event})">@for (font of bodies;track font){<option>{{font}}</option>}</select></label>
+                <button (click)="resetTheme()"><app-icon name="refresh"/>חזרה לעיצוב המקורי</button>
               }
               @case ('story') {
                 <h3>סיפור ומדיה</h3>
@@ -146,22 +152,22 @@
                   </label>
                 }</div>
                 <label>כותרת הסיפור<input [ngModel]="story.heading" (ngModelChange)="edit({},{story:{heading:$event}})"></label>
-                @for (block of blocks; track blockKey(block, $index)) {
-                  @if (block.type === 'text' || block.type === 'image' || block.type === 'video') {
-                    <section class="story-item">
-                      @if (block.type === 'text') {
-                        <app-rich-text-editor [disabled]="busy" [ngModel]="block.value"
-                          (ngModelChange)="updateBlock(block,$event)" />
-                      } @else if (block.type === 'image') {
-                        <img [src]="block.value" alt="תמונה בסיפור">
-                      } @else { <span>סרטון הקמפיין</span> }
-                      <button (click)="updateBlock(block,null)"><app-icon name="trash"/>הסרת מקטע</button>
-                    </section>
-                  }
+                @if(intro;as block){
+                  <app-rich-text-editor [disabled]="busy" [ngModel]="block.value" (ngModelChange)="updateBlock(block,$event)"/>
+                } @else {<button (click)="addBlock('text')">הוספת פסקת פתיחה</button>}
+                <button (click)="advanced=true">פתיחת עורך סיפור מתקדם</button>
+                @for(block of blocks;track blockKey(block,$index)){
+                  <small>{{$index+1}} · {{block.type==='text'?'טקסט':block.type==='image'?'תמונה':block.type==='video'?'וידאו':block.type==='gallery'?'סליידר תמונות':'מקטע תוכן'}}</small>
                 }
-                <button (click)="addBlock('text')"><app-icon name="plus"/>הוספת טקסט</button>
                 <label>תמונה בסיפור<input type="file" #storyImage accept="image/jpeg,image/png,image/webp" (change)="upload(storyImage,'storyImage')"></label>
                 <label>סרטון הקמפיין<input type="file" #video accept="video/mp4,video/webm" (change)="upload(video,'video')"></label>
+                <h3>שאלות נפוצות</h3>
+                @for(q of config.faq; track q.id){
+                  <label>שאלה<input [ngModel]="q.question" (ngModelChange)="question(q.id,{question:$event})"></label>
+                  <label>תשובה<textarea rows="3" [ngModel]="q.answer" (ngModelChange)="question(q.id,{answer:$event})"></textarea></label>
+                  <button (click)="question(q.id)"><app-icon name="trash"/>הסרת שאלה</button>
+                }
+                <button (click)="addQuestion()"><app-icon name="plus"/>שאלה חדשה</button>
               }
               @case ('campaign') {
                 <h3>יעד ותרומה</h3>
@@ -173,6 +179,9 @@
                 @if (d.campaignLifecycle !== 'ongoing') {
                   <label>תאריך סיום<input type="date" [min]="d.startDate" [ngModel]="d.endDate" (ngModelChange)="setEnd($event)"></label>
                 }
+                <button (click)="restoreAmounts()">שחזור סכומי ברירת המחדל</button>
+                <label class="check"><input type="checkbox" [ngModel]="d.allowMonthlyDonation" (ngModelChange)="edit({allowMonthlyDonation:$event})">אפשר תרומה חודשית</label>
+                <label>צבע כפתור תרומה<input type="color" [ngModel]="config.cta" (ngModelChange)="theme({cta:$event})"></label>
                 <h3>סכומי תרומה מוצעים</h3>
                 <label class="check"><input type="checkbox" [ngModel]="d.enableSuggestedAmounts" (ngModelChange)="edit({enableSuggestedAmounts:$event})">הצגת סכומים חד־פעמיים</label>
                 @for (group of amountGroups; track group.key) {
@@ -201,10 +210,22 @@
                 @if(d.id){<a [routerLink]="['/campaigns',d.id,'donation']">הגדרות תרומה וסכומים</a>}
               }
               @case ('rewards') {
-                <h3>תשורות</h3>
+                <label class="check"><input type="checkbox" [ngModel]="d.offeringsEnabled" (ngModelChange)="edit({offeringsEnabled:$event})">הצגת תשורות</label>
+                @for(row of d.offerings;track row.id;let i=$index){
+                  <section class="story-item"><strong>{{row.title}}</strong> · ₪{{row.minimumAmount}}
+                    <div class="pair"><button (click)="rewardIndex=i">עריכה</button><button (click)="removeReward(i)">הסרה</button></div>
+                  </section>
+                } @empty {<p>אין תשורות בקמפיין. אפשר לדלג על השלב הזה.</p>}
+                <button (click)="rewardIndex=-1">הוספת תשורה</button>
                 @if(d.id){<a [routerLink]="['/campaigns',d.id,'rewards']">ניהול תשורות ומלאי</a>}
               }
               @case ('community') {
+                <label class="check"><input type="checkbox" [ngModel]="joinEnabled" (ngModelChange)="setJoin($event)">קמפיין עם שגרירים</label>
+                @if(joinEnabled){<label class="check"><input type="checkbox" [ngModel]="showJoin" (ngModelChange)="setJoin($event,true)">הצגת כפתור הצטרפות לציבור</label>}
+                @if (d.id && joinEnabled) {
+                  <button (click)="previewPerson()" [disabled]="loadingPeople">{{peopleError?'ניסיון חוזר':'תצוגת דף שגריר'}}</button>
+                  @if(people.length){<label>שגריר לתצוגה<select [(ngModel)]="ambassador">@for(person of people;track person.id){<option [ngValue]="person">{{person.fullName}}</option>}</select></label>}
+                }
                 <h3>קהילה ועדכונים</h3>
                 @if(d.id){
                   <a [routerLink]="['/campaigns',d.id,'updates']">עדכוני הקמפיין</a>
@@ -212,31 +233,43 @@
                   <a [routerLink]="['/campaigns',d.id,'donors']">תומכים</a>
                 }
               }
-              @case ('faq') {
-                <h3>שאלות נפוצות</h3>
-                @for(q of config.faq; track q.id){
-                  <label>שאלה<input [ngModel]="q.question" (ngModelChange)="question(q.id,{question:$event})"></label>
-                  <label>תשובה<textarea rows="3" [ngModel]="q.answer" (ngModelChange)="question(q.id,{answer:$event})"></textarea></label>
-                  <button (click)="question(q.id)"><app-icon name="trash"/>הסרת שאלה</button>
-                }
-                <button (click)="addQuestion()"><app-icon name="plus"/>שאלה חדשה</button>
-              }
-              @case ('theme') {
-                <h3>צבעים ופונטים</h3>
-                @for (item of palette; track item[0]) {
-                  <label>{{item[1]}}<span class="check"><input type="color" [ngModel]="config[item[0]]" (ngModelChange)="setOption(item[0],$event)">{{config[item[0]]}}</span></label>
-                }
-                <label>פונט כותרות<select [ngModel]="config.heading" (ngModelChange)="theme({heading:$event})">@for (font of headings;track font){<option>{{font}}</option>}</select></label>
-                <label>פונט טקסט וכפתורים<select [ngModel]="config.body" (ngModelChange)="theme({body:$event})">@for (font of bodies;track font){<option>{{font}}</option>}</select></label>
-                <button (click)="resetTheme()"><app-icon name="refresh"/>חזרה לעיצוב המקורי</button>
+              @case ('review'){
+                @if(busy){<p>בודקים את נתוני הקמפיין…</p>}
+                @else if(checks){
+                  @for(check of checks;track check.id){
+                    <div class="readiness"><strong>{{check.label}}</strong>
+                      @if(check.complete){<span>תקין</span>}
+                      @else {<small>{{check.detail}}</small>
+                        @if(check.action && check.action!=='organization'){<button (click)="fix(check)">{{check.id==='saved'?'שמירת טיוטה':'מעבר לתיקון'}}</button>}
+                      }
+                    </div>
+                  }
+                  <button class="primary" [disabled]="missing.length>0 || !d.id || (d.publishedAt ? !dirty : dirty)" (click)="publish()">{{d.publishedAt?'פרסום שינויים':'פרסום הקמפיין'}}</button>
+                } @else {<p>{{message}}</p>}
               }
             }
             @if(!d.id && (area==='campaign'||area==='rewards'||area==='community')){<p>גישה לניהול הקמפיין תיפתח לאחר שמירת הטיוטה.</p>}
             @if(d.id){<a [routerLink]="['/campaigns',d.id,'dashboard']">ניהול הקמפיין</a>}
           </fieldset>
+          <div class="steps"><button [disabled]="step===0" (click)="go(groups[step-1][0])">הקודם</button>
+            <small>אפשר לעבור לכל שלב</small>
+            <button class="primary" (click)="go(step===6?'review':groups[step+1][0])">{{step===6?'בדיקת מוכנות':'הבא ←'}}</button>
+          </div>
         </aside>
       }
       <section class="stage">
+        <section class="tools">
+          <strong>תצוגה חיה</strong>
+      <div class="switch">
+        <button [attr.aria-pressed]="device==='desktop'" (click)="device='desktop'; zoom=null">דסקטופ</button>
+        <button [attr.aria-pressed]="device==='mobile'" (click)="device='mobile'; zoom=null">מובייל</button>
+      </div>
+          <div class="switch">
+            <button [attr.aria-pressed]="!ambassador" (click)="ambassador=null">קמפיין</button>
+            <button [attr.aria-pressed]="!!ambassador" [disabled]="!d.id || !joinEnabled || loadingPeople" (click)="previewPerson()">דף שגריר</button>
+          </div>
+      <button [attr.aria-pressed]="donor" (click)="donor=!donor"><app-icon name="eye"/>{{donor?'חזרה לעריכה':'מצב תורם'}}</button>
+        </section>
         <div class="caption">תצוגת קמפיין חיה <bdi>{{width}} × {{height}} px</bdi>
           <div class="zoom" dir="ltr">
             <button aria-label="הקטנה" (click)="resize(-10)" [disabled]="percent<=15">−</button>
@@ -249,30 +282,47 @@
             @if (device==='desktop') {<div class="browser" dir="ltr">● ● ●　 HAMONYM / Campaign preview</div>}
           <div class="screen" [class.phone]="device==='mobile'" [style.zoom]="scale" [style.height.px]="height">
             <app-simple-studio-public-page [draft]="d" [mvpDevice]="device" [mvpEdit]="!donor" [mvpReplay]="replay"
-              (mvpSelect)="area=$event" [frozenComparison]="true"/>
+              [ambassador]="ambassador" [ambassadorId]="ambassador?.id" (mvpSelect)="go($event)" [frozenComparison]="true"/>
           </div></div>
         </div>
       </section>
     </div>
+    @if(advanced || rewardIndex!==null){
+      <div class="publish-shade"></div>
+      <section role="dialog" aria-modal="true" class="publish" [class.wide]="advanced" (keydown.escape)="advanced=false;rewardIndex=null" tabindex="0">
+        @if(advanced){
+          <div class="steps"><h2>עורך סיפור מתקדם</h2><button [disabled]="busy" (click)="advanced=false">סיום עריכה</button></div>
+          <fieldset [disabled]="busy">
+            @for(block of blocks;track blockKey(block,$index);let i=$index){
+              <section class="story-item">
+                <div class="check"><b>מקטע {{i+1}}</b>
+                  <button [disabled]="$first" (click)="moveBlock(i,-1)">למעלה</button>
+                  <button [disabled]="$last" (click)="moveBlock(i,1)">למטה</button>
+                  <button (click)="updateBlock(block,null)">הסרה</button>
+                </div>
+                @if(block.type==='text'){
+                  <app-rich-text-editor [disabled]="busy" [ngModel]="block.value" (ngModelChange)="updateBlock(block,$event)"/>
+                } @else if(block.type==='image'||block.type==='video'){
+                  @if(block.type==='image'){<img [src]="block.value" alt="תמונה בסיפור">}
+                  @else {<video controls [src]="block.value"></video>}
+                  <label>החלפת מדיה<input type="file" #replace [accept]="block.type==='video'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp'" (change)="replaceMedia(replace,block)"></label>
+                } @else if(block.type==='gallery'){
+                  <h3>תמונות בסיפור</h3>
+                  @for(src of galleryImages(block);track $index){<img [src]="src" alt=""><button (click)="removeSlide(block,$index)">הסרת תמונה</button>}
+                  <label>הוספת תמונות<input type="file" #slides multiple accept="image/jpeg,image/png,image/webp" (change)="replaceMedia(slides,block)"></label>
+                } @else {<p>מקטע קיים מסוג {{block.type}}</p>}
+              </section>
+            }
+                <button (click)="addBlock('text')"><app-icon name="plus"/>הוספת טקסט</button>
+                <label>תמונה בסיפור<input type="file" #storyImage accept="image/jpeg,image/png,image/webp" (change)="upload(storyImage,'storyImage')"></label>
+                <label>סרטון הקמפיין<input type="file" #video accept="video/mp4,video/webm" (change)="upload(video,'video')"></label>
+            <button (click)="addGallery()">הוספת סליידר תמונות</button>
+          </fieldset>
+        } @else {
+          <ham-guided-reward [rows]="d.offerings" [selected]="d.offerings[rewardIndex!]" (cancel)="rewardIndex=null" (applied)="edit({offerings:$event});rewardIndex=null"/>
+        }
+      </section>
+    }
   }
-  @if (checks) {
-    <div class="publish-shade" (click)="checks=null"></div>
-    <section class="publish" role="dialog" aria-modal="true" aria-labelledby="mvp-publish" (keydown.escape)="checks=null">
-      <h2 id="mvp-publish">פרסום הקמפיין</h2>
-      @if (missing.length) {
-        <p>לפני הפרסום יש להשלים:</p>
-        <ul>@for (check of missing; track check.id) {
-          <li><strong>{{check.label}}</strong> · {{check.detail}}
-            @if (check.action !== 'organization') {<button type="button" (click)="fix(check)">תיקון</button>}</li>
-        }</ul>
-      } @else {
-        <p>הקמפיין יפורסם בכתובת <bdi dir="ltr">@for (part of displayUrl(fullUrl); track $index) {<bdi>{{part}}</bdi>}</bdi>. לאחר הפרסום לא ניתן לשנות את הכתובת.</p>
-      }
-      <div class="pair">
-        <button type="button" (click)="checks=null">ביטול</button>
-        <button type="button" class="primary" [disabled]="publishing || missing.length" (click)="publish()">{{publishing ? 'מפרסם…' : 'פרסום'}}</button>
-      </div>
-    </section>
-  }
-  <footer role="status">{{message}} <span>תצוגה מקדימה · ללא חיוב</span></footer>
+  <footer role="status">{{message}} @if(draft?.publishedAt && dirty){<span>השינויים זמניים עד פרסום מפורש</span>} <span>תצוגה מקדימה · ללא חיוב</span></footer>
 </main>

@@ -1,3 +1,4 @@
+import { STUDIO_CHECKOUT } from '../../studio-checkout';
 import { STUDIO_PUBLIC_ACTIONS } from '../../studio-public-actions';
 import { DonationPayload } from '../../../services/donation.service';
 import { ApplicationRef, ComponentRef, DestroyRef, EnvironmentInjector, Injectable, Type, createComponent, effect, inject, untracked } from '@angular/core';
@@ -30,6 +31,7 @@ export class CampaignCartService {
   private readonly injector = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platform=inject(STUDIO_PUBLIC_ACTIONS,{optional:true});
+  private readonly checkoutHost = inject(STUDIO_CHECKOUT,{optional:true});
   private started = false;
   private dialog?: ComponentRef<CartDialogComponent>;
 
@@ -49,14 +51,15 @@ export class CampaignCartService {
     this.started = true;
     this.store.loadSeed();
     this.attach(CartToastComponent, document.body);
-    const onClick = (e: MouseEvent) => this.onClick(e);
+    const onClick = (e: Event) => { if (e instanceof MouseEvent) this.onClick(e); };
     const onChange = (e: Event) => this.onChange(e);
-    studioListen(document, 'click', onClick, true);
+    const clickTarget = this.checkoutHost?.guided && this.checkoutHost.preview ? window : document;
+    studioListen(clickTarget, 'click', onClick, true);
     studioListen(document, 'change', onChange);
     this.destroyRef.onDestroy(() => {
       this.destroyRef_(this.dialog);
       this.dialog = undefined;
-      document.removeEventListener('click', onClick, true);
+      clickTarget.removeEventListener('click', onClick, true);
       document.removeEventListener('change', onChange);
     });
     this.publishBridge();
@@ -77,7 +80,14 @@ export class CampaignCartService {
   }
 
   openMobileDonation(): void {
-    this.openDrawer(false, !this.store.entries().length);
+    if (this.checkoutHost?.guided) {
+      if (this.platform?.blockEndedDonation?.()) return;
+      if (!this.checkoutHost.guided.amountAllowed()) {
+        if (this.store.entries().length) this.open();
+        return;
+      }
+    }
+    this.openDrawer(false, !!this.checkoutHost?.guided || !this.store.entries().length);
   }
 
   private openDrawer(checkout: boolean, chooseAmount: boolean, donor?: DonationPayload['donor'],
@@ -132,6 +142,10 @@ export class CampaignCartService {
     const input = (e.target as Element | null)?.closest?.('.donation-box [data-donation-custom-input]');
     if (input?.closest('[data-ambassador-donation-drawer]')) return;
     const box = input?.closest('.donation-box');
+    if (this.checkoutHost?.guided && this.checkoutHost.preview && !this.checkoutHost.guided.edit() && input && box) {
+      if (!this.platform?.blockEndedDonation?.()) this.store.setCustomAmount(Number((input as HTMLInputElement).value.replace(/[₪,\s]/g,'')));
+      return;
+    }
     if (DonationBoxComponent.of(box)?.linked) return;
     if (box && this.platform?.blockEndedDonation?.()) return;
     if (box?.querySelector('[data-donation-other].donation-selected,[data-donation-other].is-chosen')) this.store.addDonation(box);
@@ -152,9 +166,20 @@ export class CampaignCartService {
     }
     // A trigger rendered by the legacy header (the Angular button handles its own click).
     if (b.hasAttribute('data-ham-cart-trigger') && !b.closest('ham-cart-header-button')) { stop(); this.open(false); return; }
+    if(b.hasAttribute('data-donation-other') && this.checkoutHost?.preview && this.checkoutHost.guided && !this.checkoutHost.guided.edit()){
+      stop();
+      DonationBoxComponent.of(b.closest('.donation-box'))?.showEntry(true);
+      return;
+    }
     if (b.hasAttribute('data-donation-choice')) {
       const box = b.closest('.donation-box');
       if (!box) return;
+      if(this.checkoutHost?.guided && this.checkoutHost.preview && !this.checkoutHost.guided.edit()){
+        const key=b.dataset['donationChoice'] ?? '';
+        stop();
+        if(this.store.amountKey()===key)this.store.removeSelectedDonation();else this.store.addPreset(key);
+        return;
+      }
       if (DonationBoxComponent.of(box)?.linked) return; // Handled once by the public page.
       // v4.53: the box renders the choice (it was written into its buttons).
       DonationBoxComponent.of(box)?.choose(b.dataset['donationChoice'] ?? '');
@@ -177,6 +202,10 @@ export class CampaignCartService {
     if (b.hasAttribute('data-donation-continue')) {
       const box = b.closest('.donation-box');
       const component = DonationBoxComponent.of(box);
+      if (this.checkoutHost?.guided) {
+        if (!this.checkoutHost.guided.edit()) { stop(); this.openMobileDonation(); }
+        return;
+      }
       if (component?.linked ? component.canContinue() : this.store.addDonation(box)) this.open(false);
       stop();
       return;

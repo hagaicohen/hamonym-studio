@@ -704,3 +704,27 @@ test('R2: explicit single cover edits preserve old slides and empty lists surviv
     await assert.rejects(f.save(patch),/Invalid campaign/);
   }
 });
+
+test('MVP-STUDIO-04: guided hero options stay bounded and keep earlier alignment when unset',()=>{
+  assert.equal(design().heroAlign,undefined);
+  const cfg=design({focus:110,shade:2,heroAlign:'center'});
+  assert.deepEqual([cfg.focus,cfg.shade,cfg.heroAlign],[100,10,'center']);
+  assert.equal(gadiDesign(withDesign(fresh(),cfg)).heroAlign,'center');
+});
+test('MVP-STUDIO-04: explicit reward editing checks stock snapshot and rejects duplicates',async()=>{
+  let payload;
+  const api=campaignClient({patch:(url,body)=>{payload=body;return require('rxjs').EMPTY;}});
+  const base={...fresh(),id:'draft',offerings:[],offeringsEnabled:true,updatedAt:'2026-01-01T00:00:00Z'};
+  const gift={id:'gift',title:'Reward',description:'',minimumAmount:150,stock:8,imageUrl:null};
+  const patch=rows=>api.saveMvpDraft({...base,offerings:rows},base,true);
+  const apply=f=>f.service.updateCampaign({userId:'owner',campaignId:'draft',data:payload});
+  patch([gift]);
+  const ok=transactionFixture({rewards:[]});
+  await apply(ok);
+  assert.equal(ok.writes.length,1);
+  await assert.rejects(apply(transactionFixture({rewards:[gift]})),{status:409});
+  patch([gift,gift]);
+  await assert.rejects(apply(transactionFixture()),/Invalid campaign amounts/);
+  patch([{...gift,stock:-1}]);
+  await assert.rejects(apply(transactionFixture()),/Invalid campaign amounts/);
+});

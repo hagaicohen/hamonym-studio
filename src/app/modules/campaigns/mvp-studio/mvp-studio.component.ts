@@ -1,5 +1,6 @@
 import { Component, ElementRef, ViewChild, signal, HostListener, inject, OnInit, OnDestroy } from '@angular/core';
 import { canPrepareCampaign } from '../pages/campaign-creation-entry/creation-flow';
+import { GuidedRewardComponent } from './guided-reward.component';
 import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CurrentContextService } from '../../../core/services/current-context.service';
 import { EntitiesService } from '../../../core/services/entities.service';
 import { UploadService } from '../../../core/services/upload.service';
+import { Ambassador, AmbassadorService } from '../services/ambassador.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { SimpleStudioPublicPageComponent } from '../simple-studio/simple-studio-public-page.component';
@@ -26,7 +28,7 @@ import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, 
 
 @Component({
   standalone: true,
-  imports: [FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, RichTextEditorComponent],
+  imports: [GuidedRewardComponent, FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, RichTextEditorComponent],
   providers: [CampaignStudioStateService, CampaignApiService],
   templateUrl: './mvp-studio.component.html',
   styleUrl: './mvp-studio.component.css',
@@ -67,11 +69,88 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
 
   draft?: CampaignDraft;
   config!: GadiDesign;
-  readonly groups: [Area,string][] = [['hero','פרטי הקמפיין'],['story','סיפור ומדיה'],['campaign','יעד ותרומה'],
-    ['rewards','תשורות'],['community','קהילה ועדכונים'],['faq','שאלות נפוצות'],['theme','צבעים ופונטים']];
+  readonly groups: [Area,string,string,string][] = [
+    ['details','פרטים','פרטי הקמפיין','מה מגייסים, מי הגוף המגייס ואיך מגיעים לקמפיין.'],
+    ['hero','HERO ומיתוג','תמונת פתיחה ומיתוג','ערכו את התוכן ואת המראה באותו מקום.'],
+    ['campaign','גיוס','הגדרות הגיוס','יעד, תקופה וסכומים שיוצעו לתורמים.'],
+    ['story','סיפור','סיפור הקמפיין','הסבירו את המטרה שלכם. שלבו תוכן ומדיה.'],
+    ['rewards','תשורות','תשורות לתורמים','אפשר להוסיף תשורות או להמשיך בלעדיהן.'],
+    ['community','שגרירים','שגרירות וקידום','הגדירו הצטרפות וצפו בדף שגריר אישי.'],
+    ['review','בדיקה ופרסום','בדיקה ופרסום','אפשר לחזור לכל שלב. הפרסום מותנה במוכנות.']
+  ];
+  get step() { return this.groups.findIndex(group=>group[0]===this.area); }
+  go(area:Area) {
+    if(this.area===area && !this.donor && area!=='review')return;
+    this.donor=false;
+    this.area = area==='faq'?'story':area==='theme'?'hero':area;
+    this.checks=null;
+    if (area==='review') void this.review();
+  }
+  private readonly ambassadors=inject(AmbassadorService);
+  ambassador:Ambassador|null=null;
+  people:Ambassador[]=[];
+  loadingPeople=false;
+  peopleError=false;
+  async previewPerson(){
+    const d=this.draft;
+    if (!d?.id || this.loadingPeople) return;
+    this.loadingPeople=true;
+    this.peopleError=false;
+    try {
+      const rows=await firstValueFrom(this.ambassadors.list(d.id));
+      if (!this.destroyed && this.draft?.id===d.id) {
+        this.people=rows.filter(a=>a.status==='active' && a.campaignId===d.id && a.slug);
+        this.ambassador=this.people[0] ?? null;
+        if (!this.ambassador) this.message='אין שגריר פעיל לתצוגה בקמפיין הזה.';
+      }
+    } catch { this.peopleError=true;this.message='טעינת השגרירים נכשלה. אפשר לנסות שוב.'; }
+    finally {this.loadingPeople=false;}
+  }
+  get showJoin() { return (this.draft!.layout.simpleStudio!['management'] as any).modules.ambassadors.showJoin!==false; }
+  get joinEnabled() { return (this.draft!.layout.simpleStudio!['management'] as any).modules.ambassadors.enabled!==false; }
+  setJoin(enabled:boolean,visibilityOnly=false) {
+    this.edit({});
+    const doc=this.draft!.layout.simpleStudio!;
+    const management=doc['management'] as any;
+    doc['management']={...management,modules:{...management.modules,ambassadors:{...management.modules.ambassadors,...(visibilityOnly?{showJoin:enabled}:{enabled})}}};
+    if(!visibilityOnly && !enabled)this.ambassador=null;
+  }
+  restoreAmounts(){
+    const defaults=this.state.draft;
+    for(const {key} of this.amountGroups) this.amountInputs[key]=[...defaults[key]];
+    this.edit({suggestedAmounts:[...defaults.suggestedAmounts],monthlyAmounts:[...defaults.monthlyAmounts]});
+  }
+  rewardIndex:number|null=null;
+  removeReward(index:number){
+    if(confirm('להסיר את התשורה מהקמפיין?')) this.edit({offerings:this.draft!.offerings.filter((_,i)=>i!==index)});
+  }
+  advanced=false;
+  get intro(){return this.blocks.find(block=>block.type==='text');}
+  moveBlock(index:number,delta:number){
+    const blocks=[...this.blocks], next=index+delta;
+    if(next<0 || next>=blocks.length)return;
+    [blocks[index],blocks[next]]=[blocks[next],blocks[index]];
+    this.edit({},{story:{blocks}});
+  }
+  galleryImages(block:StoryBlock):string[]{return Array.isArray(block['images']) ? block['images'] : [];}
+  updateMedia(block:StoryBlock,change:Partial<StoryBlock>){
+    this.edit({},{story:{blocks:this.blocks.map(item=>item===block?{...item,...change}:item)}});
+  }
+  removeSlide(block:StoryBlock,i:number){this.updateMedia(block,{images:this.galleryImages(block).filter((_,n)=>n!==i)});}
+  async replaceMedia(input:HTMLInputElement,block:StoryBlock){
+    const files=Array.from(input.files??[]);
+    input.value='';
+    if(!files.length||this.busy)return;
+    this.busy=true;
+    try{
+      const urls=await Promise.all(files.map(file=>firstValueFrom(this.uploads.upload(file,'campaigns'))));
+      if(!this.destroyed)this.updateMedia(block,block.type==='gallery'?{images:[...this.galleryImages(block),...urls]}:{value:urls[0]});
+    }catch{this.message='העלאת המדיה נכשלה. התוכן הקודם נשמר.';}
+    finally{this.busy=false;}
+  }
+  addGallery(){this.edit({},{story:{blocks:[...this.blocks,{id:crypto.randomUUID(),type:'gallery',galleryStyle:'slideshow',images:[]}]}});}
   readonly alignments = alignments;
   readonly logoSizeLimit = logoSizeLimit;
-  readonly icons = ['image','file','chart','gift','users','message','palette'] as const;
   readonly labels = { right:'ימין', left:'שמאל', justify:'שני הצדדים', center:'מרכז' };
   readonly headings = headings;
   readonly bodies = bodies;
@@ -92,7 +171,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   copied = false;
   publishing = false;
   checks: PublicationCheck[] | null = null;
-  area: Area = 'hero';
+  area: Area = 'details';
   device: 'desktop'|'mobile' = 'desktop';
   donor = false;
   replay = 0;
@@ -110,7 +189,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
           return;
         }
         this.load(campaign);
-        if (this.route.snapshot.queryParamMap.has('publish') && campaign.status === 'draft') void this.openPublish();
+        if (this.route.snapshot.queryParamMap.has('publish') && campaign.status === 'draft') this.go('review');
       } else {
         const active = this.context.active();
         if (active?.role !== 'entity-manager' || !active.context?.id) {
@@ -135,6 +214,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
 
   private load(draft: CampaignDraft) {
     this.draft = this.base = draft;
+    this.checks=null;
     this.goalInput = draft.targetAmount ?? 0;
     for (const {key} of this.amountGroups) this.amountInputs[key] = (draft[key] ?? []).map(Number);
     this.config = gadiDesign(draft)!;
@@ -239,27 +319,32 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     catch { this.message = 'ההעתקה נכשלה. אפשר לסמן את הכתובת ולהעתיק ידנית.'; }
   }
 
-  async openPublish() {
-    const d = this.base;
-    if (!d?.id || d.status !== 'draft') return;
-    if (this.dirty) { this.message = 'יש לשמור את השינויים לפני הפרסום.'; return; }
-    this.busy = true;
+  async review() {
+    const d=this.draft;
+    if (!d || this.busy || this.publishing) return;
+    this.busy=true;
+    this.checks=null;
     try {
-      const entity = await firstValueFrom(this.entities.getEntityById(d.entityId!));
-      if (!this.destroyed) this.checks = this.publisher.checks(d, entity);
-    } catch { this.message = 'בדיקת מוכנות הפרסום נכשלה. יש לנסות שוב.'; }
-    finally { this.busy = false; }
+      const entity=await firstValueFrom(this.entities.getEntityById(d.entityId!));
+      if(this.destroyed || this.draft!==d || this.area!=='review')return;
+      this.checks=this.publisher.checks(d,entity)
+        .filter(item=>!d.publishedAt || item.id!=='saved')
+        .map(item=>item.id==='saved' && this.dirty ? {...item,complete:false,detail:'יש לשמור את הטיוטה לפני הפרסום.'}:item);
+      if(this.config.faq.some(q=>!q.question.trim()||!q.answer.trim()))
+        this.checks.push({id:'faq',label:'שאלות נפוצות',required:true,complete:false,detail:'השלימו או הסירו שאלה חלקית.',action:'settings'});
+    } catch {this.message='בדיקת המוכנות נכשלה. יש לנסות שוב.';}
+    finally { this.busy=false; }
   }
   get missing() { return (this.checks ?? []).filter(check => check.required && !check.complete); }
   fix(check: PublicationCheck) {
-    this.checks = null;
-    if (check.id === 'target' || check.id === 'dates') this.area = 'campaign';
-    else if (check.action === 'save') { if (check.id === 'saved') void this.save(); else this.area = 'hero'; }
-    else if (check.action !== 'organization') this.area = 'hero';
+    if(check.id==='saved'){void this.save();return;}
+    this.go(check.id==='target'||check.id==='dates'?'campaign':check.id==='hero'?'hero':check.id==='faq'?'story':'details');
   }
   async publish() {
     const id = this.base?.id;
-    if (!id || this.publishing || this.missing.length) return;
+    if (!id || this.busy || this.publishing || !this.checks || this.missing.length || this.area!=='review') return;
+    if (this.base.publishedAt) { if(this.dirty) await this.save(true); return; }
+    if (this.dirty) return;
     this.publishing = true;
     this.message = 'מפרסם…';
     try {
@@ -268,6 +353,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       if (this.destroyed) return;
       this.checks = null;
       this.load(campaign);
+      this.go('details');
       this.message = 'הקמפיין פורסם';
     } catch (error) {
       this.message = error instanceof Error && error.message ? error.message : 'הפרסום נכשל. הקמפיין נשאר טיוטה.';
@@ -292,6 +378,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
 
   setGoal(value: number | null) {
+    if(value===null && !this.draft?.publishedAt) value=0;
     this.goalInput = value;
     if (value == null || !this.validMoney(value, 0)) { this.dirty = true; return; }
     this.edit({targetAmount:value},{stats:{goal:value}});
@@ -336,11 +423,12 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     finally { this.busy = false; }
   }
   reset() {
-    if (confirm('לבטל את השינויים מאז השמירה האחרונה?')) this.load(this.base);
+    if (confirm('לבטל את השינויים מאז השמירה האחרונה?')) {this.load(this.base);this.go('details');}
   }
-  async save() {
+  async save(publishChanges=false) {
     const d = this.draft;
-    if (!d || this.busy || !canEditGadi(d)) return;
+    if (!d || this.busy || this.publishing || !canEditGadi(d)) return;
+    if(d.publishedAt && (!publishChanges || this.area!=='review' || !this.checks || this.missing.length)) return;
     if (!d.id) {
       const selected = this.context.active();
       if (selected?.role !== 'entity-manager' || !d.entityId || selected.context?.id !== d.entityId) {
@@ -354,11 +442,6 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       this.message = 'יש לתקן את היעד או את סכומי התרומה לפני השמירה.';
       return;
     }
-    if (!d.title.trim() || !Number.isFinite(d.targetAmount) || d.targetAmount < 0 ||
-      this.config.faq.some(q => !q.question.trim() || !q.answer.trim())) {
-      this.message = 'יש לבדוק את הכותרת, היעד ושדות השאלות והתשובות.';
-      return;
-    }
     const datesChanged = !d.id || d.startDate !== this.base.startDate || d.endDate !== this.base.endDate ||
       d.campaignLifecycle !== this.base.campaignLifecycle;
     if (datesChanged && d.startDate && d.endDate && d.endDate < d.startDate) {
@@ -368,32 +451,34 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     }
     if (d.slug !== (this.base.slug ?? '') && d.slug) {
       clearTimeout(this.slugTimer);
-      if (!availableSlugFormat(d.slug)) { this.slugState = 'invalid'; this.area = 'hero'; this.message = 'כתובת הקמפיין אינה תקינה.'; return; }
+      if (!availableSlugFormat(d.slug)) { this.slugState = 'invalid'; this.area = 'details'; this.message = 'כתובת הקמפיין אינה תקינה.'; return; }
       this.slugState = 'checking';
       this.busy = true;
       const available = await this.checkSlug(d.slug);
       this.busy = false;
       if (this.destroyed) return;
       if (!available || this.draft !== d) {
-        this.area = 'hero';
+        this.area = 'details';
         this.message = !available && (this.slugState as string) === 'taken' ? 'כתובת הקמפיין כבר בשימוש. יש לבחור כתובת אחרת.' : 'לא ניתן לאמת את כתובת הקמפיין. השינויים לא נשמרו.';
         return;
       }
     }
-    if (d.publishedAt && !confirm('השינויים יישמרו ישירות בקמפיין שכבר פורסם. להמשיך?')) return;
+    if (d.publishedAt && !confirm('לפרסם את השינויים בדף הקמפיין עכשיו?')) return;
     this.busy = true;
     this.message = 'שומר שינויים…';
     try {
-      const saved = await firstValueFrom(d.id ? this.api.saveMvpDraft(d, this.base) : this.api.create(d.entityId!,d));
+      const saved = await firstValueFrom(d.id ? this.api.saveMvpDraft(d, this.base, d.offerings!==this.base.offerings || d.offeringsEnabled!==this.base.offeringsEnabled) : this.api.create(d.entityId!,d));
       if (this.destroyed) return;
       if (!saved.id || (d.id && d.id !== saved.id) || saved.status !== d.status || !canEditGadi(saved)) throw new Error();
       this.load({ ...saved, entityName: d.entityName, entityLogo: d.entityLogo });
+      this.checks=null;
+      if (d.publishedAt) {this.go('details'); this.message='השינויים פורסמו';}
       if (!d.id) this.location.replaceState('/mvp-studio/' + saved.id);
     } catch (error) {
       const failure = error as {status?:number;error?:{error?:string}};
       if (failure.status === 409 && failure.error?.error === 'כתובת הקמפיין כבר קיימת') {
         this.slugState = 'taken';
-        this.area = 'hero';
+        this.area = 'details';
         this.message = 'כתובת הקמפיין כבר בשימוש. יש לבחור כתובת אחרת ולשמור שוב.';
         return;
       }
@@ -401,6 +486,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
         ? 'הקמפיין השתנה במקביל. השינויים לא נשלחו מחדש. יש לטעון את הגרסה העדכנית.'
         : 'השמירה נכשלה. השינויים נשארו בעורך.';
     } finally { this.busy = false; }
+    if(this.area==='review' && !this.dirty) await this.review();
   }
   canLeave() { return !this.busy && (!this.dirty || confirm('לצאת ללא שמירת השינויים?')); }
   @HostListener('window:beforeunload', ['$event'])

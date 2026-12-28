@@ -9,6 +9,16 @@ export type StudioPaymentSession = DonationResult & { campaignId: string };
 export interface StudioCheckout {
   currency?: DonationPayload['currency'];
   preview?: boolean;
+  guided?: {
+    draft(): import('../services/campaign-studio-state.service').CampaignDraft;
+    amountAllowed(): boolean;
+    monthlyAllowed(): boolean;
+    monthly(): boolean;
+    setMonthly(value:boolean): void;
+    selectMonthly(price:number,custom:boolean):void;
+    ambassadorName():string|undefined;
+    edit():boolean;
+  };
   availability?(): import('../shared/payment-marks.component').PaymentAvailability;
   enabled?(): boolean;
   showCardcomTrust?(): boolean;
