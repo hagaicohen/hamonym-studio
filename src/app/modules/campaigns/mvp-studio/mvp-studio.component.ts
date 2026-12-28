@@ -14,7 +14,7 @@ import { UploadService } from '../../../core/services/upload.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
 import { SimpleStudioPublicPageComponent } from '../simple-studio/simple-studio-public-page.component';
-import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, logoSizeLimit, newGadiDraft, withDesign } from './gadi-template';
+import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
 
 @Component({
   standalone: true,
@@ -112,6 +112,15 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
 
   get content() { return this.draft!.layout.simpleStudio!['content'] as Record<string, any>; }
+  get managerProfile() { return storyManager(this.content['campaignInfo']); }
+
+  editManager(change: Partial<ReturnType<typeof storyManager>>) {
+    const management = this.draft!.layout.simpleStudio!['management'] as {managerRevision?: string};
+    const profile = { ...this.managerProfile, ...change };
+    this.edit({}, {campaignInfo: management?.managerRevision || this.content['campaignInfo']?.storyManager
+      ? { storyManager: profile } : profile});
+  }
+
   get story() { return this.content['story']; }
   get blocks(): StoryBlock[] { return this.story.blocks; }
 
@@ -158,7 +167,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       { hero: { orgLogo: url, showOrgLogo: !!url } });
   }
 
-  async upload(input: HTMLInputElement, target: 'image'|'logo'|'video'|'storyImage') {
+  async upload(input: HTMLInputElement, target: 'image'|'logo'|'video'|'storyImage'|'managerPhoto') {
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.busy) return;
@@ -167,6 +176,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     try {
       const url = await firstValueFrom(this.uploads.upload(file,'campaigns'));
       if (target === 'video' || target === 'storyImage') this.addBlock(target === 'video' ? 'video' : 'image',url);
+      else if (target === 'managerPhoto') this.editManager({photo:url});
       else if (target === 'logo') this.selectLogo(url);
       else this.edit({coverImageUrl:url},{hero:{image:url}});
     } catch { this.message = 'העלאת המדיה נכשלה. התוכן הקודם נשמר.'; }

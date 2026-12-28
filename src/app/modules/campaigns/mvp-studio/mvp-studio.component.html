@@ -30,7 +30,18 @@
                 <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
                 <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
                 <label>מיקום<input [ngModel]="content['campaignInfo'].location" (ngModelChange)="edit({},{campaignInfo:{location:$event}})"></label>
-                <label>מנהל הקמפיין<input readonly [value]="content['campaignInfo'].manager || d.managerName || ''"></label>
+                <label>מנהל הקמפיין לתצוגה ציבורית
+                  <input [ngModel]="managerProfile.manager" (ngModelChange)="editManager({manager:$event})">
+                </label>
+                <label>{{managerProfile.photo ? 'החלפת תמונת המנהל' : 'העלאת תמונת המנהל'}}
+                  @if (managerProfile.photo) {
+                    <img class="manager-thumb" [src]="managerProfile.photo" alt="תמונת מנהל הקמפיין">
+                  }
+                  <input type="file" #portrait accept="image/jpeg,image/png,image/webp" (change)="upload(portrait,'managerPhoto')">
+                </label>
+                @if (managerProfile.photo) {
+                  <button type="button" (click)="editManager({photo:''})">הסרת תמונת המנהל</button>
+                }
                 <label>תמונת HERO
                   @if(content['hero'].image){<img class="media-thumb" [src]="content['hero'].image" alt="תמונת הפתיחה הנוכחית">}
                   <input type="file" #image accept="image/jpeg,image/png,image/webp" (change)="upload(image,'image')"></label>

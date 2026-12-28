@@ -22,6 +22,7 @@ h1.identity{font-size:17px;color:#152b40}
 fieldset input[type=range]{accent-color:#0064b8;padding-inline:0}
 .tools,.caption{padding:9px 22px}
 header button,.tools button{border-radius:9px;padding:8px 14px}
+.manager-thumb{display:block;width:46px;height:46px;border-radius:50%;object-fit:cover}
 fieldset input[type=file]{font-size:12px;color:#637486;padding:5px}
 fieldset input::file-selector-button{cursor:pointer;background:white;color:#152b40;border:1px solid #cddae7;border-radius:7px;padding:6px 12px;font:inherit}
 fieldset input[readonly]{background:#f8fafc}

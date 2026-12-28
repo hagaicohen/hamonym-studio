@@ -71,6 +71,16 @@ export function gadiDesign(draft: CampaignDraft): GadiDesign | null {
   return design(!settings.logoStyle && hero?.orgLogo ? {...settings, logoStyle:'old'} : settings);
 }
 
+// An existing managerRevision binds the original name and photo to private contact
+// details. Only the public story credit can be customized for those campaigns.
+export function storyManager(info: Record<string, any> | undefined) {
+  const profile = info?.['storyManager'] ?? info;
+  return {
+    manager: typeof profile?.manager === 'string' ? profile.manager as string : '',
+    photo: typeof profile?.photo === 'string' ? profile.photo as string : ''
+  };
+}
+
 export function newGadiDraft(base: CampaignDraft): CampaignDraft {
   if (base.id || base.layout.simpleStudio) throw new Error('נדרשת טיוטה חדשה');
   const doc = blankCampaign();

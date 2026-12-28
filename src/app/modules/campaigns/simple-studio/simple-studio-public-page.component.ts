@@ -2,7 +2,7 @@
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { GadiOpeningComponent } from '../mvp-studio/gadi-opening.component';
 import { GadiFrequencyComponent } from '../mvp-studio/gadi-frequency.component';
-import { Area, GadiDesign, gadiDesign, gadiProjection, monthlyTerm } from '../mvp-studio/gadi-template';
+import { Area, GadiDesign, gadiDesign, gadiProjection, monthlyTerm, storyManager } from '../mvp-studio/gadi-template';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { GADI_SLOTS, STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
@@ -65,7 +65,14 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
       }
     </ng-template>
     <ng-template #manager>
-      @if (gadi && gadiManager) {<div class="gadi-manager" (click)="mvpEdit && mvpSelect.emit('hero')">מנהל הקמפיין · {{gadiManager}}</div>}
+      @if (gadi && gadiManager; as profile) {
+        <div class="gadi-manager" (click)="mvpEdit && mvpSelect.emit('hero')">
+          @if (profile.photo) {
+            <img [src]="profile.photo" alt="">
+          }
+          <div><span>מנהל הקמפיין</span><strong>{{profile.manager}}</strong></div>
+        </div>
+      }
     </ng-template>
     <ng-template #faq>
       @if (gadi && gadi.faq.length) {
@@ -197,8 +204,9 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   get gadiManager() {
     const doc = this.draft.layout.simpleStudio as Record<string,any>;
     const info = doc['content'].campaignInfo;
-    return doc['visible'].campaignInfo !== false && info.showManager &&
-      doc['deviceVisibility']?.campaignInfo !== (this.gadiMobile?'desktop':'mobile') ? info.manager : '';
+    const profile = storyManager(info);
+    return doc['visible'].campaignInfo !== false && info?.showManager && profile.manager.trim() &&
+      doc['deviceVisibility']?.campaignInfo !== (this.gadiMobile?'desktop':'mobile') ? profile : null;
   }
   @ViewChild('manager', {static:true}) manager!: TemplateRef<unknown>;
   @ViewChild('faq', {static:true}) faq!: TemplateRef<unknown>;
