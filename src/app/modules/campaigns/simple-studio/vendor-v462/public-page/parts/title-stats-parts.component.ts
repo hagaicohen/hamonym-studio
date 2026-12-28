@@ -567,7 +567,8 @@ export class StatsPartComponent extends PagePart {
     this.fill = Math.min(100, Math.max(0, this.percent));
     this.progress = s['showGoal'] !== false && s['showRaised'] !== false && s['showProgress'] !== false;
     this.donorDetails = (s['showDonors'] ? `${asText(s['donors'] ?? 0)} תורמים` : '');
-    this.dayDetails = (s['showDays'] ? `${asText(s['days'])} ימים נותרו` : '');
+    const missingMobileDays = this.actions && this.device === 'mobile' && s['days'] == null;
+    this.dayDetails = (s['showDays'] && !missingMobileDays ? `${asText(s['days'])} ימים נותרו` : '');
   }
 }
 

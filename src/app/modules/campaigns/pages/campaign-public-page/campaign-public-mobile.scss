@@ -1,0 +1,222 @@
+// Public pages only. The renderer also runs inside the desktop editor.
+@media (max-width: 767px) {
+  :host ::ng-deep app-simple-studio-public-page #preview.preview.mobile:not([data-archive-review]):not(.ham-kind-simple) {
+    --page-inset: max(8px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --join-accent: var(--primary, var(--ham-campaign-accent));
+
+    // One gutter per outer surface. The template and dynamic opening add their own insets.
+    > .campaign-body, > .cex-context, > [data-part="campaignInfo"] {
+      box-sizing: border-box;
+      inline-size: auto !important;
+      margin-inline: var(--page-inset) !important;
+      padding-inline: 0 !important;
+      min-inline-size: 0;
+    }
+    > .campaign-body { padding-block-start: 0 !important; }
+    > app-public-ambassador-panel, > .ham-split-opening, > .ham-logo-strip:has(+ .ham-split-opening) {
+      margin-inline: var(--page-inset) !important;
+      inline-size: auto !important;
+    }
+    > .ham-split-opening { padding-inline: 0 !important; }
+    > .ham-split-opening [data-part="campaignInfo"] .campaign-info {
+      padding-inline: 0 !important;
+      margin-inline: 0 !important;
+    }
+    > .cex-opening { padding-inline: var(--page-inset) !important; }
+    .cex-give-cards {
+      gap: 6px;
+      button { min-block-size: 45px; padding-block: 4px; gap: 2px; }
+    }
+    &:has(~ .ham-actions-live) .cex-compact {
+      .cex-donate { display: none; }
+      .cex-compact-inner { grid-template-columns: minmax(0, 1fr) auto; }
+      .cex-compact-amount { grid-column: 2; }
+    }
+    > [data-part="share"], > [data-part="donationBox"] {
+      margin-inline: var(--page-inset) !important;
+      inline-size: auto !important;
+    }
+    .cex-context {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding-block: 7px 3px;
+      border-block: 0;
+      [data-part="share"] { margin-inline: 0 !important; }
+    }
+    [data-part="campaignInfo"], [data-part="share"] {
+      margin: 0;
+      padding: 0 !important;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    > [data-part="share"] { padding-block: 10px 3px !important; }
+    .ham-hero-catalog-frame .catalog-info-strip { padding-inline: var(--page-inset) !important; }
+    .campaign-info { padding: 3px 0 4px !important; }
+    .campaign-info .info-facts {
+      display: flex !important;
+      justify-content: flex-start !important;
+      flex-wrap: wrap;
+      gap: 6px 12px !important;
+    }
+    .info-facts .info-fact {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      gap: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    [data-part="share"] {
+      .campaign-share, .campaign-share .share-actions {
+        margin: 0 !important;
+        padding: 0 !important;
+        justify-content: flex-start !important;
+        gap: 9px !important;
+        min-block-size: 0 !important;
+        min-inline-size: 0;
+      }
+
+      .campaign-share .share-actions { display: flex; flex-wrap: wrap; direction: rtl; }
+      .campaign-share .share-icon-only {
+        flex: none !important;
+        inline-size: 41px !important;
+        block-size: 41px !important;
+        min-height: 41px !important;
+        padding: 0 !important;
+        border-radius: 11px !important;
+      }
+    }
+    .join-campaign {
+      box-sizing: border-box;
+      text-align: center;
+      app-icon { flex: none; }
+      display: flex !important;
+      position: relative;
+      isolation: isolate;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      inline-size: fit-content !important;
+      max-inline-size: 100%;
+      min-block-size: 44px;
+      block-size: auto !important;
+      margin: 5px auto 0 !important;
+      padding: 5px 11px;
+      border: none;
+      border-radius: 99px;
+      background: transparent;
+      line-height: 1.35;
+      font-family: inherit;
+      font-weight: 650;
+      font-size: 13px;
+      color: color-mix(in srgb, var(--join-accent) 65%, #102522);
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 5px 0;
+        border-radius: inherit;
+        background: color-mix(in srgb, var(--join-accent) 10%, white);
+        z-index: -1;
+      }
+      &:hover::before { background: color-mix(in srgb, var(--join-accent) 15%, white); }
+    }
+
+    [data-part="title"] .title-block {
+      padding: 5px 5px 8px !important;
+      .title-block-inner { gap: 8px; }
+      h2 { font-size: 20px !important; line-height: 1.25; margin: 0 !important; padding: 0 !important; }
+      .campaign-intro-details {
+        display: grid;
+        gap: 8px;
+        padding: 0 !important;
+        margin: 0 !important;
+        &:empty { display: none; }
+      }
+      .intro-manager { margin: 0 !important; gap: 8px; }
+      .intro-manager > div {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        > :is(small, strong) { margin: 0 !important; inline-size: auto !important; }
+      }
+      .intro-manager .info-avatar {
+        flex: 0 0 27px !important;
+        min-inline-size: 27px !important;
+        min-block-size: 27px !important;
+        inline-size: 27px !important;
+        block-size: 27px !important;
+        font-size: 16px !important;
+      }
+      // Plain summaries have no disclosure control. Leave the split Read More component intact.
+      .campaign-short-description {
+        margin: 0 !important;
+        font-size: 14px;
+        line-height: 1.6 !important;
+        display: block !important;
+        -webkit-line-clamp: unset !important;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    [data-part="donationBox"] { padding-inline: 0 !important; }
+    .donation-box {
+      margin-block: 4px 0 !important;
+      margin-inline: 0 !important;
+      padding: 12px !important;
+      .donation-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .donation-amount {
+        min-block-size: 45px !important;
+        block-size: auto !important;
+        padding: 4px 6px !important;
+        gap: 2px !important;
+      }
+    }
+    .campaign-body .ham-mobile-content {
+      margin-inline: 0 !important;
+      margin-block: 12px !important;
+      min-inline-size: 0;
+    }
+    .ham-mobile-content .ham-mobile-tabs {
+      display: flex !important;
+      overflow-x: auto;
+      gap: 2px;
+      button {
+        flex: 1 0 auto;
+        font-size: 12px;
+        min-height: 35px;
+        padding-inline: 3px;
+        white-space: nowrap;
+      }
+    }
+    .ham-mobile-content .ham-mobile-tab-panel {
+      padding: 0 !important;
+      min-inline-size: 0;
+      [data-part="story"] { padding: 12px !important; margin: 0 !important; overflow-wrap: anywhere; }
+      .sb-rich, .sb-rich p { font-size: 15px; line-height: 1.7; }
+      .story-block:first-child { margin-block-start: 0 !important; }
+      .sb-rich img { max-inline-size: 100%; block-size: auto; }
+      .hc-public-collection {
+        box-sizing: border-box;
+        padding: 12px !important;
+        min-inline-size: 0;
+      }
+      .hc-card { padding: 10px; }
+      .hc-donor-collection[data-hc-mode="grid"] .hc-items > .ham-donor-card-v3 {
+        // The identity row can wrap to fit the avatar, name and timestamp.
+        grid-template-rows: minmax(32px, auto) 30px 18px 36px 1fr !important;
+        height: auto !important;
+        max-height: none !important;
+      }
+      .donors-toolbar { min-inline-size: 0; }
+      .hc-header-line, .hc-filter-line { display: flex; align-items: center; justify-content: space-between; }
+      .hc-content-search { min-inline-size: 0; }
+      .hc-content-search input { min-inline-size: 0; }
+    }
+  }
+}

@@ -122,6 +122,7 @@ export interface LayoutInput {
   campaign: CardData;
   heroPreview?: { wide: boolean; compact: boolean };
   device: string;
+  publicMobile?: boolean;
   /** The block is shown on this device (core `deviceAllowed`). */
   allowed(id: string): boolean;
   /** The blocks' order on this device (core `orderFor`). */
@@ -257,6 +258,15 @@ export function pageLayout(input: LayoutInput): PageLayout {
       const order = opening.styles.get('order');
       if (order) strip.styles.set('order',order);
       opening.before(strip);
+    }
+  }
+  // Move only the share section. Tabs anchored after it must stay in the body.
+  // Dynamic and split layouts already put sharing outside the body.
+  if (input.publicMobile && kind !== 'simple') {
+    const share = body.child('share');
+    if (share) {
+      share.styles.delete('order');
+      body.before(share);
     }
   }
   layout.top.push(...page.children);

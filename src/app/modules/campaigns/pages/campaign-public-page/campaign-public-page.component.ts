@@ -41,7 +41,7 @@ import { HmMoneyArgPipe } from '../../../../core/i18n/money';
   standalone: true,
   imports: [PlatformFooterComponent, CampaignPendingComponent, CampaignJoinDialogComponent, SimpleStudioPublicPageComponent, HmMoneyArgPipe, HmCampaignContentDirective, HmPublicTextPipe, HmIconComponent, CommonModule, CampaignPreviewComponent, MinimalDonationPageComponent, PaymentFailedPopupComponent, DonationToastComponent],
   templateUrl: './campaign-public-page.component.html',
-  styleUrls: ['./campaign-public-page.component.css'],
+  styleUrls: ['./campaign-public-page.component.css', './campaign-public-mobile.scss'],
 })
 export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   private readonly studioCheckout = inject(SimpleStudioCheckoutService);

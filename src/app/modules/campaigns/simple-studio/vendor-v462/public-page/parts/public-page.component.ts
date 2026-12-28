@@ -1,3 +1,4 @@
+import { HmIconComponent } from '../../../../../../shared/ui/design-system/icon.component';
 import { logoStyle } from '../../core/hero-options';
 import { mediaRadius, openingHeight } from '../../core/hero-options';
 import { canvasRecordId } from '../../preview/canvas-section-targets';
@@ -279,7 +280,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   standalone: true,
   styleUrl: './campaign-hero-preview.css',
   host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--hm-media-radius]': 'heroRadius', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
-  imports: [CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
+  imports: [HmIconComponent, CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
     SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
   encapsulation: ViewEncapsulation.None,
@@ -486,7 +487,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
   @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
-  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [cfg]="c['share']" [strip]="layout.shareStrip || !!dynamicAmbassador" [inlineIcons]="!!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (!dynamicAmbassador) {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [cfg]="c['share']" [strip]="!publicMobile && (layout.shareStrip || !!dynamicAmbassador)" [inlineIcons]="publicMobile || !!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (ambassadorPanelAnchor === 'share') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('nav') {<section ham-campaign-nav-part [cls]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
   @case ('story') {<section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
@@ -499,7 +500,11 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 }</ng-template>
 <ng-template #joinCampaign>
   @if (!archiveParts && campaign['management']?.campaignKind !== 'simple' && actions?.ambassadorActionLabel?.(); as label) {
-    <button type="button" class="join-campaign" (click)="actions?.join()">{{ label }}</button>
+    <button type="button" class="join-campaign" (click)="actions?.join()">
+      @if (publicMobile) { <app-icon name="users" [size]="17" aria-hidden="true" /> }
+      {{ label }}
+      @if (publicMobile) { <app-icon name="arrow-left" [size]="15" aria-hidden="true" /> }
+    </button>
   }
 </ng-template>
 <ng-template #ambassadorPanel>@if (actions?.ambassadorPanel?.(); as panel) {
@@ -516,9 +521,15 @@ export class PublicPageComponent implements OnDestroy {
     if (this.dynamicAmbassador || !this.actions?.ambassadorPanel?.()) return null;
     const has = (nodes: PageNode[], id: string): boolean =>
       nodes.some(node => (node.t === 'part' && node.id === id) || has(node.children ?? [], id));
+    // Keep personal details with the regular mobile hero, before the metadata and share strip.
+    if (this.publicMobile && this.layout.top.some(n => n.t === 'part' && n.id === 'hero')) return 'hero';
     return has(this.layout.top, 'share') ? 'share'
       : has(this.layout.top, 'hero') ? 'hero'
       : has(this.layout.top, 'header') ? 'header' : 'top';
+  }
+
+  get publicMobile(): boolean {
+    return this.device === 'mobile' && !!this.actions && !this.archiveParts;
   }
 
   readonly actions = inject(STUDIO_PUBLIC_ACTIONS, { optional: true });
@@ -1025,7 +1036,7 @@ export class PublicPageComponent implements OnDestroy {
       && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
     this.cexMetrics = heroPreview?.compact && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
-      heroPreview, campaign, device: this.device, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
+      heroPreview, campaign, device: this.device, publicMobile: this.publicMobile, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
         !['donate','sticky','races'].includes(id)), order: parts.order(),
       tab: () => parts.panoramaTab(), setTab: id => parts.setPanoramaTab(id), design: () => parts.cardDesign(),
       mobileTab: () => parts.mobileTab(), setMobileTab: id => parts.setMobileTab(id), rewardTiles: this.rewardTiles(),
