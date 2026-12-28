@@ -23,6 +23,39 @@
       margin-inline: 0 !important;
     }
     > .cex-opening { padding-inline: var(--page-inset) !important; }
+    .cex-opening-actions:empty { display: none; }
+    .cex-anchor:has(.cex-fluid-row) {
+      --cex-bar-height: 54px;
+      --cex-row-gap: 9px !important;
+      .cex-panel { overflow: clip; }
+      // As the image finishes shrinking, scroll the remaining summary past
+      // the header. Its intrinsic height still determines the scroll reserve.
+      .cex-summary:not([inert]) {
+        translate: 0 min(0px, calc(var(--cex-height) - 100%));
+      }
+      &.cex-media-first:has(.cex-panel-media) .cex-panel > .cex-summary {
+        padding-block: 10px 6px;
+      }
+      .cex-compact-inner {
+        min-height: var(--cex-bar-height);
+        padding-block: 5px;
+        gap: 9px;
+        flex-wrap: nowrap;
+      }
+      .cex-compact-title { font-size: 12px; text-align: center; }
+      .cex-compact-amount { font-size: min(15px, calc(51cqw / var(--cex-money-length))); }
+      .cex-compact-progress { display: none; }
+      .cex-ambassador-identity { flex-basis: 0; }
+      .cex-ambassador-identity img, .cex-ambassador-identity .cex-ambassador-avatar {
+        inline-size: 34px; block-size: 34px;
+      }
+      .cex-ambassador-name strong, .cex-ambassador-name small {
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .cex-ambassador-name strong { font-size: 12px; }
+      .cex-ambassador-raised .cex-money { font-size: 15px; }
+      .cex-ambassador-raised small, .cex-ambassador-raised progress { display: none; }
+    }
     .cex-give-cards {
       gap: 6px;
       button { min-block-size: 45px; padding-block: 4px; gap: 2px; }

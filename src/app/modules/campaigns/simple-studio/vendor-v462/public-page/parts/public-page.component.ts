@@ -743,7 +743,12 @@ export class PublicPageComponent implements OnDestroy {
     target.focus({ preventScroll: true });
   }
 
-  get cexActionMode() { return heroActionMode(this.c['donate']); }
+  get cexActionMode() {
+    // Keep the configured hero action when the full donation card is absent.
+    if (this.publicMobile && this.layout.dynamicHero && this.donationBox &&
+        this.layout.top.some(node => node.id === 'donationBox' || node.find('donationBox'))) return 'none';
+    return heroActionMode(this.c['donate']);
+  }
 
   get cexDonationCards() {
     return featuredHeroAmounts(this.c['donate']).flatMap(({ index, amount }) => {
@@ -869,7 +874,8 @@ export class PublicPageComponent implements OnDestroy {
       const nextFrame = collapsingHeroFrame(scrollTop, element.clientWidth,
         summary?.offsetHeight ?? 0, collapsedHeight,
         !!element.querySelector('.cex-panel-media'), !!element.querySelector('.cex-panel-poster'),
-        normal?.offsetHeight, tight?.offsetHeight, ambassador, openingHeight(this.c['hero'] ?? {}));
+        normal?.offsetHeight, tight?.offsetHeight, ambassador, openingHeight(this.c['hero'] ?? {}),
+        this.publicMobile && this.layout.dynamicHero);
       if (this.actions && this.cexOpeningV3) {
         const key = publicHeroSessionKey(win.location);
         const raised = this.c['stats']?.['raised'];

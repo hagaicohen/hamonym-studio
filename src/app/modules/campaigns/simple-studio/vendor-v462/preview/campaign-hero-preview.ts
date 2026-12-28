@@ -130,7 +130,7 @@ function metric(value: unknown): number | null {
 
 export function collapsingHeroFrame(
   offset: number, width: number, summary: number, collapsed: number,
-  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false, openingHeight?: number,
+  hasImage: boolean, hasPoster = false, splitContent = 0, shortContent = 0, ambassador = false, openingHeight?: number, directMobile = false,
 ) {
   const mobile = width <= (ambassador ? 680 : 570);
   const gutter = mobile ? 10 : 28;
@@ -139,14 +139,14 @@ export function collapsingHeroFrame(
   const gap = 16;
   const splitGap = mobile && !ambassador ? 8 : gap;
   const padding = mobile ? 10 : 12;
-  const thumbWidth = mobile ? 48 : 64;
-  const thumbHeight = mobile ? 42 : 52;
+  const thumbWidth = directMobile ? 39 : mobile ? 48 : 64;
+  const thumbHeight = directMobile ? 32 : mobile ? 42 : 52;
   const clamp = (value: number) => Math.max(0, Math.min(value, 1));
   const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
   const fullMediaHeight = !hasImage ? 0 : openingHeight !== undefined
     ? (mobile ? Math.min(340, Math.max(180, openingHeight * .56)) : openingHeight)
     : Math.min(ambassador ? 430 : 465, contentWidth / (ambassador ? (mobile ? 1.8 : 2.45) : (mobile ? 1.6 : 2.28)));
-  const fullMediaTop = summary + (hasImage ? gap : 0);
+  const fullMediaTop = summary + (hasImage && !directMobile ? gap : 0);
   const splitMediaWidth = Math.max(0, (contentWidth - gap) * (ambassador ? .62 : .66));
   const splitDataWidth = mobile || !hasImage ? contentWidth : contentWidth - gap - splitMediaWidth;
   const expanded = summary ? fullMediaTop + fullMediaHeight : 0;
@@ -162,6 +162,9 @@ export function collapsingHeroFrame(
     mobile ? 395 : Math.max(390, Math.min(535, expanded - 90)),
   );
   const mode = !summary ? progress >= .5 ? 'compact' : 'immersive'
+    // Keep the measured opening in flow until only the sticky row fits.
+    // Entering compact earlier leaves a tall empty panel above the content.
+    : directMobile ? (Math.round(height) <= collapsed && offset > 0 ? 'compact' : 'immersive')
     : offset <= 0 ? 'immersive' : height <= compactHeight ? 'compact' : height > splitHeight ? 'immersive' : 'split';
   const splitTight = mode === 'split' && height <= shortAt;
   const compactProgress = clamp((height - collapsed) / Math.max(1, compactHeight - collapsed));
