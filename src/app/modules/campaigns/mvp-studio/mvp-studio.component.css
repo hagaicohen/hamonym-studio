@@ -1,0 +1,68 @@
+:host{display:block;background:#f3f5f7;color:#22374a;font:14px/1.5 GadiRubik,Arial,sans-serif}
+*{box-sizing:border-box}
+main,.stage,aside{display:flex;flex-direction:column;min-height:0}
+main{height:100dvh}
+header,.tools,footer,.caption,.check,button,.switch{display:flex;align-items:center;gap:8px}
+header,.tools,aside,.caption{background:white;border-bottom:1px solid #dce3e9}
+header{padding:13px 23px;gap:18px;min-height:74px}
+header img{width:112px;display:block}
+.identity{border-inline-start:1px solid #dce3e9;padding-inline-start:16px;color:#637486;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.identity,.tools strong,.workspace,.stage,.canvas,fieldset{flex:1;min-width:0}
+h1,h2,h3{margin:0;color:#152b40}
+h1{font-size:17px}h1 span{font-weight:400;color:#637486}
+.tools,.caption{padding:9px 22px}
+header button,.tools button{border-radius:9px;padding:8px 14px}
+fieldset input[type=file]{font-size:12px;color:#637486;padding:5px}
+fieldset input::file-selector-button{cursor:pointer;background:white;color:#152b40;border:1px solid #cddae7;border-radius:7px;padding:6px 12px;font:inherit}
+fieldset input[readonly]{background:#f8fafc}
+.switch{padding:3px;background:#eef3f7;border-radius:10px;gap:2px}
+button,input,textarea,select,fieldset{font:inherit;color:inherit;border:1px solid #d1dce4;border-radius:8px;padding:7px 10px;background:white}
+button{cursor:pointer;min-height:36px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:#0064b8;color:white;border-color:#0064b8}
+button:hover,button[aria-pressed=true]{background:#eff6fc;color:#0064b8;border-color:#a9cbe8}
+.switch button,nav button{background:transparent;border:1px solid transparent;font-size:13px}
+.switch button[aria-pressed=true]{background:#fff}
+:focus-visible{outline:2px solid #1686fc;outline-offset:2px}
+.workspace{display:flex;min-height:0}
+aside{width:340px;border-left:1px solid #dce3e9}
+aside section{padding:15px 20px;color:#637486;font-size:12px}
+h2{font-size:20px}
+nav{display:flex;flex-wrap:wrap;padding:10px 14px;gap:4px;border-block:1px solid #dce3e9}
+nav button{padding:5px 8px}
+fieldset{border:0;margin:0;padding:18px;overflow:auto}
+fieldset button,fieldset a{display:flex;color:#0064b8;margin-block:14px}
+label{display:block;font-size:13px;font-weight:500;margin-block:14px}
+input,textarea,select{display:block;width:100%;margin-top:5px;font-weight:400;min-height:36px;resize:vertical}
+input[type=checkbox]{width:auto;margin:0}
+input[type=color]{width:54px;padding:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.story-item{border-bottom:1px solid #dce3e9;margin-block:14px;min-width:0}
+.media-thumb{display:block;width:88px;aspect-ratio:1.5;object-fit:cover;margin:7px 0;border-radius:8px;border:1px solid #d9e3ed}.logo-thumb{object-fit:contain}
+.story-item img{width:100%;max-height:140px;object-fit:contain}
+p{padding:12px;background:#eff6fc;border-radius:9px;color:#435569}
+.stage{background:#e7ebef}
+.caption{justify-content:space-between;background:#f8fafc;font-size:13px}
+.caption:before{content:'';width:8px;height:8px;border-radius:50%;background:#84a92b}
+.caption bdi{margin-inline-start:auto;color:#637486}
+.canvas{margin:14px 18px;min-height:0;overflow:auto;direction:rtl}
+.frame{margin:auto;border-radius:10px;background:white;box-shadow:0 5px 28px #152b4025}
+.browser{height:33px;padding:8px 16px;box-sizing:border-box;color:#7f94a6;font-size:11px;border-bottom:1px solid #e1e8ee}
+.screen{width:1440px;overflow:auto;background:white;border-radius:0 0 10px 10px;scroll-padding-top:82px}
+.phone{width:390px;border-radius:26px;outline:4px solid #152b40;outline-offset:-4px;scroll-padding-top:118px}
+.zoom{display:flex;gap:3px}.zoom button{padding:3px 7px;min-height:28px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+nav button{border-color:#dae4ee;justify-content:center}
+header button.primary{background:#152b40;color:white}
+@media(max-width:720px){nav{display:flex}.caption{padding:6px;flex-wrap:wrap}.caption bdi{font-size:11px}}
+@media(max-width:720px){
+main{height:auto;min-height:100dvh}
+header,.tools{padding:10px;flex-wrap:wrap;gap:8px}
+header img{width:87px}.identity{flex-basis:60%}
+.workspace{flex-direction:column}
+aside{width:100%;max-height:510px}
+nav{flex-wrap:nowrap;overflow:auto}nav button{flex:none}
+.stage{flex:none;height:720px}
+.tools strong{flex-basis:100%}
+footer{flex-wrap:wrap}
+}

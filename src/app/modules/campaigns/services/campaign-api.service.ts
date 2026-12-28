@@ -302,6 +302,21 @@ export class CampaignApiService {
     }).pipe(tap(() => this.studioState.markSaved(draft)), map(r => this.fromSnake(r)));
   }
 
+  saveMvpDraft(draft: CampaignDraft, base: CampaignDraft): Observable<CampaignDraft> {
+    if (!base.id || base.id !== draft.id || !base.updatedAt) throw new Error('חסרה גרסת טיוטה');
+    const changes = {
+      layout: { simpleStudio: draft.layout.simpleStudio },
+      ...(draft.title !== base.title && { title: draft.title }),
+      ...(draft.shortDescription !== base.shortDescription && { short_description: draft.shortDescription }),
+      ...(draft.coverImageUrl !== base.coverImageUrl && { cover_image_url: draft.coverImageUrl }),
+      ...(draft.campaignLogoUrl !== base.campaignLogoUrl && { campaign_logo_url: draft.campaignLogoUrl }),
+      ...(draft.targetAmount !== base.targetAmount && { target_amount: draft.targetAmount }),
+      ...(draft.endDate !== base.endDate && { end_date: draft.endDate || null }),
+    };
+    return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {mvp_base:base.updatedAt, mvp_changes:changes},
+      { headers: this.headers() }).pipe(map(row => this.fromSnake(row)));
+  }
+
   updateStudioDesign(campaignId: string, changes: StudioDesignChange[]): Observable<unknown> {
     return this.http.patch(`${this.apiUrl}/${encodeURIComponent(campaignId)}/studio-design`, { changes }, { headers: this.headers() });
   }

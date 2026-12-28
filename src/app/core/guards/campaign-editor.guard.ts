@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { map, catchError, of } from 'rxjs';
 import { CurrentContextService } from '../services/current-context.service';
 import { CampaignApiService } from '../../modules/campaigns/services/campaign-api.service';
+import { canEditGadi } from '../../modules/campaigns/mvp-studio/gadi-identity';
 
 export const campaignEditorGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state) => {
   const context     = inject(CurrentContextService);
@@ -30,7 +31,13 @@ export const campaignEditorGuard: CanActivateFn = (route: ActivatedRouteSnapshot
   if (campaignId) {
     return campaignApi.getById(campaignId).pipe(
       map(data => {
-        if (data?.id) return true;
+        if (data?.id) {
+          // Preserve explicit Studio and publication deep links after the existing ownership check.
+          if (route.routeConfig?.path === 'campaigns/:id/edit' && !route.queryParamMap.keys.length && canEditGadi(data)) {
+            return router.createUrlTree(['/mvp-studio', campaignId]);
+          }
+          return true;
+        }
         // Not the owning entity's manager — an ambassador reaching their
         // own campaign's edit link lands on ambassador-studio instead;
         // anyone else is bounced to the campaign list. Unchanged from

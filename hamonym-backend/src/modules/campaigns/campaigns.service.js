@@ -1028,6 +1028,16 @@ exports.updateCampaign =
 
     }
 
+    // An MVP envelope keeps older servers from accepting a partial layout as a full document.
+    const mvpBase = data.mvp_base;
+    if (mvpBase !== undefined) {
+      const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount','end_date']);
+      if (typeof mvpBase !== 'string' || data.mvp_changes?.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1'
+          || Object.keys(data.mvp_changes).some(key => !fields.has(key))) {
+        throw designError(400, 'Invalid MVP draft');
+      }
+      data = data.mvp_changes;
+    }
     // A stale document save is never a publish action. The publish API sends
     // exactly {status:'published'}. Existing live edits retain their status.
     if (data.status !== undefined && !['draft','published','paused','ended'].includes(data.status)) {
@@ -1184,12 +1194,20 @@ exports.updateCampaign =
       let previousLayout;
       if (protectLayout) {
         const { rows: [latest] } = await transaction.query(
-          'SELECT entity_id, is_locked, layout FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
+          'SELECT entity_id, is_locked, layout' + (mvpBase === undefined ? '' : ', updated_at, status, published_at') +
+          ' FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
         if (!latest) throw new Error('Campaign not found');
         if (latest.is_locked) throw new Error('Campaign is locked');
         if (latest.entity_id !== campaignResult.rows[0].entity_id) throw new Error('Unauthorized');
         previousLayout = latest.layout;
         let incomingLayout = data.layout;
+        if (mvpBase !== undefined) {
+          if (latest.status !== 'draft' || latest.published_at || latest.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1' ||
+              new Date(latest.updated_at).getTime() !== Date.parse(mvpBase)) {
+            throw designError(409, 'The MVP draft has changed');
+          }
+          incomingLayout = { ...latest.layout, simpleStudio: data.layout.simpleStudio };
+        }
         if (studioHeroChanges) {
           if (studioDocumentFingerprint(latest.layout?.simpleStudio) !== studioBaseFingerprint) {
             throw designError(409, 'The Studio document has changed');

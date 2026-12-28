@@ -119,6 +119,7 @@ export interface StatsCard {
 }
 
 export interface LayoutInput {
+  gadi?: boolean;
   campaign: CardData;
   heroPreview?: { wide: boolean; compact: boolean };
   device: string;
@@ -267,6 +268,39 @@ export function pageLayout(input: LayoutInput): PageLayout {
     if (share) {
       share.styles.delete('order');
       body.before(share);
+    }
+  }
+  if (input.gadi && kind === 'donation' && c['template'] === 'panorama' && c['mvp']?.id === 'gadi-mvp-v1') {
+    const header = page.child('header');
+    if (header) header.data['gadi'] = 'true';
+    const share = page.find('share');
+    if (header && share) {
+      header.data['shareMenu'] = 'gadi-share-options';
+      share.data['shareMenu'] = 'gadi-share-options';
+    }
+    const opening = part('gadiOpening');
+    if (header) header.after(opening); else page.prepend(opening);
+    const donation = page.find('donationBox');
+    if (donation) {
+      donation.styles.delete('order');
+      const giving = new PageNode('box', 'gadiGiving', 'section', ['gadi-giving']);
+      giving.append(part('gadiFrequency'), donation);
+      opening.after(giving);
+    }
+    const story = page.find('story');
+    if (story) story.data['gadi'] = 'true';
+    const narrative = findBox(page, 'ham-desktop-story-column');
+    (narrative ?? body).append(part('gadiFaq'));
+    const tabs = ['story', 'donors', 'ambassadors', 'updates', 'comments', 'rewards'];
+    for (const list of [layout.tabs, layout.mobileTabs]) {
+      if (!list) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const tab = list[i];
+        if (!page.find(tab.id)) { list.splice(i, 1); continue; }
+        if (tab.id === 'story') tab.name = 'הסיפור';
+        if (tab.id === 'donors') tab.name = 'תומכים';
+      }
+      list.sort((a,b) => tabs.indexOf(a.id) - tabs.indexOf(b.id));
     }
   }
   layout.top.push(...page.children);

@@ -315,6 +315,20 @@ export const routes: Routes = [
   ======================================== */
 
   {
+    path: 'mvp-studio/create',
+    data: { studioWorkspace: true },
+    canActivate: [campaignEditorGuard],
+    canDeactivate: [studioLeaveGuard],
+    loadComponent: () => import('./modules/campaigns/mvp-studio/mvp-studio.component').then(m => m.MvpStudioComponent),
+  },
+  {
+    path: 'mvp-studio/:id',
+    data: { studioWorkspace: true },
+    canActivate: [campaignEditorGuard],
+    canDeactivate: [studioLeaveGuard],
+    loadComponent: () => import('./modules/campaigns/mvp-studio/mvp-studio.component').then(m => m.MvpStudioComponent),
+  },
+  {
     path: 'campaigns/create/simple-studio',
     data: { sharedHeader: true, studioWorkspace: true },
     canActivate: [campaignEditorGuard],
