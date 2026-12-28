@@ -108,6 +108,36 @@ test('Validated and independent design options, no source mutation',()=>{
   assert.deepEqual(gadiDesign(draft),design());
   assert.equal(design({faq:[null,{}]}).faq.length,0);
 });
+test('App navigation releases the loader for MVP creation and leaves other campaign loaders alone',()=>{
+  const ts=require('typescript'),{Subject,EMPTY}=require('rxjs');
+  const source=fs.readFileSync(path.join(root,'src/app/app.component.ts'),'utf8');
+  const js=ts.transpileModule(source,{compilerOptions:{
+    module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true
+  }}).outputText;
+  class RoutesRecognized {}
+  class NavigationEnd {}
+  const imports={'@angular/router':{RoutesRecognized,NavigationEnd},
+    '@angular/core':{Component:()=>()=>{},ViewChild:()=>()=>{}}};
+  const app={};
+  vm.runInThisContext('(function(exports,require){'+js+'\n})')(app,name=>imports[name]??{});
+  const events=new Subject();
+  let visible=false;
+  const instance=Object.assign(Object.create(app.AppComponent.prototype),{
+    router:{events,url:'/dashboard'},portalSettings:{publicSettings:()=>EMPTY},
+    loader:{show:()=>visible=true,hide:()=>visible=false},syncHeader(){},portalRoute:()=>false,
+    campaignNavigationFailed:{set(){}},loadingCampaignRoute:{set(){}}
+  });
+  instance.ngOnInit();
+  for(const [url,expected] of [['/campaigns/create',false],['/campaigns/create?kind=donation',false],
+      ['/campaigns/create/simple-studio',true],['/campaigns',true]]){
+    events.next(Object.assign(new RoutesRecognized(),{url,state:{root:{data:{}}}}));
+    assert.equal(visible,true);
+    events.next(Object.assign(new NavigationEnd(),{url,urlAfterRedirects:url}));
+    assert.equal(visible,expected,url);
+  }
+  instance.ngOnDestroy();
+});
+
 test('Opening the editor creates only a local Gadi draft for the selected eligible organization',async()=>{
   const ts=require('typescript'),rxjs=require('rxjs');
   const source=fs.readFileSync(path.join(root,'src/app/modules/campaigns/mvp-studio/mvp-studio.component.ts'),'utf8');
@@ -136,6 +166,22 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
   await editor.ngOnInit();
   assert.equal(editor.draft?.entityId,org);
   assert.ok(canEditGadi(editor.draft));
+  editor.draft.entityLogo='org.png';
+  editor.selectLogo('campaign.png');
+  assert.equal(editor.draft.entityLogo,'org.png');
+  assert.equal(editor.draft.campaignLogoUrl,'campaign.png');
+  assert.equal(editor.config.logoPosition,'right');
+  assert.equal(editor.config.logoOpacity,100);
+  editor.theme({logoPosition:'left',logoOpacity:20});
+  const saved=JSON.parse(JSON.stringify(editor.draft));
+  assert.equal(gadiDesign(saved).logoOpacity,20);
+  assert.equal(gadiDesign(saved).logoPosition,'left');
+  assert.equal(saved.layout.simpleStudio.content.hero.orgLogo,'campaign.png');
+  editor.selectLogo(editor.draft.entityLogo,true);
+  assert.equal(editor.draft.campaignLogoUrl,null);
+  assert.equal(editor.content.hero.orgLogo,'org.png');
+  editor.selectLogo('');
+  assert.equal(editor.content.hero.showOrgLogo,false);
   editor.draft.title='New';
   editor.draft.targetAmount=100;
   org='other';

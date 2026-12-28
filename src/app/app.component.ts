@@ -153,7 +153,9 @@ export class AppComponent implements OnInit, OnDestroy {
         const url = event.url;
         const selfHiding = SELF_HIDING_PREFIXES.some(p => url.startsWith(p));
         const creationEntry = this.portalRoute() && /^\/campaigns(?:[?#;]|$)/.test(event.urlAfterRedirects);
-        if (!selfHiding || creationEntry) {
+        // The MVP editor displays its own loading/error state once navigation completes.
+        const mvpCreate = /^\/campaigns\/create\/?(?:[?#;]|$)/.test(event.urlAfterRedirects);
+        if (!selfHiding || creationEntry || mvpCreate) {
           this.loader.hide();
         }
       } else if (event instanceof NavigationCancel) {

@@ -20,6 +20,8 @@ export interface GadiDesign {
   ink: string;
   cta: string;
   animate: boolean;
+  logoPosition: 'right' | 'center' | 'left';
+  logoOpacity: number;
   faq: Question[];
 }
 
@@ -33,6 +35,9 @@ function color(value: unknown, fallback: string) {
 export function design(source: Partial<GadiDesign> = {}): GadiDesign {
   return { id: GADI, desktop: choice(alignments, source.desktop, 'justify'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
+    logoPosition: choice(['right','center','left'] as const, source.logoPosition, 'right'),
+    logoOpacity: typeof source.logoOpacity === 'number' && Number.isFinite(source.logoOpacity)
+      ? Math.max(5, Math.min(100, source.logoOpacity)) : 100,
     body: choice(bodies, source.body, 'Rubik'), animate: source.animate !== false,
     accent: color(source.accent, colors.accent), ink: color(source.ink, colors.ink), cta: color(source.cta, colors.cta),
     faq: Array.isArray(source.faq) ? source.faq.filter(q => q && typeof q.id === 'string' &&

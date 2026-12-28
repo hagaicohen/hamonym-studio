@@ -15,7 +15,8 @@ import { Area, GadiDesign } from './gadi-template';
       <section class="photo" (click)="select.emit('hero')">
         @if (hero.image) {<img class="cover" [src]="hero.image" alt="">}
         <div class="wrap">
-          @if (hero.showOrgLogo && hero.orgLogo) {<div class="seal"><img [src]="hero.orgLogo" alt="לוגו הקמפיין"></div>}
+          @if (hero.showOrgLogo && hero.orgLogo) {<div class="seal" [style.opacity]="config.logoOpacity / 100"
+            [style.align-self]="config.logoPosition === 'center' ? 'center' : config.logoPosition === 'left' ? 'flex-end' : 'flex-start'"><img [src]="hero.orgLogo" alt="לוגו הקמפיין"></div>}
           @if (hero.showText !== false && (!mobile || hero.showTextMobile !== false)) {
             <h1>{{hero.title}}</h1>
             @if(hero.subtitle){<p>{{hero.subtitle}}</p>}

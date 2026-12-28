@@ -37,6 +37,31 @@
                 <label>לוגו הקמפיין
                   @if(content['hero'].orgLogo){<img class="media-thumb logo-thumb" [src]="content['hero'].orgLogo" alt="הלוגו הנוכחי">}
                   <input type="file" #logo accept="image/jpeg,image/png,image/webp" (change)="upload(logo,'logo')"></label>
+                <div class="pair">
+                  @if (d.entityLogo) {
+                    <button type="button" (click)="selectLogo(d.entityLogo, true)">שימוש בלוגו העמותה</button>
+                  }
+                  @if (content['hero'].orgLogo) {
+                    <button type="button" (click)="selectLogo('')">הסרת הלוגו</button>
+                  }
+                </div>
+                @if (content['hero'].showOrgLogo && content['hero'].orgLogo) {
+                  <label>מיקום הלוגו בתמונת הפתיחה
+                    <select [ngModel]="config.logoPosition" (ngModelChange)="theme({logoPosition:$event})">
+                      <option value="right">ימין (ברירת מחדל)</option>
+                      <option value="center">מרכז</option>
+                      <option value="left">שמאל</option>
+                    </select>
+                  </label>
+                  <label>אטימות הלוגו · {{config.logoOpacity}}%
+                    <input type="range" min="5" max="100" step="5" [ngModel]="config.logoOpacity"
+                      (ngModelChange)="theme({logoOpacity:$event})">
+                  </label>
+                  <div class="pair">
+                    <button type="button" (click)="theme({logoOpacity:20})">לוגו עדין</button>
+                    <button type="button" (click)="theme({logoPosition:'right',logoOpacity:100})">איפוס תצוגה</button>
+                  </div>
+                }
                 <p>הגוף המגייס, האישורים ואמצעי התשלום מגיעים מהגדרות הארגון.</p>
               }
               @case ('story') {

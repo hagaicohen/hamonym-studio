@@ -151,6 +151,11 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   question(id: string, fields?: {question?:string;answer?:string}) {
     this.theme({faq:this.config.faq.flatMap(q => q.id !== id ? [q] : fields ? [{...q,...fields}] : [])});
   }
+  selectLogo(url: string, organization = false) {
+    this.edit({ campaignLogoUrl: organization || !url ? null : url },
+      { hero: { orgLogo: url, showOrgLogo: !!url } });
+  }
+
   async upload(input: HTMLInputElement, target: 'image'|'logo'|'video'|'storyImage') {
     const file = input.files?.[0];
     input.value = '';
@@ -160,7 +165,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     try {
       const url = await firstValueFrom(this.uploads.upload(file,'campaigns'));
       if (target === 'video' || target === 'storyImage') this.addBlock(target === 'video' ? 'video' : 'image',url);
-      else if (target === 'logo') this.edit({campaignLogoUrl:url},{hero:{orgLogo:url,showOrgLogo:true}});
+      else if (target === 'logo') this.selectLogo(url);
       else this.edit({coverImageUrl:url},{hero:{image:url}});
     } catch { this.message = 'העלאת המדיה נכשלה. התוכן הקודם נשמר.'; }
     finally { this.busy = false; }
