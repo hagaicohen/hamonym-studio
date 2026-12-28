@@ -2,7 +2,7 @@
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { GadiOpeningComponent } from '../mvp-studio/gadi-opening.component';
 import { GadiFrequencyComponent } from '../mvp-studio/gadi-frequency.component';
-import { Area, GadiDesign, gadiDesign, gadiProjection, monthlyTerm, storyManager } from '../mvp-studio/gadi-template';
+import { Area, GadiDesign, gadiDesign, gadiProjection, monthlyTerm } from '../mvp-studio/gadi-template';
 import { CampaignMobileActionsComponent } from './vendor-v462/public-header/campaign-mobile-actions.component';
 import { PUBLIC_CONTACT } from './vendor-v462/wizard/manager-session';
 import { GADI_SLOTS, STUDIO_DONATION_FOCUS } from './vendor-v462/public-page/parts/public-page.component';
@@ -51,9 +51,9 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     '[style.--g-align]':'gadiMobile ? gadi?.mobile : gadi?.desktop',
   },
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
-    <ng-template #opening>
+    <ng-template #opening let-tools>
     @if (gadi) {
-      <ham-gadi-opening [draft]="draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile"
+      <ham-gadi-opening [draft]="draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile" [personal]="!!ambassador" [tools]="tools"
         (select)="mvpEdit && mvpSelect.emit($event)" (donors)="gadiDonors()" />
     }
     </ng-template>
@@ -62,16 +62,6 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
         <ham-gadi-frequency [draft]="draft" [cart]="gadiCart" [trust]="showCardcomTrust()" [monthly]="monthly"
           [editing]="mvpEdit" (edit)="mvpSelect.emit('campaign')" (mode)="setGadiMode($event)"
           (continue)="openGadiCart()" />
-      }
-    </ng-template>
-    <ng-template #manager>
-      @if (gadi && gadiManager; as profile) {
-        <div class="gadi-manager" (click)="mvpEdit && mvpSelect.emit('hero')">
-          @if (profile.photo) {
-            <img [src]="profile.photo" alt="">
-          }
-          <div><span>מנהל הקמפיין</span><strong>{{profile.manager}}</strong></div>
-        </div>
       }
     </ng-template>
     <ng-template #faq>
@@ -201,14 +191,6 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Input() frozenComparison = false;
   @ViewChild('opening', {static:true}) opening!: TemplateRef<unknown>;
   @ViewChild('frequency', {static:true}) frequency!: TemplateRef<unknown>;
-  get gadiManager() {
-    const doc = this.draft.layout.simpleStudio as Record<string,any>;
-    const info = doc['content'].campaignInfo;
-    const profile = storyManager(info);
-    return doc['visible'].campaignInfo !== false && info?.showManager && profile.manager.trim() &&
-      doc['deviceVisibility']?.campaignInfo !== (this.gadiMobile?'desktop':'mobile') ? profile : null;
-  }
-  @ViewChild('manager', {static:true}) manager!: TemplateRef<unknown>;
   @ViewChild('faq', {static:true}) faq!: TemplateRef<unknown>;
   @ViewChild('page', { static: true }) page!: ElementRef<HTMLElement>;
   get campaignAccent(): string { return (this.draft.layout.simpleStudio as any)?.theme?.primary || '#246f65'; }
@@ -265,7 +247,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       }
       this.environment = createEnvironmentInjector([...STUDIO_SERVICES,
         ...(this.gadi ? [{provide:GADI_SLOTS, useValue:{
-          active:() => !!this.gadi, opening:this.opening, frequency:this.frequency, faq:this.faq, manager:this.manager
+          active:() => !!this.gadi, opening:this.opening, frequency:this.frequency, faq:this.faq
         }}] : []),
         { provide: PUBLIC_CONTACT, useValue: (revision:string) =>
           revision && revision === (this.draft.layout.simpleStudio as any)?.management?.managerRevision

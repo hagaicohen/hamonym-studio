@@ -93,7 +93,7 @@ export const GADI_SLOTS = new InjectionToken<{
   opening: TemplateRef<unknown>;
   frequency: TemplateRef<unknown>;
   faq: TemplateRef<unknown>;
-  manager: TemplateRef<unknown>;
+
 }>('Gadi MVP public sections');
 
 export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio donation focus');
@@ -443,7 +443,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
       </div>
     }
   }
-  @case ('gadiOpening') {<ng-container [ngTemplateOutlet]="gadiSlots?.opening ?? null" />}
+  @case ('gadiOpening') {
+    <ng-container [ngTemplateOutlet]="gadiSlots?.opening ?? null" [ngTemplateOutletContext]="{ $implicit: campaignTools }" />
+  }
   @case ('gadiFrequency') {<ng-container [ngTemplateOutlet]="gadiSlots?.frequency ?? null" />}
   @case ('gadiFaq') {<ng-container [ngTemplateOutlet]="gadiSlots?.faq ?? null" />}
   @case ('header') {<section ham-header-part [gadi]="n.data.gadi === 'true'" [shareMenu]="n.data.shareMenu"></section>@if (ambassadorPanelAnchor === 'header') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
@@ -490,7 +492,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('cexReserve') { <div class="cex-reserve" [style.height.px]="cexFrame()?.expanded" aria-hidden="true"></div> }
   @case ('cexCompact') { <ng-container *ngTemplateOutlet="cexCompactContents" /> }
   @case ('campaignInfo') {<section ham-campaign-info-part></section>
-    @if (device === 'mobile' && !cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }
+    @if (device === 'mobile' && !gadiSlots?.active() && !cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }
   }
   @case ('title') {<section ham-title-part [cls]="n.cls" [attr.style]="n.style" [hidden]="!layout.splitHero && storyHidden(n)"></section>}
   @case ('stats') { @if (!dynamicAmbassador || !n.cls.includes('cex-opening-stats')) {<section ham-stats-part [cexOpeningV3]="cexOpeningV3 && n.cls.includes('cex-opening-stats')"
@@ -498,10 +500,9 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('donationBox') {<section ham-block-part [part]="'donationBox'" [cls]="n.cls" [attr.style]="n.style">@if (donationBox) {<div ham-donation-box [donate]="donationBox"></div>}</section>}
   @case ('splitCta') {@if (archiveParts) {<p role="status">הקמפיין הסתיים</p>} @else if (splitDonationAvailable) {<button class="ham-split-cta" type="button" (click)="focusSplitDonation()">תרמו עכשיו</button>}}
   @case ('donate') {<section ham-donate-part [cls]="n.cls" [attr.style]="n.style"></section>}
-  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [attr.id]="n.data.shareMenu || null" [attr.popover]="n.data.shareMenu ? 'auto' : null" [cfg]="c['share']" [strip]="!!n.data.shareMenu || !publicMobile && (layout.shareStrip || !!dynamicAmbassador)" [inlineIcons]="publicMobile || !!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (ambassadorPanelAnchor === 'share') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
+  @case ('share') {<section ham-block-part [part]="'share'" [cls]="n.cls" [attr.style]="n.style"><div ham-campaign-share [attr.id]="n.data.shareMenu || null" [attr.popover]="n.data.shareMenu ? 'auto' : null" [cfg]="c['share']" [strip]="!!n.data.shareMenu || !publicMobile && (layout.shareStrip || !!dynamicAmbassador)" [inlineIcons]="publicMobile || !!dynamicAmbassador" [class.cex-ambassador-share]="!!dynamicAmbassador"></div>@if (device === 'mobile' && !gadiSlots?.active() && cexShareAvailable) { <ng-container *ngTemplateOutlet="joinCampaign" /> }</section>@if (ambassadorPanelAnchor === 'share') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}}
   @case ('nav') {<section ham-campaign-nav-part [cls]="n.cls" [attr.style]="n.style"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" /></section>}
   @case ('story') {
-    @if (n.data.gadi && !storyHidden(n)) {<ng-container [ngTemplateOutlet]="gadiSlots?.manager ?? null" />}
     <section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
   @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style">@if (archiveParts && (c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) && !donors.length) {<p class="ham-panorama-empty">רשימת תורמים מאושרת אינה זמינה.</p>} @else {<div ham-donors-collection [items]="donors"></div>}</section>}
@@ -511,6 +512,16 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @case ('sticky') {<div ham-sticky-cta></div>}
   @default {<section ham-block-part [part]="n.id" [cls]="cls(n.id) + ' ' + n.cls" [attr.style]="n.style">@if (device === 'mobile' && n.id === 'ambassadors') { <ng-container *ngTemplateOutlet="joinCampaign" /> }<section ham-content-collection [kind]="n.id" [device]="device"></section></section>}
 }</ng-template>
+<ng-template #campaignTools>
+  @if (parts.deviceAllowed('share')) {
+    <div class="mvp-share-strip" ham-campaign-share [cfg]="c['share']" [inlineIcons]="true"></div>
+  }
+  @if (actions?.isAmbassadorPage?.()) {
+    <ng-container *ngTemplateOutlet="ambassadorPanel" />
+  } @else {
+    <ng-container *ngTemplateOutlet="joinCampaign" />
+  }
+</ng-template>
 <ng-template #joinCampaign>
   @if (!archiveParts && campaign['management']?.campaignKind !== 'simple' && actions?.ambassadorActionLabel?.(); as label) {
     <button type="button" class="join-campaign" (click)="actions?.join()">
@@ -523,7 +534,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 <ng-template #ambassadorPanel>@if (actions?.ambassadorPanel?.(); as panel) {
     <app-public-ambassador-panel [ambassador]="panel.ambassador" [campaignUrl]="panel.campaignUrl" [showAmounts]="panel.showAmounts" [editAction]="panel.edit" [dynamicHero]="!!dynamicAmbassador" [style.--cex-personal-length]="compactPersonalFunding?.raised?.length" [style.--fundraising-accent]="panel.accent" />
   }</ng-template>
-@if (device === 'mobile' && !cexShareAvailable && !parts.deviceAllowed('campaignInfo') && !parts.deviceAllowed('ambassadors')) {
+@if (device === 'mobile' && !gadiSlots?.active() && !cexShareAvailable && !parts.deviceAllowed('campaignInfo') && !parts.deviceAllowed('ambassadors')) {
   <ng-container *ngTemplateOutlet="joinCampaign" />
 }
 @if (ambassadorPanelAnchor === 'top') {<ng-container *ngTemplateOutlet="ambassadorPanel" />}
@@ -531,7 +542,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
 })
 export class PublicPageComponent implements OnDestroy {
   get ambassadorPanelAnchor(): 'share' | 'hero' | 'header' | 'top' | null {
-    if (this.dynamicAmbassador || !this.actions?.ambassadorPanel?.()) return null;
+    if (this.gadiSlots?.active() || this.dynamicAmbassador || !this.actions?.ambassadorPanel?.()) return null;
     const has = (nodes: PageNode[], id: string): boolean =>
       nodes.some(node => (node.t === 'part' && node.id === id) || has(node.children ?? [], id));
     // Keep personal details with the regular mobile hero, before the metadata and share strip.

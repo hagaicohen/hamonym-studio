@@ -32,12 +32,10 @@
                 <h3>פרטי הקמפיין</h3>
                 <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
                 <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
-                <label>קטגוריה
-                  <select [ngModel]="d.category || ''" (ngModelChange)="edit({category:$event})">
-                    <option value="">ללא קטגוריה</option>
-                    @for (c of categories; track c.id) {<option [value]="c.id">{{c.label}}</option>}
-                  </select>
-                </label>
+                <app-category-selector inputId="mvp-category" label="חיפוש קטגוריה" [multiple]="false"
+                  [selected]="d.category ? [categoryId(d.category) || d.category] : []"
+                  (selectedChange)="edit({category:$event[0] || ''})" />
+                @if (d.category) {<button type="button" (click)="edit({category:''})">הסרת הקטגוריה</button>}
                 <section class="url">
                   <label>כתובת הקמפיין
                     <input dir="auto" [ngModel]="slugValue" [readonly]="slugLocked" placeholder="לדוגמה: חג-שמח-לכולם"
@@ -62,7 +60,7 @@
                   }
                   @if (!addressSaved) {<small role="status">טרם נשמר</small>}
                   @if (fullUrl) {
-                    <div class="pair"><bdi dir="ltr" class="link">{{fullUrl}}</bdi>
+                    <div class="url-copy"><bdi dir="ltr" class="link">@for (part of displayUrl(fullUrl); track $index) {<bdi>{{part}}</bdi>}</bdi>
                       @if (addressSaved) {
                         <button type="button" (click)="copyUrl()"><app-icon name="copy"/>{{copied ? 'הועתק' : 'העתקה'}}</button>
                       }
@@ -73,6 +71,7 @@
                 <label>מנהל הקמפיין לתצוגה ציבורית
                   <input [ngModel]="managerProfile.manager" (ngModelChange)="editManager({manager:$event})">
                 </label>
+                <label>תפקיד לתצוגה<input [ngModel]="managerProfile.role" placeholder="מנהל הקמפיין" (ngModelChange)="editManager({role:$event})"></label>
                 <label>{{managerProfile.photo ? 'החלפת תמונת המנהל' : 'העלאת תמונת המנהל'}}
                   @if (managerProfile.photo) {
                     <img class="manager-thumb" [src]="managerProfile.photo" alt="תמונת מנהל הקמפיין">
@@ -82,9 +81,10 @@
                 @if (managerProfile.photo) {
                   <button type="button" (click)="editManager({photo:''})">הסרת תמונת המנהל</button>
                 }
-                <label>תמונת HERO
-                  @if(content['hero'].image){<img class="media-thumb" [src]="content['hero'].image" alt="תמונת הפתיחה הנוכחית">}
+                <label>{{heroImage(d) ? 'החלפת תמונת הפתיחה' : 'בחירת תמונת פתיחה'}}
+                  @if(heroImage(d); as cover){<img class="media-thumb" [src]="cover" alt="תמונת הפתיחה הנוכחית">}
                   <input type="file" #image accept="image/jpeg,image/png,image/webp" (change)="upload(image,'image')"></label>
+                @if (heroImage(d)) {<button type="button" (click)="setHero('')">הסרת תמונת הפתיחה</button>}
                 <label>לוגו הקמפיין
                   @if(content['hero'].orgLogo){<img class="media-thumb logo-thumb" [src]="content['hero'].orgLogo" alt="הלוגו הנוכחי">}
                   <input type="file" #logo accept="image/jpeg,image/png,image/webp" (change)="upload(logo,'logo')"></label>
@@ -165,12 +165,32 @@
               }
               @case ('campaign') {
                 <h3>יעד ותרומה</h3>
-                <label>יעד גיוס (₪)<input type="number" min="0" [ngModel]="d.targetAmount" (ngModelChange)="edit({targetAmount:$event},{stats:{goal:$event}})"></label>
+                <label>יעד גיוס (₪)<input type="text" appMoneyInput min="0" [ngModel]="goalInput" (ngModelChange)="setGoal($event)"></label>
+                @if (goalInput === null || !validMoney(goalInput,0)) {<small role="alert">יש להזין יעד תקין עם עד שתי ספרות אחרי הנקודה.</small>}
+                @else if (goalInput === 0) {<small>לפני הפרסום נדרש יעד גדול מאפס.</small>}
                 <label>תאריך התחלה<input type="date" [ngModel]="d.startDate" (ngModelChange)="edit({startDate:$event})"></label>
                 <label class="check"><input type="checkbox" [ngModel]="d.campaignLifecycle==='ongoing'" (ngModelChange)="setOngoing($event)">קמפיין מתמשך ללא מועד סיום</label>
                 @if (d.campaignLifecycle !== 'ongoing') {
                   <label>תאריך סיום<input type="date" [min]="d.startDate" [ngModel]="d.endDate" (ngModelChange)="setEnd($event)"></label>
                 }
+                <h3>סכומי תרומה מוצעים</h3>
+                <label class="check"><input type="checkbox" [ngModel]="d.enableSuggestedAmounts" (ngModelChange)="edit({enableSuggestedAmounts:$event})">הצגת סכומים חד־פעמיים</label>
+                @for (group of amountGroups; track group.key) {
+                  @if (group.key==='monthlyAmounts' ? d.allowMonthlyDonation : d.enableSuggestedAmounts) {
+                    <h4>{{group.title}}</h4>
+                    @for (amount of amountInputs[group.key]; track $index; let i=$index) {
+                      <div class="preset">
+                        <input type="text" appMoneyInput min="1" [attr.aria-label]="group.title+' '+(i+1)"
+                          [ngModel]="amount" (ngModelChange)="changeAmount(group.key,i,$event)">
+                        <button type="button" [attr.aria-label]="'הסרת סכום '+(i+1)+' מתוך '+group.title" (click)="changeAmount(group.key,i)"><app-icon name="trash"/></button>
+                      </div>
+                    } @empty {<small>לא הוגדרו סכומים מוצעים</small>}
+                    <button type="button" [disabled]="amountInputs[group.key].length>=group.limit"
+                      (click)="changeAmount(group.key,amountInputs[group.key].length,null)">הוספת סכום</button>
+                  }
+                  @if (amountError(group.key); as error) {<small role="alert">{{error}}</small>}
+                }
+                <label class="check"><input type="checkbox" [ngModel]="d.allowCustomAmount" (ngModelChange)="edit({allowCustomAmount:$event})">אפשרות לתרום סכום אחר</label>
                 <h3>הצגה בדף הקמפיין</h3>
                 @for (item of exposure; track item[0]) {
                   <label class="check"><input type="checkbox" [ngModel]="stats[item[0]] !== false"
@@ -246,7 +266,7 @@
             @if (check.action !== 'organization') {<button type="button" (click)="fix(check)">תיקון</button>}</li>
         }</ul>
       } @else {
-        <p>הקמפיין יפורסם בכתובת <bdi dir="ltr">{{fullUrl}}</bdi>. לאחר הפרסום לא ניתן לשנות את הכתובת.</p>
+        <p>הקמפיין יפורסם בכתובת <bdi dir="ltr">@for (part of displayUrl(fullUrl); track $index) {<bdi>{{part}}</bdi>}</bdi>. לאחר הפרסום לא ניתן לשנות את הכתובת.</p>
       }
       <div class="pair">
         <button type="button" (click)="checks=null">ביטול</button>

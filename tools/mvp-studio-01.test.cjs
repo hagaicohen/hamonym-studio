@@ -178,7 +178,7 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
     CampaignPublicationService:{url:d=>'https://example.test/'+d.slug},
     CurrentContextService:{active:()=>({role:'entity-manager',context:{id:org}})},
     EntitiesService:{getEntityById:key=>rxjs.of({id:key,status})},
-    AuthService:{currentUser:()=>({})},
+    AuthService:{currentUser:()=>({full_name:'Creator',picture:'/account.webp'})},
     CampaignStudioStateService:{draft:{status:'draft',layout:{},suggestedAmounts:[]}},
     CampaignApiService:{create:()=>{writes++;return rxjs.EMPTY;},
       getForStudio:()=>rxjs.of({campaign:{...fresh(),id:'saved'}})}
@@ -189,22 +189,33 @@ test('Opening the editor creates only a local Gadi draft for the selected eligib
     rxjs,'./gadi-template':bundle.exports,'./gadi-slug':bundle.exports,'../pages/campaign-creation-entry/creation-flow':bundle.exports
   };
   const studio={};
-  vm.runInThisContext('(function(exports,require){'+js+'\n})')(studio,
-    name=>imports[name]??new Proxy({},{get:(_,key)=>key}));
+  vm.runInThisContext('(function(exports,require,document){'+js+'\n})')(studio,
+    name=>imports[name]??new Proxy({},{get:(_,key)=>key}),{baseURI:'https://example.test/'});
   const editor=new studio.MvpStudioComponent();
   await editor.ngOnInit();
   assert.equal(editor.draft?.entityId,org);
   assert.ok(canEditGadi(editor.draft));
+  assert.equal(editor.managerProfile.photo,'/account.webp');
+  assert.equal(editor.managerProfile.manager,'Creator');
+  editor.setGoal(1250000);
+  assert.equal(editor.draft.targetAmount,1250000);
+  editor.changeAmount('suggestedAmounts',0,125);
+  editor.changeAmount('suggestedAmounts',1,125);
+  assert.ok(editor.amountError('suggestedAmounts'));
+  editor.changeAmount('suggestedAmounts',1,null);
+  assert.ok(editor.amountError('suggestedAmounts'));
+  editor.changeAmount('suggestedAmounts',1);
+  assert.deepEqual(editor.draft.suggestedAmounts,[125]);
   const owner=editor.draft.managerName;
   editor.editManager({manager:'Public name',photo:'/portrait.webp'});
-  assert.deepEqual(editor.managerProfile,{manager:'Public name',photo:'/portrait.webp'});
+  assert.deepEqual(editor.managerProfile,{manager:'Public name',photo:'/portrait.webp',role:'מנהל הקמפיין'});
   assert.equal(editor.draft.managerName,owner);
   editor.editManager({photo:''});
   assert.equal(editor.managerProfile.photo,'');
   editor.draft.layout.simpleStudio.management.managerRevision='protected';
   editor.editManager({manager:'Public credit',photo:'/second.webp'});
   const doc=JSON.parse(JSON.stringify(editor.draft.layout.simpleStudio));
-  assert.deepEqual(bundle.exports.storyManager(doc.content.campaignInfo),{manager:'Public credit',photo:'/second.webp'});
+  assert.deepEqual(bundle.exports.storyManager(doc.content.campaignInfo),{manager:'Public credit',photo:'/second.webp',role:'מנהל הקמפיין'});
   assert.equal(doc.content.campaignInfo.manager,'Public name');
   assert.equal(doc.content.campaignInfo.photo,'');
   assert.equal(doc.management.managerRevision,'protected');
@@ -665,4 +676,31 @@ test('MVP-STUDIO-03-R1: partial dates, lifecycle changes, clearing and untouched
   await cleared.save({end_date:null});
   assert.ok(cleared.writes[0].includes('ongoing'));
   assert.ok(cleared.writes[0].includes(null));
+});
+
+test('R2: same-base addresses decode exactly once and reject reserved or malformed paths',()=>{
+  const {enteredSlug,availableSlugFormat}=bundle.exports,origin='https://example.test/';
+  for(const value of ['בית-חם','home-123']){
+    assert.equal(enteredSlug(origin+'campaigns/'+encodeURIComponent(value),origin),value);
+    assert.equal(enteredSlug(value,origin),value);
+  }
+  for (const value of ['https://other.test/campaigns/foo','foo/bar','foo?test','foo#bar','abc%2Fdef','abc%252Fdef','%D7%9','create','discover']) {
+    assert.equal(availableSlugFormat(enteredSlug(value,origin)),false,value);
+  }
+});
+test('R2: explicit single cover edits preserve old slides and empty lists survive saving',async()=>{
+  const draft=fresh(), hero=draft.layout.simpleStudio.content.hero;
+  hero.slides=['historical.webp','second.webp'];
+  assert.equal(bundle.exports.heroImage(draft),'historical.webp');
+  hero.image='main.webp';
+  assert.equal(bundle.exports.heroImage(draft),'main.webp');
+  hero.imageRemoved=true;
+  assert.equal(bundle.exports.heroImage(draft),'');
+  assert.deepEqual(hero.slides,['historical.webp','second.webp']);
+  const f=transactionFixture();
+  await f.save({suggested_amounts:[],monthly_amounts:[18,36],allow_custom_amount:true});
+  assert.ok(f.writes[0].some(v=>Array.isArray(v)&&v.length===0));
+  for (const patch of [{suggested_amounts:[1,1]}, {monthly_amounts:[0]}, {suggested_amounts:[null]}, {target_amount:3.555}, {slug:'create'}]) {
+    await assert.rejects(f.save(patch),/Invalid campaign/);
+  }
 });

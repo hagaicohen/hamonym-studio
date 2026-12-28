@@ -77,6 +77,12 @@ nav{flex-wrap:nowrap;overflow:auto}nav button{flex:none}
 .tools strong{flex-basis:100%}
 footer{flex-wrap:wrap}
 }
+footer{padding:9px 24px;flex-wrap:wrap;overflow-wrap:anywhere}
+.url-copy,.preset{display:flex;gap:8px;align-items:center;min-width:0}
+.preset input,.url-copy .link{min-width:0;flex:1}
+fieldset .preset button,fieldset .url-copy button{margin:4px 0;flex:none}
+fieldset [role=alert]{display:block;color:#a52525}
+@media(max-width:720px){footer{padding-inline:14px}}
 .url{display:grid;gap:6px;padding:0!important}
 .url small{color:#536779}
 .url [aria-invalid=true]{border-color:#c0392b}

@@ -16,13 +16,17 @@ import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-
 import { SimpleStudioPublicPageComponent } from '../simple-studio/simple-studio-public-page.component';
 import { CampaignPublicationService } from '../services/campaign-publication.service';
 import type { PublicationCheck } from '../simple-studio/vendor-v462/management/pages/publication-checks.component';
-import { ENTITY_CATEGORIES } from '../../../shared/config/entity-categories';
-import { englishSlug, generatedSlug, hebrewSlug, validCampaignSlug } from './gadi-slug';
-import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
+import { CategorySelectorComponent } from '../../../shared/ui/category-picker/category-selector.component';
+import { campaignCategoryId } from '../../../shared/config/shared-category-catalog';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
+import { MAX_SUGGESTED_AMOUNTS } from '../utils/amount-buttons';
+import { readableCampaignUrl } from '../simple-studio/vendor-v462/management/pages/publication-checks.component';
+import { availableSlugFormat, enteredSlug, englishSlug, generatedSlug, hebrewSlug, validCampaignSlug } from './gadi-slug';
+import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, headings, heroImage, logoSizeLimit, newGadiDraft, storyManager, withDesign } from './gadi-template';
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, RichTextEditorComponent],
+  imports: [FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, RichTextEditorComponent],
   providers: [CampaignStudioStateService, CampaignApiService],
   templateUrl: './mvp-studio.component.html',
   styleUrl: './mvp-studio.component.css',
@@ -73,7 +77,15 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   readonly bodies = bodies;
   readonly palette = [['accent','צבע הדגשות'],['cta','כפתור תרומה'],['ink','צבע טקסט']] as const;
   readonly screens = ['desktop','mobile'] as const;
-  readonly categories = ENTITY_CATEGORIES;
+  readonly displayUrl = readableCampaignUrl;
+  readonly heroImage = heroImage;
+  readonly categoryId = campaignCategoryId;
+  readonly amountGroups = [
+    {key:'suggestedAmounts', title:'סכומים חד־פעמיים', limit:MAX_SUGGESTED_AMOUNTS},
+    {key:'monthlyAmounts', title:'סכומים חודשיים', limit:6}
+  ] as const;
+  amountInputs: Record<'monthlyAmounts'|'suggestedAmounts', (number|null)[]> = {suggestedAmounts:[], monthlyAmounts:[]};
+  goalInput: number | null = null;
   readonly exposure = [['showRaised','סכום שגויס'],['showGoal','יעד הגיוס'],['showProgress','מד התקדמות'],
     ['showDonors','מספר התורמים'],['showDays','תאריך סיום הגיוס']] as const;
   slugState: 'idle'|'checking'|'available'|'taken'|'invalid'|'error' = 'idle';
@@ -113,14 +125,18 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
           this.message = 'יש לבחור ארגון מורשה ליצירת קמפיין.';
           return;
         }
+        const user = this.auth.currentUser();
+        const managerName = this.state.draft.managerName || user?.full_name || '';
         this.load(newGadiDraft({ ...this.state.draft, entityId, entityName: org.display_name || org.legal_name,
-          entityLogo: org.logo_url, managerName: this.auth.currentUser()?.full_name || '' }));
+          entityLogo: org.logo_url, managerName }, this.state.draft.managerName ? null : user?.picture));
       }
     } catch { this.message = 'טעינת הקמפיין נכשלה. יש לרענן את הדף.'; }
   }
 
   private load(draft: CampaignDraft) {
     this.draft = this.base = draft;
+    this.goalInput = draft.targetAmount ?? 0;
+    for (const {key} of this.amountGroups) this.amountInputs[key] = (draft[key] ?? []).map(Number);
     this.config = gadiDesign(draft)!;
     this.dirty = false;
     clearTimeout(this.slugTimer);
@@ -182,7 +198,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     return !this.slugLocked && generatedSlug(this.base?.slug) && this.base.slug === this.draft?.slug ? '' : this.draft?.slug ?? '';
   }
   get addressSaved() { return !!this.base?.id && !!this.slugValue && this.base.slug === this.draft?.slug; }
-  get fullUrl() { return this.draft && this.slugValue && (this.slugLocked || !generatedSlug(this.slugValue)) ? this.publisher.url(this.draft) : ''; }
+  get fullUrl() { return this.draft && this.slugValue && (this.addressSaved || availableSlugFormat(this.slugValue)) ? this.publisher.url(this.draft) : ''; }
   get suggestions() {
     const title = this.draft?.title ?? '';
     const english = this.draft?.contentI18n?.en?.values?.['title']?.trim() ?? '';
@@ -195,13 +211,13 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
   setSlug(value: string) {
     if (this.slugLocked) return;
-    const slug = value.trim();
+    const slug = enteredSlug(value, document.baseURI);
     this.edit({slug: slug || this.base.slug || ''});
     this.copied = false;
     this.slugRequest++;
     clearTimeout(this.slugTimer);
     if (!slug || slug === this.base.slug) { this.slugState = 'idle'; return; }
-    if (generatedSlug(slug) || !validCampaignSlug(slug)) { this.slugState = 'invalid'; return; }
+    if (!availableSlugFormat(slug)) { this.slugState = 'invalid'; return; }
     this.slugState = 'checking';
     this.slugTimer = setTimeout(() => void this.checkSlug(slug), 400);
   }
@@ -271,6 +287,33 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   question(id: string, fields?: {question?:string;answer?:string}) {
     this.theme({faq:this.config.faq.flatMap(q => q.id !== id ? [q] : fields ? [{...q,...fields}] : [])});
   }
+  setHero(url: string) {
+    this.edit({coverImageUrl:url || null},{hero:{image:url, imageRemoved:!url}});
+  }
+
+  setGoal(value: number | null) {
+    this.goalInput = value;
+    if (value == null || !this.validMoney(value, 0)) { this.dirty = true; return; }
+    this.edit({targetAmount:value},{stats:{goal:value}});
+  }
+  validMoney(value: number, minimum: number) {
+    return Number.isFinite(value) && value >= minimum && value <= Number.MAX_SAFE_INTEGER / 100 &&
+      /^\d+(?:\.\d{1,2})?$/.test(String(value));
+  }
+  amountError(key: 'monthlyAmounts'|'suggestedAmounts') {
+    const values = this.amountInputs[key];
+    if (values.some(value => value == null || !this.validMoney(value, 1))) return 'יש להזין סכום תקין של שקל אחד לפחות בכל שורה.';
+    return new Set(values).size === values.length ? '' : 'יש להסיר סכומים כפולים.';
+  }
+  changeAmount(key: 'monthlyAmounts'|'suggestedAmounts', index: number, value?: number | null) {
+    const amounts = [...this.amountInputs[key]];
+    if (value === undefined) amounts.splice(index,1);
+    else amounts[index] = value;
+    this.amountInputs[key] = amounts;
+    const valid = amounts.filter((amount): amount is number => amount != null && this.validMoney(amount,1));
+    this.edit({[key]:[...new Set(valid)]});
+  }
+
   selectLogo(url: string, organization = false) {
     if (url && this.config.logoSize == null) this.theme({logoStyle:'round', logoSize:68});
     this.edit({ campaignLogoUrl: organization || !url ? null : url },
@@ -288,7 +331,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       if (target === 'video' || target === 'storyImage') this.addBlock(target === 'video' ? 'video' : 'image',url);
       else if (target === 'managerPhoto') this.editManager({photo:url});
       else if (target === 'logo') this.selectLogo(url);
-      else this.edit({coverImageUrl:url},{hero:{image:url}});
+      else this.setHero(url);
     } catch { this.message = 'העלאת המדיה נכשלה. התוכן הקודם נשמר.'; }
     finally { this.busy = false; }
   }
@@ -305,6 +348,12 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
         return;
       }
     }
+    if (this.goalInput === null || ((!d.id || d.targetAmount !== this.base.targetAmount) && !this.validMoney(this.goalInput, 0)) ||
+        this.amountGroups.some(({key}) => d[key] !== this.base[key] && this.amountError(key))) {
+      this.area = 'campaign';
+      this.message = 'יש לתקן את היעד או את סכומי התרומה לפני השמירה.';
+      return;
+    }
     if (!d.title.trim() || !Number.isFinite(d.targetAmount) || d.targetAmount < 0 ||
       this.config.faq.some(q => !q.question.trim() || !q.answer.trim())) {
       this.message = 'יש לבדוק את הכותרת, היעד ושדות השאלות והתשובות.';
@@ -319,7 +368,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     }
     if (d.slug !== (this.base.slug ?? '') && d.slug) {
       clearTimeout(this.slugTimer);
-      if (generatedSlug(d.slug) || !validCampaignSlug(d.slug)) { this.slugState = 'invalid'; this.area = 'hero'; this.message = 'כתובת הקמפיין אינה תקינה.'; return; }
+      if (!availableSlugFormat(d.slug)) { this.slugState = 'invalid'; this.area = 'hero'; this.message = 'כתובת הקמפיין אינה תקינה.'; return; }
       this.slugState = 'checking';
       this.busy = true;
       const available = await this.checkSlug(d.slug);

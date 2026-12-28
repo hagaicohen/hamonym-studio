@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 export interface SharedCategory {
   id: string;
   entityLabel?: string;
+  searchAliases?: string[];
   campaign?: { label: string; icon: string; sub: string[] };
 }
 
@@ -35,7 +36,7 @@ export function campaignCategoryId(value: string | null): string | null {
 
 export function categorySearchText(id: string): string {
   const row = CATEGORY_CATALOG.find(item => item.id === id);
-  return [row?.entityLabel, row?.campaign?.label, ...(row?.campaign?.sub ?? [])].join(' ');
+  return [row?.entityLabel, row?.campaign?.label, ...(row?.campaign?.sub ?? []), ...(row?.searchAliases ?? [])].join(' ');
 }
 
 /** Labels are for display only. The historical domain fields remain searchable. */

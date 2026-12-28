@@ -2,6 +2,23 @@ import { validCampaignSlug } from '../simple-studio/studio-slug';
 
 export { validCampaignSlug };
 
+export function availableSlugFormat(value: string) {
+  return validCampaignSlug(value) && !generatedSlug(value) && !/^(create|discover)$/i.test(value);
+}
+
+// Parse only a single segment. Never let URL normalization collapse slashes or dot segments.
+export function enteredSlug(value: string, baseUri: string): string {
+  const input = value.trim();
+  const prefix = new URL('/campaigns/', baseUri).href;
+  const segment = input.startsWith(prefix) ? input.slice(prefix.length) : input;
+  if (!segment || /[/?#\\]/.test(segment)) return input;
+  try {
+    const decoded = decodeURIComponent(segment);
+    if (/[/?#%\\]/.test(decoded)) return input;
+    return decoded.normalize('NFC').replace(/ +/g, '-');
+  } catch { return input; }
+}
+
 // The server names an unsaved address draft-<timestamp>-<random>. It is never a chosen address.
 export function generatedSlug(slug: string | undefined): boolean {
   return /^draft-\d{13}-[a-z0-9]{5}$/.test(slug ?? '');

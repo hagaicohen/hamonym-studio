@@ -19,6 +19,7 @@ function getStatusCode(
     case 'Campaign not found':
       return 404;
 
+    case 'Invalid campaign amounts':
     case 'Invalid campaign date':
     case 'Invalid campaign end date':
     case 'Invalid campaign date order':
@@ -62,6 +63,8 @@ function getErrorMessage(
 
   switch (error.message) {
 
+    case 'Invalid campaign amounts':
+      return 'יש לבדוק את יעד הגיוס וסכומי התרומה המוצעים';
     case 'Invalid campaign date order':
       return 'תאריך הסיום אינו יכול להיות מוקדם מתאריך ההתחלה';
     case 'Invalid campaign date':

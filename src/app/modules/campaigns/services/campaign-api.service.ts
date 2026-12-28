@@ -315,6 +315,10 @@ export class CampaignApiService {
       ...(draft.startDate !== base.startDate && { start_date: draft.startDate || null }),
       ...(draft.campaignLifecycle !== base.campaignLifecycle && { campaign_lifecycle: draft.campaignLifecycle }),
       ...(draft.slug !== base.slug && { slug: draft.slug }),
+      ...(draft.enableSuggestedAmounts !== base.enableSuggestedAmounts && {enable_suggested_amounts:draft.enableSuggestedAmounts}),
+      ...(draft.allowCustomAmount !== base.allowCustomAmount && {allow_custom_amount:draft.allowCustomAmount}),
+      ...(draft.suggestedAmounts !== base.suggestedAmounts && {suggested_amounts:draft.suggestedAmounts}),
+      ...(draft.monthlyAmounts !== base.monthlyAmounts && {monthly_amounts:draft.monthlyAmounts}),
       ...(draft.category !== base.category && { category: draft.category || null }),
     };
     return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {

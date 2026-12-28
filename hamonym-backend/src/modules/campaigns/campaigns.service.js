@@ -9,6 +9,27 @@ function validateCampaignSlug(value) {
 }
 exports.validateCampaignSlug = validateCampaignSlug;
 
+// These paths belong to the application router, not public campaign pages.
+function reservedCampaignPath(slug) {
+  return /^(create|discover)$/i.test(slug);
+}
+
+function validateMvpFields(data) {
+  const money = (value, min) => Number.isFinite(value) && value >= min &&
+    value <= Number.MAX_SAFE_INTEGER / 100 && /^\d+(?:\.\d{1,2})?$/.test(String(value));
+  if (data.target_amount !== undefined && !money(data.target_amount, 0)) throw new Error('Invalid campaign amounts');
+  for (const [key,limit] of [['suggested_amounts',8],['monthly_amounts',6]]) {
+    const amounts = data[key];
+    if (amounts !== undefined && (!Array.isArray(amounts) || amounts.length > limit ||
+        amounts.some(value => !money(value,1)) || new Set(amounts).size !== amounts.length)) {
+      throw new Error('Invalid campaign amounts');
+    }
+  }
+  for (const key of ['allow_custom_amount','enable_suggested_amounts']) {
+    if (data[key] !== undefined && typeof data[key] !== 'boolean') throw new Error('Invalid campaign amounts');
+  }
+}
+
 function campaignWriteError(err) {
   if (err.code === '23505' && ['campaigns_slug_unique_active', 'campaigns_slug_key'].includes(err.constraint)) {
     return Object.assign(new Error('Campaign slug already exists'), {status:409});
@@ -294,6 +315,10 @@ exports.createCampaign =
       data.slug = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     }
     validateCampaignSlug(data.slug);
+    if (data.layout?.simpleStudio?.mvp?.id === 'gadi-mvp-v1') {
+      if (reservedCampaignPath(data.slug)) throw new Error('Invalid campaign slug');
+      validateMvpFields(data);
+    }
 
     const hasAccess =
       await validateOwnership(
@@ -1058,12 +1083,14 @@ exports.updateCampaign =
     const expectedStatus = data.mvp_expected_status === undefined ? 'draft' : data.mvp_expected_status;
     if (mvpBase !== undefined) {
       const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount',
-        'end_date','start_date','campaign_lifecycle','slug','category']);
+        'end_date','start_date','campaign_lifecycle','slug','category',
+        'suggested_amounts','monthly_amounts','enable_suggested_amounts','allow_custom_amount']);
       if (typeof mvpBase !== 'string' || data.mvp_changes?.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1'
           || Object.keys(data.mvp_changes).some(key => !fields.has(key))) {
         throw designError(400, 'Invalid MVP draft');
       }
       data = data.mvp_changes;
+      validateMvpFields(data);
     }
     // A stale document save is never a publish action. The publish API sends
     // exactly {status:'published'}. Existing live edits retain their status.
@@ -1080,7 +1107,11 @@ exports.updateCampaign =
       delete data.status;
     }
 
-    if (data.slug !== undefined && data.slug !== campaignResult.rows[0].slug) validateCampaignSlug(data.slug);
+    if (data.slug !== undefined && data.slug !== campaignResult.rows[0].slug) {
+      validateCampaignSlug(data.slug);
+      if ((mvpBase !== undefined || data.layout?.simpleStudio?.mvp?.id === 'gadi-mvp-v1') &&
+          reservedCampaignPath(data.slug)) throw new Error('Invalid campaign slug');
+    }
 
     // Slug immutability (2026-09-22) — once a campaign has ever been
     // published, its address is live: shared donor/ambassador links, past
@@ -1499,6 +1530,7 @@ exports.checkSlugAvailable =
     excludeId
   }) => {
 
+    if (reservedCampaignPath(slug)) return false;
     const params = [slug];
 
     // deleted_at IS NULL (2026-09-24) — a soft-deleted campaign's slug is

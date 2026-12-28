@@ -1,20 +1,22 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { Component, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
+import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HmIconComponent } from '../../../shared/ui/design-system/icon.component';
 import { CampaignDraft } from '../services/campaign-studio-state.service';
 import { FundraisingMeterComponent } from '../shared/components/fundraising-meter.component';
 import { acceptedMarks, PaymentMarkComponent } from '../shared/payment-marks.component';
 import { gadiVisibility } from './gadi-identity';
-import { Area, GadiDesign } from './gadi-template';
+import { visibleStudioAmbassadorCount } from '../utils/ambassador-count';
+import { campaignCategoryId, sharedCategoryName } from '../../../shared/config/shared-category-catalog';
+import { Area, GadiDesign, storyManager, heroImage } from './gadi-template';
 
 @Component({
   selector:'ham-gadi-opening',
   standalone:true,
-  imports:[CurrencyPipe, DecimalPipe, HmIconComponent, PaymentMarkComponent, FundraisingMeterComponent],
+  imports:[NgTemplateOutlet, CurrencyPipe, DecimalPipe, HmIconComponent, PaymentMarkComponent, FundraisingMeterComponent],
   template:`
     @if (shown('hero')) {
       <section class="photo" (click)="select.emit('hero')">
-        @if (hero.image) {<img class="cover" [src]="hero.image" alt="">}
+        @if (image; as cover) {<img class="cover" [src]="cover" alt="">}
         <div class="wrap">
           @if (hero.showOrgLogo && hero.orgLogo) {
             <div class="seal" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
@@ -30,6 +32,8 @@ import { Area, GadiDesign } from './gadi-template';
           }
           <div class="facts">
             @if(shown('campaignInfo') && info.showLocation && info.location){<span><app-icon name="map-pin"/>{{info.location}}</span>}
+            @if (shown('campaignInfo') && info.showCategory !== false && category) {<span>{{category}}</span>}
+            @if (ambassadorCount) {<span><app-icon name="users"/>{{ambassadorCount | number}} שגרירים</span>}
             @if(shown('stats') && stats.showDonors && draft.supportersCount != null){
               @if (shown('donors')) {
                 <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{draft.supportersCount | number}} תומכים</button>
@@ -44,12 +48,23 @@ import { Area, GadiDesign } from './gadi-template';
         </div>
       </section>
     }
-    @if ((draft.entityName && draft.showEntityName) || marks.length) {
+    @if ((draft.entityName && draft.showEntityName) || showManager || marks.length) {
       <section class="wrap trust">
-        @if(draft.showEntityName && draft.entityName){<span><app-icon name="building"/>גוף מגייס <strong>{{draft.entityName}}</strong></span>}
-        <div>@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>
+        <div class="organization">
+          @if(draft.showEntityName && draft.entityName){<span><app-icon name="building"/>גוף מגייס <strong>{{draft.entityName}}</strong></span>}
+          @if (showManager) {
+            <div class="manager" (click)="select.emit('hero')">
+              @if (manager.photo && failedPhoto !== manager.photo) {
+                <img [src]="manager.photo" alt="" (error)="failedPhoto=manager.photo">
+              } @else {<span aria-hidden="true">{{initials}}</span>}
+              <div><strong>{{manager.manager}}</strong><small>{{manager.role.trim() || 'מנהל הקמפיין'}}</small></div>
+            </div>
+          }
+        </div>
+        <div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>
       </section>
     }
+    <div class="wrap mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
     @if (shown('stats')) {
       <section class="wrap fund" (click)="select.emit('campaign')">
         <app-fundraising-meter [raised]="draft.currentAmount ?? 0" [goal]="draft.targetAmount"
@@ -85,6 +100,18 @@ export class GadiOpeningComponent {
   @Output() select = new EventEmitter<Area>();
   @Output() donors = new EventEmitter<void>();
   get doc() { return this.draft.layout.simpleStudio! as Record<string,any>; }
+  @Input() tools: TemplateRef<unknown> | null = null;
+  @Input() personal = false;
+  failedPhoto = '';
+  get image() { return heroImage(this.draft); }
+  get category() { return sharedCategoryName(campaignCategoryId(this.draft.category) || ''); }
+  get manager() { return storyManager(this.info); }
+  get showManager() { return this.shown('campaignInfo') && this.info.showManager && !!this.manager.manager.trim(); }
+  get initials() { return this.manager.manager.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join(''); }
+  get ambassadorCount() {
+    return !this.personal && visibleStudioAmbassadorCount(this.draft.ambassadorCount,
+      this.shown('ambassadors'), this.doc['management']?.modules?.ambassadors);
+  }
   get hero() { return this.doc['content'].hero; }
   get stats() { return this.doc['content'].stats; }
   get info() { return this.doc['content'].campaignInfo; }

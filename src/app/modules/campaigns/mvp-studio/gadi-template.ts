@@ -77,11 +77,19 @@ export function storyManager(info: Record<string, any> | undefined) {
   const profile = info?.['storyManager'] ?? info;
   return {
     manager: typeof profile?.manager === 'string' ? profile.manager as string : '',
+    role: typeof profile?.role === 'string' ? profile.role as string : '',
     photo: typeof profile?.photo === 'string' ? profile.photo as string : ''
   };
 }
 
-export function newGadiDraft(base: CampaignDraft): CampaignDraft {
+export function heroImage(draft: CampaignDraft): string {
+  const hero = (draft.layout.simpleStudio?.['content'] as Record<string,any> | undefined)?.['hero'];
+  if (hero?.imageRemoved === true) return '';
+  return hero?.image || draft.coverImageUrl || (Array.isArray(hero?.slides)
+    ? hero.slides.find((item:unknown) => typeof item === 'string' && item) : '') || '';
+}
+
+export function newGadiDraft(base: CampaignDraft, picture?: string | null): CampaignDraft {
   if (base.id || base.layout.simpleStudio) throw new Error('נדרשת טיוטה חדשה');
   const doc = blankCampaign();
   doc['template'] = 'panorama';
@@ -93,7 +101,7 @@ export function newGadiDraft(base: CampaignDraft): CampaignDraft {
   Object.assign(doc['visible'], { title: false, comments: false, races: false });
   const content = doc['content'];
   Object.assign(content.header, { height:82, brandWidth:132, navGap:22, textColor:colors.ink, desktopNavStyle:'hamburger' });
-  content.campaignInfo.manager = base.managerName;
+  Object.assign(content.campaignInfo, { manager: base.managerName, photo: picture || '', role: 'מנהל הקמפיין' });
   content.donate.boxAmounts = presets(base);
   Object.assign(content.donate, { boxHeading: 'תרומה מהירה', boxColumns: 4, boxCardHeight: 54,
     boxCardRadius: 9, boxOtherStyle: 'button', boxCardBorderWidth: 1, boxGap: 8 });

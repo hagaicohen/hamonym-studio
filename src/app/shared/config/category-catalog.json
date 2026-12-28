@@ -237,6 +237,7 @@
   },
   {
     "id": "environment",
+    "searchAliases": ["איכות הסביבה"],
     "campaign": {
       "label": "סביבה, טבע ואקלים",
       "icon": "leaf",
