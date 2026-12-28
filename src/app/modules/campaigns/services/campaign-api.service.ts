@@ -303,7 +303,7 @@ export class CampaignApiService {
   }
 
   saveMvpDraft(draft: CampaignDraft, base: CampaignDraft): Observable<CampaignDraft> {
-    if (!base.id || base.id !== draft.id || !base.updatedAt) throw new Error('חסרה גרסת טיוטה');
+    if (!base.id || base.id !== draft.id || base.status !== draft.status || !base.updatedAt) throw new Error('חסרה גרסת טיוטה');
     const changes = {
       layout: { simpleStudio: draft.layout.simpleStudio },
       ...(draft.title !== base.title && { title: draft.title }),
@@ -313,7 +313,10 @@ export class CampaignApiService {
       ...(draft.targetAmount !== base.targetAmount && { target_amount: draft.targetAmount }),
       ...(draft.endDate !== base.endDate && { end_date: draft.endDate || null }),
     };
-    return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {mvp_base:base.updatedAt, mvp_changes:changes},
+    return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {
+      mvp_base: base.updatedAt, mvp_changes: changes,
+      ...(base.status !== 'draft' && { mvp_expected_status: base.status })
+    },
       { headers: this.headers() }).pipe(map(row => this.fromSnake(row)));
   }
 

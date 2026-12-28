@@ -27,7 +27,8 @@
     <div>
     <h2>כל שינוי גדול מתחיל בצעד אחד.</h2>
     <p>בין אם זו הפעם הראשונה שלכם ובין אם כבר יש לכם ארגון — אנחנו כאן כדי לעזור לכם להתחיל.</p></div>
-    <button type="button" class="btn" [disabled]="busy" (click)="begin()">בואו ניצור קמפיין ←</button></section>
+    <button type="button" class="btn" [disabled]="busy" (click)="begin()">בואו ניצור קמפיין ←</button>
+    <button type="button" class="link" [disabled]="busy" (click)="beginSpecial()">מרוץ או דף תרומה פשוט</button></section>
 
 } @else {
   <section class="flow">

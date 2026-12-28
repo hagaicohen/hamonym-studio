@@ -316,10 +316,8 @@ export const routes: Routes = [
 
   {
     path: 'mvp-studio/create',
-    data: { studioWorkspace: true },
-    canActivate: [campaignEditorGuard],
-    canDeactivate: [studioLeaveGuard],
-    loadComponent: () => import('./modules/campaigns/mvp-studio/mvp-studio.component').then(m => m.MvpStudioComponent),
+    pathMatch: 'full',
+    redirectTo: 'campaigns/create',
   },
   {
     path: 'mvp-studio/:id',
@@ -345,10 +343,10 @@ export const routes: Routes = [
   {
     path: 'campaigns/create',
     pathMatch: 'full',
-    data: { sharedHeader: true, studioWorkspace: true },
+    data: { studioWorkspace: true },
     canActivate: [campaignEditorGuard],
-    canDeactivate: [simpleStudioLeaveGuard],
-    loadComponent: () => import('./modules/campaigns/simple-studio/simple-studio-page.component').then(m => m.SimpleStudioPageComponent),
+    canDeactivate: [studioLeaveGuard],
+    loadComponent: () => import('./modules/campaigns/mvp-studio/mvp-studio.component').then(m => m.MvpStudioComponent),
   },
   {
     path: 'campaigns/create/classic',

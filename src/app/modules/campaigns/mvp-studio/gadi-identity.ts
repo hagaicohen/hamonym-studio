@@ -13,5 +13,12 @@ export function isGadiCampaign(draft: CampaignDraft): boolean {
 }
 
 export function canEditGadi(draft: CampaignDraft) {
-  return isGadiCampaign(draft) && draft.status === 'draft' && !draft.isLocked && !draft.publishedAt;
+  if (!isGadiCampaign(draft) || draft.isLocked) return false;
+  const doc = draft.layout.simpleStudio!;
+  const content = doc['content'] as Record<string, any> | undefined;
+  if (!doc['visible'] || !content?.['donate'] || !content['stats'] ||
+      !Array.isArray(content['story']?.blocks) || !Array.isArray(content['rewards']?.items)) return false;
+  if (draft.status === 'draft') return !draft.publishedAt;
+  return !!draft.id && !!draft.updatedAt && !!draft.publishedAt &&
+    ['published', 'paused', 'ended'].includes(draft.status);
 }

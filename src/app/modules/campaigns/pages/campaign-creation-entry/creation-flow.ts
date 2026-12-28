@@ -2,6 +2,10 @@ export const CAMPAIGN_INTENT = 'create-campaign';
 export const CAMPAIGN_ENTRY = '/campaigns?entry=first';
 export const RESUME_CREATION = '/campaigns?intent=' + CAMPAIGN_INTENT;
 
+export function creationIntent(special = false): string {
+  return special ? RESUME_CREATION + '&kind=special' : RESUME_CREATION;
+}
+
 export interface Membership {
   id: string;
   status: string;

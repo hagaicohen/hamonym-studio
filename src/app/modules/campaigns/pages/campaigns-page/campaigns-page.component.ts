@@ -18,7 +18,7 @@ import { CampaignPublicationService } from '../../services/campaign-publication.
 import { ToastService } from '../../../../core/services/toast.service';
 
 import { HmIconComponent } from '../../../../shared/ui/design-system/icon.component';
-import { CAMPAIGN_ENTRY, RESUME_CREATION } from '../campaign-creation-entry/creation-flow';
+import { CAMPAIGN_ENTRY, creationIntent } from '../campaign-creation-entry/creation-flow';
 import { campaignEditPath } from '../../campaign-editor-route';
 import { MediaStoreService } from '../../simple-studio/vendor-v462/media/media-store.service';
 
@@ -319,8 +319,11 @@ export class CampaignsPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  createCampaign(): void {
-    void this.router.navigateByUrl(RESUME_CREATION);
+  createCampaign(special = false): void {
+    const active = this.currentContext.active();
+    const campaignOrganization = active?.role === 'entity-manager' ? active.context?.id : undefined;
+    void this.router.navigateByUrl(creationIntent(special),
+      {state:{campaignOrganization}});
   }
 
   createCampaignWithAi(): void {

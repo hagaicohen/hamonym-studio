@@ -1,4 +1,5 @@
 import { Component, ElementRef, ViewChild, signal, HostListener, inject, OnInit, OnDestroy } from '@angular/core';
+import { canPrepareCampaign } from '../pages/campaign-creation-entry/creation-flow';
 import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -77,8 +78,8 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     try {
       if (id) {
         const {campaign} = await firstValueFrom(this.api.getForStudio(id));
-        if (!canEditGadi(campaign)) {
-          this.message = 'ניתן לפתוח כאן רק טיוטת MVP חדשה שטרם פורסמה.';
+        if (campaign.id !== id || !canEditGadi(campaign)) {
+          this.message = 'הקמפיין אינו זמין לעריכת MVP.';
           return;
         }
         this.load(campaign);
@@ -90,6 +91,12 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
         }
         const entityId = active.context.id;
         const org = await firstValueFrom(this.entities.getEntityById(entityId));
+        const selected = this.context.active();
+        if (this.destroyed || selected?.role !== 'entity-manager' || selected.context?.id !== entityId ||
+            org.id !== entityId || !canPrepareCampaign(org.status)) {
+          this.message = 'יש לבחור ארגון מורשה ליצירת קמפיין.';
+          return;
+        }
         this.load(newGadiDraft({ ...this.state.draft, entityId, entityName: org.display_name || org.legal_name,
           entityLogo: org.logo_url, managerName: this.auth.currentUser()?.full_name || '' }));
       }
@@ -100,7 +107,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     this.draft = this.base = draft;
     this.config = gadiDesign(draft)!;
     this.dirty = false;
-    this.message = draft.id ? 'טיוטה שמורה' : 'טיוטה חדשה';
+    this.message = draft.publishedAt ? 'הקמפיין שמור' : draft.id ? 'טיוטה שמורה' : 'טיוטה חדשה';
   }
 
   get content() { return this.draft!.layout.simpleStudio!['content'] as Record<string, any>; }
@@ -164,22 +171,30 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   async save() {
     const d = this.draft;
     if (!d || this.busy || !canEditGadi(d)) return;
+    if (!d.id) {
+      const selected = this.context.active();
+      if (selected?.role !== 'entity-manager' || !d.entityId || selected.context?.id !== d.entityId) {
+        this.message = 'הארגון הפעיל השתנה. יש לחזור לארגון שבו נפתחה הטיוטה.';
+        return;
+      }
+    }
     if (!d.title.trim() || !Number.isFinite(d.targetAmount) || d.targetAmount < 0 ||
       this.config.faq.some(q => !q.question.trim() || !q.answer.trim())) {
       this.message = 'יש לבדוק את הכותרת, היעד ושדות השאלות והתשובות.';
       return;
     }
+    if (d.publishedAt && !confirm('השינויים יישמרו ישירות בקמפיין שכבר פורסם. להמשיך?')) return;
     this.busy = true;
-    this.message = 'שומר טיוטה…';
+    this.message = 'שומר שינויים…';
     try {
       const saved = await firstValueFrom(d.id ? this.api.saveMvpDraft(d, this.base) : this.api.create(d.entityId!,d));
       if (this.destroyed) return;
-      if (!saved.id || !canEditGadi(saved)) throw new Error();
+      if (!saved.id || (d.id && d.id !== saved.id) || saved.status !== d.status || !canEditGadi(saved)) throw new Error();
       this.load({ ...saved, entityName: d.entityName, entityLogo: d.entityLogo });
       if (!d.id) this.location.replaceState('/mvp-studio/' + saved.id);
     } catch (error) {
       this.message = (error as {status?:number}).status === 409
-        ? 'הטיוטה השתנתה במקביל. השינויים לא נשלחו מחדש. יש לטעון את הגרסה העדכנית.'
+        ? 'הקמפיין השתנה במקביל. השינויים לא נשלחו מחדש. יש לטעון את הגרסה העדכנית.'
         : 'השמירה נכשלה. השינויים נשארו בעורך.';
     } finally { this.busy = false; }
   }

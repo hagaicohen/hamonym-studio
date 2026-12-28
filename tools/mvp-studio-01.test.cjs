@@ -9,6 +9,8 @@ const { outputFiles } = require('esbuild').buildSync({
   stdin: { resolveDir: path.join(root, 'src/app/modules/campaigns'), loader:'ts',
     contents: `export * from './mvp-studio/gadi-template';
       export * from './mvp-studio/gadi-story';
+      export * from './campaign-editor-route';
+      export * from './pages/campaign-creation-entry/creation-flow';
       export {canonicalDraft, normalizeContentI18n} from './utils/content-i18n';
       export {resolveTheme} from './builder/styles/campaign-styles';
       export {jerusalemEnd, donationEnded, mobileDonationAvailable} from './shared/mobile-donation';
@@ -26,7 +28,7 @@ function fresh(){
     updates:[],suggestedAmounts:[],enableSuggestedAmounts:true,allowCustomAmount:true});
 }
 
-test('Only new, unlocked and unpublished MVP documents are editable',()=>{
+test('Invalid, locked or unversioned published records cannot enter MVP',()=>{
   const draft=fresh();
   assert.ok(canEditGadi(draft));
   assert.throws(()=>newGadiDraft({...draft,id:'existing'}));
@@ -50,12 +52,13 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
   const draft={...fresh(),id:'campaign'};
   let reply=of(draft);
   const services={
-    context:{active:()=>null},router:{createUrlTree:parts=>parts.join('/')},api:{getById:()=>reply}
+    context:{active:()=>null,roles:()=>[]},router:{parseUrl:url=>url,createUrlTree:parts=>parts.join('/')},api:{getById:()=>reply}
   };
   const imports={
     '@angular/core':{inject:token=>services[token]},'@angular/router':{Router:'router'},rxjs:require('rxjs'),
     '../services/current-context.service':{CurrentContextService:'context'},
     '../../modules/campaigns/services/campaign-api.service':{CampaignApiService:'api'},
+    '../../modules/campaigns/pages/campaign-creation-entry/creation-flow':bundle.exports,
     '../../modules/campaigns/mvp-studio/gadi-identity':{canEditGadi}
   };
   const guard={};
@@ -67,7 +70,31 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
   assert.equal(await check(['returnStep']),true);
   assert.equal(await check([],'campaigns/:id/simple-studio'),true);
   assert.equal(await check([],'mvp-studio/:id'),true);
+  const create=(kind)=>guard.campaignEditorGuard({
+    paramMap:{get:()=>null}, routeConfig:{path:'campaigns/create'},
+    queryParamMap:{getAll:key=>key==='kind' && kind ? [kind]:[]}
+  },{});
+  assert.deepEqual(bundle.exports.campaignCreatePath(),['/campaigns/create']);
+  assert.deepEqual(bundle.exports.campaignEditPath('campaign'),['/campaigns','campaign','edit']);
+  assert.equal(create(),'/campaigns');
+  services.context.roles=()=>[{role:'entity-manager'}];
+  assert.equal(create(),bundle.exports.RESUME_CREATION);
+  services.context.active=()=>({role:'entity-manager',context:{id:'org'}});
+  assert.equal(create(),true);
+  assert.equal(create('race'),'/campaigns/create/simple-studio');
+  assert.equal(create('minimal'),'/campaigns/create/simple-studio');
+  const live={...draft,status:'published',publishedAt:'2026-01-01',updatedAt:'2026-01-02'};
+  reply=of(live);
+  assert.equal(await check(['ref']),'/mvp-studio/campaign');
+  for(const patch of [{isLocked:true},{layout:{...draft.layout,pageFormat:'minimal'}},{layout:{simpleStudio:{
+    ...draft.layout.simpleStudio,management:{campaignKind:'race'}}}}]){
+    reply=of({...live,...patch});
+    assert.equal(await check(),true);
+  }
+  reply=of({...live,id:'other'});
+  assert.equal(await check(),'/campaigns');
   reply=of({...draft,layout:{}});
+  assert.equal(await check([],'mvp-studio/:id'),'/campaigns/campaign/edit');
   assert.equal(await check(),true);
   reply=throwError(()=>new Error('Unauthorized'));
   assert.equal(await check(),'/campaigns');
@@ -81,6 +108,50 @@ test('Validated and independent design options, no source mutation',()=>{
   assert.deepEqual(gadiDesign(draft),design());
   assert.equal(design({faq:[null,{}]}).faq.length,0);
 });
+test('Opening the editor creates only a local Gadi draft for the selected eligible organization',async()=>{
+  const ts=require('typescript'),rxjs=require('rxjs');
+  const source=fs.readFileSync(path.join(root,'src/app/modules/campaigns/mvp-studio/mvp-studio.component.ts'),'utf8');
+  const js=ts.transpileModule(source,{compilerOptions:{
+    module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true
+  }}).outputText;
+  let org='org',status='active',id=null,writes=0;
+  const services={
+    ActivatedRoute:{snapshot:{paramMap:{get:()=>id}}},
+    CurrentContextService:{active:()=>({role:'entity-manager',context:{id:org}})},
+    EntitiesService:{getEntityById:key=>rxjs.of({id:key,status})},
+    AuthService:{currentUser:()=>({})},
+    CampaignStudioStateService:{draft:{status:'draft',layout:{},suggestedAmounts:[]}},
+    CampaignApiService:{create:()=>{writes++;return rxjs.EMPTY;},
+      getForStudio:()=>rxjs.of({campaign:{...fresh(),id:'saved'}})}
+  };
+  const decorator=()=>()=>{};
+  const imports={
+    '@angular/core':{inject:t=>services[t],Component:decorator,ViewChild:decorator,HostListener:decorator,signal:v=>()=>v},
+    rxjs,'./gadi-template':bundle.exports,'../pages/campaign-creation-entry/creation-flow':bundle.exports
+  };
+  const studio={};
+  vm.runInThisContext('(function(exports,require){'+js+'\n})')(studio,
+    name=>imports[name]??new Proxy({},{get:(_,key)=>key}));
+  const editor=new studio.MvpStudioComponent();
+  await editor.ngOnInit();
+  assert.equal(editor.draft?.entityId,org);
+  assert.ok(canEditGadi(editor.draft));
+  editor.draft.title='New';
+  editor.draft.targetAmount=100;
+  org='other';
+  await editor.save();
+  assert.equal(writes,0);
+  status='blocked';
+  const blocked=new studio.MvpStudioComponent();
+  await blocked.ngOnInit();
+  assert.equal(blocked.draft,undefined);
+  id='saved';
+  const existing=new studio.MvpStudioComponent();
+  await existing.ngOnInit();
+  assert.equal(existing.draft.id,id);
+  assert.equal(writes,0);
+});
+
 test('Projection uses authoritative IDs, stock, published updates and donation settings',()=>{
   const d=fresh();
   d.offerings=[{id:'reward',title:'A',minimumAmount:70,stock:0}];
@@ -352,6 +423,28 @@ test('Client and server agree on a draft-only PATCH and preserve unknown metadat
   assert.equal(writes.length,1);
   assert.equal(JSON.parse(writes[0][0]).simpleStudio.mvp.futureOption,true);
   assert.equal(writes[0][1],'after');
+});
+test('Live MVP PATCH preserves status, checks ownership, version, lock and saved template',async()=>{
+  let data;
+  const client=campaignClient({patch:(_,body)=>{data=body;return require('rxjs').EMPTY;}});
+  for (const status of ['published','paused','ended']) {
+    const base={...fresh(),id:'live',status,publishedAt:'2025-12-31',updatedAt:'2026-01-01T00:00:00Z'};
+    assert.ok(canEditGadi(base));
+    client.saveMvpDraft({...base,title:'edited'},base);
+    assert.equal(data.mvp_expected_status,status);
+    assert.deepEqual(Object.keys(data.mvp_changes).sort(),['layout','title']);
+    const row={status,published_at:base.publishedAt};
+    const update=f=>f.service.updateCampaign({userId:'owner',campaignId:'live',data});
+    const success=transactionFixture(row);
+    await update(success);
+    assert.equal(success.writes.length,1);
+    for(const patch of [{is_locked:true},{updated_at:'2026-02-01'},{status:'draft'},{published_at:null},{layout:{}}]){
+      const f=transactionFixture({...row,...patch});
+      await assert.rejects(update(f));
+      assert.equal(f.writes.length,0);
+    }
+    await assert.rejects(update(transactionFixture(row,false)),/Unauthorized/);
+  }
 });
 test('Locked read rejects stale drafts, published campaigns, non-MVP records and non-owners',async()=>{
   for(const patch of [{updated_at:'2026-02-01'}, {status:'published'}, {layout:{}}, {is_locked:true}, {published_at:'earlier'}]){

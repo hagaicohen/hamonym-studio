@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ActivatedRoute, Route, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { MvpStudioComponent } from './mvp-studio/mvp-studio.component';
+import { SimpleStudioPageComponent } from './simple-studio/simple-studio-page.component';
 import { routes } from '../../app.routes';
 import { DEFAULT_CAMPAIGN_EDITOR, PUBLISH_STEP, campaignCreatePath, campaignEditPath, campaignStepLink } from './campaign-editor-route';
 import { CampaignsPageComponent } from './pages/campaigns-page/campaigns-page.component';
@@ -23,22 +25,32 @@ function findRoute(path: string, list: Route[] = routes): Route | undefined {
 
 describe('Default campaign editor — paths', () => {
   it('the Studio is the default editor', () => {
-    expect(DEFAULT_CAMPAIGN_EDITOR).toBe('studio');
-    expect(campaignCreatePath()).toEqual(['/campaigns/create/studio']);
-    expect(campaignEditPath('c-1')).toEqual(['/campaigns', 'c-1', 'studio']);
-    expect(campaignStepLink('c-1', PUBLISH_STEP)).toEqual({ commands: ['/campaigns', 'c-1', 'studio'], queryParams: { returnStep: 10 } });
+    expect(DEFAULT_CAMPAIGN_EDITOR).toBe('mvp-studio');
+    expect(campaignCreatePath()).toEqual(['/campaigns/create']);
+    expect(campaignEditPath('c-1')).toEqual(['/campaigns', 'c-1', 'edit']);
+    expect(campaignStepLink('c-1', PUBLISH_STEP)).toEqual({ commands: ['/campaigns', 'c-1', 'edit'], queryParams: { returnStep: 10 } });
   });
 
   it('rollback: the classic setting gives the legacy Wizard paths', () => {
-    expect(campaignCreatePath('classic')).toEqual(['/campaigns/create']);
-    expect(campaignEditPath('c-1', 'classic')).toEqual(['/campaigns', 'c-1', 'edit']);
-    expect(campaignStepLink('c-1', 4, 'classic')).toEqual({ commands: ['/campaigns', 'c-1', 'edit'], queryParams: { returnStep: 4 } });
+    expect(campaignCreatePath('classic')).toEqual(['/campaigns/create', 'classic']);
+    expect(campaignEditPath('c-1', 'classic')).toEqual(['/campaigns', 'c-1', 'classic']);
+    expect(campaignStepLink('c-1', 4, 'classic')).toEqual({ commands: ['/campaigns', 'c-1', 'classic'], queryParams: { returnStep: 4 } });
   });
 });
 
 describe('Default campaign editor — routes (legacy fallback kept)', () => {
+  it('uses MVP for ordinary creation and keeps the previous editor for fallback and special types', async () => {
+    for (const path of ['campaigns/create', 'mvp-studio/:id', 'campaigns/:id/edit', 'campaigns/create/simple-studio']) {
+      const route = findRoute(path)!;
+      const component = path === 'campaigns/create' || path === 'mvp-studio/:id' ? MvpStudioComponent : SimpleStudioPageComponent;
+      expect(await (route.loadComponent!() as Promise<unknown>)).toBe(component);
+      expect(route.canActivate).toEqual(findRoute('campaigns/:id/edit')!.canActivate);
+      expect(route.canDeactivate?.length).toBe(1);
+    }
+  });
+
   it('the classic Wizard routes still load the classic editor', async () => {
-    for (const path of ['campaigns/create', 'campaigns/:id/edit']) {
+    for (const path of ['campaigns/create/classic', 'campaigns/:id/classic']) {
       const route = findRoute(path)!;
       expect(route).withContext(path).toBeDefined();
       expect(await (route.loadComponent!() as Promise<unknown>)).withContext(path).toBe(CampaignStudioPageComponent);
@@ -69,11 +81,12 @@ describe('Default campaign editor — entry points', () => {
     const router = TestBed.inject(Router);
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
     const page = TestBed.runInInjectionContext(() => new CampaignsPageComponent());
+    const enter = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     page.createCampaign();
-    expect(navigate).toHaveBeenCalledWith(['/campaigns/create/studio']);
+    expect(enter).toHaveBeenCalledWith('/campaigns?intent=create-campaign', jasmine.anything());
     spyOn(page as any, 'hasEntityManagerRole').and.returnValue(true);
     page.editCampaign('c-1');
-    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'c-1', 'studio']);
+    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'c-1', 'edit']);
   });
 
   it('an ambassador-only user still opens the ambassador studio', () => {
@@ -89,8 +102,8 @@ describe('Default campaign editor — entry points', () => {
   it('the campaign dashboard edits and publishes through the Studio', () => {
     const bar = TestBed.runInInjectionContext(() => new CampaignDashboardStatusComponent());
     bar.campaignId = 'c-1';
-    expect(bar.editLink).toEqual(['/campaigns', 'c-1', 'studio']);
-    expect(bar.publishStepLink).toEqual(['/campaigns', 'c-1', 'studio']);
+    expect(bar.editLink).toEqual(['/campaigns', 'c-1', 'edit']);
+    expect(bar.publishStepLink).toEqual(['/campaigns', 'c-1', 'edit']);
     expect(bar.publishStep).toBe(PUBLISH_STEP);
   });
 });

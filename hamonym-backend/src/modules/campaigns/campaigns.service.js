@@ -1030,6 +1030,7 @@ exports.updateCampaign =
 
     // An MVP envelope keeps older servers from accepting a partial layout as a full document.
     const mvpBase = data.mvp_base;
+    const expectedStatus = data.mvp_expected_status === undefined ? 'draft' : data.mvp_expected_status;
     if (mvpBase !== undefined) {
       const fields = new Set(['layout','title','short_description','cover_image_url','campaign_logo_url','target_amount','end_date']);
       if (typeof mvpBase !== 'string' || data.mvp_changes?.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1'
@@ -1202,9 +1203,16 @@ exports.updateCampaign =
         previousLayout = latest.layout;
         let incomingLayout = data.layout;
         if (mvpBase !== undefined) {
-          if (latest.status !== 'draft' || latest.published_at || latest.layout?.simpleStudio?.mvp?.id !== 'gadi-mvp-v1' ||
+          // The expected status is a precondition only. Never write it to the campaign.
+          const eligible = expectedStatus === 'draft' ? !latest.published_at :
+            ['published', 'paused', 'ended'].includes(expectedStatus) && !!latest.published_at;
+          const regularMvp = doc => doc?.mvp?.id === 'gadi-mvp-v1' && doc.template === 'panorama' &&
+            doc.management?.campaignKind === 'donation' && !doc.content?.stats?.archiveMetrics &&
+            !doc.content?.donate?.archiveHistorical;
+          if (!eligible || latest.status !== expectedStatus || latest.layout?.pageFormat === 'minimal' ||
+              !regularMvp(latest.layout?.simpleStudio) || !regularMvp(data.layout.simpleStudio) ||
               new Date(latest.updated_at).getTime() !== Date.parse(mvpBase)) {
-            throw designError(409, 'The MVP draft has changed');
+            throw designError(409, 'The MVP campaign has changed');
           }
           incomingLayout = { ...latest.layout, simpleStudio: data.layout.simpleStudio };
         }

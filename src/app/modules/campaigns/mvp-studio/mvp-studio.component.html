@@ -3,7 +3,7 @@
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
     <div class="identity"><h1>Simple Studio <span>/ MVP</span></h1>{{draft?.title || 'קמפיין חדש'}}</div>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
-    <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>שמירת טיוטה</button>
+    <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>{{ draft?.publishedAt ? 'שמירת שינויים' : 'שמירת טיוטה' }}</button>
   </header>
   @if (draft; as d) {
     <section class="tools">

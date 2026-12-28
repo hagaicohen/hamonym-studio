@@ -9,7 +9,7 @@ import { CurrentContextService } from '../../../../core/services/current-context
 import { CurrentEntityService } from '../../../../core/services/current-entity.service';
 import { EntitiesService } from '../../../../core/services/entities.service';
 import { campaignCreatePath } from '../../campaign-editor-route';
-import { CAMPAIGN_ENTRY, CAMPAIGN_INTENT, RESUME_CREATION, canPrepareCampaign, decideCreation, Decision, Membership } from './creation-flow';
+import { CAMPAIGN_ENTRY, CAMPAIGN_INTENT, creationIntent, canPrepareCampaign, decideCreation, Decision, Membership } from './creation-flow';
 
 @Component({
   standalone:true,
@@ -33,6 +33,12 @@ export class CampaignCreationEntryComponent implements OnInit {
   busy = false;
   private destroyed = false;
   private preferred?: string;
+  private special = this.route.snapshot.queryParamMap.get('kind') === 'special';
+
+  beginSpecial() {
+    this.special = true;
+    return this.begin();
+  }
 
   ngOnInit(): void {
     this.destroy.onDestroy(() => this.destroyed = true);
@@ -46,6 +52,7 @@ export class CampaignCreationEntryComponent implements OnInit {
 
   back() {
     this.preferred = undefined;
+    this.special = false;
     this.stage = 'landing';
     void this.router.navigateByUrl(CAMPAIGN_ENTRY, {replaceUrl:true});
   }
@@ -62,7 +69,7 @@ export class CampaignCreationEntryComponent implements OnInit {
     try {
       if (!session) {
         await this.go(this.router.serializeUrl(this.router.createUrlTree(['/login'], {
-          queryParams:{returnUrl:RESUME_CREATION},
+          queryParams:{returnUrl: creationIntent(this.special)},
         })));
         return;
       }
@@ -87,14 +94,14 @@ export class CampaignCreationEntryComponent implements OnInit {
         this.options = [];
         return;
       }
-      await this.go(this.router.serializeUrl(this.router.createUrlTree(campaignCreatePath())), true);
+      await this.go(this.router.serializeUrl(this.router.createUrlTree(this.special ? campaignCreatePath('simple-studio') : campaignCreatePath())), true);
     } catch (error: any) {
       if (this.destroyed) return;
       this.options = [];
       if (error?.status === 401 && this.auth.getToken() === session) {
         this.auth.expireSession(session);
         await this.go(this.router.serializeUrl(this.router.createUrlTree(['/login'], {
-          queryParams:{returnUrl:RESUME_CREATION},
+          queryParams:{returnUrl: creationIntent(this.special)},
         })));
       } else {
         this.stage = error?.status === 403 ? 'blocked' : 'error';
