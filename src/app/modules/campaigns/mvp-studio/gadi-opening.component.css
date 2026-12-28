@@ -63,6 +63,14 @@ p{font-size:clamp(18px,5cqw,24px);margin:0 0 5px}
 }
 .marks [data-method=bit]{--mark-height:23px}
 .marks [data-method=card]{--mark-width:31px;--mark-height:22px}
+@container gadi (min-width:801px){
+ .trust .marks ham-payment-mark{
+   flex:0 0 76px;width:76px;height:42px;padding:3px 6px;--mark-height:27px
+ }
+ .trust .marks [data-method=bit]{--mark-height:29px}
+ /* The card drawing occupies 22 × 15 of the 36 × 20 SVG viewBox. */
+ .trust .marks [data-method=card]{--mark-width:60px;--mark-height:34px}
+}
 .track{direction:rtl}
 .track>div{margin-inline-end:auto}
 @container gadi (max-width:800px){
