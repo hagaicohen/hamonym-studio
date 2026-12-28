@@ -1085,6 +1085,7 @@ exports.updateCampaign =
 
     // An MVP envelope keeps older servers from accepting a partial layout as a full document.
     const mvpBase = data.mvp_base;
+    const updateEdit = mvpBase === undefined ? undefined : data.mvp_updates;
     const rewardEdit = mvpBase === undefined ? undefined : data.mvp_rewards;
     const expectedStatus = data.mvp_expected_status === undefined ? 'draft' : data.mvp_expected_status;
     if (mvpBase !== undefined) {
@@ -1097,6 +1098,14 @@ exports.updateCampaign =
         throw designError(400, 'Invalid MVP draft');
       }
       data = data.mvp_changes;
+      if (updateEdit !== undefined) {
+        if (!Array.isArray(updateEdit?.before) || !Array.isArray(updateEdit.rows) ||
+            updateEdit.rows.some(row => !row || typeof row.id !== 'string' ||
+              (row.status != null && !['draft','published'].includes(row.status)))) {
+          throw designError(400,'Invalid campaign updates');
+        }
+        data = {...data, updates:updateEdit.rows};
+      }
       if (rewardEdit !== undefined) {
         if (!Array.isArray(rewardEdit?.before) || !Array.isArray(rewardEdit.rows) || typeof rewardEdit.enabled !== 'boolean') {
           throw designError(400,'Invalid MVP rewards');
@@ -1277,6 +1286,7 @@ exports.updateCampaign =
           'SELECT entity_id, is_locked' + (protectLayout ? ', layout' : '') +
           (datesSupplied ? ', start_date, end_date, campaign_lifecycle' : '') +
           (mvpBase === undefined ? '' : ', updated_at, status, published_at') +
+          (updateEdit === undefined ? '' : ', updates') +
           (rewardEdit === undefined ? '' : ', rewards') +
           ' FROM campaigns WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [campaignId]);
         latest = rows[0];
@@ -1289,6 +1299,9 @@ exports.updateCampaign =
         previousLayout = latest.layout;
         let incomingLayout = data.layout;
         if (mvpBase !== undefined) {
+          if (updateEdit && !require('node:util').isDeepStrictEqual(latest.updates ?? [], updateEdit.before)) {
+            throw designError(409,'Campaign updates changed');
+          }
           if (rewardEdit && !require('node:util').isDeepStrictEqual(latest.rewards ?? [], rewardEdit.before)) {
             throw designError(409, 'The MVP campaign has changed');
           }
@@ -1469,6 +1482,9 @@ exports.getCampaignBySlugPublic = async (slug) => {
     delete campaign.is_featured;
     delete campaign.deleted_by;
     delete campaign.hidden_by_entity_cascade;
+    if (campaign.layout?.simpleStudio?.mvp?.id === 'gadi-mvp-v1' && Array.isArray(campaign.updates)) {
+      campaign.updates = campaign.updates.filter(row => row && (row.status == null || row.status === 'published'));
+    }
     // An English version that is not published never leaves the server.
     if ('content_i18n' in campaign) campaign.content_i18n = publicContentI18n(campaign.content_i18n);
     if (campaign.ambassador_count == null) delete campaign.ambassador_count;
