@@ -125,3 +125,13 @@ fieldset .primary{color:white}
 .position-options button[aria-pressed=true]{background:#e5f3ff;border-color:#0064b8;color:#0064b8}
 
 ham-campaign-date{margin-block:12px}
+
+.reward-row{border-bottom:1px solid #dce3e9;padding:12px 0;overflow-wrap:anywhere}
+.reward-row img{vertical-align:middle;width:46px;height:46px;margin-left:8px;border-radius:6px;object-fit:cover}
+.reward-row div{display:flex;gap:6px;margin-top:6px}
+:host ::ng-deep main :is(input,button,select,textarea,a,[contenteditable]){accent-color:#0064b8}
+:host ::ng-deep main :is(input,button,select,textarea,a,[contenteditable]):focus{box-shadow:none!important;outline-color:#0064b8!important}
+:host ::ng-deep main :is(input,button,select,textarea,a,[contenteditable]):focus-visible{outline:2px solid #0064b8!important;outline-offset:2px}
+:host ::ng-deep main ham-campaign-date .entry:has(input:focus-visible){outline:2px solid #0064b8;outline-offset:1px}
+:host ::ng-deep main ham-campaign-date .entry input:focus{outline:none!important}
+:host ::ng-deep .toolbar-btn[aria-pressed=true]{background:#e2f3ff;color:#0064b8}

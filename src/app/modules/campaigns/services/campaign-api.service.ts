@@ -324,6 +324,7 @@ export class CampaignApiService {
     };
     return this.http.patch<any>(`${this.apiUrl}/${encodeURIComponent(base.id)}`, {
       mvp_base: base.updatedAt, mvp_changes: changes,
+      ...(draft.updates!==base.updates && {mvp_updates:{before:base.updates,rows:draft.updates}}),
       ...(includeRewards && {mvp_rewards:{before:base.offerings, enabled: draft.offeringsEnabled, rows:draft.offerings}}),
       ...(base.status !== 'draft' && { mvp_expected_status: base.status })
     },

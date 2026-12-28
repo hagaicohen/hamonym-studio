@@ -47,7 +47,7 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     '[class.gadi-monthly]':'!!gadi && monthly && gadiMonthlyAllowed',
     '[class.gadi-edit]':'mvpEdit', '[class.gadi-public]':'!!gadi && !mvpDevice',
     '[style.--g-ink]':'gadi?.ink', '[style.--g-accent]':'gadi?.accent', '[style.--g-cta]':'gadi?.cta',
-    '[style.--g-head]':'font(gadi?.heading)', '[style.--g-font]':'font(gadi?.body)',
+    '[style.--g-story-head]':'font(gadi?.storyHeading)', '[style.--g-head]':'font(gadi?.heading)', '[style.--g-font]':'font(gadi?.body)',
     '[style.--g-amounts]':'gadi ? amountColumns : null',
     '[style.--g-align]':'gadiMobile ? gadi?.mobile : gadi?.desktop',
   },
@@ -446,7 +446,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private displayDocument(): Parameters<CampaignStateService['replace']>[0] {
-    const copy = (this.gadi ? gadiProjection(this.draft) : structuredClone(this.draft.layout.simpleStudio)) as Parameters<CampaignStateService['replace']>[0];
+    const copy = (this.gadi ? gadiProjection(this.draft,this.mvpClaims) : structuredClone(this.draft.layout.simpleStudio)) as Parameters<CampaignStateService['replace']>[0];
     if (!this.archiveReadOnly && copy.content?.campaignInfo) {
       copy.content.campaignInfo.endAt = this.draft.campaignLifecycle === 'ongoing' ? '' : (this.draft.endDateTime ?? '');
     }
@@ -600,6 +600,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     }));
   }
 
+  private inventoryRevision=0;
+  @Input() mvpClaims?:ReadonlyMap<string,number>;
   private updateLive(draft: CampaignDraft): void {
     if (this.frozenComparison || this.archiveReadOnly || !this.environment || draft.id !== this.draft.id) return;
     const live = JSON.stringify([draft.currentAmount, draft.supportersCount, draft.targetAmount, draft.endDate]);
@@ -610,11 +612,13 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
     const end = draft.endDate ? Date.parse(draft.endDate) : NaN;
     Object.assign(document.content.stats, { raised: draft.currentAmount || 0, donors: draft.supportersCount || 0,
       goal: draft.targetAmount, meterDays: Number.isFinite(end) ? Math.max(0, Math.ceil((end - Date.now()) / 86400000)) : null });
+    const revision=++this.inventoryRevision;
     for(const item of document.content.rewards?.items || []){
       const reward=draft.offerings.find(row=>row.id===item.businessId);
-      if(reward){item.amount=reward.minimumAmount;item.stockEnabled=reward.stock!==null;item.quantity=reward.stock ?? 0;}
+      if(reward){item.amount=reward.minimumAmount;item.stockEnabled=reward.stock!==null;item.quantity=this.gadi ? 0 : (reward.stock ?? 0);}
     }
     if (draft.offerings.some(reward => reward.stock != null)) this.requests.add(this.donations.getRewardCounts(draft.slug).subscribe({next:counts=>{
+      if(this.gadi && revision!==this.inventoryRevision)return;
       for(const item of document.content.rewards?.items || []){
         const reward=draft.offerings.find(row=>row.id===item.businessId);
         if(reward?.stock!==null && reward?.stock!==undefined)item.quantity=Math.max(0,reward.stock-(counts[reward.id]||0));

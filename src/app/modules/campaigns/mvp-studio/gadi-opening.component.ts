@@ -39,9 +39,9 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
             @if (ambassadorCount) {<span><app-icon name="user"/>{{ambassadorCount | number}} שגרירים</span>}
             @if(shown('stats') && stats.showDonors && draft.supportersCount != null){
               @if (shown('donors')) {
-                <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{draft.supportersCount | number}} תומכים</button>
+                <button (click)="$event.stopPropagation();donors.emit()"><app-icon name="users"/>{{draft.supportersCount | number}} תורמים</button>
               } @else {
-                <span><app-icon name="users"/>{{draft.supportersCount | number}} תומכים</span>
+                <span><app-icon name="users"/>{{draft.supportersCount | number}} תורמים</span>
               }
             }
             @if (shown('stats') && stats.showDays && draft.campaignLifecycle !== 'ongoing' && draft.endDate) {

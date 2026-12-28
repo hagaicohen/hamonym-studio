@@ -41,8 +41,8 @@ interface MenuLink { label: string; index: number | null; target: string; }
   @if (!mobile) {
     <nav class="gadi-links" aria-label="ניווט הקמפיין">
       @if (parts.campaign['visible']?.story !== false) {<button type="button" (click)="platformActions?.navigate('story')">על הקמפיין</button>}
-      @if (parts.campaign['visible']?.rewards !== false && parts.campaign['content']?.rewards?.items?.length) {<button type="button" (click)="platformActions?.navigate('rewards')">תשורות</button>}
-      @if (parts.campaign['mvp']?.faq?.length) {<a [attr.href]="faqLink">שאלות נפוצות</a>}
+      @if (parts.campaign['visible']?.rewards !== false && parts.campaign['content']?.rewards?.items?.length) {<button type="button" (click)="platformActions?.navigate('rewards')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C2 8 5-2 12 8C19-2 22 8 12 8Z"/></svg> תשורות</button>}
+      @if (parts.campaign['mvp']?.faq?.length) {<a [attr.href]="faqLink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2L12 13v1m0 2v1"/></svg> שאלות נפוצות</a>}
     </nav>
   }
   @if (shareMenu) {

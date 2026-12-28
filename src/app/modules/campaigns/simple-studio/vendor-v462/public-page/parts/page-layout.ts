@@ -311,7 +311,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
         const tab = list[i];
         if (!page.find(tab.id)) { list.splice(i, 1); continue; }
         if (tab.id === 'story') tab.name = 'הסיפור';
-        if (tab.id === 'donors') tab.name = 'תומכים';
+        if (tab.id === 'donors') tab.name = 'תורמים';
       }
       list.sort((a,b) => tabs.indexOf(a.id) - tabs.indexOf(b.id));
     }

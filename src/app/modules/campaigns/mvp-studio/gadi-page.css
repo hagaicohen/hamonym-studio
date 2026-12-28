@@ -98,7 +98,7 @@ html:has(.gadi-public)::-webkit-scrollbar,body:has(.gadi-public)::-webkit-scroll
   font:400 21px/1.75 var(--g-font),sans-serif!important;color:var(--g-ink)!important;white-space:pre-line;
 }
 .gadi-v1 #preview.preview:is(#preview) .story :is(.sb-rich,.sb-rich p){text-align:var(--g-align)!important}
-.gadi-v1 #preview.preview:is(#preview) .story .sb-rich :is(h1,h2,h3,h4,h5,h6){font-family:var(--g-head),Arial,sans-serif!important;line-height:1.08}
+.gadi-v1 #preview.preview:is(#preview) .story .sb-rich :is(h1,h2,h3,h4,h5,h6):not([style*="font-family"]){font-family:var(--g-head),Arial,sans-serif!important;line-height:1.08}
 .gadi-v1 #preview.preview:is(#preview).mobile .story .sb-rich :is(h1,h2,h3,h4,h5,h6,li,blockquote){text-align:var(--g-align)!important}
 .gadi-v1 #preview.preview:is(#preview) .story .block-heading,.gadi-faq h2{font:400 50px/1.08 var(--g-head),Rubik,sans-serif!important;color:var(--g-ink)!important}
 .gadi-v1 #preview.preview:is(#preview) .story [data-sb-story-id=subtitle] .sb-rich{font:400 34px/1.08 var(--g-head),Rubik,sans-serif!important}
@@ -291,3 +291,59 @@ body:has(.gadi-mobile) #hamUnifiedCartDialog.ham-cart-panel{width:100vw!importan
 }
 .gadi-v1 #preview.preview:is(#preview) .gadi-drawer{scrollbar-width:none}
 body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1 .gadi-drawer[open]){overflow:hidden!important}
+
+/* The story and the hero have independent type defaults. */
+.gadi-v1 #preview.preview:is(#preview) .story :is(.block-heading,.sb-rich :is(h1,h2,h3)):not([style*="font-family"]){
+ font-family:var(--g-story-head),Rubik,sans-serif!important;font-weight:400!important;line-height:1.2!important;letter-spacing:.025em;overflow-wrap:anywhere
+}
+.gadi-v1 #preview .gadi-links svg{vertical-align:middle}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-box .donation-amounts{
+ display:flex!important;flex-wrap:wrap!important;gap:5px!important
+}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-box .donation-amounts .donation-amount{
+ flex:1 0 auto!important;width:auto!important;min-width:44px!important
+}
+.gadi-v1 #preview.preview:is(#preview).desktop .gadi-giving .donation-amounts:has(:nth-child(6)) strong{font-size:16px!important}
+.gadi-v1:not(.gadi-monthly) #preview.preview:is(#preview).desktop .gadi-giving:has(ham-gadi-frequency):has(.donation-other):has(.donation-amount:nth-child(6)){
+ grid-template-columns:23% 2% minmax(0,1fr) 8px 12% 2% 23%
+}
+.gadi-v1 #preview.preview:is(#preview).mobile .donation-amounts:has(:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.gadi-v1 #preview .guided-list{width:100%;min-width:0}
+.gadi-v1 #preview .guided-list h2{display:flex;align-items:center;gap:10px;margin:0 0 18px;font:600 24px var(--g-font),sans-serif}
+.gadi-v1 #preview .guided-list svg,.gadi-v1 #preview .guided-list small{color:var(--g-accent)}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile{
+ display:block!important;padding:0!important;margin:0 0 12px!important;border:0!important;border-radius:9px!important;box-shadow:none!important;transform:none!important;background:none!important;min-height:0!important;height:auto!important
+}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile button.guided-choice{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important;
+ padding:15px!important;margin:0!important;box-sizing:border-box;width:100%!important;height:auto!important;min-height:54px!important;
+ font:400 15px/1.35 var(--g-font),sans-serif!important;direction:rtl;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere;
+ border:1px solid #bfcfdd!important;border-radius:9px!important;color:#435569!important;background:white!important;cursor:pointer;transform:none!important
+}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile button.guided-choice:has(img){grid-template-columns:105px minmax(0,1fr) auto!important}
+.gadi-v1 #preview .guided-list .guided-choice img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+.gadi-v1 #preview .guided-list .guided-choice :is(strong,b){font:600 18px/1.35 var(--g-font),sans-serif;color:var(--g-ink);display:block;margin-bottom:6px}
+.gadi-v1 #preview .guided-list .guided-choice small{display:block;font-size:13px;margin-top:6px}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile button.guided-choice:disabled{cursor:default;opacity:.7}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile button.guided-choice:enabled:is(:hover,:focus-visible){
+ background:#effaff!important;border-color:#70bcd9!important;box-shadow:0 4px 14px #17345c12!important
+}
+.gadi-v1 #preview .guided-choice:enabled:is(:hover,:focus-visible) strong{color:#0064b8}
+.gadi-v1 #preview .plain-donation{display:block;margin:auto;color:var(--g-accent);background:none;border:none;font:500 16px var(--g-font);cursor:pointer}
+.gadi-v1 #preview.preview:is(#preview).mobile .guided-list article.reward-tile button.guided-choice:has(img){grid-template-columns:82px minmax(0,1fr)!important;gap:11px!important;padding:12px!important;font-size:14px!important}
+.gadi-v1 #preview.mobile .guided-choice:has(img) b{grid-column:2}
+.gadi-v1 #preview.mobile .guided-choice img{grid-row:1/3}
+.gadi-v1 #preview.mobile .guided-list .guided-choice :is(strong,b){font-size:16px}
+.gadi-v1 .campaign-news{display:grid;gap:14px;overflow-wrap:anywhere}
+.gadi-v1 .campaign-news article{min-width:0;padding:12px;border-bottom:1px solid #d1dce4}
+.gadi-v1 .campaign-news :is(img,video){max-width:100%;max-height:360px}
+.gadi-v1 .campaign-news[data-view=cards]{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.gadi-v1 .campaign-news[data-view=cards] article{border:1px solid #d1dce4;border-radius:10px}
+.gadi-v1 .campaign-news[data-view=compact] :is(article,p,h3){margin:0;padding:3px}
+.gadi-v1 .campaign-news[data-view=timeline] article{border-inline-start:3px solid var(--g-accent)}
+
+.gadi-v1 #preview.preview:is(#preview) :is(button,a,input,select,textarea):focus-visible{outline:2px solid #0064b8!important;outline-offset:2px;box-shadow:none!important}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile:focus-within{outline:none}
+.gadi-v1 #preview.preview:is(#preview) .guided-list article.reward-tile button.guided-choice:focus-visible{outline:2px solid #0064b8!important;outline-offset:2px}
+.gadi-v1 #preview .guided-list .guided-choice span{min-width:0}
+.gadi-v1 #preview .guided-list .guided-choice b{white-space:nowrap}

@@ -125,7 +125,38 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     for(const {key} of this.amountGroups) this.amountInputs[key]=[...defaults[key]];
     this.edit({suggestedAmounts:[...defaults.suggestedAmounts],monthlyAmounts:[...defaults.monthlyAmounts]});
   }
+  updatesOpen=false;
+  updateId='';
+  addUpdate(){
+    this.updateId=crypto.randomUUID();
+    this.edit({updates:[{id:this.updateId,title:'',description:'',date:new Date().toLocaleDateString('sv-SE'),
+      mediaType:'none',mediaUrl:'',linkUrl:'',linkLabel:'',status:'draft'},...this.draft!.updates]});
+  }
+  changeUpdate(id:string,fields:Partial<CampaignDraft['updates'][number]>){
+    this.edit({updates:this.draft!.updates.map(row=>row.id===id?{...row,...fields}:row)});
+  }
+  removeUpdate(id:string){
+    if(confirm('להסיר את העדכון?'))this.edit({updates:this.draft!.updates.filter(row=>row.id!==id)});
+  }
   rewardIndex:number|null=null;
+  claims:ReadonlyMap<string,number>=new Map();
+  inventoryReady=true;
+  private inventoryRequest=0;
+  applyReward(row:CampaignDraft['offerings'][number]){
+    const d=this.draft!;
+    const rows=this.rewardIndex===-1?[...d.offerings,row]:d.offerings.map(o=>o.id===row.id?row:o);
+    this.edit({offerings:rows,offeringsEnabled:!d.offerings.length||d.offeringsEnabled});
+    this.rewardIndex=null;
+  }
+  moveReward(index:number,delta:number){
+    const rows=[...this.draft!.offerings];
+    rows.splice(index+delta,0,...rows.splice(index,1));
+    this.edit({offerings:rows});
+  }
+  remaining(row:CampaignDraft['offerings'][number]){
+    return row.stock==null?'ללא הגבלה':!this.inventoryReady?'מלאי לא זמין':
+      row.stock>(this.claims.get(row.id)??0)?'נותרו '+(row.stock-(this.claims.get(row.id)??0)):'אזל המלאי';
+  }
   removeReward(index:number){
     if(confirm('להסיר את התשורה מהקמפיין?')) this.edit({offerings:this.draft!.offerings.filter((_,i)=>i!==index)});
   }
@@ -236,6 +267,15 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     // Only the saved baseline needs isolation from the original builder's in-place edits.
     this.base = {...draft,layout:structuredClone(draft.layout)};
     this.draft = draft;
+    const request=++this.inventoryRequest;
+    this.inventoryReady=!draft.id || !draft.offerings.length;
+    if(this.inventoryReady)this.claims=new Map();
+    if(!this.inventoryReady && draft.entityId && draft.id){
+      this.api.getRewardClaims(draft.entityId,draft.id).subscribe({
+        next:claims=>{if(!this.destroyed && request===this.inventoryRequest){this.claims=claims;this.inventoryReady=true;}},
+        error:()=>{if(!this.destroyed && request===this.inventoryRequest)this.message='טעינת המלאי נכשלה. יש לרענן לפני עריכת תשורה.';}
+      });
+    }
     this.badStart=this.badEnd='';
     this.checks=null;
     this.goalInput = draft.targetAmount ?? 0;
@@ -277,7 +317,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     this.dirty = true;
     this.message = 'יש שינויים שלא נשמרו';
   }
-  resetTheme() { this.theme({ ...colors, heading:'Karantina', body:'Rubik' }); }
+  resetTheme() { this.theme({ ...colors, storyHeading:'Karantina', heading:'Karantina', body:'Rubik' }); }
   setOption(key: keyof GadiDesign, value: string) { this.theme({[key]:value}); }
   badStart='';
   badEnd='';
@@ -443,15 +483,16 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
       { hero: { orgLogo: url, showOrgLogo: !!url } });
   }
 
-  async upload(input: HTMLInputElement, target: 'image'|'logo'|'video'|'storyImage'|'managerPhoto') {
+  async upload(input: HTMLInputElement, target: 'image'|'logo'|'video'|'storyImage'|'managerPhoto'|'update', id='') {
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.busy) return;
     this.busy = true;
     this.message = 'מעלה מדיה…';
     try {
-      const url = await firstValueFrom(this.uploads.upload(file,'campaigns'));
-      if (target === 'video' || target === 'storyImage') this.addBlock(target === 'video' ? 'video' : 'image',url);
+      const url = await firstValueFrom(this.uploads.upload(file,target==='update'?'campaigns/updates':'campaigns'));
+      if (target==='update') this.changeUpdate(id,{mediaType:file.type.startsWith('video/')?'video':'image',mediaUrl:url});
+      else if (target === 'video' || target === 'storyImage') this.addBlock(target === 'video' ? 'video' : 'image',url);
       else if (target === 'managerPhoto') this.editManager({photo:url});
       else if (target === 'logo') this.selectLogo(url);
       else this.setHero(url);

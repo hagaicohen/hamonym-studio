@@ -69,6 +69,23 @@ import {TextSelection,AllSelection,SelectionBookmark} from '@tiptap/pm/state';
     // read as "editing a document", not "styling a headline".
     @Input() compact = false;
     @Input() selectionTypography = false;
+    @Input() paragraphControls = false;
+
+    formatParagraph(level:0|1|2|3) {
+      const editor = this.editor;
+      if (!editor || this.disabled || !this.hasEditingContext) return;
+      const {state,view}=editor;
+      const selection=editor.isFocused ? state.selection : this.formatBookmark?.resolve(state.doc) ?? state.selection;
+      // A browser word selection can include the break at the end of a paragraph.
+      // Pin this command to the text block where the selection starts.
+      const start=selection.$from;
+      if(!start.parent.isTextblock)return;
+      const type=state.schema.nodes[level?'heading':'paragraph'];
+      const tr=state.tr.setSelection(selection).setBlockType(start.pos,start.pos,type,{...start.parent.attrs,level});
+      view.dispatch(tr);
+      view.focus();
+      this.rememberSelection();
+    }
     @Input() prototypeUx=false;
     @Input() paragraphSpacing=10;
     private formatBookmark:SelectionBookmark|null=null;

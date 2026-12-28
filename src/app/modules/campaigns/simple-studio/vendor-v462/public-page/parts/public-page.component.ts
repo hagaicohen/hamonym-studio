@@ -508,7 +508,15 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
     <section ham-story-part [cls]="cls('story') + ' ' + n.cls" [attr.style]="n.style" [hidden]="storyHidden(n)"></section>}
   @case ('races') {<section ham-block-part [part]="'races'" [cls]="cls('races') + ' ' + n.cls" [attr.style]="n.style"><section ham-race-card></section></section>}
   @case ('donors') {<section ham-block-part [part]="'donors'" [cls]="cls('donors') + ' ' + n.cls" [attr.style]="n.style">@if (archiveParts && (c['donate']?.['archiveHistoricalR3'] === true || c['donate']?.['sharedHistoricalPresentation'] === true) && !donors.length) {<p class="ham-panorama-empty">רשימת תורמים מאושרת אינה זמינה.</p>} @else {<div ham-donors-collection [items]="donors"></div>}</section>}
-  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [attr.data-studio-item]="canvasRewardId(r)" [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
+  @case ('rewards') {<section ham-block-part [part]="'rewards'" [cls]="cls('rewards') + ' ' + n.cls" [attr.style]="n.style">@if (gadiSlots?.active() && !archiveParts) {
+  <section class="guided-list">
+    <h2><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C2 8 5-2 12 8C19-2 22 8 12 8Z"/></svg>תמיכה עם תשורה</h2>
+    @for(r of rewardItems;track r['businessId']){
+      <article ham-reward-tile [item]="r" [cfg]="c['rewards']" [device]="device" [index]="$index" [live]="true"></article>
+    }
+    <button type="button" data-donate class="plain-donation">לתרומה ללא תשורה</button>
+  </section>
+} @else if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [attr.data-studio-item]="canvasRewardId(r)" [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
   @case ('sponsors') {<section ham-block-part [part]="'sponsors'" [cls]="cls('sponsors')">@if (sponsors) {<section ham-sponsors></section>}</section>}
   @case ('footer') {<section ham-footer-part></section>}
   @case ('sticky') {<div ham-sticky-cta></div>}

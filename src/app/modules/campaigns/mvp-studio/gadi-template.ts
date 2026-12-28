@@ -14,6 +14,8 @@ export interface GadiDesign {
   id: typeof GADI;
   desktop: typeof alignments[number];
   mobile: typeof alignments[number];
+  storyHeading?: 'Karantina'|'Rubik';
+  updateView?: 'rows'|'cards'|'compact'|'timeline';
   heading: typeof headings[number];
   body: typeof bodies[number];
   accent: string;
@@ -79,6 +81,8 @@ export function design(source: Partial<GadiDesign> = {}): GadiDesign {
     mobileHero = heroSettings(mobile,false);
   }
   return { id: GADI, mobileHero, desktop: choice(alignments, source.desktop, 'justify'),
+    storyHeading: source.storyHeading==='Rubik'?'Rubik':'Karantina',
+    updateView: choice(['rows','cards','compact','timeline'] as const, source.updateView, 'rows'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
     logoStyle, logoRadius,
     section46: source.section46 === true,
@@ -164,7 +168,7 @@ function presets(draft: CampaignDraft) {
 }
 
 // Project only for display. Stored visibility and the engine's commerce records are untouched.
-export function gadiProjection(draft: CampaignDraft) {
+export function gadiProjection(draft: CampaignDraft, claims?:ReadonlyMap<string,number>) {
   const doc = structuredClone(draft.layout.simpleStudio!) as Record<string, any>;
   Object.assign(doc['visible'], { hero: false, campaignInfo: false, stats: false });
   const c = doc['content'];
@@ -174,16 +178,19 @@ export function gadiProjection(draft: CampaignDraft) {
   c.donate.boxAmounts = presets(draft);
   c.donate.boxAllowOther = draft.allowCustomAmount;
   const previous = new Map<string,object>(c.rewards.items.map((item: {businessId:string}) => [item.businessId,item]));
+  c.rewards.guided=true;
   c.rewards.items = draft.offeringsEnabled ? draft.offerings.map(row => ({
     ...previous.get(row.id), businessId:row.id, name:row.title, description:row.description,
     image:row.imageUrl ?? '', recommended:!!row.featured, amount:row.minimumAmount,
-    stockEnabled:row.stock != null, quantity:row.stock ?? 0,
+    stockEnabled:row.stock != null, quantity:Math.max(0,(row.stock ?? 0)-(claims?.get(row.id)??0)),
   })) : [];
-  if (!c.rewards.items.length) doc['visible'].rewards = false;
+  doc['visible'].rewards = !!c.rewards.items.length;
   const modules = doc['management'].modules;
   modules.updates.items = draft.updates.filter(row => row.status == null || row.status === 'published')
     .map(row => ({ id:row.id, title:row.title, date:row.date, text:row.description,
-      image:row.mediaType === 'image' ? row.mediaUrl : '', status:'published' }));
+      image:row.mediaType === 'image' ? row.mediaUrl : '', video:row.mediaType==='video'?row.mediaUrl:'', status:'published' }))
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  doc['visible'].updates = !!modules.updates.items.length;
   return doc;
 }
 

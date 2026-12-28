@@ -1,13 +1,13 @@
 <main dir="rtl">
   <header [attr.inert]="advanced || rewardIndex!==null ? '' : null">
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
-    <app-account-menu [publicPage]="true"/>
     <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
     @if (!draft?.publishedAt) {
     <button class="primary" [disabled]="!draft || busy || !dirty" (click)="save()"><app-icon name="save"/>שמירת טיוטה</button>
     }
     <button class="review" [disabled]="!draft || publishing" (click)="go('review')">בדיקה ופרסום</button>
+    <app-account-menu [publicPage]="true"/>
   </header>
   @if (draft; as d) {
     @if (!donor) {
@@ -157,11 +157,40 @@
                 @for (item of palette; track item[0]) {
                   @if(item[0]!=='cta'){<label>{{item[1]}}<span class="check"><input type="color" [ngModel]="config[item[0]]" (ngModelChange)="setOption(item[0],$event)">{{config[item[0]]}}</span></label>}
                 }
-                <label>פונט כותרות<select [ngModel]="config.heading" (ngModelChange)="theme({heading:$event})">@for (font of headings;track font){<option>{{font}}</option>}</select></label>
+                <label>פונט כותרת HERO<select [ngModel]="config.heading" (ngModelChange)="theme({heading:$event})">@for (font of headings;track font){<option>{{font}}</option>}</select></label>
                 <label>פונט טקסט וכפתורים<select [ngModel]="config.body" (ngModelChange)="theme({body:$event})">@for (font of bodies;track font){<option>{{font}}</option>}</select></label>
                 <button (click)="resetTheme()"><app-icon name="refresh"/>חזרה לעיצוב המקורי</button>
               }
               @case ('story') {
+                <div class="switch">
+                  <button [attr.aria-pressed]="!updatesOpen" (click)="updatesOpen=false">סיפור</button>
+                  <button [attr.aria-pressed]="updatesOpen" (click)="updatesOpen=true">עדכונים</button>
+                </div>
+                @if(updatesOpen){
+                  <label>תצוגת עדכונים<select [ngModel]="config.updateView" (ngModelChange)="theme({updateView:$event})">
+                    <option value="rows">שורות</option><option value="cards">כרטיסים</option>
+                    <option value="compact">קומפקטי</option><option value="timeline">ציר זמן</option>
+                  </select></label>
+                  <button (click)="addUpdate()">הוספת עדכון</button>
+                  @for(u of d.updates;track u.id){
+                    <section class="story-item">
+                      <strong>{{u.title || 'עדכון חדש'}}</strong> · {{u.date}} · {{u.status==='draft'?'טיוטה':'לפרסום'}}
+                      <div class="pair"><button (click)="updateId=updateId===u.id?'':u.id">{{updateId===u.id?'סגירה':'עריכה'}}</button>
+                      <button (click)="removeUpdate(u.id)">הסרה</button></div>
+                      @if(updateId===u.id){
+                        <label>כותרת העדכון<input [ngModel]="u.title" (ngModelChange)="changeUpdate(u.id,{title:$event})"></label>
+                        <label>תאריך<input type="date" [ngModel]="u.date" (ngModelChange)="changeUpdate(u.id,{date:$event})"></label>
+                        <app-rich-text-editor [paragraphControls]="true" direction="rtl" [ngModel]="u.description" (ngModelChange)="changeUpdate(u.id,{description:$event})"/>
+                        <label>תמונה או וידאו<input type="file" #media accept="image/png,image/jpeg,image/webp,video/mp4" (change)="upload(media,'update',u.id)"></label>
+                        @if(u.mediaUrl){
+                          @if(u.mediaType==='image'){<img [src]="u.mediaUrl" alt="">}@else{<video [src]="u.mediaUrl" controls></video>}
+                          <button (click)="changeUpdate(u.id,{mediaType:'none',mediaUrl:''})">הסרת מדיה</button>
+                        }
+                        <button [disabled]="u.status==='draft' && (!u.title.trim()||!u.date)" (click)="changeUpdate(u.id,{status:u.status==='draft'?'published':'draft'})">{{u.status==='draft'?'פרסום עם הקמפיין':'החזרה לטיוטה'}}</button>
+                      }
+                    </section>
+                  }
+                }@else{
                 <h3>סיפור ומדיה</h3>
                 <strong>יישור הסיפור · {{device==='mobile'?'מובייל':'דסקטופ'}}</strong>
                 <div class="position-options story-align" role="group" aria-label="יישור הסיפור">
@@ -173,11 +202,12 @@
                     </button>
                   }
                 </div>
+                <label>פונט כותרות הסיפור<select [ngModel]="config.storyHeading" (ngModelChange)="theme({storyHeading:$event})"><option value="Karantina">Karantina מרווח</option><option>Rubik</option></select></label>
                 <label>כותרת הסיפור<input [ngModel]="story.heading" (ngModelChange)="edit({},{story:{heading:$event}})"></label>
                 @if(legacyStory(story)){
                   <small>סיפור היסטורי בתצורת מקטעים נשמר לתצוגה בלבד בעורך המקורי.</small>
                 } @else {
-                <app-rich-text-editor [selectionTypography]="true" [prototypeUx]="true" direction="rtl"
+                <app-rich-text-editor [paragraphControls]="true" [selectionTypography]="true" [prototypeUx]="true" direction="rtl"
                   [ngModel]="intro?.value || ''" (ngModelChange)="writeIntro($event)"/>
                 <button type="button" (click)="openStory()">פתיחת עורך סיפור מתקדם</button>
                 @for(block of blocks;track blockKey(block,$index)){
@@ -193,6 +223,7 @@
                   <button (click)="question(q.id)"><app-icon name="trash"/>הסרת שאלה</button>
                 }
                 <button (click)="addQuestion()"><app-icon name="plus"/>שאלה חדשה</button>
+                }
               }
               @case ('campaign') {
                 <h3>יעד ותרומה</h3>
@@ -241,8 +272,10 @@
               @case ('rewards') {
                 <label class="check"><input type="checkbox" [ngModel]="d.offeringsEnabled" (ngModelChange)="edit({offeringsEnabled:$event})">הצגת תשורות</label>
                 @for(row of d.offerings;track row.id;let i=$index){
-                  <section class="story-item"><strong>{{row.title}}</strong> · ₪{{row.minimumAmount}}
-                    <div class="pair"><button (click)="rewardIndex=i">עריכה</button><button (click)="removeReward(i)">הסרה</button></div>
+                  <section class="reward-row">@if(row.imageUrl){<img [src]="row.imageUrl" alt="">}<strong>{{row.title}}</strong> · ₪{{row.minimumAmount}}
+                     · {{remaining(row)}}
+                    <div><button aria-label="למעלה" [disabled]="$first" (click)="moveReward(i,-1)">↑</button><button aria-label="למטה" [disabled]="$last" (click)="moveReward(i,1)">↓</button>
+                    <button [disabled]="!inventoryReady" (click)="rewardIndex=i">עריכה</button><button (click)="removeReward(i)">הסרה</button></div>
                   </section>
                 } @empty {<p>אין תשורות בקמפיין. אפשר לדלג על השלב הזה.</p>}
                 <button (click)="rewardIndex=-1">הוספת תשורה</button>
@@ -259,7 +292,7 @@
                 @if(d.id){
                   <a [routerLink]="['/campaigns',d.id,'updates']">עדכוני הקמפיין</a>
                   <a [routerLink]="['/campaigns',d.id,'ambassadors']">שגרירים</a>
-                  <a [routerLink]="['/campaigns',d.id,'donors']">תומכים</a>
+                  <a [routerLink]="['/campaigns',d.id,'donors']">תורמים</a>
                 }
               }
               @case ('review'){
@@ -310,22 +343,22 @@
           <div class="frame" [style.width.px]="width*scale">
             @if (device==='desktop') {<div class="browser" dir="ltr">● ● ●　 HAMONYM / Campaign preview</div>}
           <div class="screen" [class.phone]="device==='mobile'" [style.zoom]="scale" [style.height.px]="height">
-            <app-simple-studio-public-page [draft]="d" [mvpDevice]="device" [mvpEdit]="!donor" [mvpReplay]="replay"
+            <app-simple-studio-public-page [draft]="d" [mvpClaims]="claims" [mvpDevice]="device" [mvpEdit]="!donor" [mvpReplay]="replay"
               [ambassador]="ambassador" [ambassadorId]="ambassador?.id" (mvpSelect)="go($event)" [frozenComparison]="true"/>
             <app-platform-footer class="mvp-preview-footer"/>
           </div></div>
         </div>
       </section>
     </div>
-    @if(advanced || rewardIndex!==null){
+    @if(advanced){
       <div class="publish-shade"></div>
-      <section role="dialog" aria-modal="true" class="publish" [class.wide]="advanced" (keydown.escape)="rewardIndex=null" tabindex="0">
-        @if(advanced){
-          <ham-campaign-story-editor [story]="story" [font]="config.body" (updated)="edit({},{story:$event})" (closed)="closeStory()"/>
-        } @else {
-          <ham-guided-reward [rows]="d.offerings" [selected]="d.offerings[rewardIndex!]" (cancel)="rewardIndex=null" (applied)="edit({offerings:$event});rewardIndex=null"/>
-        }
+      <section role="dialog" aria-modal="true" class="publish wide" tabindex="0">
+        <ham-campaign-story-editor [story]="story" [font]="config.body" (updated)="edit({},{story:$event})" (closed)="closeStory()"/>
       </section>
+    }
+    @if(rewardIndex!==null){
+      <ham-guided-reward [selected]="d.offerings[rewardIndex]" [claimed]="rewardIndex<0 ? 0 : (claims.get(d.offerings[rewardIndex].id) ?? 0)"
+        (cancel)="rewardIndex=null" (applied)="applyReward($event)"/>
     }
   }
   <footer role="status">{{message}} @if(draft?.publishedAt && dirty){<span>השינויים זמניים עד פרסום מפורש</span>} <span>תצוגה מקדימה · ללא חיוב</span></footer>

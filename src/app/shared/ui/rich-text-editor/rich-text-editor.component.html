@@ -5,7 +5,12 @@
     <ng-container *ngIf="!compact">
       <!-- BLOCK TYPE -->
       <div class="toolbar-group">
-        <select [disabled]="disabled||(prototypeUx&&!hasEditingContext)" class="toolbar-select" [value]="getCurrentBlockType()" (change)="onBlockTypeChange($event)">
+        <ng-container *ngIf="paragraphControls">
+          <button type="button" class="toolbar-btn" *ngFor="let level of [0,1,2,3]"
+            [disabled]="disabled||!hasEditingContext" [attr.aria-pressed]="getCurrentBlockType()===(level?'h'+level:'paragraph')"
+            (click)="formatParagraph($any(level))">{{level?'H'+level:'רגיל'}}</button>
+        </ng-container>
+        <select *ngIf="!paragraphControls" [disabled]="disabled||(prototypeUx&&!hasEditingContext)" class="toolbar-select" [value]="getCurrentBlockType()" (change)="onBlockTypeChange($event)">
           <option value="paragraph">{{ 'editors.ui.text' | transloco }}</option>
           <option value="h1">{{ 'editors.ui.heading1' | transloco }}</option>
           <option value="h2">{{ 'editors.ui.heading2' | transloco }}</option>

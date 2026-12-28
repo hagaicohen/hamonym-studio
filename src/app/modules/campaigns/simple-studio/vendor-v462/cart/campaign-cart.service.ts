@@ -161,6 +161,11 @@ export class CampaignCartService {
         this.platform?.blockEndedDonation?.()) { stop(); return; }
 
     if(this.platform && b.closest('#preview')) {
+      if(this.checkoutHost?.guided && b.classList.contains('plain-donation')){
+        stop();
+        if(!this.checkoutHost.guided.edit()) this.openMobileDonation();
+        return;
+      }
       if(b.hasAttribute('data-ambassador')){stop();this.platform.join();return;}
       if(b.hasAttribute('data-donate') && !b.closest('.reward-tile')){stop();this.platform.donate();return;}
     }
@@ -195,6 +200,13 @@ export class CampaignCartService {
     }
     if (b.matches('.reward-tile button[data-donate]')) {
       const card = b.closest<HTMLElement>('[data-reward-index]');
+      if (card && this.checkoutHost?.guided && b.classList.contains('guided-choice')) {
+        stop();
+        if(this.checkoutHost.guided.edit())return;
+        const index=Number(card.dataset['rewardIndex']);
+        if (!b.disabled && (this.store.rewardQuantity(index)>0 || this.store.addReward(index))) this.open(false);
+        return;
+      }
       if (card) this.store.toggleReward(Number(card.dataset['rewardIndex']));
       stop();
       return;
