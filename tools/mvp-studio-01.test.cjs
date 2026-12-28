@@ -106,13 +106,26 @@ test('The existing editor guard redirects only owned MVP drafts and keeps public
   reply=throwError(()=>new Error('Unauthorized'));
   assert.equal(await check(),'/campaigns');
 });
+test('R1 keeps existing defaults and saves independent HERO choices and declaration',()=>{
+  const draft=fresh(), doc=draft.layout.simpleStudio;
+  delete doc.mvp.heroHeight; delete doc.mvp.section46;
+  const previous=gadiDesign(draft);
+  assert.equal(previous.section46,false);
+  assert.equal(previous.heroHeight,undefined);
+  for (const section46 of [true,false]) for (const heroHeight of ['low','regular','high']) {
+    const params={...previous,section46,heroHeight,heroText:'left',heroAlign:'right',logoPosition:'center',frameSize:190};
+    assert.deepEqual(gadiDesign(withDesign(draft,params)),params);
+  }
+  assert.equal(design({section46:'false'}).section46,false);
+  assert.equal(design({frameSize:500}).frameSize,220);
+});
 test('Validated and independent design options, no source mutation',()=>{
   const draft=fresh(), cfg=gadiDesign(draft);
   assert.equal(cfg.desktop,'justify');assert.equal(cfg.mobile,'center');
   const changed=withDesign(draft,{...cfg,desktop:'left',accent:'url(bad)',body:'injected',animate:false});
   assert.equal(changed.layout.foreign,'preserve');
   assert.deepEqual(gadiDesign(changed),{...cfg,desktop:'left',animate:false});
-  assert.deepEqual(gadiDesign(draft),design());
+  assert.deepEqual(gadiDesign(draft),design({heroHeight:'regular',section46:true}));
   assert.equal(design({faq:[null,{}]}).faq.length,0);
 });
 test('Logo V2 preserves earlier logos and caps every size to the rounded frame',()=>{

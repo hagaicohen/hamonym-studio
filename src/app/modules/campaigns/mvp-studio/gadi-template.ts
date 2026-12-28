@@ -21,6 +21,10 @@ export interface GadiDesign {
   cta: string;
   animate: boolean;
   logoPosition: 'right' | 'center' | 'left';
+  section46?: boolean;
+  heroHeight?: 'low'|'regular'|'high';
+  heroText?: 'right'|'center'|'left';
+  frameSize?: number;
   heroAlign?: 'right' | 'center' | 'left';
   focus: number;
   shade: number;
@@ -54,6 +58,10 @@ export function design(source: Partial<GadiDesign> = {}): GadiDesign {
   return { id: GADI, desktop: choice(alignments, source.desktop, 'justify'),
     mobile: choice(alignments, source.mobile, 'center'), heading: choice(headings, source.heading, 'Karantina'),
     logoStyle, logoRadius,
+    section46: source.section46 === true,
+    heroHeight: source.heroHeight && choice(['low','regular','high'] as const,source.heroHeight,'regular'),
+    heroText: source.heroText && choice(['right','center','left'] as const,source.heroText,'right'),
+    frameSize: source.frameSize == null ? undefined : percent(source.frameSize,48,220,128),
     heroAlign: source.heroAlign && choice(['right','center','left'] as const,source.heroAlign,'right'),
     focus:percent(source.focus,0,100,50), shade:percent(source.shade,10,85,68),
     // Pre-V2 logos used separate width and height. Keep them until the fit is edited.
@@ -102,7 +110,7 @@ export function newGadiDraft(base: CampaignDraft, picture?: string | null): Camp
     campaignKind: 'donation', modules: Object.fromEntries(
       ['rewards','races','sponsors','ambassadors','updates','donors','comments'].map(key => [key, { items: [] }])) };
   migrateCampaignState(doc);
-  doc['mvp'] = design();
+  doc['mvp'] = design({heroHeight:'regular',section46:true});
   Object.assign(doc['visible'], { title: false, comments: false, races: false });
   const content = doc['content'];
   Object.assign(content.header, { height:82, brandWidth:132, navGap:22, textColor:colors.ink, desktopNavStyle:'hamburger' });

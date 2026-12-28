@@ -515,9 +515,6 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   @default {<section ham-block-part [part]="n.id" [cls]="cls(n.id) + ' ' + n.cls" [attr.style]="n.style">@if (device === 'mobile' && n.id === 'ambassadors') { <ng-container *ngTemplateOutlet="joinCampaign" /> }<section ham-content-collection [kind]="n.id" [device]="device"></section></section>}
 }</ng-template>
 <ng-template #campaignTools>
-  @if (parts.deviceAllowed('share')) {
-    <div class="mvp-share-strip" ham-campaign-share [cfg]="c['share']" [inlineIcons]="true"></div>
-  }
   @if (actions?.isAmbassadorPage?.()) {
     <ng-container *ngTemplateOutlet="ambassadorPanel" />
   } @else {

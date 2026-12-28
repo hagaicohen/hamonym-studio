@@ -4,7 +4,10 @@
 .cover,.photo:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus) 49%;z-index:-2}
 .photo:after{content:'';background:linear-gradient(270deg,rgb(6 23 41 / var(--shade)),transparent 72%),linear-gradient(0deg,#05132790,transparent 65%);z-index:-1}
 .photo .wrap{box-sizing:border-box;min-height:clamp(385px,32cqw,560px);display:flex;flex-direction:column;align-items:var(--align);justify-content:center;padding:36px 0}
-.seal{width:128px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffffff36,#04172b7a 82%);border:1px solid #ffffff65;backdrop-filter:blur(2px)}
+.headlines{width:fit-content;max-width:100%;min-width:min(100%,36rem)}
+.photo[data-height=low] .wrap{min-height:clamp(280px,24cqw,390px)}
+.photo[data-height=high] .wrap{min-height:clamp(500px,43cqw,720px)}
+.seal{box-sizing:border-box;max-width:100%;width:128px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffffff36,#04172b7a 82%);border:1px solid #ffffff65;backdrop-filter:blur(2px)}
 .seal{flex:none;grid-template: minmax(0,1fr) / minmax(0,1fr)}
 .seal.round{background:white;border-color:#ffffffd9;box-shadow:0 0 0 4px #ffffff28,0 5px 20px #06162638;backdrop-filter:none}
 .seal.clear{border-color:#ffffff75;background:linear-gradient(145deg,#ffffff3d,#07192c75 82%);backdrop-filter:blur(3px)}
@@ -15,10 +18,13 @@ button{padding:0;border:0;font:inherit;background:transparent;color:inherit;curs
 .facts,.facts>*,.trust,.trust>*,.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .facts{gap:6px 22px;justify-content:var(--align)}.facts>*{min-width:0;flex-wrap:nowrap}.facts app-icon{flex:none}.facts>*+*{border-inline-start:1px solid #ffffff75;padding-inline-start:22px}
 .trust{justify-content:space-between;color:#56606a;font-size:16px;padding:17px 0;border-bottom:1px solid #d9e3ed}
+.trust:not(:has(span,ham-payment-mark,button)){display:none}
+.organization>span+.tax{border-inline-start:1px solid #d9e3ed;padding-inline-start:14px}
+.tax svg{width:25px;height:25px;color:#487018;stroke:currentColor;stroke-width:1.7;fill:none}
 .trust .marks{gap:26px;filter:grayscale(1)}
-.trust .organization{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.trust .organization{display:flex;flex-wrap:wrap;margin-inline-start:auto;gap:14px;min-width:0;overflow-wrap:anywhere}
 .organization>span{display:flex;align-items:center;gap:9px}
-.mvp-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;padding:9px 0;border-bottom:1px solid #d9e3ed}.mvp-tools:empty{display:none}
+.mvp-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;margin-inline-start:12px}.mvp-tools:empty{display:none}
 .fund app-fundraising-meter{row-gap:2.5px}
 .fund{padding:20px 0;border-bottom:1px solid #d9e3ed}
 .meta{line-height:1.3;display:flex;justify-content:space-between;flex-wrap:wrap;color:#50657a;font-size:14px;margin-top:0}
@@ -31,11 +37,16 @@ button{padding:0;border:0;font:inherit;background:transparent;color:inherit;curs
 .photo .wrap{min-height:clamp(240px,64cqw,348px);justify-content:flex-end;padding:18px 0}
 .cover{object-position:var(--focus) center}
 .photo:after{background:linear-gradient(0deg,rgb(6 21 43 / var(--shade)),transparent 78%),linear-gradient(270deg,#08183144,transparent 80%)}
+.photo[data-height=low] .wrap{min-height:clamp(240px,60cqw,320px)}
+.photo[data-height=regular] .wrap{min-height:clamp(296px,69cqw,395px)}
+.photo[data-height=high] .wrap{min-height:clamp(385px,94cqw,535px)}
+.headlines{min-width:min(70%,16rem)}
 .seal{width:clamp(74px,21cqw,104px)}
 h1{font-size:clamp(46px,13.3cqw,71px);margin:10px 0 1px}
 p{font-size:clamp(18px,5cqw,24px);margin:0 0 5px}
 .facts{gap:10px;row-gap:0;font-size:clamp(13px,3.45cqw,16px)}
 .facts>*+*{padding-inline-start:10px}
-.trust,.fund{padding:12px 0}.trust{font-size:14px;flex-direction:column;gap:10px}.mvp-tools{display:grid;justify-items:center;grid-template-columns:minmax(0,1fr);padding:7px 0}
+.trust,.fund{padding:12px 0}.trust{font-size:14px;flex-direction:column;gap:10px}.tax svg{width:17px;height:18px}.organization>span+.tax{padding-inline-start:9px;font-size:clamp(12px,3.25cqw,15px)}
+.trust .organization,.trust .marks,.mvp-tools{margin:0;justify-content:center;gap:10px}
 .meta{font-size:clamp(12px,3.45cqw,15px)}.row{gap:4px}.row strong{font-size:clamp(21px,7cqw,29px)}.row b{font-size:22px}.row span{font-size:13px}
 }

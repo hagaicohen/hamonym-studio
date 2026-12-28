@@ -108,7 +108,8 @@ fieldset{min-height:0;padding:18px 20px;overflow-wrap:anywhere}
 .canvas{background:#e7ebef;padding:12px;margin:0;border-radius:0 0 12px 12px}
 .publish{display:block;max-height:92dvh;overflow:auto;z-index:101}
 .publish-shade{z-index:100}
-.publish.wide{width:min(960px,96vw)}
+.publish.wide{width:97vw;padding:8px;max-height:96dvh}
+ham-wizard-story-editor,ham-wizard-story-toolbar{display:block;min-width:0;overflow-wrap:anywhere}
 .publish .steps{position:sticky;top:-22px;background:white;z-index:2}
 .publish fieldset{overflow:visible}
 .story-item video{max-width:100%;max-height:240px}

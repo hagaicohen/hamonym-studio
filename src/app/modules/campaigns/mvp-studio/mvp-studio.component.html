@@ -1,6 +1,7 @@
 <main dir="rtl">
   <header [attr.inert]="advanced || rewardIndex!==null ? '' : null">
     <a routerLink="/"><img src="/logo.png" alt="המונים"></a>
+    <app-account-menu [publicPage]="true"/>
     <h1 class="identity">{{draft?.title || 'קמפיין חדש'}}</h1>
     <button [disabled]="!dirty || busy" (click)="reset()"><app-icon name="refresh"/>איפוס</button>
     @if (!draft?.publishedAt) {
@@ -24,7 +25,9 @@
             @switch(area){
               @case ('details') {
                 <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
+                <label>תיאור קצר לפורטל ולשיתוף<textarea [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event})"></textarea></label>
                 <label>גוף מגייס<input readonly [value]="d.entityName || ''"></label>
+                <label class="check"><input type="checkbox" name="section46" [ngModel]="config.section46" (ngModelChange)="theme({section46:$event})">לעמותה יש אישור לפי סעיף 46</label>
                 <label>מיקום<input [ngModel]="content['campaignInfo'].location" (ngModelChange)="edit({},{campaignInfo:{location:$event}})"></label>
                 <app-category-selector inputId="mvp-category" label="חיפוש קטגוריה" [multiple]="false"
                   [selected]="d.category ? [categoryId(d.category) || d.category] : []"
@@ -77,19 +80,22 @@
                 <label class="check"><input type="checkbox" [ngModel]="content['campaignInfo'].showManager" (ngModelChange)="edit({},{campaignInfo:{showManager:$event}})">הצגת מנהל הקמפיין לציבור</label>
               }
               @case ('hero'){
-                <label>כותרת הקמפיין<input [ngModel]="d.title" (ngModelChange)="edit({title:$event},{hero:{title:$event},title:{title:$event}})"></label>
-                <label>כותרת משנה<input [ngModel]="d.shortDescription" (ngModelChange)="edit({shortDescription:$event},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
+                <label>כותרת משנה<input [ngModel]="content['hero'].subtitle" (ngModelChange)="edit({},{hero:{subtitle:$event},title:{subtitle:$event}})"></label>
+                <div class="logo-choices" role="group" aria-label="גובה תמונת הפתיחה">
+                  @for(size of heightKeys;track size){
+                    <button type="button" [attr.aria-pressed]="config.heroHeight===size" (click)="theme({heroHeight:size})">{{heights[size]}}</button>
+                  }
+                </div>
                 <label>{{heroImage(d) ? 'החלפת תמונת הפתיחה' : 'בחירת תמונת פתיחה'}}
                   @if(heroImage(d); as cover){<img class="media-thumb" [src]="cover" alt="תמונת הפתיחה הנוכחית">}
                   <input type="file" #image accept="image/jpeg,image/png,image/webp" (change)="upload(image,'image')"></label>
                 @if (heroImage(d)) {<button type="button" (click)="setHero('')">הסרת תמונת הפתיחה</button>}
-                  <label>יישור הלוגו, הכותרת ופרטי הקמפיין
-                    <select [ngModel]="config.heroAlign || 'right'" (ngModelChange)="theme({heroAlign:$event,logoPosition:$event})">
-                      <option value="right">ימין (ברירת מחדל)</option>
-                      <option value="center">מרכז</option>
-                      <option value="left">שמאל</option>
-                    </select>
-                  </label>
+                <label>מיקום גוש הכותרות<select [ngModel]="config.heroAlign || 'right'" (ngModelChange)="theme({heroAlign:$event,heroText:config.heroText || config.heroAlign || 'right'})">
+                  @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
+                </select></label>
+                <label>יישור הטקסט<select [ngModel]="config.heroText || config.heroAlign || 'right'" (ngModelChange)="theme({heroText:$event})">
+                  @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
+                </select></label>
                 <label>מיקוד התמונה · {{config.focus}}%<input type="range" min="0" max="100" [ngModel]="config.focus" (ngModelChange)="theme({focus:$event})"></label>
                 <label>עוצמת הצללה · {{config.shade}}%<input type="range" min="10" max="85" [ngModel]="config.shade" (ngModelChange)="theme({shade:$event})"></label>
                 <label>לוגו הקמפיין
@@ -116,6 +122,12 @@
                       <i class="glass" aria-hidden="true"></i><span>זכוכית עדינה<small>ללוגו שקוף</small></span>
                     </button>
                   </div>
+                  <label>מיקום הלוגו<select [ngModel]="config.logoPosition" (ngModelChange)="theme({logoPosition:$event})">
+                    @for(pos of heroPositions;track pos){<option [value]="pos">{{labels[pos]}}</option>}
+                  </select></label>
+                  <label>גודל הלוגו כולל המסגרת · {{config.frameSize ?? 128}}px
+                    <input type="range" min="48" max="220" [ngModel]="config.frameSize ?? 128" (ngModelChange)="theme({frameSize:$event})">
+                  </label>
                   <label>רדיוס פינות המסגרת · {{config.logoRadius}}%
                     <input type="range" min="0" max="50" step="1" [ngModel]="config.logoRadius"
                       (ngModelChange)="theme({logoRadius:$event,logoSize:config.logoSize ?? 70})">
@@ -131,7 +143,7 @@
                   </label>
                   <div class="pair">
                     <button type="button" (click)="theme({logoOpacity:20})">לוגו עדין</button>
-                    <button type="button" (click)="theme({heroAlign:'right',logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
+                    <button type="button" (click)="theme({heroText:'right',frameSize:undefined,heroAlign:'right',logoPosition:'right',logoOpacity:100,logoStyle:'round',logoRadius:50,logoSize:68})">איפוס תצוגה</button>
                   </div>
                 }
                 <h3>צבעים ופונטים</h3>
@@ -152,15 +164,22 @@
                   </label>
                 }</div>
                 <label>כותרת הסיפור<input [ngModel]="story.heading" (ngModelChange)="edit({},{story:{heading:$event}})"></label>
+                @if(legacyStory(story)){
+                  <small>סיפור היסטורי בתצורת מקטעים נשמר לתצוגה בלבד בעורך המקורי.</small>
+                } @else {
+                @if(!advanced){
                 @if(intro;as block){
-                  <app-rich-text-editor [disabled]="busy" [ngModel]="block.value" (ngModelChange)="updateBlock(block,$event)"/>
+                  <ham-wizard-story-toolbar [editor]="introEditor"/>
+                  <ham-wizard-story-editor #introEditor [initialHtml]="block.value || ''" (htmlChange)="updateBlock(block,$event)"/>
                 } @else {<button (click)="addBlock('text')">הוספת פסקת פתיחה</button>}
+                }
                 <button (click)="advanced=true">פתיחת עורך סיפור מתקדם</button>
                 @for(block of blocks;track blockKey(block,$index)){
                   <small>{{$index+1}} · {{block.type==='text'?'טקסט':block.type==='image'?'תמונה':block.type==='video'?'וידאו':block.type==='gallery'?'סליידר תמונות':'מקטע תוכן'}}</small>
                 }
                 <label>תמונה בסיפור<input type="file" #storyImage accept="image/jpeg,image/png,image/webp" (change)="upload(storyImage,'storyImage')"></label>
                 <label>סרטון הקמפיין<input type="file" #video accept="video/mp4,video/webm" (change)="upload(video,'video')"></label>
+                }
                 <h3>שאלות נפוצות</h3>
                 @for(q of config.faq; track q.id){
                   <label>שאלה<input [ngModel]="q.question" (ngModelChange)="question(q.id,{question:$event})"></label>
@@ -289,35 +308,9 @@
     </div>
     @if(advanced || rewardIndex!==null){
       <div class="publish-shade"></div>
-      <section role="dialog" aria-modal="true" class="publish" [class.wide]="advanced" (keydown.escape)="advanced=false;rewardIndex=null" tabindex="0">
+      <section role="dialog" aria-modal="true" class="publish" [class.wide]="advanced" (keydown.escape)="rewardIndex=null" tabindex="0">
         @if(advanced){
-          <div class="steps"><h2>עורך סיפור מתקדם</h2><button [disabled]="busy" (click)="advanced=false">סיום עריכה</button></div>
-          <fieldset [disabled]="busy">
-            @for(block of blocks;track blockKey(block,$index);let i=$index){
-              <section class="story-item">
-                <div class="check"><b>מקטע {{i+1}}</b>
-                  <button [disabled]="$first" (click)="moveBlock(i,-1)">למעלה</button>
-                  <button [disabled]="$last" (click)="moveBlock(i,1)">למטה</button>
-                  <button (click)="updateBlock(block,null)">הסרה</button>
-                </div>
-                @if(block.type==='text'){
-                  <app-rich-text-editor [disabled]="busy" [ngModel]="block.value" (ngModelChange)="updateBlock(block,$event)"/>
-                } @else if(block.type==='image'||block.type==='video'){
-                  @if(block.type==='image'){<img [src]="block.value" alt="תמונה בסיפור">}
-                  @else {<video controls [src]="block.value"></video>}
-                  <label>החלפת מדיה<input type="file" #replace [accept]="block.type==='video'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp'" (change)="replaceMedia(replace,block)"></label>
-                } @else if(block.type==='gallery'){
-                  <h3>תמונות בסיפור</h3>
-                  @for(src of galleryImages(block);track $index){<img [src]="src" alt=""><button (click)="removeSlide(block,$index)">הסרת תמונה</button>}
-                  <label>הוספת תמונות<input type="file" #slides multiple accept="image/jpeg,image/png,image/webp" (change)="replaceMedia(slides,block)"></label>
-                } @else {<p>מקטע קיים מסוג {{block.type}}</p>}
-              </section>
-            }
-                <button (click)="addBlock('text')"><app-icon name="plus"/>הוספת טקסט</button>
-                <label>תמונה בסיפור<input type="file" #storyImage accept="image/jpeg,image/png,image/webp" (change)="upload(storyImage,'storyImage')"></label>
-                <label>סרטון הקמפיין<input type="file" #video accept="video/mp4,video/webm" (change)="upload(video,'video')"></label>
-            <button (click)="addGallery()">הוספת סליידר תמונות</button>
-          </fieldset>
+          <ham-campaign-story-editor [story]="story" [font]="config.body" (updated)="edit({},{story:$event})" (closed)="advanced=false"/>
         } @else {
           <ham-guided-reward [rows]="d.offerings" [selected]="d.offerings[rewardIndex!]" (cancel)="rewardIndex=null" (applied)="edit({offerings:$event});rewardIndex=null"/>
         }

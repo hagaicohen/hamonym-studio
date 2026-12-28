@@ -15,22 +15,22 @@ import { Area, GadiDesign, heroImage } from './gadi-template';
   imports:[NgTemplateOutlet, CurrencyPipe, DecimalPipe, HmIconComponent, PaymentMarkComponent, FundraisingMeterComponent],
   template:`
     @if (shown('hero')) {
-      <section class="photo" [style.--focus]="config.focus+'%'" [style.--shade]="config.shade/100"
+      <section class="photo" [attr.data-height]="config.heroHeight" [style.--focus]="config.focus+'%'" [style.--shade]="config.shade/100"
         [style.--align]="config.heroAlign==='center'?'center':config.heroAlign==='left'?'flex-end':'flex-start'"
-        [style.text-align]="config.heroAlign || 'right'" (click)="select.emit('hero')">
+        [style.text-align]="config.heroText || config.heroAlign || 'right'" (click)="select.emit('hero')">
         @if (image; as cover) {<img class="cover" [src]="cover" alt="">}
         <div class="wrap">
           @if (hero.showOrgLogo && hero.orgLogo) {
-            <div class="seal" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
+            <div class="seal" [style.width.px]="config.frameSize" [class.round]="config.logoStyle==='round'" [class.clear]="config.logoStyle==='clear'"
               [style.border-radius.%]="config.logoRadius" [style.opacity]="config.logoOpacity / 100"
-              [style.align-self]="(config.heroAlign ?? config.logoPosition) === 'center' ? 'center' : (config.heroAlign ?? config.logoPosition) === 'left' ? 'flex-end' : 'flex-start'">
+              [style.align-self]="config.logoPosition === 'center' ? 'center' : config.logoPosition === 'left' ? 'flex-end' : 'flex-start'">
               <img [src]="hero.orgLogo" alt="לוגו הקמפיין"
                 [style.width.%]="config.logoSize ?? 70" [style.height.%]="config.logoSize ?? 77">
             </div>
           }
           @if (hero.showText !== false && (!mobile || hero.showTextMobile !== false)) {
-            <h1>{{draft.title}}</h1>
-            @if(hero.subtitle){<p>{{hero.subtitle}}</p>}
+            <div class="headlines"><h1>{{draft.title}}</h1>
+            @if(hero.subtitle){<p>{{hero.subtitle}}</p>}</div>
           }
           <div class="facts">
             @if(shown('campaignInfo') && info.showLocation && info.location){<span><app-icon name="map-pin"/>{{info.location}}</span>}
@@ -50,15 +50,16 @@ import { Area, GadiDesign, heroImage } from './gadi-template';
         </div>
       </section>
     }
-    @if ((draft.entityName && draft.showEntityName) || marks.length) {
-      <section class="wrap trust">
+    <section class="wrap trust">
+      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>}
+      @if((draft.showEntityName && draft.entityName) || config.section46){
         <div class="organization">
           @if(draft.showEntityName && draft.entityName){<span><app-icon name="building"/>גוף מגייס <strong>{{draft.entityName}}</strong></span>}
+          @if(config.section46){<span class="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9"/></svg>אישור לפי סעיף 46</span>}
         </div>
-        <div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [method]="mark.method"/>}</div>
-      </section>
-    }
-    <div class="wrap mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
+      }
+      <div class="mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
+    </section>
     @if (shown('stats')) {
       <section class="wrap fund" (click)="select.emit('campaign')">
         <app-fundraising-meter [raised]="draft.currentAmount ?? 0" [goal]="draft.targetAmount"

@@ -4,7 +4,11 @@ import { GuidedRewardComponent } from './guided-reward.component';
 import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { RichTextEditorComponent } from '../../../shared/ui/rich-text-editor/rich-text-editor.component';
+import { AccountMenuComponent } from '../../../shared/components/account-menu/account-menu.component';
+import { CampaignStoryEditorComponent } from './campaign-story-editor.component';
+import { WizardStoryEditorComponent } from '../simple-studio/vendor-v462/wizard/wizard-story-editor.component';
+import { WizardStoryToolbarComponent } from '../simple-studio/vendor-v462/wizard/wizard-story-toolbar.component';
+import { hasLegacyStorySections } from '../simple-studio/vendor-v462/story-builder/story-sections';
 import { storyBlocksAfterEdit, type StoryBlock } from './gadi-story';
 import { HmIconComponent } from '../../../shared/ui/design-system/icon.component';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +32,7 @@ import { Area, GadiDesign, alignments, bodies, canEditGadi, colors, gadiDesign, 
 
 @Component({
   standalone: true,
-  imports: [GuidedRewardComponent, FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, RichTextEditorComponent],
+  imports: [GuidedRewardComponent, FormsModule, CategorySelectorComponent, MoneyInputDirective, RouterLink, HmIconComponent, SimpleStudioPublicPageComponent, AccountMenuComponent, CampaignStoryEditorComponent, WizardStoryEditorComponent, WizardStoryToolbarComponent],
   providers: [CampaignStudioStateService, CampaignApiService],
   templateUrl: './mvp-studio.component.html',
   styleUrl: './mvp-studio.component.css',
@@ -125,30 +129,11 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
     if(confirm('להסיר את התשורה מהקמפיין?')) this.edit({offerings:this.draft!.offerings.filter((_,i)=>i!==index)});
   }
   advanced=false;
+  readonly legacyStory = hasLegacyStorySections;
   get intro(){return this.blocks.find(block=>block.type==='text');}
-  moveBlock(index:number,delta:number){
-    const blocks=[...this.blocks], next=index+delta;
-    if(next<0 || next>=blocks.length)return;
-    [blocks[index],blocks[next]]=[blocks[next],blocks[index]];
-    this.edit({},{story:{blocks}});
-  }
-  galleryImages(block:StoryBlock):string[]{return Array.isArray(block['images']) ? block['images'] : [];}
-  updateMedia(block:StoryBlock,change:Partial<StoryBlock>){
-    this.edit({},{story:{blocks:this.blocks.map(item=>item===block?{...item,...change}:item)}});
-  }
-  removeSlide(block:StoryBlock,i:number){this.updateMedia(block,{images:this.galleryImages(block).filter((_,n)=>n!==i)});}
-  async replaceMedia(input:HTMLInputElement,block:StoryBlock){
-    const files=Array.from(input.files??[]);
-    input.value='';
-    if(!files.length||this.busy)return;
-    this.busy=true;
-    try{
-      const urls=await Promise.all(files.map(file=>firstValueFrom(this.uploads.upload(file,'campaigns'))));
-      if(!this.destroyed)this.updateMedia(block,block.type==='gallery'?{images:[...this.galleryImages(block),...urls]}:{value:urls[0]});
-    }catch{this.message='העלאת המדיה נכשלה. התוכן הקודם נשמר.';}
-    finally{this.busy=false;}
-  }
-  addGallery(){this.edit({},{story:{blocks:[...this.blocks,{id:crypto.randomUUID(),type:'gallery',galleryStyle:'slideshow',images:[]}]}});}
+  readonly heroPositions = ['right','center','left'] as const;
+  readonly heights = {low:'נמוכה',regular:'רגילה',high:'גבוהה'} as const;
+  readonly heightKeys = ['low','regular','high'] as const;
   readonly alignments = alignments;
   readonly logoSizeLimit = logoSizeLimit;
   readonly labels = { right:'ימין', left:'שמאל', justify:'שני הצדדים', center:'מרכז' };
@@ -237,7 +222,7 @@ export class MvpStudioComponent implements OnInit, OnDestroy {
   }
 
   get story() { return this.content['story']; }
-  get blocks(): StoryBlock[] { return this.story.blocks; }
+  get blocks(): StoryBlock[] { return this.story.blocks ?? []; }
 
   edit(fields: Partial<CampaignDraft>, parts: Record<string,object> = {}) {
     const d = this.draft!;

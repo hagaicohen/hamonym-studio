@@ -1,3 +1,5 @@
+import { suggestPublicSlug } from '../slug-suggestions';
+import { isGadiCampaign } from '../../../mvp-studio/gadi-identity';
 import { AmbassadorFormDrawerComponent } from '../ambassador-form-drawer.component';
 import { AmbassadorFormFieldsComponent, DEFAULT_AMBASSADOR_SLOGAN } from '../ambassador-form-fields.component';
 import { Component, EventEmitter, ViewChild, OnInit, Input, Output, inject } from '@angular/core';
@@ -36,6 +38,8 @@ export class CampaignJoinDialogComponent implements OnInit {
    this.joinSlugAvailable = true;
   } else if (user) {
    this.joinForm.fullName = user.full_name;
+   // Seed the same suggestion before the compact field's first change check.
+   if (isGadiCampaign(this.state.draft)) this.joinForm.slug = suggestPublicSlug(user.full_name, 'he', 60);
    this.joinForm.email = user.email;
   }
   this.initialForm = JSON.stringify(this.joinForm);

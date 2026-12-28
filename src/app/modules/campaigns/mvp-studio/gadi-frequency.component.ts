@@ -30,7 +30,7 @@ import { monthlyTerm, selectMonthly } from './gadi-template';
         <small>{{term == null ? 'חיוב חודשי עד לביטול' : term + ' חיובים חודשיים'}}</small>
       </div>
       <div class="action">
-        <button [disabled]="!line" (click)="continue.emit()">ממשיכים לתרומה</button>
+        <button [disabled]="!line" (click)="continue.emit()"><span aria-hidden="true" class="donation-heart">♡</span> לתרומה @if(line){של {{line.price | currency:'ILS':'symbol':'1.0-2'}}} <span aria-hidden="true">←</span></button>
         @if(trust){<app-cardcom-trust/>}
       </div>
     }`,
