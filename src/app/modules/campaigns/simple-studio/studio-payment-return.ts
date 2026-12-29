@@ -23,8 +23,17 @@ export function drawerReturn(campaign: string): DrawerReturn | undefined {
   try {
     const record = JSON.parse(sessionStorage.getItem(key(campaign)) || 'null');
     if (!record) return;
-    if (record.expires > Date.now() && typeof record.id === 'string' && record.id &&
-        Array.isArray(record.entries) && record.entries.length && record.donor) return record;
+    if (typeof record.id === 'string' && record.id &&
+        Array.isArray(record.entries) && record.entries.length && record.donor) {
+      if (record.expires > Date.now()) return record;
+      // Expiring contact details must never unlock an unresolved payment.
+      const pending = { id: record.id, entries: record.entries, donor: { name: '', email: '', phone: '' } };
+      if (record.expires) {
+        try { sessionStorage.setItem(key(campaign), JSON.stringify(pending)); }
+        catch { /* Keep the attempt locked even if storage is read-only. */ }
+      }
+      return pending;
+    }
     sessionStorage.removeItem(key(campaign));
   } catch { /* A missing record cannot establish a payment outcome. */ }
   return;
