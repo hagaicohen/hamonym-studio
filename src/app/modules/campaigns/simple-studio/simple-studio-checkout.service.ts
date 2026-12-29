@@ -11,6 +11,7 @@ import { CartDialogComponent } from './vendor-v462/cart/cart-dialog.component';
 import { CartStoreService } from './vendor-v462/cart/cart-store.service';
 import { CartCampaign, CartEntry } from './vendor-v462/cart/cart.types';
 
+import type { DrawerOpening } from './studio-checkout';
 import { clearDrawerReturn, saveDrawerReturn } from './studio-payment-return';
 
 export interface PublicStudioCheckout {
@@ -63,16 +64,16 @@ export class SimpleStudioCheckoutService {
   }
 
   /** Shared by the public page's native cart and the legacy public checkout entry point. */
-  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession>; destroy(): void } {
+  paymentAdapter(options: PublicStudioCheckout): { submit: (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], opening?: DrawerOpening) => Promise<StudioPaymentSession>; destroy(): void } {
     let disposed = false;
     const cancelled = new Subject<void>();
     const submit = this.paymentSubmit(options, cancelled, () => disposed);
     return { submit, destroy: () => { disposed = true; cancelled.next(); cancelled.complete(); } };
   }
 
-  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']) => Promise<StudioPaymentSession> {
+  private paymentSubmit(options: PublicStudioCheckout, cancelled: Subject<void>, disposed: () => boolean): (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], opening?: DrawerOpening) => Promise<StudioPaymentSession> {
     let pending = false;
-    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']): Promise<StudioPaymentSession> => {
+    return async (entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], opening?: DrawerOpening): Promise<StudioPaymentSession> => {
       if (disposed()) throw new Error('חלון התשלום נסגר. יש לפתוח אותו מחדש.');
       if (pending) throw new Error('פתיחת התשלום כבר מתבצעת.');
       pending = true;
@@ -132,6 +133,7 @@ export class SimpleStudioCheckoutService {
           currency: options.currency || 'ILS', recurring: monthly.length ? true : undefined,
           installments: monthly[0]?.months, ambassadorId, utmParams, embedded: true, cartHasRecurring, paymentMethod, note: dedication, termsAcceptance };
         if (disposed()) throw new Error('חלון התשלום נסגר.');
+        if (opening?.released()) throw new Error('בחירת אמצעי התשלום אופסה לפני שליחת הבקשה.');
         const result = await firstValueFrom(this.donations.create(payload).pipe(takeUntil(cancelled)));
         if (paymentMethod && paymentMethod !== 'card' && (!result.redirect || result.paymentMethod !== paymentMethod)) {
           throw new Error('לא התקבל מסלול תשלום מתאים לבחירה. אין להמשיך לתשלום.');
@@ -142,8 +144,10 @@ export class SimpleStudioCheckoutService {
           if (cartHasRecurring || monthly.length) throw new Error('סל חודשי מחייב תשלום באשראי.');
           const selection = entries.map(entry => entry.uid);
           if (options.directDrawer) {
-            saveDrawerReturn(campaign.id!, { id: result.donationId, entries: selection, donor, note: dedication });
+            saveDrawerReturn(campaign.id!, { id: result.donationId, entries: selection, donor, note: dedication, startedAt: opening?.startedAt, method: paymentMethod });
           }
+          // A late response still needs verification, but must not navigate after a UI reset.
+          if (opening?.released()) return { ...result, campaignId: campaign.id!, url: url.href };
           try {
             this.donations.redirectToCardcom(campaign.id!, result, selection);
           } catch (error) {

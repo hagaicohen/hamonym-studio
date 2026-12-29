@@ -101,8 +101,13 @@ export function resolveChoice(items: ReturnType<typeof checkoutChoices>, choice?
       <legend>איך תרצו לתרום?</legend>
       <div>
         @for (item of choices; track item.method) {
-          <button type="button" [attr.aria-pressed]="choice === item.method" (click)="choose.emit(item.method)">
-            <ham-payment-mark [method]="item.method" [label]="true" />
+          <button type="button" [attr.aria-busy]="loadingMethod === item.method ? 'true' : null" [attr.aria-pressed]="choice === item.method" (click)="choose.emit(item.method)">
+            @if (loadingMethod === item.method) {
+              <ham-payment-mark [method]="item.method" />
+              <span role="status">בטעינה…</span>
+            } @else {
+              <ham-payment-mark [method]="item.method" [label]="true" />
+            }
           </button>
         }
       </div>
@@ -120,6 +125,7 @@ export class PaymentMarksComponent {
   @Input() currency = 'ILS';
   @Input() monthly = false;
   @Input() choice?: string;
+  @Input() loadingMethod?: string;
   @Input() disabled = false;
   @Output() choose = new EventEmitter<Method>();
   get choices() { return checkoutChoices(this.source, this.amount, this.currency, this.monthly); }

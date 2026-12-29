@@ -180,22 +180,30 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
           }
         </div>
       } @else if (mode() === 'payment') {
-        <div class="ham-cart-checkout ham-cart-secure-payment">
+        <div class="ham-cart-checkout ham-cart-secure-payment" [style.display]="released() ? 'none' : null">
           @if (paymentState() !== 'paid' && paymentState() !== 'failed') {
             <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
           }
-          @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
+          @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="onCardLock($event)" /> }
+          @if (direct && resetReady() && !released()) {
+            <div class="method-return">
+              <button type="button" (click)="resetMethod()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/></svg>
+                ביטול ניסיון ובחירת אמצעי אחר
+              </button>
+            </div>
+          }
         </div>
       }
       @if (mode() === 'checkout' || (direct && mode() === 'payment')) {
-        <div class="ham-cart-checkout" [style.display]="mode() === 'payment' ? 'none' : null">
+        <div class="ham-cart-checkout" [style.display]="mode() === 'payment' && !released() ? 'none' : null">
           <button type="button" class="ham-cart-back" [disabled]="submitting() || verifying()" data-ham-cart-back (click)="setMode('cart')">→ חזרה לסל</button>
           @if(paymentGroups().length>1){<p>הסל כולל חיובים נפרדים. משלימים כל חיוב בנפרד:</p><div class="ham-payment-groups">@for(group of paymentGroups();track group.id){<button type="button" [disabled]="submitting() || verifying()" [attr.aria-pressed]="selectedGroup()===group.id" (click)="chooseGroup(group.id)">{{group.title}} · {{money(group.amount)}}</button>}</div>}
           @for (entry of selectedEntries(); track entry.uid) {
             @if (entry.ambassadorName) { <p class="ham-cart-attribution">התרומה משויכת לשגריר {{ entry.ambassadorName }} · {{ money(entry.price * entry.qty) }}</p> }
           }
           <p>פרטי הקשר להזמנה</p>
-          <form #checkoutForm id="hamCartCheckoutForm" class="ham-cart-form" [class.direct-fields]="direct" [attr.inert]="direct && (submitting() || verifying()) ? '' : null"
+          <form #checkoutForm id="hamCartCheckoutForm" class="ham-cart-form" [class.direct-fields]="direct" [attr.inert]="direct && !released() && (submitting() || verifying()) ? '' : null"
             (submit)="$event.preventDefault(); onFormSubmit()">
             @if (payment && !payment.preview) { <app-legal-notice context="donation" [nativeGuestValidation]="true" /> }
             <label>שם מלא<input autocomplete="name" name="fullName" required minlength="2" [value]="donorValue()?.name || ''" placeholder="שם פרטי ומשפחה"></label>
@@ -219,16 +227,22 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
             @if (payment && !payment.preview) {
               <ham-payment-marks [source]="payment.availability?.()" [amount]="selectedAmount()"
                 [currency]="payment.currency || 'ILS'" [monthly]="cart.hasRecurring()"
-                [choice]="selectedMethod()" [disabled]="submitting() || verifying() || (direct && payment.enabled?.() === false)" (choose)="chooseMethod($event)" />
+                [choice]="released() && !cart.methodChoice() ? undefined : selectedMethod()" [loadingMethod]="loadingMethod()"
+                [disabled]="(!released() && (submitting() || verifying())) || (direct && payment.enabled?.() === false)" (choose)="chooseMethod($event)" />
             }
           </form>
-          @if (direct && verifying()) {
+          @if (direct && !released() && (resetReady() || verifying())) {
             <div class="method-return">
-              <p role="status">{{ returnMessage() }}</p>
-              <button type="button" [disabled]="checking()" [attr.aria-busy]="checking()" (click)="changeMethod()">
+              <p role="status">טרם התקבל אישור סופי לתשלום.</p>
+              <button type="button" [disabled]="!resetReady()" (click)="resetMethod()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/></svg>
-                {{ checking() ? 'בודקים את מצב התשלום…' : 'ביטול ניסיון ובחירת אמצעי אחר' }}
+                ביטול ניסיון ובחירת אמצעי אחר
               </button>
+            </div>
+          }
+          @if (released() && (verifying() || submitting())) {
+            <div class="method-return" role="status">
+              אפשר לבחור אמצעי אחר. התשלום הקודם עדיין בבירור. לא יישלח חיוב נוסף ללא בחירה חוזרת לאחר סיום הבירור.
             </div>
           }
           <div class="ham-cart-checkout-breakdown"><span><ham-payment-mark [method]="selectedMethod()" /> לתשלום כעת · {{ selectedCount() }} פריטים</span><strong>{{ money(selectedAmount()) }}</strong></div>
@@ -245,8 +259,8 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
     }
 
     @if (mode() !== 'cart' && mode() !== 'amount' && payment && !payment.preview) { <p class="ham-cart-security">תשלום מאובטח באמצעות Cardcom. מספר הכרטיס ו־CVV מוזנים בשדות המאובטחים של Cardcom בלבד.</p> }
-    @if (direct && mode() === 'checkout') {
-      <div class="direct-progress" role="status" aria-live="polite" [hidden]="verifying()">
+    @if (direct && (mode() === 'checkout' || released())) {
+      <div class="direct-progress" role="status" aria-live="polite" [hidden]="verifying() || (released() && submitting())">
         @if (submitting()) { פותחים את התשלום המאובטח… }
         @else if (payment?.enabled?.() === false) { התשלום אינו זמין כרגע. }
         @else { בחרו אמצעי תשלום להמשך }
@@ -291,44 +305,69 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const item = this.cart.entries().find(entry => saved.entries.includes(entry.uid));
     if (!item) return;
     this.group.set(this.entryPaymentGroup(item));
-    this.donor = saved.donor;
-    if (saved.note) this.dedications.set({ ...this.dedications(), [this.selectedGroup()]: saved.note });
-    this.cart.methodChoice.set(null);
+    if (!this.released()) this.donor = saved.donor;
+    if (saved.note && !this.released()) this.dedications.set({ ...this.dedications(), [this.selectedGroup()]: saved.note });
+    if (!this.released()) {
+      this.cart.methodChoice.set(null);
+      if (!this.startedAt) this.startSelection(saved.method, saved.startedAt);
+      else if (Date.now() - this.startedAt >= 10000) this.resetReady.set(true);
+    }
     this.verifying.set(true);
     this.pendingReturn = saved;
-    this.returnMessage.set('חזרתם מהתשלום לפני שהתקבל אישור סופי.');
     this.confirmation = paymentConfirmation(this.api, saved.id).subscribe(update => {
       if (update.result) this.resolveAttempt(saved, campaign, update.result);
     });
   }
 
   private pendingReturn?: DrawerReturn;
-  readonly checking = signal(false);
-  readonly returnMessage = signal('');
+  // TEMPORARY: release selection only. The payment guard and confirmation outlive this timer.
+  readonly released = signal(false);
+  readonly resetReady = signal(false);
+  readonly loadingMethod = signal<string | undefined>(undefined);
+  private resetTimer?: ReturnType<typeof setTimeout>;
+  private startedAt = 0;
 
-  async changeMethod(): Promise<void> {
-    const saved = this.pendingReturn;
-    const campaign = this.payment?.guided?.draft().id;
-    if (!saved || !campaign || !this.verifying() || this.checking() || this.mode() !== 'checkout') return;
-    this.checking.set(true);
-    this.returnMessage.set('בודקים אם אפשר לסיים את ניסיון התשלום הקודם.');
+  private startSelection(method?: string, startedAt = Date.now()): void {
+    this.clearSelection();
+    this.startedAt = startedAt;
+    this.loadingMethod.set(method);
+    const remaining = Math.max(0, Math.min(10000, startedAt + 10000 - Date.now()));
+    this.resetTimer = setTimeout(() => {
+      if (this.destroyed || this.released()) return;
+      this.resetReady.set(true);
+      this.render();
+    }, remaining);
+  }
+
+  private clearSelection(): void {
+    clearTimeout(this.resetTimer);
+    this.resetTimer = undefined;
+    this.startedAt = 0;
+    this.loadingMethod.set(undefined);
+    this.resetReady.set(false);
+    this.released.set(false);
+  }
+
+  resetMethod(): void {
+    if (!this.direct || !this.resetReady() || this.released()) return;
+    const card = this.mode() === 'payment';
+    if (card && this.paymentState() === 'paid') return;
+    if (card && !this.submitting()) this.backAfterFailure();
+    this.clearSelection();
+    this.released.set(true);
+    this.cart.methodChoice.set(null);
+    this.feedback.set('');
     this.render();
-    try {
-      const result = await this.api.checkAttempt(campaign, saved.id);
-      this.resolveAttempt(saved, campaign, result);
-      // canReturn only permits reopening the original session. It never authorizes a new one.
-      if (this.pendingReturn === saved) {
-        this.returnMessage.set('טרם התקבל אישור לסגירת הניסיון הקודם. הבירור נמשך ואמצעי התשלום נעולים כדי למנוע חיוב כפול.');
-      }
-    } catch {
-      if (this.pendingReturn === saved) {
-        this.returnMessage.set('לא ניתן לאמת את מצב התשלום כרגע. הבחירה נשארת נעולה. אפשר לבדוק שוב.');
-      }
-    } finally {
-      if (this.pendingReturn === saved) {
-        this.checking.set(false);
-        this.render();
-      }
+  }
+
+  // Let an in-flight OpenFields submission finish before detaching its secure fields.
+  onCardLock(locked: boolean): void {
+    this.submitting.set(locked);
+    if (!locked && this.released() && this.mode() === 'payment') {
+      queueMicrotask(() => {
+        if (this.destroyed || !this.released() || this.mode() !== 'payment') return;
+        this.backAfterFailure();
+      });
     }
   }
 
@@ -338,7 +377,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.pendingReturn = undefined;
     this.confirmation?.unsubscribe();
     clearDrawerReturn(campaign, saved.id);
-    this.checking.set(false);
+    this.clearSelection();
     this.verifying.set(false);
     if (result.status === 'paid') {
       this.api.confirmRedirect(campaign, saved.id);
@@ -348,7 +387,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.feedback.set('התשלום אושר. הפריטים ששולמו הוסרו מהסל.');
     } else {
       this.api.clearPayment(campaign, saved.id);
-      this.feedback.set('התשלום לא הושלם. אפשר לבחור אמצעי תשלום אחר.');
+      this.feedback.set('התשלום לא הושלם. להמשך יש ללחוץ שוב על אמצעי התשלום הרצוי.');
     }
     this.render();
   }
@@ -364,7 +403,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly cd = inject(ChangeDetectorRef);
   private destroyed = false;
-  ngOnDestroy(): void { this.destroyed = true; this.confirmation?.unsubscribe(); }
+  ngOnDestroy(): void { this.destroyed = true; this.clearSelection(); this.confirmation?.unsubscribe(); }
   render(): void { if (!this.destroyed) this.cd.detectChanges(); }
   readonly platform = inject(STUDIO_PUBLIC_ACTIONS, {optional: true});
   get privacyAllowed(): boolean { return this.platform?.anonymousAllowed?.() !== false; }
@@ -404,8 +443,12 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       const waiting = state === 'confirming' || state === 'uncertain';
       if (waiting && !this.verifying() && this.donor) {
         saveDrawerReturn(current.campaignId, { id: current.donationId, entries: this.paidEntries,
+          startedAt: this.startedAt, method: current.paymentMethod,
           donor: this.donor, note: this.dedications()[this.selectedGroup()] });
-      } else if (!waiting) clearDrawerReturn(current.campaignId, current.donationId);
+      } else if (!waiting) {
+        this.clearSelection();
+        clearDrawerReturn(current.campaignId, current.donationId);
+      }
       this.verifying.set(waiting);
     }
     this.paymentState.set(state);
@@ -416,6 +459,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const current = this.session();
     if (this.direct && current && this.donor && this.paymentState() !== 'paid' && this.paymentState() !== 'failed') {
       const attempt = { id: current.donationId, entries: this.paidEntries, donor: this.donor,
+        startedAt: this.startedAt, method: current.paymentMethod,
         note: this.dedications()[this.selectedGroup()] };
       saveDrawerReturn(current.campaignId, attempt);
       this.session.set(null);
@@ -686,6 +730,11 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   chooseMethod(method: string): void {
+    if (this.direct && this.released() && (this.submitting() || this.verifying())) {
+      this.cart.methodChoice.set({ group: this.selectedGroup(), method });
+      this.render();
+      return;
+    }
     if (this.submitting() || this.verifying() || this.mode() !== 'checkout') return;
     this.cart.methodChoice.set({ group: this.selectedGroup(), method });
     this.feedback.set('');
@@ -715,6 +764,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const fields = new FormData(form);
     const donor = { ...this.donorValue(), isAnonymous: this.anonymous(), name: String(fields.get('fullName') || '').trim(), phone: String(fields.get('phone') || '').trim(), email: String(fields.get('email') || '').trim() };
     if (donor.name.length < 2 || donor.phone.replace(/\D/g, '').length < 7) { this.toasts.show('warning', 'יש להשלים שם מלא ומספר טלפון תקין'); return; }
+    if (this.direct) this.startSelection(paymentMethod);
     this.submitting.set(true);
     this.render();
     try {
@@ -726,8 +776,18 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ? String(fields.get('dedication') || '').trim() || undefined : undefined;
       const session = await this.payment.submit(structuredClone(this.selectedEntries()), donor, note,
         fields.has('guestTermsAccepted') ? { version: '1.0-review-contact', accepted: true } : undefined,
-        this.cart.hasRecurring(), paymentMethod);
+        this.cart.hasRecurring(), paymentMethod, this.direct ? {
+          startedAt: this.startedAt, released: () => this.released() || this.destroyed,
+        } : undefined);
       if (this.destroyed) return;
+      if (this.released() && session) {
+        const attempt = { id: session.donationId, entries: this.paidEntries, donor, note, method: paymentMethod, startedAt: 0 };
+        saveDrawerReturn(session.campaignId, attempt);
+        this.submitting.set(false);
+        this.resumeAttempt(attempt);
+        this.render();
+        return;
+      }
       if (session?.redirect) {
         if (this.direct) this.redirectedAttempt = { id: session.donationId, entries: this.paidEntries, donor, note };
         this.redirected = true;
@@ -735,12 +795,14 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       this.submitting.set(false);
       this.feedback.set('');
+      if (!session) this.clearSelection();
       if (session) { this.session.set(session); this.paymentState.set('confirming'); this.mode.set('payment'); }
       this.render();
     }
     catch (error) {
       if (this.destroyed) return;
       this.submitting.set(false);
+      this.clearSelection();
       const response = error as { error?: { error?: string }; message?: string; code?: string };
       const message = response.error?.error || response.message || 'לא ניתן לפתוח תשלום כרגע. נסו שוב.';
       this.feedback.set(message);

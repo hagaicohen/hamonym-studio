@@ -5,6 +5,12 @@ import type { DonationResult } from '../services/donation.service';
 
 export type StudioPaymentSession = DonationResult & { campaignId: string };
 
+/** TEMPORARY: a reset may suppress navigation but cannot cancel a transaction. */
+export interface DrawerOpening {
+  startedAt: number;
+  released(): boolean;
+}
+
 /** Supplied only by the public campaign host. Editor/exports never receive payment access. */
 export interface StudioCheckout {
   currency?: DonationPayload['currency'];
@@ -22,6 +28,6 @@ export interface StudioCheckout {
   availability?(): import('../shared/payment-marks.component').PaymentAvailability;
   enabled?(): boolean;
   showCardcomTrust?(): boolean;
-  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod']): Promise<void | StudioPaymentSession>;
+  submit(entries: CartEntry[], donor: DonationPayload['donor'], note?: string, termsAcceptance?: DonationPayload['termsAcceptance'], cartHasRecurring?: boolean, paymentMethod?: DonationPayload['paymentMethod'], opening?: DrawerOpening): Promise<void | StudioPaymentSession>;
 }
 export const STUDIO_CHECKOUT = new InjectionToken<StudioCheckout>('HAMONYM public checkout');

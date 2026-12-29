@@ -4,6 +4,8 @@ import type { DonationPayload } from '../services/donation.service';
 export interface DrawerReturn {
   id: string;
   entries: string[];
+  startedAt?: number;
+  method?: string;
   donor: Pick<DonationPayload['donor'], 'name' | 'email' | 'phone' | 'isAnonymous'>;
   note?: string;
 }
@@ -27,7 +29,7 @@ export function drawerReturn(campaign: string): DrawerReturn | undefined {
         Array.isArray(record.entries) && record.entries.length && record.donor) {
       if (record.expires > Date.now()) return record;
       // Expiring contact details must never unlock an unresolved payment.
-      const pending = { id: record.id, entries: record.entries, donor: { name: '', email: '', phone: '' } };
+      const pending = { id: record.id, entries: record.entries, startedAt: record.startedAt, method: record.method, donor: { name: '', email: '', phone: '' } };
       if (record.expires) {
         try { sessionStorage.setItem(key(campaign), JSON.stringify(pending)); }
         catch { /* Keep the attempt locked even if storage is read-only. */ }
