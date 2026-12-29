@@ -64,12 +64,25 @@ p{font-size:clamp(18px,5cqw,24px);margin:0 0 5px}
 .marks [data-method=bit]{--mark-height:23px}
 .marks [data-method=card]{--mark-width:31px;--mark-height:22px}
 @container gadi (min-width:801px){
- .trust .marks ham-payment-mark{
-   flex:0 0 76px;width:76px;height:42px;padding:3px 6px;--mark-height:27px
+ .trust{
+   box-sizing:border-box;min-height:52px;padding-block:9px;gap:clamp(10px,1.35cqw,18px);
+   color:#62676b;border-bottom-color:#dfe4e7
  }
- .trust .marks [data-method=bit]{--mark-height:29px}
- /* The card drawing occupies 22 × 15 of the 36 × 20 SVG viewBox. */
- .trust .marks [data-method=card]{--mark-width:60px;--mark-height:34px}
+ .trust .organization{gap:4px 11px;font-size:13px;line-height:1.35}
+ .organization>span{min-width:0;max-width:100%;gap:6px}
+ .organization strong{min-width:0;color:#454c52;overflow-wrap:anywhere}
+ .organization app-icon,.tax svg{flex:none;width:17px;height:17px}
+ .organization>span+.tax{padding-inline-start:11px;border-color:#dce1e4}
+ .organization .tax{white-space:nowrap}
+ .tax svg{color:#5b6650}
+ .trust .marks{gap:clamp(18px,1.55cqw,22px);color:#636363}
+ .trust .marks ham-payment-mark{
+   flex:none;width:auto;height:auto;padding:0;border:0;border-radius:0;
+   background:none;box-shadow:none;--mark-height:23px
+ }
+ .trust .marks [data-method=bit]{--mark-height:26px}
+ /* Account for the inset drawing in the original 36 × 20 card viewBox. */
+ .trust .marks [data-method=card]{--mark-width:52px;--mark-height:30px}
 }
 .track{direction:rtl}
 .track>div{margin-inline-end:auto}

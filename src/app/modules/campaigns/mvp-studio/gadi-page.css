@@ -373,6 +373,17 @@ body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1
  width:var(--mark-width)!important;height:var(--mark-height)!important;max-width:100%;object-fit:contain;border:0;border-radius:0;background:transparent;padding:0;filter:grayscale(1) contrast(1.25)
 }
 .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign app-icon{display:none}
+@container gadi (min-width:801px){
+ .gadi-v1 #preview.preview:is(#preview).desktop .mvp-tools .join-campaign{
+   box-sizing:border-box;min-height:34px;max-width:100%;padding:7px 13px;gap:6px;line-height:1.2;white-space:normal
+ }
+ .gadi-v1 #preview.preview:is(#preview).desktop .trust .marks ham-payment-mark img{
+   filter:grayscale(1) contrast(.44) brightness(1.39)
+ }
+ .gadi-v1 #preview.preview:is(#preview).desktop .trust .marks [data-method=card] img{
+   filter:brightness(0) invert(39%)
+ }
+}
 .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign::before{
  content:'';display:block;flex:none;width:18px;height:18px;background:currentColor;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3Cpath d='M2 20v-1a6 6 0 0 1 12 0v1M16 20V3l6 3-6 3'/%3E%3C/svg%3E") center/contain no-repeat
