@@ -3,7 +3,8 @@ import { isClippedText } from './text-overflow';
 import { rewardCardLayout, rewardDisplay } from './reward-display';
 import { ARCHIVE_READ_ONLY } from '../../../archive-capabilities';
 import { RewardResponsibilityNoticeComponent } from '../../../../shared/components/reward-responsibility-notice/reward-responsibility-notice.component';
-import { AfterViewInit, OnChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject } from '@angular/core';
+import { AfterViewInit, OnChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, Input, OnDestroy, OnInit, Renderer2, ViewEncapsulation, inject } from '@angular/core';
+import { CampaignCartService } from '../../cart/campaign-cart.service';
 import { CartStoreService } from '../../cart/cart-store.service';
 import { CardData, asText, money } from './card-format';
 import { CardMediaService } from './card-media.service';
@@ -35,14 +36,33 @@ import { CardMediaService } from './card-media.service';
   },
   styleUrl: './reward-display.css',
   template: `@if(cfg['guided'] && !archive){
-    <button type="button" class="guided-choice" data-donate [disabled]="soldOut" [attr.aria-pressed]="selected">
-      @if(photo && !failed){<img [src]="photo" alt="" (error)="imageFailed()">}
-      <span>@if(featured){<small>תשורה מומלצת</small>}<strong>{{item['name']}}</strong>{{item['description']}}
-        @if(item['stockEnabled']){<small>{{soldOut?'אזל המלאי':'נותרו '+left+' יחידות'}}</small>}
-        @if(selected){<small>בסל · {{quantity}}</small>}
-      </span>
-      <b>{{price}} <span aria-hidden="true">←</span></b>
-    </button>
+    @let count = quantity;
+    @let chosen = count > 0;
+    @let label = (chosen ? 'הסרה מהסל' : soldOut ? 'אזל המלאי' : 'הוספה לסל') + ' — ' + item['name'] + ', ' + price + (count > 1 ? ', כמות ' + count : '');
+    @if(photo && !failed){<img class="choice-photo" [src]="photo" alt="" (error)="imageFailed()">}
+    <div class="choice-copy">
+      @if(featured){<small class="choice-pick">תשורה מומלצת</small>}
+      <strong>{{item['name']}}</strong>
+      @if(item['description']){<p>{{item['description']}}</p>}
+      @if(item['stockEnabled']){<small>{{soldOut?'אזל המלאי':'נותרו '+left+' יחידות'}}</small>}
+      @if(count>1){<small>כמות שנבחרה: {{count}}</small>}
+    </div>
+    <div class="choice-action">
+      <div class="choice-price">
+        <bdi>{{price}}</bdi>
+        <span aria-hidden="true" class="choice-check" [class.visible]="chosen">
+          <svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7"/></svg>
+        </span>
+      </div>
+      <button type="button" class="guided-choice" [class.remove]="chosen"
+        [disabled]="soldOut && !chosen" [attr.aria-label]="label" [title]="label"
+        (click)="changeReward($event,chosen)">
+        @if(chosen || !soldOut){
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path [attr.d]="chosen?'M3 3l10 10M13 3 3 13':'M8 2v12M2 8h12'"/></svg>
+        }
+        {{chosen?'הסרה':soldOut?'אזל':'הוספה'}}
+      </button>
+    </div>
   }@else{@if (featured) {<span class="reward-featured-badge" aria-label="תשורה מומלצת" title="תשורה מומלצת"><span class="reward-featured-star" aria-hidden="true">★</span></span>}<span class="ham-reward-selected-mark" aria-label="תשורה נבחרה" title="התשורה נבחרה" [hidden]="!selected">✓</span>@if (showImages && ((photo && !failed) || !placement)) {<div class="reward-tile-photo">@if (photo) {<img [attr.src]="photo" [attr.alt]="item['name'] ?? ''" loading="lazy" (load)="imageLoaded($event)" (error)="imageFailed()">} @else {<div class="reward-photo-placeholder" aria-hidden="true">◇</div>}</div>}<div class="reward-tile-copy"><div class="reward-tile-price">{{ price }}</div><strong #rewardTitle data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['name'] || 'שם התשורה' }}</strong>@if (cfg['showDescriptions'] !== false && item['description']) {<p #rewardDescription data-reward-clamp [class.ham-text-clamped]="placement && !expanded">{{ item['description'] }}</p>}@if (placement) {<button type="button" class="ham-reward-expand" [hidden]="!clipped && !expanded" [attr.aria-expanded]="expanded" (click)="toggleCopy($event)">{{ expanded ? 'קראו פחות ↑' : 'קראו עוד ↓' }}</button>}@if (!archive && cfg['showAvailability'] !== false && item['stockEnabled']) {<small class="reward-availability" [class.is-out]="soldOut">{{ soldOut ? 'אזל מהמלאי' : 'נותרו ' + left + ' יחידות' }}</small>}@if (!archive) {@if (selected) {<small class="reward-chosen">נבחרה · {{quantity}} בסל</small>}<button type="button" [disabled]="soldOut && !selected" [attr.data-donate]="soldOut && !selected ? null : 'true'" [attr.aria-pressed]="synced ? String(selected) : null">{{ selected ? 'ביטול בחירה' : soldOut ? 'אזל' : 'בחירת תשורה' }}</button><app-reward-responsibility-notice />}</div>}`
 })
 export class RewardTileComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
@@ -139,6 +159,18 @@ export class RewardTileComponent implements OnInit, AfterViewInit, OnChanges, On
   /** Read directly from the session cart, including immediately after a remount. */
   @Input() live = false;
   private readonly cart = inject(CartStoreService);
+  private readonly injector = inject(Injector);
+  private changing = false;
+
+  changeReward(event: MouseEvent, remove: boolean): void {
+    if (event.detail > 1 || this.changing || !this.synced || !this.cfg['guided'] || (this.soldOut && !remove)) return;
+    this.changing = true;
+    try {
+      this.injector.get(CampaignCartService).changeGuidedReward(Number(this.index),remove);
+    } finally {
+      this.changing = false;
+    }
+  }
   private readonly cdr = inject(ChangeDetectorRef);
   readonly String = String;
 

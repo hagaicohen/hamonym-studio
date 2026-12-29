@@ -79,6 +79,18 @@ export class CampaignCartService {
     this.openDrawer(checkout, false, donor, ambassador, dedication);
   }
 
+  // The MVP button calls this directly. Never toggle a stale remove request into an add.
+  changeGuidedReward(index: number, remove: boolean): void {
+    if (!this.checkoutHost?.guided || this.checkoutHost.guided.edit()) return;
+    const selected = this.store.rewardQuantity(index) > 0;
+    if (remove !== selected) return;
+    if (remove) {
+      this.store.toggleReward(index);
+      return;
+    }
+    if (!this.platform?.blockEndedDonation?.() && this.store.addReward(index)) this.open(false);
+  }
+
   openMobileDonation(): void {
     if (this.checkoutHost?.guided) {
       if (this.platform?.blockEndedDonation?.()) return;
@@ -200,13 +212,6 @@ export class CampaignCartService {
     }
     if (b.matches('.reward-tile button[data-donate]')) {
       const card = b.closest<HTMLElement>('[data-reward-index]');
-      if (card && this.checkoutHost?.guided && b.classList.contains('guided-choice')) {
-        stop();
-        if(this.checkoutHost.guided.edit())return;
-        const index=Number(card.dataset['rewardIndex']);
-        if (!b.disabled && (this.store.rewardQuantity(index)>0 || this.store.addReward(index))) this.open(false);
-        return;
-      }
       if (card) this.store.toggleReward(Number(card.dataset['rewardIndex']));
       stop();
       return;
