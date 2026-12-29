@@ -11,7 +11,10 @@ import { CartDialogComponent } from './vendor-v462/cart/cart-dialog.component';
 import { CartStoreService } from './vendor-v462/cart/cart-store.service';
 import { CartCampaign, CartEntry } from './vendor-v462/cart/cart.types';
 
+import { clearDrawerReturn, saveDrawerReturn } from './studio-payment-return';
+
 export interface PublicStudioCheckout {
+  directDrawer?: boolean;
   draft: CampaignDraft;
   amount: number;
   currency?: DonationPayload['currency'];
@@ -137,7 +140,16 @@ export class SimpleStudioCheckoutService {
         if (!result.donationId || !result.lowProfileId || url.protocol !== 'https:' || !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('לא התקבלה כתובת תשלום מאובטחת ותקינה. לא התקבל אישור לתשלום.');
         if (result.redirect) {
           if (cartHasRecurring || monthly.length) throw new Error('סל חודשי מחייב תשלום באשראי.');
-          this.donations.redirectToCardcom(campaign.id!, result, entries.map(entry => entry.uid));
+          const selection = entries.map(entry => entry.uid);
+          if (options.directDrawer) {
+            saveDrawerReturn(campaign.id!, { id: result.donationId, entries: selection, donor, note: dedication });
+          }
+          try {
+            this.donations.redirectToCardcom(campaign.id!, result, selection);
+          } catch (error) {
+            if (options.directDrawer) clearDrawerReturn(campaign.id!, result.donationId);
+            throw error;
+          }
         }
         return { ...result, campaignId: campaign.id!, url: url.href };
       } finally { pending = false; }

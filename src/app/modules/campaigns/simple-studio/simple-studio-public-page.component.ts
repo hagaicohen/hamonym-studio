@@ -23,6 +23,7 @@ import { Subscription } from 'rxjs';
 import { DonationService } from '../services/donation.service';
 import { Ambassador, AmbassadorMembership, AmbassadorService } from '../services/ambassador.service';
 import { CampaignDraft, CampaignStudioStateService } from '../services/campaign-studio-state.service';
+import { drawerReturn } from './studio-payment-return';
 import type { PublicStudioCheckout, SimpleStudioCheckoutService } from './simple-studio-checkout.service';
 import { STUDIO_CHECKOUT } from './studio-checkout';
 import { CampaignStateService } from './vendor-v462/core/campaign-state.service';
@@ -282,7 +283,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
       });
       if (this.destroyed) return;
       if (!this.archiveReadOnly && !this.mvpDevice) {
-        this.checkoutContext={draft:this.draft,amount:0};
+        this.checkoutContext={draft:this.draft,amount:0, directDrawer: !!this.gadi};
       }
       this.environment = createEnvironmentInjector([...STUDIO_SERVICES,
         ...(this.gadi ? [{provide:GADI_SLOTS, useValue:{
@@ -387,7 +388,13 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         const cartKey=`hamonym-public-cart:${this.draft.id}`;
         try { const saved=JSON.parse(sessionStorage.getItem(cartKey)||'null'); if(Array.isArray(saved))cart.entries.set(saved); } catch {}
         effect(()=>{try{sessionStorage.setItem(cartKey,JSON.stringify(cart.entries()));}catch{}},{injector:this.environment});
-        this.maybeOpenRequestedJoin();
+        const resume = this.gadi && this.draft.id && !this.ambassadorRouteBlocked && this.draft.status === 'published'
+          ? drawerReturn(this.draft.id) : undefined;
+        if (resume && cart.entries().some(item => resume.entries.includes(item.uid))) {
+          this.environment.get(CampaignCartService).open(true, resume.donor, undefined, resume.note);
+        } else {
+          this.maybeOpenRequestedJoin();
+        }
         this.subscription = this.platform.draft$.subscribe(draft => this.updateLive(draft));
         this.requests.add(this.ambassadors.listPublic(this.draft.slug).subscribe({ next: items => {
           const modules = this.environment!.get(CampaignStateService).current.management.modules;

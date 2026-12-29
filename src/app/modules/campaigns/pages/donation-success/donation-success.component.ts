@@ -6,6 +6,7 @@ import { AppLoaderService } from '../../../../core/services/app-loader.service';
 import { AnalyticsService } from '../../../../core/services/analytics.service';
 import { DonationService, DonationStatusResult } from '../../services/donation.service';
 import { paymentConfirmation } from '../../shared/components/checkout-v2/payment-confirmation';
+import { clearDrawerReturn, drawerReturn } from '../../simple-studio/studio-payment-return';
 import { DonationResultComponent } from './donation-result.component';
 
 @Component({
@@ -57,7 +58,9 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
       if (!d || d.id !== this.ref || !d.campaign_id) return;
       this.donation = d;
       this.slug = d.campaign_slug || this.slug;
+      const fromDrawer = drawerReturn(d.campaign_id)?.id === d.id;
       if (d.status === 'paid') {
+        if (fromDrawer) clearDrawerReturn(d.campaign_id, d.id);
         this.title.setTitle('תודה על תרומתך — ' + d.campaign_title);
         this.donationService.confirmRedirect(d.campaign_id, d.id);
         this.analytics.init(d.entity_ga_measurement_id);
@@ -68,6 +71,10 @@ export class DonationSuccessComponent implements OnInit, OnDestroy {
       } else if (d.status === 'failed') {
         this.title.setTitle('התשלום לא הושלם | המונים');
         this.donationService.clearPayment(d.campaign_id, d.id);
+      }
+      // The cancellation hint only changes where verification continues.
+      if (fromDrawer && (d.status === 'failed' || (this.cancelled && d.status === 'pending'))) {
+        this.backToCampaign();
       }
     });
   }
