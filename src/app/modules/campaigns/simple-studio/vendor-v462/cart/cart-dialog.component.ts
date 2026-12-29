@@ -27,6 +27,22 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
     .guided-info{padding:14px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #d9e3ed}
     .guided-info img{width:64px;height:48px;border-radius:6px;object-fit:cover}
     .guided-info small{display:block;margin-top:4px}
+    #hamUnifiedCartDialog .ham-cart-summary.guided-totals{
+      margin:0 7px 12px;padding:13px 13px 10px;border-radius:8px;background:#f0f6f1
+    }
+    #hamUnifiedCartDialog .guided-totals>div{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;
+      min-height:29px;font-size:13px;color:#52616b;overflow-wrap:anywhere
+    }
+    #hamUnifiedCartDialog .guided-totals>div:first-child{border-bottom:1px solid #dce6df;padding-bottom:7px;margin-bottom:4px}
+    #hamUnifiedCartDialog .guided-totals strong,#hamUnifiedCartDialog .guided-lines .ham-cart-row-bottom>b{
+      color:#142c40;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap
+    }
+    #hamUnifiedCartDialog .guided-totals strong{display:flex;align-items:baseline;gap:4px;justify-self:end;font-weight:500}
+    #hamUnifiedCartDialog .guided-totals>div:first-child strong{color:#206b54;font-size:18px;font-weight:700}
+    #hamUnifiedCartDialog .guided-totals small,#hamUnifiedCartDialog .guided-totals .monthly-unit{
+      font-size:12px;font-weight:400;color:#64717b
+    }
     .guided-mode{display:flex;gap:10px;margin-bottom:16px}
     .guided-mode button{font:inherit;color:inherit;padding:10px;border:1px solid #d9e3ed;background:white;border-radius:9px}
     .guided-mode button[aria-pressed=true]{color:#0064b8;border-color:currentColor}
@@ -85,7 +101,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
           @if (feedback()) { <p role="alert">{{ feedback() }}</p> }
         </div>
       } @else if (mode() === 'cart') {
-        <div class="ham-cart-lines">
+        <div class="ham-cart-lines" [class.guided-lines]="!!payment?.guided">
           @for (x of cart.entries(); track x.uid; let i = $index) {
             <article class="ham-cart-row">
               <div class="ham-cart-row-kind">{{ kindLabel[x.kind] || 'פריט' }}</div>
@@ -118,7 +134,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
             </div>
           }
         </div>
-        <div class="ham-cart-summary">
+        <div class="ham-cart-summary" [class.guided-totals]="!!payment?.guided">
           @if(payment?.guided){
             <div><span>לתשלום כעת</span><strong>{{money(cart.dueNow())}}</strong></div>
             @if(cart.grandTotal()>cart.dueNow()){
@@ -126,7 +142,18 @@ import { DONATION_DEDICATION_MAX_LENGTH, type DonationPayload } from '../../../s
             }
           }
           <div><span>תשלום חד־פעמי</span><strong>{{ money(oneTimeAmount()) }}</strong></div>
-          @for (group of paymentGroups(); track group.id) { @if(!group.id.startsWith('once:')){<div><span>{{ group.title }}</span><strong>{{ money(group.amount) }} לחודש</strong></div>} }
+          @for (group of paymentGroups(); track group.id) {
+            @if (!group.id.startsWith('once:')) {
+              <div>
+                <span>{{ group.title }}</span>
+                @if (payment?.guided) {
+                  <strong><span class="monthly-unit">לחודש</span><bdi>{{ money(group.amount) }}</bdi></strong>
+                } @else {
+                  <strong>{{ money(group.amount) }} לחודש</strong>
+                }
+              </div>
+            }
+          }
           @if (cart.hasRecurring()) {
             <small>החיובים החודשיים הבאים יתבצעו בהתאם לתקופה שנבחרה.</small>
           }

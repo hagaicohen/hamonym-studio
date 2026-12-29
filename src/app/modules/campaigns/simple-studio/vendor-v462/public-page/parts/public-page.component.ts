@@ -14,7 +14,9 @@ import { ARCHIVE_READ_ONLY, ARCHIVE_PARTS } from '../../../archive-capabilities'
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, InjectionToken, TemplateRef, Input, OnDestroy, QueryList, ViewChild, ViewChildren, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { campaignHeroDesign, heroOpeningOrder, campaignHeroMetrics, collapsingHeroFrame, featuredHeroAmounts, heroActionMode, studioHeadingFontFamily, panoramaHeadingAlignment, panoramaHeadingColor, supportsCampaignHeroPreview } from '../../preview/campaign-hero-preview';
-import { CardData } from '../cards/card-format';
+import { CardData, money } from '../cards/card-format';
+import { CartStoreService } from '../../cart/cart-store.service';
+import { lineQty, lineTotal } from '../../cart/cart.types';
 import { CampaignShareComponent } from '../cards/campaign-share.component';
 import { DonationBoxComponent } from '../cards/donation-box.component';
 import { RaceCardComponent } from '../cards/race-card.component';
@@ -38,6 +40,41 @@ import { StatsPartComponent, TitlePartComponent } from './title-stats-parts.comp
 import { RaceParticipantsComponent } from '../../races/race-participants.component';
 import { CampaignMobileActionsComponent } from '../../public-header/campaign-mobile-actions.component';
 import { SimpleDonationComponent } from './simple-donation.component';
+
+@Component({
+  selector: 'ham-guided-reward-summary',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { role: 'status', 'aria-atomic': 'true' },
+  styles: [`
+    :host{display:flex;direction:rtl;justify-content:space-between;align-items:center;gap:9px;
+      border-top:1px solid #dce3e7;padding-top:10px;margin-bottom:12px;color:#52616b;font-size:12px}
+    strong{color:#142c40;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  `],
+  template: `
+    @let count = summary().count;
+    <span>{{ count === 0 ? 'אין תשורות בסל' : count === 1 ? 'תשורה אחת בסל' : count + ' תשורות בסל' }}</span>
+    <strong dir="ltr">{{ summary().value }}</strong>
+  `,
+})
+class GuidedRewardSummaryComponent implements OnDestroy {
+  private readonly cart = inject(CartStoreService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  readonly summary = computed(() => {
+    let count = 0, amount = 0;
+    for (const entry of this.cart.entries()) {
+      if (entry.kind !== 'reward') continue;
+      count += lineQty(entry);
+      amount += lineTotal(entry);
+    }
+    return { count, value: money(amount) };
+  });
+
+  // The manually mounted page refreshes its live tiles through the cart.
+  ngOnInit(): void { this.cart.addTile(this); }
+  ngOnDestroy(): void { this.cart.removeTile(this); }
+  refresh(): void { this.cdr.detectChanges(); }
+}
 
 /**
  * The section of a block that is its own component inside (old core `part()`): `<section
@@ -291,7 +328,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
   host: { '[attr.class]': 'hostClass', '[attr.data-studio-canvas]': 'staticCanvas ? true : null', '[attr.data-hero-subtitle-wrap]': 'hostWrap', '[style]': 'hostStyle', '[style.--cex-header-offset.px]': 'cexHeaderOffset() || null', '[style.--hm-media-radius]': 'heroRadius', '[style.--cex-current-height.px]': 'cexFrame()?.height ?? null' },
   imports: [HmIconComponent, CanvasTextComponent, HeroCountdownComponent, PublicAmbassadorPanelComponent, DecimalPipe, NgTemplateOutlet, BlockPartComponent, HeaderPartComponent, HeroPartComponent, CampaignInfoPartComponent, TitlePartComponent, StatsPartComponent, DonatePartComponent,
     CampaignNavPartComponent, StoryPartComponent, FooterPartComponent, StickyCtaComponent, CampaignShareComponent, DonationBoxComponent, RaceCardComponent,
-    SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
+    SponsorsComponent, ContentCollectionComponent, DonorsCollectionComponent, RewardTileComponent, GuidedRewardSummaryComponent, RaceParticipantsComponent, CampaignMobileActionsComponent, SimpleDonationComponent],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #nodes let-list>@for (n of list; track n.t + ':' + n.id) {@switch (n.t) {
@@ -516,6 +553,7 @@ export const STUDIO_DONATION_FOCUS = new InjectionToken<() => boolean>('Studio d
         <article ham-reward-tile [item]="r" [cfg]="c['rewards']" [device]="device" [index]="$index" [live]="true"></article>
       }
     </div>
+    @if (rewardItems.length) { <ham-guided-reward-summary /> }
     <button type="button" data-donate class="plain-donation">לתרומה ללא תשורה</button>
   </section>
 } @else if (layout.sidebarRewards) {<section class="ham-sidebar-rewards-list" dir="rtl"><h2 class="ham-sidebar-rewards-title" [attr.style]="rewardsHeading">תשורות</h2><div class="ham-sidebar-reward-items">@for (r of rewardItems; track $index) {<article ham-reward-tile [attr.data-studio-item]="canvasRewardId(r)" [item]="r" [cfg]="c['rewards']" placement="sidebar" [device]="device" [index]="$index" [live]="!archiveParts"></article>} @empty {<p class="ham-sidebar-rewards-empty">אין תשורות להצגה</p>}</div></section>} @else {<section ham-content-collection [kind]="'rewards'" [device]="device"></section>}</section>}
