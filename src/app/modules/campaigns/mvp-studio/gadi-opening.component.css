@@ -75,13 +75,13 @@ p{font-size:clamp(18px,5cqw,24px);margin:0 0 5px}
  .organization>span+.tax{padding-inline-start:11px;border-color:#dce1e4}
  .organization .tax{white-space:nowrap}
  .tax svg{color:#5b6650}
- .trust .marks{direction:rtl;gap:26px;color:#636363;font-family:GadiRubik,Rubik,Arial,sans-serif}
+ .trust .marks{direction:rtl;gap:20px;color:#636363;font-family:GadiRubik,Rubik,Arial,sans-serif}
  .trust .marks>img{
-   display:block;flex:none;width:auto;height:23px;object-fit:contain;
+   display:block;flex:none;width:auto;height:19px;object-fit:contain;
    padding:0;border:0;border-radius:0;background:none;box-shadow:none;filter:brightness(0) invert(39%)
  }
- .trust .marks>img.credit-card{width:34px;height:25px;filter:none}
- .trust .marks>.bit{flex:none;font-size:30px;line-height:1;letter-spacing:-2px;font-weight:700;color:#636363;transform:skew(-9deg)}
+ .trust .marks>img.credit-card{width:28px;height:auto;filter:none}
+ .trust .marks>.bit{flex:none;font-size:24px;line-height:1;letter-spacing:-1.6px;font-weight:700;color:#636363;transform:skew(-9deg)}
 }
 .track{direction:rtl}
 .track>div{margin-inline-end:auto}
