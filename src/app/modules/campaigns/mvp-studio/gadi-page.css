@@ -377,12 +377,6 @@ body:has(#hamUnifiedCartDialog[open]) .screen:has(.gadi-v1),.screen:has(.gadi-v1
  .gadi-v1 #preview.preview:is(#preview).desktop .mvp-tools .join-campaign{
    box-sizing:border-box;min-height:34px;max-width:100%;padding:7px 13px;gap:6px;line-height:1.2;white-space:normal
  }
- .gadi-v1 #preview.preview:is(#preview).desktop .trust .marks ham-payment-mark img{
-   filter:grayscale(1) contrast(.44) brightness(1.39)
- }
- .gadi-v1 #preview.preview:is(#preview).desktop .trust .marks [data-method=card] img{
-   filter:brightness(0) invert(39%)
- }
 }
 .gadi-v1 #preview.preview:is(#preview) .mvp-tools .join-campaign::before{
  content:'';display:block;flex:none;width:18px;height:18px;background:currentColor;

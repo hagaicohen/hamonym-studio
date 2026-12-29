@@ -59,7 +59,23 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
           @if(config.section46){<span class="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9"/></svg>אישור לפי סעיף 46</span>}
         </div>
       }
-      @if(marks.length){<div class="marks">@for(mark of marks;track mark.method){<ham-payment-mark [attr.data-method]="mark.method" [method]="mark.method"/>}</div>}
+      @let available = marks;
+      @if(available.length){
+        <div class="marks" role="group" aria-label="אמצעי תשלום">
+          @for(mark of available;track mark.method){
+            @if(mobile){
+              <ham-payment-mark [attr.data-method]="mark.method" [method]="mark.method"/>
+            }@else{
+              @switch(mark.method){
+                @case('card'){<img class="credit-card" src="/mvp-studio/payment-marks/credit-card.svg" alt="כרטיס אשראי">}
+                @case('bit'){<span class="bit" dir="ltr" aria-label="ביט">bit</span>}
+                @case('apple_pay'){<img src="/mvp-studio/payment-marks/apple-pay.svg" alt="Apple Pay">}
+                @case('google_pay'){<img src="/mvp-studio/payment-marks/google-pay.svg" alt="Google Pay">}
+              }
+            }
+          }
+        </div>
+      }
       <div class="mvp-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
     </section>
     @if (shown('stats')) {
@@ -115,7 +131,11 @@ export class GadiOpeningComponent {
   get hero() { return this.doc['content'].hero; }
   get stats() { return this.doc['content'].stats; }
   get info() { return this.doc['content'].campaignInfo; }
-  get marks() { return acceptedMarks(this.draft,0,'ILS',false); }
+  private readonly desktopOrder = {card:0,bit:1,apple_pay:2,google_pay:3};
+  get marks() {
+    const available=acceptedMarks(this.draft,0,'ILS',false);
+    return this.mobile ? available : available.sort((a,b)=>this.desktopOrder[a.method]-this.desktopOrder[b.method]);
+  }
   get showMeter() { return gadiVisibility(this.draft).progress && this.goal > 0; }
   shown(key: string) {
     return this.doc['visible']?.[key] !== false && this.doc['deviceVisibility']?.[key] !== (this.mobile?'desktop':'mobile');
