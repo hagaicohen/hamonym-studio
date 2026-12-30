@@ -3,7 +3,7 @@ import type { StoryNode } from './vendor-v462/public-page/parts/story-node';
 import type { StorySection } from './vendor-v462/story-builder/story-sections';
 import type { CampaignDraft } from '../services/campaign-studio-state.service';
 import type { PublicArchiveCard } from '../../onboarding/pages/portal-home/portal-public-archive';
-import type { ConvertedArchivePreview } from './archive-api.service';
+import type { ArchiveDetail, ConvertedArchivePreview } from './archive-api.service';
 
 // A presentation limit only. The host must first match the public manifest and page approval.
 const stages = ['1018', '4405', '2144', '5073'] as const;
@@ -69,11 +69,27 @@ export function archivePresentation(source: CampaignDraft): CampaignDraft {
   Object.assign(footer, {bg:'#05070e',textColor:'#ffffff',showBottomBar:false,showNewsletter:false,
     showContact:false,footerRightTitle:source.title,footerRightSubtitle:organizer});
   Object.assign(donate, {boxAmounts:[],boxAllowOther:false,archiveHistorical:true});
-  Object.assign(stats, {showDays:false,showProgress:false,showRaised:false,showGoal:false});
-  Object.assign(doc.visible, {header:true,hero:true,title:false,nav:true,footer:true,stats:false,
+  // The shared opening formats money in ILS. Never reinterpret other units as shekels.
+  const metrics = stats['archiveMetrics'] as ArchiveDetail['approvedMetrics'] | undefined;
+  const money = (key: 'raised' | 'target') => {
+    const value = Number(metrics?.values.find(item =>
+      item.key === key && item.unit === 'money' && item.currency === 'ILS')?.value);
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  };
+  const raised = money('raised');
+  const goal = money('target');
+  const percent = Number(metrics?.progressExact?.trim() || (metrics?.progress ?? NaN));
+  const fill = metrics?.fill;
+  const progressSnapshot = raised && goal && Number.isFinite(percent) && percent >= 0 &&
+    fill != null && Number.isFinite(fill) && fill >= 0 && fill <= 100 ? {percent, fill} : undefined;
+  Object.assign(stats, {showDays:false,showDonors:false,showProgress:!!progressSnapshot,
+    showRaised:!!raised,showGoal:!!goal,progressSnapshot});
+  Object.assign(doc.visible, {header:true,hero:true,title:false,nav:true,footer:true,
+    stats:doc.visible['stats'] !== false && !!raised,
     donors:false,ambassadors:false,updates:false,comments:false,races:false,donate:false,sticky:false});
   doc.management = {...doc.management,organizerName:organizer};
-  return withDesign({...source, category:text(info['categoryId']),entityName:organizer,
+  return withDesign({...source, currentAmount:raised, targetAmount:goal ?? 0,
+    category:text(info['categoryId']),entityName:organizer,
     showEntityName:doc.visible['campaignInfo'] !== false && !!organizer,
     paymentMethods:[],allowMonthlyDonation:false,enableSuggestedAmounts:false,allowCustomAmount:false,
     coverImageUrl:cover || null,layout:{...source.layout,simpleStudio:doc}},config);

@@ -81,6 +81,7 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
     @if (shown('stats')) {
       <section class="wrap fund" (click)="select.emit('campaign')">
         <app-fundraising-meter [raised]="raised" [goal]="goal"
+          [startOnLoad]="!!stats.archiveMetrics" [progressSnapshot]="stats.progressSnapshot"
           [animationKey]="meterKey" [entryOnly]="true" [animated]="config.animate" [replay]="replay" [presentation]="meter"/>
         <ng-template #meter let-m>
           <div class="row">
@@ -93,7 +94,7 @@ import { Area, GadiDesign, heroImage, heroSettings } from './gadi-template';
               <div [style.width.%]="m.fill"></div>
             </div>
           }
-          @if (showMeter) {
+          @if (showMeter && !stats.archiveMetrics) {
             <div class="meta">
               <span>{{(raised) >= goal ? 'היעד הושג' : 'נותרו ' + ((goal - (raised)) | currency:'ILS':'symbol':'1.0-2') + ' ליעד'}}</span>
               @if (stats.showDays && draft.endDate && draft.campaignLifecycle !== 'ongoing') {<span>סיום הגיוס {{draft.endDate.split('-').reverse().join('.')}}</span>}

@@ -56,6 +56,8 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
   @Input() goalLabel = 'מתוך יעד של';
   @Input() animated = true;
   @Input() entryOnly = false;
+  @Input() startOnLoad = false;
+  @Input() progressSnapshot?: {percent: number; fill: number};
   @Input() animationKey = 'meter';
   @Input() replay = 0;
   @Input({transform: booleanAttribute}) personal = false;
@@ -74,10 +76,19 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
   private activeKey?: string;
   private lastReplay?: number;
 
-  get percent(): number { return fundraisingProgress(this.displayed(), this.goal).percent; }
-  get fill(): number { return fundraisingProgress(this.displayed(), this.goal).fill; }
-  get finalPercent(): number { return fundraisingProgress(this.raised, this.goal).percent; }
-  get finalFill(): number { return fundraisingProgress(this.raised, this.goal).fill; }
+  // Published percentages can be rounded independently of the amounts.
+  // Use the same eased frame for all three values, including campaigns above goal.
+  private get fraction(): number {
+    return this.raised > 0 ? Math.min(1, Math.max(0, this.displayed() / this.raised)) : 0;
+  }
+  get percent(): number {
+    return this.progressSnapshot ? this.finalPercent * this.fraction : fundraisingProgress(this.displayed(), this.goal).percent;
+  }
+  get fill(): number {
+    return this.progressSnapshot ? this.finalFill * this.fraction : fundraisingProgress(this.displayed(), this.goal).fill;
+  }
+  get finalPercent(): number { return this.progressSnapshot?.percent ?? fundraisingProgress(this.raised, this.goal).percent; }
+  get finalFill(): number { return this.progressSnapshot?.fill ?? fundraisingProgress(this.raised, this.goal).fill; }
 
   ngAfterViewInit(): void {
     if (this.visible) return;
@@ -91,6 +102,7 @@ export class FundraisingMeterComponent implements AfterViewInit, OnChanges, OnDe
   }
 
   ngOnChanges(): void {
+    if (this.startOnLoad) this.visible = true;
     if (!this.visible) return;
     const actualAmount = Number.isFinite(this.raised) ? this.raised : 0;
     const now = performance.now();
