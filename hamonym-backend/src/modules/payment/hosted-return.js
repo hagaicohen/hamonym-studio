@@ -10,11 +10,19 @@ function key() {
   return crypto.hkdfSync('sha256', process.env.JWT_SECRET, '', 'hamonym/hosted-return/v1', 32);
 }
 
-function issue(id, campaign, profile, url, allowed) {
+function issue(id, campaign, profile, url, allowed, bitLink) {
   if (!process.env.JWT_SECRET) return undefined;
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key(), iv);
-  const data = JSON.stringify({ id, campaign, profile, url, allowed });
+  // Both links must come from the same Create response. Never derive a wallet URL.
+  let bitUrl;
+  if (allowed.includes('bit') && bitLink) {
+    try { bitUrl = methods.checkoutUrl({field: 'UrlToBit', method: 'bit'}, {Url: url, UrlToBit: bitLink}); }
+    catch { /* The shared page remains available. */ }
+  }
+  const original = { id, campaign, profile, url, allowed };
+  let data = JSON.stringify({ ...original, bitUrl });
+  if (Buffer.byteLength(data) > 6116) data = JSON.stringify(original);
   return Buffer.concat([iv, cipher.update(data, 'utf8'), cipher.final(), cipher.getAuthTag()]).toString('base64url');
 }
 
@@ -53,7 +61,11 @@ async function resume(id, campaign, ticket) {
   const { rows: [fresh] } = await db.query(lookup, [id, campaign]);
   if (!fresh || fresh.low_profile_id !== original.profile ||
       fresh.payment_terminal_ref !== row.payment_terminal_ref || !canReturn(fresh, fresh)) return null;
-  return { url: methods.redirectUrl(original.url) };
+  return {
+    url: methods.redirectUrl(original.url),
+    allowed: original.allowed,
+    ...(original.bitUrl && original.allowed.includes('bit') ? { bitUrl: methods.redirectUrl(original.bitUrl) } : {})
+  };
 }
 
 module.exports = { issue, resume };
