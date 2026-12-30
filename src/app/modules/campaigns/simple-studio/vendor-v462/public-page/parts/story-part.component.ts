@@ -220,12 +220,13 @@ export class StorySectionsViewComponent implements OnChanges {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.class]': 'parts.partClass("story", cls)', 'data-part': 'story', '[attr.tabindex]': 'canvasTabIndex' },
-  template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.data-studio-item]="directText?.canvasEnabled ? n.id : null" [attr.class]="'story-block ' + (n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
+  template: `<ng-template #nodes let-list>@for (n of list; track n.type === "sections" ? n.id : $index) {<div [attr.data-studio-item]="directText?.canvasEnabled ? n.id : null" [attr.class]="'story-block ' + (!archiveMedia && n.type === 'image' && n.imageFit === 'fill' ? 'sb-image-stretch' : '')" [attr.data-sb-story-id]="n.id" [attr.style]="inline(n)">@switch (n.type || 'text') {
   @case ('text') {@let html = markup(n.value); @if (link(n.linkUrl); as href) {<a class="sb-block-link" [href]="href">{{ linkLabel(n) }}</a>} @else if (n.presentation === 'badge') {<span class="sb-text-badge" [style.background-color]="parts.campaign.theme?.primary">{{ linkLabel(n) }}</span>} @else if (html) {<div class="sb-rich" [hamStoryHtml]="parts.safe(html)"></div>} @else {<div class="sb-rich">{{ n.value || '' }}</div>}}
   @case ('image') {@if (url(n.value); as src) {<div class="sb-image-frame" [attr.style]="'--image-fit:' + fit(n) + imageSizing(n, true)"><img class="sb-image" [attr.loading]="deferImages ? 'lazy' : null" [attr.style]="'object-fit:' + fit(n) + ';object-position:center ' + vpos(n) + '%' + imageSizing(n, false)" [attr.src]="src" alt="תמונת סיפור"></div>} @else {<div class="sb-empty">בחרו תמונה במאפיינים</div>}}
   @case ('sections') {<ham-story-sections-view [sections]="sectionList(n)" [config]="n" [content]="nodes" [device]="device" />}
   @case ('gallery') {<div ham-story-gallery [n]="n"></div>}
-  @case ('video') {<ham-story-video [source]="url(n.value)" [deferFile]="deferImages" />}
+  @case ('video') {<ham-story-video [source]="url(n.value)" [deferFile]="deferImages"
+    [archiveMedia]="archiveMedia" [poster]="archiveMedia ? url(n.poster) : ''" />}
   @case ('divider') {<hr class="sb-divider" [attr.style]="divider(n)">}
   @case ('spacer') {<div class="sb-spacer" [attr.style]="'height:' + spacer(n) + 'px'"></div>}
   @case ('container') {<div [attr.class]="'sb-grid cols-' + (n.layout || '2') + ' ' + (equal(n) ? 'sb-equal-height' : '')" [attr.style]="columns(n)">@if (n.children?.length) {<ng-container *ngTemplateOutlet="nodes; context: { $implicit: n.children }" />} @else {<div class="sb-empty">בחרו את הקונטיינר והוסיפו אליו רכיב</div>}</div>}
@@ -259,11 +260,12 @@ export class StoryPartComponent extends PagePart {
   // v4.54: the node's presentation is story-node.ts, shared with the Story Builder's canvas.
   readonly markup = storyMarkup;
   url(u: unknown): string { return this.parts.storyUrl(u); }
-  fit(n: Node): string { return storyFit(n); }
+  fit(n: Node): string { return this.archiveMedia ? 'contain' : storyFit(n); }
   vpos(n: Node): number { return storyVpos(n, this.device); }
   spacer(n: Node): number { return storySpacer(n, this.device); }
   divider(n: Node): string { return storyDivider(n, this.device); }
-  equal(n: Node): boolean { return storyEqual(n, this.device); }
+  get archiveMedia(): boolean { return !!this.archive && this.s['archiveMedia'] === true; }
+  equal(n: Node): boolean { return !this.archiveMedia && storyEqual(n, this.device); }
   readonly link = storyLink;
   linkLabel(n: Node): string {
     const value = typeof n.value === 'string' ? n.value : '';
@@ -274,7 +276,14 @@ export class StoryPartComponent extends PagePart {
   }
   columns(n: Node): string | null { return storyColumns(n, this.device); }
   /** Old `sbInline` (the block's style on this device), media refs resolved as in the page markup. */
-  imageSizing(n: Node, frame: boolean): string { return storyImageSizing(n, this.device, frame); }
+  imageSizing(n: Node, frame: boolean): string {
+    const sizing = storyImageSizing(n, this.device, frame);
+    if (!this.archiveMedia) return sizing;
+    // Preserve any source size limit and alignment, without the default 4:3 viewport.
+    return sizing + (frame
+      ? ';aspect-ratio:auto!important;height:auto!important;min-height:0;background:transparent'
+      : ';height:auto!important' + (sizing ? '' : ';max-height:none;max-width:100%'));
+  }
   inline(n: Node): string { return this.parts.safe(storyInline(n, this.device)); }
   text(v: unknown): string { return String(v ?? ''); }
 }

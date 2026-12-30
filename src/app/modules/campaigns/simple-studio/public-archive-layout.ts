@@ -6,7 +6,7 @@ import type { PublicArchiveCard } from '../../onboarding/pages/portal-home/porta
 import type { ArchiveDetail, ConvertedArchivePreview } from './archive-api.service';
 
 // A presentation limit only. The host must first match the public manifest and page approval.
-const stages = ['1018', '4405', '2144', '5073'] as const;
+const stages = ['1018', '4405', '2144', '5837'] as const;
 type Document = ConvertedArchivePreview['document'];
 
 export function pilotCandidate(card: PublicArchiveCard, document: Document): boolean {
@@ -60,8 +60,8 @@ export function archivePresentation(source: CampaignDraft): CampaignDraft {
     mobileHero:{heroAlign:'center',heroText:'center',logoPosition:'center',logoSize:68,heroHeight:'regular',focus:50}});
   const blocks = story['structure'] === 'sections' && Array.isArray(story['sections'])
     ? sectionBlocks(story['sections']) : storyBlocks(story['blocks'] as StoryNode[]);
-  if (video) blocks.unshift({type:'video', value:video});
-  doc.content['story'] = {heading:story['heading'], structure:'flat', blocks};
+  if (video) blocks.unshift({type:'video', value:video, poster:text(hero['videoPoster'])});
+  doc.content['story'] = {heading:story['heading'], structure:'flat', archiveMedia:true, blocks};
   Object.assign(hero, {title:source.title, subtitle, image:cover, mediaType:'image', splitEnabled:false,
     slides:[], showText:true, showTextMobile:true, showOrgLogo:!!hero['orgLogo'] && hero['showOrgLogo'] !== false});
   Object.assign(header, {bg:'#ffffff',height:82,brandWidth:132,navGap:22,
