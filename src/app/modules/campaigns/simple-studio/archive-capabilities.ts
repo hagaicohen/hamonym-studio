@@ -5,6 +5,7 @@ export const ARCHIVE_PARTS = ['header', 'hero', 'title', 'stats', 'donationBox',
 export interface ArchiveCapabilities {
   readonly mode: 'ARCHIVE_READ_ONLY';
   readonly sharedPublicHost?: true;
+  readonly pilotLayout?: boolean;
   readonly viewParts: ReadonlySet<string>;
   readonly device: 'desktop' | 'mobile';
   readonly order?: readonly string[];

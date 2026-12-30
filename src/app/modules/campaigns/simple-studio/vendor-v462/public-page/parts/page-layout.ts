@@ -120,6 +120,7 @@ export interface StatsCard {
 
 export interface LayoutInput {
   gadi?: boolean;
+  archivePilot?: boolean;
   campaign: CardData;
   heroPreview?: { wide: boolean; compact: boolean };
   device: string;
@@ -289,19 +290,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
     }
     const story = page.find('story');
     if (story) story.data['gadi'] = 'true';
-    // On compact screens the rewards follow the story in the same reading flow.
-    const rewards = page.find('rewards');
-    if (input.device === 'mobile' && story && rewards?.parent?.t === 'mpanel' && layout.mobileTabs) {
-      const panel = rewards.parent;
-      story.after(rewards);
-      panel.detach();
-      layout.mobileTabs = layout.mobileTabs.filter(tab => tab.id !== 'rewards');
-      if (input.mobileTab() === 'rewards') {
-        input.setMobileTab('story');
-        for (const tab of layout.mobileTabs) tab.current = tab.id === 'story';
-        if (story.parent) story.parent.hidden = false;
-      }
-    }
+    placeMobileRewards(input, layout, page, story);
     const narrative = findBox(page, 'ham-desktop-story-column');
     (narrative ?? body).append(part('gadiFaq'));
     const tabs = ['story', 'donors', 'ambassadors', 'updates', 'comments', 'rewards'];
@@ -316,8 +305,50 @@ export function pageLayout(input: LayoutInput): PageLayout {
       list.sort((a,b) => tabs.indexOf(a.id) - tabs.indexOf(b.id));
     }
   }
+  if (input.archivePilot && input.readOnly && layout.splitHero && c['template'] === 'panorama') {
+    // Keep the approved split opening, title, end notice and archive metric units.
+    // The empty historical offer box is needed to build the panorama columns,
+    // but must not become an order form or reserve a sidebar without rewards.
+    const offers = page.find('donationBox');
+    if (!c['content'].donate?.boxAmounts?.length) {
+      if (offers?.nextSibling?.id === 'rewardsShortcut') offers.nextSibling.detach();
+      offers?.detach();
+    }
+    const side = findBox(page, 'ham-desktop-donation-column');
+    if (side && !side.children.length) side.detach();
+    const story = page.find('story');
+    placeMobileRewards(input, layout, page, story);
+    const nav = page.find('nav');
+    for (const panel of [...(nav?.children ?? [])]) {
+      if (panel.t === 'panel' && !panel.find(panel.id)) panel.detach();
+    }
+    if (layout.tabs && nav) {
+      layout.tabs = layout.tabs.filter(tab => !!nav.find(tab.id));
+      if (!layout.tabs.some(tab => tab.current) && story) {
+        input.setTab('story');
+        story.hidden = false;
+        for (const tab of layout.tabs) tab.current = tab.id === 'story';
+      }
+    }
+  }
   layout.top.push(...page.children);
   return layout;
+}
+
+function placeMobileRewards(input: LayoutInput, layout: PageLayout, page: PageNode, story: PageNode | null): void {
+  // On compact screens the rewards follow the story in the same reading flow.
+  const rewards = page.find('rewards');
+  if (input.device === 'mobile' && story && rewards?.parent?.t === 'mpanel' && layout.mobileTabs) {
+    const panel = rewards.parent;
+    story.after(rewards);
+    panel.detach();
+    layout.mobileTabs = layout.mobileTabs.filter(tab => tab.id !== 'rewards');
+    if (input.mobileTab() === 'rewards') {
+      input.setMobileTab('story');
+      for (const tab of layout.mobileTabs) tab.current = tab.id === 'story';
+      if (story.parent) story.parent.hidden = false;
+    }
+  }
 }
 
 function applyHeroPreview(page: PageNode, layout: PageLayout, preview: NonNullable<LayoutInput['heroPreview']>, campaign: CardData): void {

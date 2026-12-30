@@ -44,8 +44,9 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   encapsulation: ViewEncapsulation.None,
   imports: [CampaignMobileActionsComponent, CampaignPendingComponent, CampaignJoinDialogComponent, GadiOpeningComponent, GadiFrequencyComponent],
   providers: [FundraisingAnimationSession],
-  styleUrls: ['../mvp-studio/gadi-page.css'],
+  styleUrls: ['../mvp-studio/gadi-page.css', './public-archive-layout.css'],
   host: {
+    '[class.archive-pilot]': 'archiveReadOnly && archiveLayout',
     '[class.gadi-v1]':'!!gadi', '[class.gadi-mobile]':'!!gadi && gadiMobile',
     '[class.gadi-monthly]':'!!gadi && monthly && gadiMonthlyAllowed',
     '[class.gadi-edit]':'mvpEdit', '[class.gadi-public]':'!!gadi && !mvpDevice',
@@ -217,6 +218,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Output() ambassadorJoined = new EventEmitter<void>();
   @Input() ambassador: Ambassador | null = null;
   @Input() archiveReadOnly = false;
+  @Input() archiveLayout = false;
   readonly showCardcomTrust = input(false);
   @Input() frozenComparison = false;
   failedPhoto = '';
@@ -364,7 +366,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         },
         registrationOptions:()=>this.draft.registrationOptions
       }}, ...(this.archiveReadOnly ? [{provide: ARCHIVE_READ_ONLY,
-        useValue:{...archiveCapabilities(new Set(), this.mobile.matches ? 'mobile' : 'desktop', () => {}), sharedPublicHost:true}}] : [])], this.parent);
+        useValue:{...archiveCapabilities(new Set(), this.mobile.matches ? 'mobile' : 'desktop', () => {}), sharedPublicHost:true, pilotLayout:this.archiveLayout}}] : [])], this.parent);
       this.environment.get(CampaignStateService).replace(this.displayDocument());
       if (this.archiveReadOnly) {
         const archive = this.environment.get(CampaignStateService).current.content.stats;

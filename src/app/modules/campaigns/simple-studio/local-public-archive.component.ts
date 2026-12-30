@@ -14,6 +14,7 @@ import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../onboarding/page
 import { defaultPortalSettings } from '../../onboarding/pages/portal-home/portal-settings.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import type { ArchiveDetail, ConvertedArchivePreview } from './archive-api.service';
+import { pilotCandidate, useArchiveLayout } from './public-archive-layout';
 import { projectArchiveDocument } from './shared-archive-preview';
 import { SimpleStudioPublicPageComponent } from './simple-studio-public-page.component';
 import { resolveVideoSource } from './vendor-v462/media/video-source';
@@ -33,16 +34,16 @@ interface PublicArchivePageFile {
   styles: `:host { display:flex; flex:1 0 auto; flex-direction:column; } .with-platform-footer { display:flex; flex:1 0 auto; flex-direction:column; } app-platform-footer { margin-block-start:auto; }`,
   template: `
     <div class="campaign-page-frame campaign-page-frame--archive with-platform-footer">
-    @if (draft(); as campaign) {
+    @if (view(); as campaign) {
       @for (version of [campaign]; track version) {
-        <app-simple-studio-public-page [draft]="version" [archiveReadOnly]="true" />
+        <app-simple-studio-public-page [draft]="version.draft" [archiveReadOnly]="true" [archiveLayout]="version.pilot" />
       }
-    } @else if (draft() === null) {
+    } @else if (view() === null) {
       <main dir="rtl"><p role="alert">לא ניתן לטעון את הקמפיין. יש לרענן את הדף או לחזור לדף הבית.</p><a routerLink="/">לדף הבית</a></main>
     } @else {
       <app-campaign-pending />
     }
-    @if (draft() !== undefined) { <app-platform-footer /> }
+    @if (view() !== undefined) { <app-platform-footer /> }
     </div>
   `,
 })
@@ -52,7 +53,7 @@ export class LocalPublicArchiveComponent {
   private readonly http = inject(HttpClient);
   private readonly api = inject(CampaignApiService);
   private readonly sanitizer = inject(DomSanitizer);
-  readonly draft = toSignal(inject(ActivatedRoute).paramMap.pipe(switchMap(params => {
+  readonly view = toSignal(inject(ActivatedRoute).paramMap.pipe(switchMap(params => {
     const slug = params.get('slug') ?? '';
     if (!/^[a-z0-9-]+$/.test(slug)) return of(null);
     const canonical = '/archive/' + slug;
@@ -100,7 +101,22 @@ export class LocalPublicArchiveComponent {
         });
         projection.document.theme = {...projection.document.theme,primary:color};
         normalizeCampaignDisplayContent(projection.document.content);
-        return this.api.sharedArchiveDraft('archive:' + card.id,title,description,projection.document);
+        const draft = this.api.sharedArchiveDraft('archive:' + card.id,title,description,projection.document);
+        const eligible = !projection.missingMedia && pilotCandidate(card, projection.document);
+        return {draft, eligible};
+      }),
+      // Decide once before mounting the renderer. A bad flag must never hide an approved page.
+      switchMap(result => {
+        if (!result) return of(null);
+        const {draft, eligible} = result;
+        if (!eligible) return of({draft, pilot:false});
+        return this.http.get<unknown>('/archive-layout.json', {
+          headers: {'Cache-Control':'no-cache'}, transferCache:false,
+        }).pipe(
+          timeout(1200),
+          map(config => ({draft, pilot:useArchiveLayout(card, config)})),
+          catchError(() => of({draft, pilot:false})),
+        );
       }),
       catchError(() => of(null)),
       startWith(undefined),
