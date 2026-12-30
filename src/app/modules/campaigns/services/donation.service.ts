@@ -146,7 +146,7 @@ export interface DonationStatusResult {
   donor_name?: string | null;
   has_account?: boolean;
   canReturn?: boolean;
-  resume?: { url: string };
+  resume?: { url: string; allowed?: string[]; bitUrl?: string };
   campaign_id?: string;
   verified_payment_method?: string | null;
   id: string;

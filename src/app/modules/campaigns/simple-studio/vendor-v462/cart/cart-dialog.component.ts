@@ -216,7 +216,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
                   (input)="updateDedication($event)" placeholder="כתבו ברכה לתרומה"></textarea>
               </label>
             }
-            @if (payment && !payment.preview) {
+            @if (payment && !payment.preview && !returnMethods()) {
               <ham-payment-marks [source]="payment.availability?.()" [amount]="selectedAmount()"
                 [currency]="payment.currency || 'ILS'" [monthly]="cart.hasRecurring()"
                 [choice]="selectedMethod()" [loadingMethod]="direct && submitting() ? selectedMethod() : undefined" [disabled]="submitting() || verifying() || (direct && payment.enabled?.() === false)" (choose)="chooseMethod($event)" />
@@ -225,10 +225,18 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
           @if (direct && verifying()) {
             <div class="method-return">
               <p role="status">{{ returnMessage() }}</p>
+              @if (returnMethods(); as methods) {
+                <ham-payment-marks [source]="payment?.availability?.()" [amount]="selectedAmount()"
+                  [currency]="payment?.currency || 'ILS'" [monthly]="cart.hasRecurring()"
+                  [allowedMethods]="methods" [loadingMethod]="returnChoice()"
+                  [disabled]="checking() || payment?.enabled?.() === false"
+                  (choose)="changeMethod($event)" />
+              } @else {
               <button type="button" [disabled]="checking()" [attr.aria-busy]="checking()" (click)="changeMethod()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/></svg>
-                {{ checking() ? 'בודקים את מצב התשלום…' : pendingReturn?.resumeTicket ? 'בחירת אמצעי אחר באותו דף תשלום' : 'בדיקת מצב התשלום' }}
+                {{ checking() ? 'בודקים את מצב התשלום…' : pendingReturn?.resumeTicket ? 'בחירת אמצעי תשלום אחר' : 'בדיקת מצב התשלום' }}
               </button>
+              }
             </div>
           }
           <div class="ham-cart-checkout-breakdown"><span><ham-payment-mark [method]="selectedMethod()" /> לתשלום כעת · {{ selectedCount() }} פריטים</span><strong>{{ money(selectedAmount()) }}</strong></div>
@@ -297,7 +305,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.verifying.set(true);
     this.pendingReturn = saved;
     this.returnMessage.set(saved.resumeTicket
-      ? 'אפשר לבחור אמצעי תשלום אחר באותו דף מאובטח של CardCom.'
+      ? 'אפשר לחזור לבחירת אמצעי תשלום עבור אותה תרומה.'
       : 'ממתינים לתוצאה של התשלום הקודם. לא נפתח תשלום חדש.');
     this.confirmation = paymentConfirmation(this.api, saved.id).subscribe(update => {
       if (update.result) this.resolveAttempt(saved, campaign, update.result);
@@ -308,7 +316,11 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly checking = signal(false);
   readonly returnMessage = signal('');
 
-  async changeMethod(): Promise<void> {
+  readonly returnMethods = signal<string[] | null>(null);
+  readonly returnChoice = signal<string | undefined>(undefined);
+
+  async changeMethod(method?: string): Promise<void> {
+    if (method !== undefined && !this.returnMethods()?.includes(method)) return;
     const saved = this.pendingReturn;
     const campaign = this.payment?.guided?.draft().id;
     if (!saved || !campaign || !this.verifying() || this.checking() || this.mode() !== 'checkout') return;
@@ -317,6 +329,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.returnMessage.set('הסל השתנה מאז פתיחת התשלום. לא ניתן להמשיך עם פרטים שונים.');
       return;
     }
+    this.returnChoice.set(method);
     this.checking.set(true);
     this.returnMessage.set('בודקים אם ניתן לחזור לדף התשלום המקורי…');
     this.render();
@@ -326,6 +339,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.resolveAttempt(saved, campaign, result);
       if (this.pendingReturn !== saved) return;
       if (result.status !== 'pending' || !result.canReturn || !result.resume?.url || !saved.resumeTicket) {
+        this.returnMethods.set(null);
         this.returnMessage.set('לא ניתן לחזור לדף המקורי כרגע. הבירור נמשך ולא נפתח תשלום חדש.');
         return;
       }
@@ -334,10 +348,28 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         this.returnMessage.set('הפרטים השתנו. לא נפתח תשלום חדש.');
         return;
       }
-      const url = new URL(result.resume.url);
+      const available = checkoutChoices(this.payment?.availability?.(), this.selectedAmount(),
+        this.payment?.currency || 'ILS', this.cart.hasRecurring())
+        .map(item => item.method).filter(item => result.resume?.allowed?.includes(item));
+      if (!available.length || (method !== undefined && !available.some(item => item === method))) {
+        this.returnMethods.set(null);
+        this.returnMessage.set('אמצעי התשלום הזמינים השתנו. יש לבדוק שוב את מצב התשלום.');
+        return;
+      }
+      // The change action only unlocks the picker. Keep the original form and
+      // new-payment path locked until confirmation resolves this attempt.
+      if (method === undefined) {
+        this.returnMethods.set(available);
+        this.returnMessage.set(result.resume.bitUrl
+          ? 'בחרו אמצעי תשלום. ב־Google Pay וב־Apple Pay יש לבחור שוב בארנק בדף המאובטח של CardCom.'
+          : 'בחרו אמצעי תשלום. בדף המאובטח של CardCom יש לבחור שוב בארנק הרצוי.');
+        return;
+      }
+      const url = new URL(method === 'bit' && result.resume.bitUrl ? result.resume.bitUrl : result.resume.url);
       if (url.protocol !== 'https:' || url.port || url.username || url.password ||
           !['secure.cardcom.solutions', 'secure.cardcom.co.il'].includes(url.hostname)) throw new Error('Invalid payment URL');
       // Navigation only. Do not call finish, create, beginPayment or clearPayment here.
+      this.returnMethods.set(null);
       this.redirected = true;
       this.returnMessage.set('חוזרים לדף התשלום המקורי…');
       window.location.assign(url.href);
@@ -346,6 +378,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.pendingReturn === saved) this.returnMessage.set('לא ניתן לאמת את התשלום כרגע. אפשר לבדוק שוב.');
     } finally {
       if (!this.redirected && this.pendingReturn === saved) {
+        this.returnChoice.set(undefined);
         this.checking.set(false);
         this.render();
       }
@@ -355,6 +388,8 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   private resolveAttempt(saved: DrawerReturn, campaign: string, result: {id: string; campaign_id?: string; status: string}): void {
     if (this.destroyed || this.pendingReturn !== saved || result.id !== saved.id || result.campaign_id !== campaign ||
         (result.status !== 'failed' && result.status !== 'paid')) return;
+    this.returnMethods.set(null);
+    this.returnChoice.set(undefined);
     this.pendingReturn = undefined;
     this.confirmation?.unsubscribe();
     clearDrawerReturn(campaign, saved.id);
@@ -378,6 +413,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!event.persisted || !this.redirected) return;
     this.redirected = false;
     this.checking.set(false);
+    this.returnChoice.set(undefined);
     if (this.pendingReturn) this.returnMessage.set('חזרתם מדף התשלום. בודקים את מצב העסקה.');
     this.resumeAttempt(this.redirectedAttempt);
     this.redirectedAttempt = undefined;

@@ -128,5 +128,9 @@ export class PaymentMarksComponent {
   @Input() loadingMethod?: string;
   @Input() disabled = false;
   @Output() choose = new EventEmitter<Method>();
-  get choices() { return checkoutChoices(this.source, this.amount, this.currency, this.monthly); }
+  @Input() allowedMethods?: readonly string[];
+  get choices() {
+    const items = checkoutChoices(this.source, this.amount, this.currency, this.monthly);
+    return this.allowedMethods ? items.filter(item => this.allowedMethods?.includes(item.method)) : items;
+  }
 }

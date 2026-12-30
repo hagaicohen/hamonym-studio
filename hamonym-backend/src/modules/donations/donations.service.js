@@ -681,7 +681,7 @@ exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, c
   return {
     url: checkoutUrl,
     ...(reusable ? { resumeTicket: require('../payment/hosted-return').issue(
-      donationId, campaign.id, cardcomData.LowProfileId, checkoutUrl, route.allowed
+      donationId, campaign.id, cardcomData.LowProfileId, checkoutUrl, route.allowed, cardcomData.UrlToBit
     ) } : {}),
     paymentMethod: route.method,
     redirect: route.redirect,
