@@ -236,7 +236,7 @@ async function processRegistrationDonation(donationId, campaignId, participants,
 /* ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€
    CREATE DONATION + CARDCOM LOW PROFILE
 ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ג”€ */
-exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, paymentMethod, note, language, guestTermsVersion }) => {
+exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, campaignId, donor, amount, currency, rewards = [], participants, utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring, sharedProfile, paymentMethod, note, language, guestTermsVersion }) => {
 
   // The charged currency is decided here, never inferred later: unknown or
   // not-enabled currencies are refused before anything is created.
@@ -454,7 +454,9 @@ exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, c
     recurring: !!recurring, mixed: cartHasRecurring === true,
   });
 
-  const route = paymentMethods.chooseRoute(paymentMethod, allowed, !!recurring, cartHasRecurring === true);
+  const reusable = sharedProfile === true && embedded === true && !!paymentMethod &&
+    !recurring && cartHasRecurring !== true;
+  const route = paymentMethods.chooseRoute(paymentMethod, allowed, !!recurring, cartHasRecurring === true, reusable);
 
   const donationId = await require('../payment/checkout-reservation').reserve(db, async client => {
     // Recurring signup — creates the Hamonym-internal instruction row before
@@ -678,6 +680,9 @@ exports.createDonation = async ({ submissionKey = null, checkoutUserId = null, c
   // fallback for as long as embedded mode is unproven.
   return {
     url: checkoutUrl,
+    ...(reusable ? { resumeTicket: require('../payment/hosted-return').issue(
+      donationId, campaign.id, cardcomData.LowProfileId, checkoutUrl, route.allowed
+    ) } : {}),
     paymentMethod: route.method,
     redirect: route.redirect,
     paymentMethods: allowed.filter(item => item.status === 'available').map(item => item.method),

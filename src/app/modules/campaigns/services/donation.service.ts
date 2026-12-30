@@ -95,10 +95,12 @@ export interface DonationPayload {
   // the existing redirect flow's own response shape when absent/false.
   embedded?: boolean;
   cartHasRecurring?: boolean;
+  sharedProfile?: boolean;
   paymentMethod?: Method;
 }
 
 export interface DonationResult {
+  resumeTicket?: string;
   paymentMethod?: DonationPayload['paymentMethod'];
   redirect?: boolean;
   paymentMethods?: string[];
@@ -144,6 +146,7 @@ export interface DonationStatusResult {
   donor_name?: string | null;
   has_account?: boolean;
   canReturn?: boolean;
+  resume?: { url: string };
   campaign_id?: string;
   verified_payment_method?: string | null;
   id: string;
@@ -274,12 +277,12 @@ export class DonationService {
     } catch { /* Storage is optional. */ }
   }
 
-  async checkAttempt(campaignId: string, id: string): Promise<DonationStatusResult> {
+  async checkAttempt(campaignId: string, id: string, resumeTicket?: string): Promise<DonationStatusResult> {
     const result = await firstValueFrom(this.getStatus(id).pipe(timeout(12000)));
     if (result.id !== id || result.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
     if (result.status !== 'pending') return result;
     const checked = await firstValueFrom(this.http.post<DonationStatusResult>(
-      this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId}).pipe(timeout(38000)));
+      this.apiUrl + '/public/' + encodeURIComponent(id) + '/recheck', {campaignId, resumeTicket}).pipe(timeout(38000)));
     if (checked.id !== id || checked.campaign_id !== campaignId) throw new Error('לא ניתן לאמת את ניסיון התשלום.');
     return checked;
   }
