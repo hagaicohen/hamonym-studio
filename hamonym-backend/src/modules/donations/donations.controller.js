@@ -57,6 +57,11 @@ exports.recheckAttempt = async (req,res) => {
   try {
     const state = await require('../payment/checkout-retry').recheck(id,campaign);
     if (!state) return res.sendStatus(404);
+    if (req.body?.resumeTicket && state.status === 'pending' && state.canReturn === true) {
+      // Never add a private link to the shared recheck result or ordinary status responses.
+      const resume = await require('../payment/hosted-return').resume(id, campaign, req.body.resumeTicket);
+      if (resume) return res.json({ ...state, resume });
+    }
     return res.json(state);
   } catch {
     return res.status(503).json({error:'לא ניתן לאמת את סטטוס התשלום כרגע. יש להמתין לפני ניסיון נוסף.'});
@@ -146,8 +151,9 @@ exports.createDonation = async (req, res) => {
       submissionKey,
       checkoutUserId: req.user?.id ?? null,
       campaignId, donor, amount, currency, rewards, participants,
-      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, paymentMethod, note, language, guestTermsVersion,
+      utmParams, ipAddress, userAgent, recurring, installments, ambassadorId, embedded, cartHasRecurring: cartHasRecurring === true, sharedProfile: req.body.sharedProfile === true, paymentMethod, note, language, guestTermsVersion,
     });
+    if (result.resumeTicket) res.set('Cache-Control','no-store');
     res.json(result);
   } catch (err) {
     if (err.code === 'CHECKOUT_REPLAY') {

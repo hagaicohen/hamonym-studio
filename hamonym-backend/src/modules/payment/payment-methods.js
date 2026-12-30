@@ -16,7 +16,7 @@ function redirectUrl(raw) {
   return url.href;
 }
 
-function chooseRoute(method, available, recurring, mixed) {
+function chooseRoute(method, available, recurring, mixed, sharedProfile = false) {
   const eligibleWallets = recurring || mixed ? [] : available
     .filter(item => wallets.includes(item.method) && item.rule && item.status === 'available')
     .map(item => item.method);
@@ -26,7 +26,8 @@ function chooseRoute(method, available, recurring, mixed) {
       && !eligibleWallets.includes(method)) {
     throw Object.assign(new Error('Payment method unavailable'), {code: 'PAYMENT_METHOD_UNAVAILABLE'});
   }
-  const field = method === 'bit' ? 'UrlToBit' : 'Url';
+  // Only a shared hosted page may settle via another eligible wallet.
+  const field = method === 'bit' && !sharedProfile ? 'UrlToBit' : 'Url';
   return {
     field, method,
     redirect: legacy ? eligibleWallets.length > 0 : method !== 'card',
