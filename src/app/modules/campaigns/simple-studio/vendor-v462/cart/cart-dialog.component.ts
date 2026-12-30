@@ -63,7 +63,14 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
     .method-return svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .method-return button:hover{background:#e9f4fa}
     .method-return button:disabled{opacity:.65;cursor:wait}
-    .direct-progress{padding:12px 20px;text-align:center;font-weight:600;color:#206b54}
+    .direct-progress{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;
+      font-size:14px;line-height:1.45;font-weight:600;text-align:center;color:#206b54;overflow-wrap:anywhere}
+    .direct-progress.busy::before{content:"";flex:0 0 26px;height:26px;box-sizing:border-box;
+      border:4px solid #c4e3d7;border-top-color:currentColor;border-right-color:currentColor;
+      border-radius:50%;animation:drawerSpin .75s linear infinite}
+    @keyframes drawerSpin{to{transform:rotate(360deg)}}
+    @media(max-width:420px){.direct-progress{min-height:52px;font-size:13px;gap:8px}}
+    @media(prefers-reduced-motion:reduce){.direct-progress.busy::before{animation:none}}
     .guided-mode{display:flex;gap:10px;margin-bottom:16px}
     .guided-mode button{font:inherit;color:inherit;padding:10px;border:1px solid #d9e3ed;background:white;border-radius:9px}
     .guided-mode button[aria-pressed=true]{color:#0064b8;border-color:currentColor}
@@ -184,7 +191,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
           @if (paymentState() !== 'paid' && paymentState() !== 'failed') {
             <div class="ham-cart-checkout-breakdown"><span>לתשלום כעת</span><strong>{{ money(paymentAmount()) }}</strong></div>
           }
-          @if (session(); as current) { <app-studio-embedded-payment [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
+          @if (session(); as current) { <app-studio-embedded-payment [drawerProgress]="direct" [session]="current" [donor]="donorValue()!" [recurring]="paymentRecurring()" [mixed]="cart.hasRecurring()" (changed)="paymentChanged($event)" (locked)="submitting.set($event)" /> }
         </div>
       }
       @if (mode() === 'checkout' || (direct && mode() === 'payment')) {
@@ -219,22 +226,30 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
             @if (payment && !payment.preview && !returnMethods()) {
               <ham-payment-marks [source]="payment.availability?.()" [amount]="selectedAmount()"
                 [currency]="payment.currency || 'ILS'" [monthly]="cart.hasRecurring()"
-                [choice]="selectedMethod()" [loadingMethod]="direct && submitting() ? selectedMethod() : undefined" [disabled]="submitting() || verifying() || (direct && payment.enabled?.() === false)" (choose)="chooseMethod($event)" />
+                [choice]="selectedMethod()" [attr.aria-busy]="direct && submitting()" [disabled]="submitting() || verifying() || (direct && payment.enabled?.() === false)" (choose)="chooseMethod($event)" />
             }
           </form>
+          @if (direct) {
+            <div class="direct-progress" role="status" aria-live="polite" aria-atomic="true" [class.busy]="!!progressText()">
+              @if (progressText(); as text) { {{ text }} }
+              @else if (payment?.enabled?.() === false) { התשלום אינו זמין כרגע. }
+              @else if (verifying() && !returnMethods()) { טרם התקבל אישור סופי. }
+              @else { בחרו אמצעי תשלום להמשך }
+            </div>
+          }
           @if (direct && verifying()) {
             <div class="method-return">
               <p role="status">{{ returnMessage() }}</p>
               @if (returnMethods(); as methods) {
                 <ham-payment-marks [source]="payment?.availability?.()" [amount]="selectedAmount()"
                   [currency]="payment?.currency || 'ILS'" [monthly]="cart.hasRecurring()"
-                  [allowedMethods]="methods" [loadingMethod]="returnChoice()"
+                  [allowedMethods]="methods" [choice]="returnChoice()" [attr.aria-busy]="checking()"
                   [disabled]="checking() || payment?.enabled?.() === false"
                   (choose)="changeMethod($event)" />
               } @else {
               <button type="button" [disabled]="checking()" [attr.aria-busy]="checking()" (click)="changeMethod()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/></svg>
-                {{ checking() ? 'בודקים את מצב התשלום…' : pendingReturn?.resumeTicket ? 'בחירת אמצעי תשלום אחר' : 'בדיקת מצב התשלום' }}
+                {{ pendingReturn?.resumeTicket ? 'בחירת אמצעי תשלום אחר' : 'בדיקת מצב התשלום' }}
               </button>
               }
             </div>
@@ -253,13 +268,7 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
     }
 
     @if (mode() !== 'cart' && mode() !== 'amount' && payment && !payment.preview) { <p class="ham-cart-security">תשלום מאובטח באמצעות Cardcom. מספר הכרטיס ו־CVV מוזנים בשדות המאובטחים של Cardcom בלבד.</p> }
-    @if (direct && mode() === 'checkout') {
-      <div class="direct-progress" role="status" aria-live="polite" [hidden]="verifying()">
-        @if (submitting()) { פותחים את התשלום המאובטח… }
-        @else if (payment?.enabled?.() === false) { התשלום אינו זמין כרגע. }
-        @else { בחרו אמצעי תשלום להמשך }
-      </div>
-    } @else {
+    @if (!direct || mode() !== 'checkout') {
     <footer class="ham-cart-footer">
       @if (mode() === 'amount') {
         <div class="ham-donation-submit">
@@ -306,13 +315,26 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.pendingReturn = saved;
     this.returnMessage.set(saved.resumeTicket
       ? 'אפשר לחזור לבחירת אמצעי תשלום עבור אותה תרומה.'
-      : 'ממתינים לתוצאה של התשלום הקודם. לא נפתח תשלום חדש.');
+      : 'ניתן לבדוק את מצב העסקה. לא נפתח תשלום חדש.');
+    this.waitingForResult.set(true);
     this.confirmation = paymentConfirmation(this.api, saved.id).subscribe(update => {
+      if (update.state !== 'confirming') this.waitingForResult.set(false);
+      if (update.unavailable && this.pendingReturn === saved) {
+        this.returnMessage.set('לא ניתן לקבל את מצב העסקה כרגע. נסו לבדוק שוב לפני המשך התשלום.');
+      }
       if (update.result) this.resolveAttempt(saved, campaign, update.result);
     });
   }
 
   protected pendingReturn?: DrawerReturn;
+  private readonly waitingForResult = signal(false);
+  progressText(): string {
+    if (this.submitting() || (this.checking() && this.redirected)) return 'פותחים את מסך התשלום המאובטח...';
+    if (this.checking()) return 'בודקים את מצב העסקה...';
+    if (this.verifying() && !this.returnMethods() && this.waitingForResult()) return 'ממתינים לאישור התשלום...';
+    return '';
+  }
+
   readonly checking = signal(false);
   readonly returnMessage = signal('');
 
@@ -331,7 +353,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.returnChoice.set(method);
     this.checking.set(true);
-    this.returnMessage.set('בודקים אם ניתן לחזור לדף התשלום המקורי…');
+    this.waitingForResult.set(false);
     this.render();
     try {
       const result = await this.api.checkAttempt(campaign, saved.id, saved.resumeTicket);
@@ -371,7 +393,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       // Navigation only. Do not call finish, create, beginPayment or clearPayment here.
       this.returnMethods.set(null);
       this.redirected = true;
-      this.returnMessage.set('חוזרים לדף התשלום המקורי…');
+      this.render();
       window.location.assign(url.href);
     } catch {
       this.redirected = false;
@@ -414,7 +436,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.redirected = false;
     this.checking.set(false);
     this.returnChoice.set(undefined);
-    if (this.pendingReturn) this.returnMessage.set('חזרתם מדף התשלום. בודקים את מצב העסקה.');
+    if (this.pendingReturn) this.returnMessage.set('חזרתם מדף התשלום. ניתן לבדוק את מצב העסקה לפני המשך התשלום.');
     this.resumeAttempt(this.redirectedAttempt);
     this.redirectedAttempt = undefined;
     this.submitting.set(false); this.render();

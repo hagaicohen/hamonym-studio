@@ -16,6 +16,7 @@ import { PaymentMarkComponent } from '../../shared/payment-marks.component';
 export class DonationResultComponent {
   @Input() donation: DonationStatusResult | null = null;
   @Input() pendingMethod: string | null = null;
+  @Input() drawerProgress = false;
   @Input() delayed = false;
   @Input() cancelled = false;
   @Input() unavailable = false;

@@ -16,13 +16,13 @@ import { DonationPayload } from '../services/donation.service';
   imports: [DonationResultComponent, PaymentMarkComponent, OpenfieldsFormComponent],
   template: `
     @if (submitted()) {
-      <ham-donation-result [donation]="result()" [pendingMethod]="session().paymentMethod || null"
+      <ham-donation-result [drawerProgress]="drawerProgress()" [donation]="result()" [pendingMethod]="session().paymentMethod || null"
         [delayed]="state() === 'uncertain'" />
     } @else {
       <ham-payment-mark [method]="session().paymentMethod" [label]="true" />
         <app-openfields-form [lowProfileId]="session().lowProfileId || ''"
           [cardOwnerName]="donor().name" [cardOwnerEmail]="donor().email" [cardOwnerPhone]="donor().phone" />
-        <button type="button" class="pay" [disabled]="busy() || submitted() || !fields()?.isReady" (click)="pay()">{{ busy() ? 'התשלום מתבצע…' : submitted() ? 'ממתינים לאישור התשלום' : 'בצע תשלום מאובטח' }}</button>
+        <button type="button" class="pay" [class.waiting]="drawerProgress() && busy()" [attr.aria-busy]="busy()" [disabled]="busy() || submitted() || !fields()?.isReady" (click)="pay()">{{ busy() ? (drawerProgress() ? 'ממתינים לאישור התשלום...' : 'התשלום מתבצע…') : submitted() ? 'ממתינים לאישור התשלום' : 'בצע תשלום מאובטח' }}</button>
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (!mixed() && !recurring() && !submitted() && !busy() && session().paymentMethods?.includes('card')) {
           <details><summary>תשלום בדף המאובטח של CardCom</summary><p>אפשר להמשיך לאותו תשלום בחלון נפרד.</p><a (click)="openHosted($event)" [href]="session().url" target="_blank" rel="noopener noreferrer">פתיחת אותו תשלום בחלון Cardcom מאובטח</a></details>
@@ -32,10 +32,16 @@ import { DonationPayload } from '../services/donation.service';
   styles: [`
     :host{display:block;min-width:0}.pay{width:100%;min-height:44px;border:0;border-radius:10px;background:#216e57;color:#fff;font:inherit;font-weight:700;margin-top:16px}.pay:disabled{opacity:.45}
     p,details{font-size:12px;line-height:1.7} summary,a{color:#216e57}details{margin-top:12px}
+    .pay.waiting:disabled{display:flex;justify-content:center;align-items:center;gap:8px;background:#edf7f2;color:#206b54;opacity:1}
+    .pay.waiting::before{content:"";width:19px;height:19px;flex-shrink:0;border:3px solid #c4e3d7;border-top-color:currentColor;
+      border-right-color:currentColor;border-radius:50%;animation:paySpin .75s linear infinite}
+    @keyframes paySpin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.pay.waiting::before{animation:none}}
     .payment-result{padding:24px 0;text-align:center}.payment-result strong{font-size:18px;color:#216e57}
   `]
 })
 export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
+  readonly drawerProgress = input(false);
   readonly session = input.required<StudioPaymentSession>();
   readonly donor = input.required<DonationPayload['donor']>();
   readonly recurring = input(false);
