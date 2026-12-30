@@ -271,27 +271,21 @@ export function pageLayout(input: LayoutInput): PageLayout {
       body.before(share);
     }
   }
-  const archiveOpening = input.archivePilot && input.readOnly && input.gadi && c['template'] === 'panorama';
-  if (archiveOpening || (input.gadi && kind === 'donation' && c['template'] === 'panorama' && c['mvp']?.id === 'gadi-mvp-v1')) {
+  if (input.gadi && kind === 'donation' && c['template'] === 'panorama' && c['mvp']?.id === 'gadi-mvp-v1') {
     const header = page.child('header');
     if (header) header.data['gadi'] = 'true';
     const share = page.find('share');
-    if (!archiveOpening && header && share) {
+    if (header && share) {
       header.data['shareMenu'] = 'gadi-share-options';
       share.data['shareMenu'] = 'gadi-share-options';
     }
     const opening = part('gadiOpening');
     if (header) header.after(opening); else page.prepend(opening);
     const donation = page.find('donationBox');
-    if (archiveOpening) {
+    if (input.archivePilot && input.readOnly) {
       // Keep the panorama columns built around the catalog, without any live giving slots.
       if (donation?.nextSibling?.id === 'rewardsShortcut') donation.nextSibling.detach();
       donation?.detach();
-      const stats = page.find('stats');
-      if (stats) {
-        stats.styles.delete('order');
-        opening.after(stats);
-      }
       const side = findBox(page, 'ham-desktop-donation-column');
       if (side && !side.children.length) side.detach();
     } else if (donation) {
@@ -304,7 +298,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
     if (story) story.data['gadi'] = 'true';
     placeMobileRewards(input, layout, page, story);
     const narrative = findBox(page, 'ham-desktop-story-column');
-    if (!archiveOpening) (narrative ?? body).append(part('gadiFaq'));
+    (narrative ?? body).append(part('gadiFaq'));
     const tabs = ['story', 'donors', 'ambassadors', 'updates', 'comments', 'rewards'];
     for (const list of [layout.tabs, layout.mobileTabs]) {
       if (!list) continue;
@@ -315,21 +309,6 @@ export function pageLayout(input: LayoutInput): PageLayout {
         if (tab.id === 'donors') tab.name = 'תורמים';
       }
       list.sort((a,b) => tabs.indexOf(a.id) - tabs.indexOf(b.id));
-    }
-  }
-  if (archiveOpening) {
-    const story = page.find('story');
-    const nav = page.find('nav');
-    for (const panel of [...(nav?.children ?? [])]) {
-      if (panel.t === 'panel' && !panel.find(panel.id)) panel.detach();
-    }
-    if (layout.tabs && nav) {
-      layout.tabs = layout.tabs.filter(tab => !!nav.find(tab.id));
-      if (!layout.tabs.some(tab => tab.current) && story) {
-        input.setTab('story');
-        story.hidden = false;
-        for (const tab of layout.tabs) tab.current = tab.id === 'story';
-      }
     }
   }
   layout.top.push(...page.children);

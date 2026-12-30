@@ -15,7 +15,9 @@ import { PUBLIC_ARCHIVE_CARDS, publicArchiveAccent } from '../../onboarding/page
 import { defaultPortalSettings } from '../../onboarding/pages/portal-home/portal-settings.service';
 import { CampaignApiService } from '../services/campaign-api.service';
 import type { ArchiveDetail, ConvertedArchivePreview } from './archive-api.service';
-import { pilotCandidate, useArchiveLayout } from './public-archive-layout';
+import { CampaignPublicPageComponent } from '../pages/campaign-public-page/campaign-public-page.component';
+import { CampaignStudioStateService } from '../services/campaign-studio-state.service';
+import { archivePresentation, pilotCandidate, useArchiveLayout } from './public-archive-layout';
 import { projectArchiveDocument } from './shared-archive-preview';
 import { SimpleStudioPublicPageComponent } from './simple-studio-public-page.component';
 import { resolveVideoSource } from './vendor-v462/media/video-source';
@@ -31,13 +33,19 @@ interface PublicArchivePageFile {
 }
 
 @Component({
-  standalone:true, imports:[PlatformFooterComponent,SimpleStudioPublicPageComponent,RouterLink,CampaignPendingComponent],
+  standalone:true, providers:[CampaignStudioStateService], imports:[CampaignPublicPageComponent,PlatformFooterComponent,SimpleStudioPublicPageComponent,RouterLink,CampaignPendingComponent],
   styles: `:host { display:flex; flex:1 0 auto; flex-direction:column; } .with-platform-footer { display:flex; flex:1 0 auto; flex-direction:column; } app-platform-footer { margin-block-start:auto; }`,
   template: `
+    @let current = view();
+    @if (current && current.pilot) {
+      @for (version of [current]; track version) {
+        <app-campaign-public-page [endedCampaign]="version.draft" />
+      }
+    } @else {
     <div class="campaign-page-frame campaign-page-frame--archive with-platform-footer">
     @if (view(); as campaign) {
       @for (version of [campaign]; track version) {
-        <app-simple-studio-public-page [draft]="version.draft" [archiveReadOnly]="true" [archiveLayout]="version.pilot" />
+        <app-simple-studio-public-page [draft]="version.draft" [archiveReadOnly]="true" />
       }
     } @else if (view() === null) {
       <main dir="rtl"><p role="alert">לא ניתן לטעון את הקמפיין. יש לרענן את הדף או לחזור לדף הבית.</p><a routerLink="/">לדף הבית</a></main>
@@ -46,6 +54,7 @@ interface PublicArchivePageFile {
     }
     @if (view() !== undefined) { <app-platform-footer /> }
     </div>
+    }
   `,
 })
 export class LocalPublicArchiveComponent {
@@ -107,7 +116,7 @@ export class LocalPublicArchiveComponent {
         // could cause an unrelated fallback on slow connections.
         const pilot = !projection.missingMedia && pilotCandidate(card, projection.document) &&
           useArchiveLayout(card, archiveLayoutConfig);
-        return {draft, pilot};
+        return {draft:pilot ? archivePresentation(draft) : draft, pilot};
       }),
       catchError(() => of(null)),
       startWith(undefined),

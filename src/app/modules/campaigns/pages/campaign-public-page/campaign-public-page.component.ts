@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ArchiveApiService } from '../../simple-studio/archive-api.service';
 import { loadSharedArchivePreview } from '../../simple-studio/shared-archive-preview';
-import { Component, inject, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
+import { Component, Input, inject, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -263,6 +263,7 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   }
 
   get goalAchieved(): boolean {
+    if (this.endedCampaign) return false;
     if (isGadiCampaign(this.state.draft) && !gadiVisibility(this.state.draft).progress) return false;
     const target = this.state.draft.targetAmount ?? 0;
     return target > 0 && (this.state.draft.currentAmount ?? 0) >= target;
@@ -305,7 +306,8 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   archiveMediaMissing = false;
   archiveHeroVideoMissing = false;
-  get archiveReadOnly(): boolean { return !!this.archivePreviewId; }
+  @Input() endedCampaign?: CampaignDraft;
+  get archiveReadOnly(): boolean { return !!this.archivePreviewId || !!this.endedCampaign; }
   get showArchiveMediaDiagnostics(): boolean {
     return this.archiveReadOnly && !this.route.snapshot.queryParamMap.has('portalPalette') &&
       this.context.adminMode() && this.context.isSuperAdmin();
@@ -313,6 +315,13 @@ export class CampaignPublicPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.syncDevice();
+    if (this.endedCampaign) {
+      // The public bundle already matched the manifest and approval reference.
+      // Use isolated page state without live route loading, analytics or polling.
+      this.state.loadDraft(this.endedCampaign);
+      this.isLoading = false;
+      return;
+    }
     if (this.archivePreviewId) {
       const urls = new Set<string>();
       const clear = () => { for (const url of urls) URL.revokeObjectURL(url); urls.clear(); };

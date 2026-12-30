@@ -172,9 +172,11 @@ function presets(draft: CampaignDraft) {
 }
 
 // Project only for display. Stored visibility and the engine's commerce records are untouched.
-export function gadiProjection(draft: CampaignDraft, claims?:ReadonlyMap<string,number>) {
+export function gadiProjection(draft: CampaignDraft, claims?:ReadonlyMap<string,number>, readOnly = false) {
   const doc = structuredClone(draft.layout.simpleStudio!) as Record<string, any>;
   Object.assign(doc['visible'], { hero: false, campaignInfo: false, stats: false });
+  // Read-only public pages already carry the approved catalog. Never project live stock or updates.
+  if (readOnly) return doc;
   const c = doc['content'];
   const visible = gadiVisibility(draft);
   c.stats.showProgress = visible.progress;
