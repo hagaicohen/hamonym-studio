@@ -1,3 +1,4 @@
+import archiveLayoutConfig from '../../../../../public/archive-layout.json';
 import { PlatformFooterComponent } from '../../../shared/ui/platform-footer.component';
 import { CAMPAIGN_INITIAL_LOAD_TIMEOUT_MS, CampaignPendingComponent } from '../../../core/ui/campaign-loading.component';
 import { setCampaignPageMetadata } from '../../../shared/utils/campaign-page-metadata';
@@ -102,21 +103,11 @@ export class LocalPublicArchiveComponent {
         projection.document.theme = {...projection.document.theme,primary:color};
         normalizeCampaignDisplayContent(projection.document.content);
         const draft = this.api.sharedArchiveDraft('archive:' + card.id,title,description,projection.document);
-        const eligible = !projection.missingMedia && pilotCandidate(card, projection.document);
-        return {draft, eligible};
-      }),
-      // Decide once before mounting the renderer. A bad flag must never hide an approved page.
-      switchMap(result => {
-        if (!result) return of(null);
-        const {draft, eligible} = result;
-        if (!eligible) return of({draft, pilot:false});
-        return this.http.get<unknown>('/archive-layout.json', {
-          headers: {'Cache-Control':'no-cache'}, transferCache:false,
-        }).pipe(
-          timeout(1200),
-          map(config => ({draft, pilot:useArchiveLayout(card, config)})),
-          catchError(() => of({draft, pilot:false})),
-        );
+        // Ship the switch atomically with its renderer. A second request previously
+        // could cause an unrelated fallback on slow connections.
+        const pilot = !projection.missingMedia && pilotCandidate(card, projection.document) &&
+          useArchiveLayout(card, archiveLayoutConfig);
+        return {draft, pilot};
       }),
       catchError(() => of(null)),
       startWith(undefined),

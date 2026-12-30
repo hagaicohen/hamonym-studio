@@ -1114,7 +1114,7 @@ export class PublicPageComponent implements OnDestroy {
       && parts.deviceAllowed('hero') ? campaignHeroDesign(campaign) : undefined;
     this.cexMetrics = heroPreview?.compact && parts.deviceAllowed('stats') ? campaignHeroMetrics(this.c['stats']) : null;
     this.layout = parts.layout = pageLayout({
-      gadi: this.gadiSlots?.active() && !this.archiveParts,
+      gadi: this.gadiSlots?.active() && (!this.archiveParts || this.archiveParts.pilotLayout === true),
       archivePilot: this.archiveParts?.sharedPublicHost && this.archiveParts.pilotLayout === true,
       heroPreview, campaign, device: this.device, publicMobile: this.publicMobile, allowed: id => parts.deviceAllowed(id) && (!this.archiveParts?.sharedPublicHost ||
         !['donate','sticky','races'].includes(id)), order: parts.order(),

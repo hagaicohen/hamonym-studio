@@ -1,6 +1,8 @@
 
 import { mobileDonationAvailable, donationEnded, CAMPAIGN_ENDED } from '../shared/mobile-donation';
 import { FundraisingAnimationSession } from '../shared/components/fundraising-animation';
+import { archivePresentation } from './public-archive-layout';
+import { StoryVideoComponent } from './vendor-v462/media/story-video.component';
 import { GadiOpeningComponent } from '../mvp-studio/gadi-opening.component';
 import { GadiFrequencyComponent } from '../mvp-studio/gadi-frequency.component';
 import { Area, storyManager, GadiDesign, gadiDesign, gadiProjection, monthlyTerm, selectMonthly } from '../mvp-studio/gadi-template';
@@ -42,11 +44,11 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
   selector: 'app-simple-studio-public-page',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
-  imports: [CampaignMobileActionsComponent, CampaignPendingComponent, CampaignJoinDialogComponent, GadiOpeningComponent, GadiFrequencyComponent],
+  imports: [CampaignMobileActionsComponent, CampaignPendingComponent, CampaignJoinDialogComponent, GadiOpeningComponent, GadiFrequencyComponent, StoryVideoComponent],
   providers: [FundraisingAnimationSession],
   styleUrls: ['../mvp-studio/gadi-page.css', './public-archive-layout.css'],
   host: {
-    '[class.archive-pilot]': 'archiveReadOnly && archiveLayout',
+    '[class.archive-pilot]': '!!archiveView',
     '[class.gadi-v1]':'!!gadi', '[class.gadi-mobile]':'!!gadi && gadiMobile',
     '[class.gadi-monthly]':'!!gadi && monthly && gadiMonthlyAllowed',
     '[class.gadi-edit]':'mvpEdit', '[class.gadi-public]':'!!gadi && !mvpDevice',
@@ -57,9 +59,24 @@ import { portalAccent, PortalSettingsService } from '../../onboarding/pages/port
     '[style.--g-last]':"gadiMobile && gadi ? (gadi.mobile==='justify' ? 'right' : gadi.mobile) : null",
   },
   template: `@if (!rendered() && !error && !frozenComparison) { <app-campaign-pending /> }
+    <ng-template #archiveTools>
+      <span class="archive-ended">הקמפיין הסתיים</span>
+      @if (archiveView?.video; as source) {
+        @for (revision of [videoRevision]; track revision) {
+        <button type="button" class="archive-play" aria-haspopup="dialog" (click)="player.showModal(); clip.play($event)">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/></svg>
+          צפייה בסרטון
+        </button>
+        <dialog #player class="archive-player" aria-label="סרטון הקמפיין" (close)="videoRevision = videoRevision + 1">
+          <button type="button" autofocus aria-label="סגירת הסרטון" (click)="player.close()">×</button>
+          <ham-story-video #clip [source]="source" [deferFile]="true" />
+        </dialog>
+        }
+      }
+    </ng-template>
     <ng-template #opening let-tools>
     @if (gadi) {
-      <ham-gadi-opening [draft]="draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile" [ambassador]="ambassador" [tools]="tools"
+      <ham-gadi-opening [draft]="archiveView?.opening ?? draft" [config]="gadi" [replay]="mvpReplay" [mobile]="gadiMobile" [ambassador]="ambassador" [tools]="archiveView ? archiveTools : tools"
         (select)="mvpEdit && mvpSelect.emit($event)" (donors)="gadiDonors()" />
     }
     </ng-template>
@@ -158,6 +175,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   get amountColumns() { return Math.max(1,Math.min(4,this.draft.suggestedAmounts?.length ?? 0)); }
   get gadiCart() { return this.environment?.get(CartStoreService); }
   get gadiMonthlyAllowed() {
+    if (this.archiveReadOnly) return false;
     const doc = this.draft.layout.simpleStudio as Record<string,any>;
     return this.draft.allowMonthlyDonation && (this.draft.recurringBillingMode === 'until_cancelled' || !!monthlyTerm(this.draft)) &&
       doc['content'].donate.boxEnabled !== false &&
@@ -219,6 +237,8 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   @Input() ambassador: Ambassador | null = null;
   @Input() archiveReadOnly = false;
   @Input() archiveLayout = false;
+  archiveView: ReturnType<typeof archivePresentation> | null = null;
+  videoRevision = 0;
   readonly showCardcomTrust = input(false);
   @Input() frozenComparison = false;
   failedPhoto = '';
@@ -366,7 +386,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
         },
         registrationOptions:()=>this.draft.registrationOptions
       }}, ...(this.archiveReadOnly ? [{provide: ARCHIVE_READ_ONLY,
-        useValue:{...archiveCapabilities(new Set(), this.mobile.matches ? 'mobile' : 'desktop', () => {}), sharedPublicHost:true, pilotLayout:this.archiveLayout}}] : [])], this.parent);
+        useValue:{...archiveCapabilities(new Set(), this.mobile.matches ? 'mobile' : 'desktop', () => {}), sharedPublicHost:true, pilotLayout:!!this.archiveView}}] : [])], this.parent);
       this.environment.get(CampaignStateService).replace(this.displayDocument());
       if (this.archiveReadOnly) {
         const archive = this.environment.get(CampaignStateService).current.content.stats;
@@ -407,7 +427,7 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
           }));
           editor.renderPublicPage();
         }, error: () => {} }));
-      } else {
+      } else if (!this.archiveView) {
         const stats = this.environment.get(CampaignStateService).current.content.stats;
         Object.assign(stats, { raised:this.draft.currentAmount, donors:this.draft.supportersCount, goal:this.draft.targetAmount });
         if(this.gadi && this.ambassador)Object.assign(stats,this.personalMetrics(this.ambassador));
@@ -433,7 +453,9 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    this.gadi = this.archiveReadOnly ? null : gadiDesign(this.draft);
+    this.archiveView = this.archiveReadOnly && this.archiveLayout
+      ? archivePresentation(this.draft, this.campaignAccent) : null;
+    this.gadi = this.archiveReadOnly ? this.archiveView?.config ?? null : gadiDesign(this.draft);
     if (!this.environment) return;
     if (this.mvpDevice && this.gadi) {
       if(changes['ambassador'] || changes['ambassadorId'])this.environment.get(CartStoreService).setPageAmbassador(this.ambassadorId,this.ambassador?.fullName);
@@ -459,7 +481,15 @@ export class SimpleStudioPublicPageComponent implements AfterViewInit, OnChanges
   }
 
   private displayDocument(): Parameters<CampaignStateService['replace']>[0] {
-    const copy = (this.gadi ? gadiProjection(this.draft,this.mvpClaims) : structuredClone(this.draft.layout.simpleStudio)) as Parameters<CampaignStateService['replace']>[0];
+    const copy = (this.gadi && !this.archiveReadOnly ? gadiProjection(this.draft,this.mvpClaims) : structuredClone(this.draft.layout.simpleStudio)) as Parameters<CampaignStateService['replace']>[0];
+    if (this.archiveView) {
+      // Keep the story, catalog, metrics and read-only capabilities from projectArchiveDocument.
+      // The opening slot owns the title, media and identity, just as it does for live MVP.
+      Object.assign(copy.visible, {hero:false, title:false, campaignInfo:false, donate:false, sticky:false});
+      Object.assign(copy.content.hero, {splitEnabled:false, showOrgLogo:false});
+      Object.assign(copy.content.header, {height:82, brandWidth:132, navGap:22,
+        textColor:this.archiveView.config.ink, desktopNavStyle:'hamburger'});
+    }
     if (!this.archiveReadOnly && copy.content?.campaignInfo) {
       copy.content.campaignInfo.endAt = this.draft.campaignLifecycle === 'ongoing' ? '' : (this.draft.endDateTime ?? '');
     }

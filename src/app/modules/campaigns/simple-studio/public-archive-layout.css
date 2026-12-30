@@ -1,69 +1,13 @@
-/* The archived split media and metrics keep their own internal tracks.
-   Only the approved read-only shell shares the public MVP reading grid. */
-app-simple-studio-public-page.archive-pilot {
-  display:block;
-  min-width:0;
-  container:archive / inline-size;
-  --archive-width:min(1280px,92%);
-  --archive-columns:minmax(0,1.65fr) minmax(0,1fr);
-  --archive-gap:6%;
+/* The shared public MVP stylesheet owns the complete page grid and typography. */
+.archive-pilot .archive-ended {color:var(--g-ink);font-weight:600}
+.archive-pilot .archive-play,.archive-pilot .archive-player button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  color:var(--g-ink);background:white;border:1px solid #d9e3ed;border-radius:8px;
+  cursor:pointer;padding:6px 12px;font:inherit;
 }
-.archive-pilot #preview.preview:is(#preview)[data-archive-review] {
-  width:100%!important;
-  max-width:none!important;
-  background:white!important;
-  color:#142c40;
-  font:17px/1.5 GadiRubik,Arial,sans-serif;
-}
-.archive-pilot #preview.preview:is(#preview) > :is(.ham-split-opening,.ham-logo-strip,.campaign-body,[data-part="sponsors"],[data-part="campaignInfo"]) {
-  box-sizing:border-box;
-  width:var(--archive-width)!important;
-  max-width:1280px!important;
-  min-width:0;
-  margin-inline:auto!important;
-  padding-inline:0!important;
-}
-.archive-pilot #preview.preview:is(#preview) .ham-split-panels {gap:6px;align-items:stretch}
-.archive-pilot #preview.preview:is(#preview) .ham-split-panels :is(.hero,.hero-video,.hero-embed) {border-radius:0!important}
-.archive-pilot #preview.preview:is(#preview) .campaign-body {
-  display:flex!important;
-  flex-direction:column;
-  background:white!important;
-  padding-block:0!important;
-}
-.archive-pilot #preview.preview:is(#preview).desktop .ham-desktop-content-columns {
-  display:grid!important;
-  grid-template-columns:var(--archive-columns)!important;
-  grid-template-areas:none!important;
-  width:100%!important;
-  max-width:none!important;
-  gap:32px var(--archive-gap)!important;
-  margin:0!important;
-  padding:0!important;
-  direction:rtl;
-  align-items:start;
-}
-.archive-pilot #preview.preview:is(#preview) .ham-desktop-story-column {grid-area:1/1!important}
-.archive-pilot #preview.preview:is(#preview) .ham-desktop-story-column:only-child {grid-column:1/-1!important}
-.archive-pilot #preview.preview:is(#preview) .ham-desktop-donation-column {grid-area:1/2!important;position:static!important}
-.archive-pilot #preview.preview:is(#preview) :is(.ham-desktop-story-column,.ham-desktop-donation-column,.ham-sidebar-offers,.ham-story-article,.ham-mobile-content,.ham-mobile-tab-panel) {
-  min-width:0!important;
-  max-width:none!important;
-  width:100%!important;
-  box-sizing:border-box;
-  background:white!important;
-  padding:0!important;
-  border:0!important;
-  box-shadow:none!important;
-}
-.archive-pilot #preview.preview:is(#preview) .ham-story-article {overflow-wrap:anywhere}
-.archive-pilot #preview.preview:is(#preview) :is(.ham-panorama-tabs>.campaign-nav,.ham-mobile-tabs) {
-  display:flex;overflow:auto;border-bottom:1px solid #d9e3ed;
-}
-@container archive (max-width:1050px) {
-  .archive-pilot #preview.preview {--archive-columns:minmax(0,1.12fr) minmax(0,1fr);--archive-gap:3%}
-}
-@container archive (max-width:767px) {
-  .archive-pilot #preview.preview {--archive-width:calc(100% - 2 * max(16px,4.5cqw,env(safe-area-inset-left),env(safe-area-inset-right)))}
-  .archive-pilot #preview.preview:is(#preview) .ham-split-panels {grid-template-columns:minmax(0,1fr)!important}
-}
+.archive-pilot .archive-player {width:min(92vw,900px);padding:12px;border:0;border-radius:12px;color:var(--g-ink)}
+.archive-pilot .archive-player::backdrop {background:#071b2fbb}
+.archive-pilot .archive-player button {font-size:24px;margin-bottom:8px}
+.archive-pilot .archive-player :is(video,iframe) {width:100%;max-height:72dvh}
+.archive-pilot .archive-player p {font-size:14px}
+.archive-pilot #preview.preview > [data-part=stats] {width:var(--g-wrap);margin-inline:auto}

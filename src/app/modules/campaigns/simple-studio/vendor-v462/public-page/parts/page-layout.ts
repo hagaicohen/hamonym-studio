@@ -271,18 +271,30 @@ export function pageLayout(input: LayoutInput): PageLayout {
       body.before(share);
     }
   }
-  if (input.gadi && kind === 'donation' && c['template'] === 'panorama' && c['mvp']?.id === 'gadi-mvp-v1') {
+  const archiveOpening = input.archivePilot && input.readOnly && input.gadi && c['template'] === 'panorama';
+  if (archiveOpening || (input.gadi && kind === 'donation' && c['template'] === 'panorama' && c['mvp']?.id === 'gadi-mvp-v1')) {
     const header = page.child('header');
     if (header) header.data['gadi'] = 'true';
     const share = page.find('share');
-    if (header && share) {
+    if (!archiveOpening && header && share) {
       header.data['shareMenu'] = 'gadi-share-options';
       share.data['shareMenu'] = 'gadi-share-options';
     }
     const opening = part('gadiOpening');
     if (header) header.after(opening); else page.prepend(opening);
     const donation = page.find('donationBox');
-    if (donation) {
+    if (archiveOpening) {
+      // Keep the panorama columns built around the catalog, without any live giving slots.
+      if (donation?.nextSibling?.id === 'rewardsShortcut') donation.nextSibling.detach();
+      donation?.detach();
+      const stats = page.find('stats');
+      if (stats) {
+        stats.styles.delete('order');
+        opening.after(stats);
+      }
+      const side = findBox(page, 'ham-desktop-donation-column');
+      if (side && !side.children.length) side.detach();
+    } else if (donation) {
       donation.styles.delete('order');
       const giving = new PageNode('box', 'gadiGiving', 'section', ['gadi-giving']);
       giving.append(part('gadiFrequency'), donation);
@@ -292,7 +304,7 @@ export function pageLayout(input: LayoutInput): PageLayout {
     if (story) story.data['gadi'] = 'true';
     placeMobileRewards(input, layout, page, story);
     const narrative = findBox(page, 'ham-desktop-story-column');
-    (narrative ?? body).append(part('gadiFaq'));
+    if (!archiveOpening) (narrative ?? body).append(part('gadiFaq'));
     const tabs = ['story', 'donors', 'ambassadors', 'updates', 'comments', 'rewards'];
     for (const list of [layout.tabs, layout.mobileTabs]) {
       if (!list) continue;
@@ -305,19 +317,8 @@ export function pageLayout(input: LayoutInput): PageLayout {
       list.sort((a,b) => tabs.indexOf(a.id) - tabs.indexOf(b.id));
     }
   }
-  if (input.archivePilot && input.readOnly && layout.splitHero && c['template'] === 'panorama') {
-    // Keep the approved split opening, title, end notice and archive metric units.
-    // The empty historical offer box is needed to build the panorama columns,
-    // but must not become an order form or reserve a sidebar without rewards.
-    const offers = page.find('donationBox');
-    if (!c['content'].donate?.boxAmounts?.length) {
-      if (offers?.nextSibling?.id === 'rewardsShortcut') offers.nextSibling.detach();
-      offers?.detach();
-    }
-    const side = findBox(page, 'ham-desktop-donation-column');
-    if (side && !side.children.length) side.detach();
+  if (archiveOpening) {
     const story = page.find('story');
-    placeMobileRewards(input, layout, page, story);
     const nav = page.find('nav');
     for (const panel of [...(nav?.children ?? [])]) {
       if (panel.t === 'panel' && !panel.find(panel.id)) panel.detach();
