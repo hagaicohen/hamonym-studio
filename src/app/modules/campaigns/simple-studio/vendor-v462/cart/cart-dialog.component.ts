@@ -56,15 +56,17 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
     }
     #hamCartCheckoutForm.direct-fields :is(input[name=fullName],input[name=phone],input[name=email],textarea[name=dedication]):focus,
     .method-return button:focus-visible{border-color:#589bd0;outline:2px solid #b6daf5;outline-offset:1px}
-    .method-return{margin-top:11px;border:1px solid #dce5e9;border-radius:8px;background:#f6f9fb;padding:12px;text-align:right}
+    .method-return{margin-top:11px;border:1px solid #dce5e9;border-radius:8px;background:#eff4f8;padding:12px;text-align:right}
     .method-return p{margin:0 0 9px;font-size:12px;color:#52616b;line-height:1.6}
-    .method-return button{width:100%;min-height:37px;display:flex;align-items:center;justify-content:center;gap:7px;
+    .method-return button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;
       border:1px solid #aac4d5;border-radius:6px;background:white;color:#096b9e;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
-    .method-return svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .method-return svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .method-return button:hover{background:#e9f4fa}
     .method-return button:disabled{opacity:.65;cursor:wait}
     .direct-progress{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;
       font-size:14px;line-height:1.45;font-weight:600;text-align:center;color:#206b54;overflow-wrap:anywhere}
+    .direct-progress.pending{background:#eff4f8;color:#354f65;border-radius:8px}
+    .ham-cart-footer .method-return{width:100%;margin:0;box-sizing:border-box}
     .direct-progress.busy::before{content:"";flex:0 0 26px;height:26px;box-sizing:border-box;
       border:4px solid #c4e3d7;border-top-color:currentColor;border-right-color:currentColor;
       border-radius:50%;animation:drawerSpin .75s linear infinite}
@@ -230,16 +232,16 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
             }
           </form>
           @if (direct) {
-            <div class="direct-progress" role="status" aria-live="polite" aria-atomic="true" [class.busy]="!!progressText()">
+            <div class="direct-progress" role="status" aria-live="polite" aria-atomic="true" [class.busy]="!!progressText()" [class.pending]="verifying() && !returnMethods() && !progressText()">
               @if (progressText(); as text) { {{ text }} }
               @else if (payment?.enabled?.() === false) { התשלום אינו זמין כרגע. }
-              @else if (verifying() && !returnMethods()) { טרם התקבל אישור סופי. }
+              @else if (verifying() && !returnMethods()) { טרם התקבל אישור תשלום }
               @else { בחרו אמצעי תשלום להמשך }
             </div>
           }
           @if (direct && verifying()) {
             <div class="method-return">
-              <p role="status">{{ returnMessage() }}</p>
+              @if (returnMessage()) { <p role="status">{{ returnMessage() }}</p> }
               @if (returnMethods(); as methods) {
                 <ham-payment-marks [source]="payment?.availability?.()" [amount]="selectedAmount()"
                   [currency]="payment?.currency || 'ILS'" [monthly]="cart.hasRecurring()"
@@ -281,7 +283,14 @@ import { DONATION_DEDICATION_MAX_LENGTH, DonationService, type DonationPayload }
         <button class="ham-cart-primary" type="button" data-ham-cart-checkout [disabled]="cart.entries().length === 0" (click)="setMode('checkout')">מעבר לתשלום <span>←</span></button>
       } @else if (mode() === 'payment') {
         @if(paymentState()==='paid' && cart.entries().length){<button class="ham-cart-primary" type="button" (click)="backAfterFailure()">המשך ליתר החיובים בסל</button>}
-        @if (paymentState() !== 'paid' && !submitting() && (direct || !verifying())) { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
+        @if (direct && verifying() && !submitting() && session()?.resumeTicket) {
+          <div class="method-return">
+            <button type="button" (click)="backAfterFailure(); changeMethod()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/></svg>
+              בחירת אמצעי תשלום אחר
+            </button>
+          </div>
+        } @else if (paymentState() !== 'paid' && !submitting() && (direct || !verifying())) { <button class="ham-cart-secondary" type="button" (click)="backAfterFailure()">חזרה לפרטי התרומה</button> }
         @else { <button class="ham-cart-secondary" type="button" (click)="close()">{{ paymentState() === 'paid' ? 'חזרה לקמפיין' : 'סגירה וחזרה לקמפיין' }}</button> }
       } @else {
         <button class="ham-cart-primary" type="button" data-ham-cart-finish [disabled]="!payment || payment.enabled?.() === false || submitting() || !cart.entries().length" [attr.title]="payment?.enabled?.() === false ? 'יש לפרסם את הקמפיין לפני שניתן לתרום לו' : null" [attr.aria-busy]="submitting()" (click)="finish()">מעבר לתשלום</button>
@@ -313,12 +322,9 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cart.methodChoice.set(null);
     this.verifying.set(true);
     this.pendingReturn = saved;
-    this.returnMessage.set(saved.resumeTicket
-      ? 'אפשר לחזור לבחירת אמצעי תשלום עבור אותה תרומה.'
-      : 'ניתן לבדוק את מצב העסקה. לא נפתח תשלום חדש.');
-    this.waitingForResult.set(true);
+    this.returnMessage.set('');
     this.confirmation = paymentConfirmation(this.api, saved.id).subscribe(update => {
-      if (update.state !== 'confirming') this.waitingForResult.set(false);
+      this.initialCheck.set(update.initialCheck === true);
       if (update.unavailable && this.pendingReturn === saved) {
         this.returnMessage.set('לא ניתן לקבל את מצב העסקה כרגע. נסו לבדוק שוב לפני המשך התשלום.');
       }
@@ -327,11 +333,10 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected pendingReturn?: DrawerReturn;
-  private readonly waitingForResult = signal(false);
+  private readonly initialCheck = signal(false);
   progressText(): string {
     if (this.submitting() || (this.checking() && this.redirected)) return 'פותחים את מסך התשלום המאובטח...';
-    if (this.checking()) return 'בודקים את מצב העסקה...';
-    if (this.verifying() && !this.returnMethods() && this.waitingForResult()) return 'ממתינים לאישור התשלום...';
+    if (this.checking() || (this.verifying() && this.initialCheck())) return 'בודקים את מצב העסקה...';
     return '';
   }
 
@@ -353,7 +358,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.returnChoice.set(method);
     this.checking.set(true);
-    this.waitingForResult.set(false);
+    this.initialCheck.set(false);
     this.render();
     try {
       const result = await this.api.checkAttempt(campaign, saved.id, saved.resumeTicket);
@@ -436,7 +441,7 @@ export class CartDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.redirected = false;
     this.checking.set(false);
     this.returnChoice.set(undefined);
-    if (this.pendingReturn) this.returnMessage.set('חזרתם מדף התשלום. ניתן לבדוק את מצב העסקה לפני המשך התשלום.');
+    if (this.pendingReturn) this.returnMessage.set('');
     this.resumeAttempt(this.redirectedAttempt);
     this.redirectedAttempt = undefined;
     this.submitting.set(false); this.render();

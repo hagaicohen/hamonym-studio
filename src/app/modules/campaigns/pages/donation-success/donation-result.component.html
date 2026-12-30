@@ -10,12 +10,12 @@
       <h2 class="success-title">יצאתם ממסך התשלום</h2>
       <p class="success-subtitle">טרם התקבל אישור סופי. נמשיך לבדוק אם התשלום הושלם גם לאחר החזרה לקמפיין.</p>
     } @else if (donation?.status !== 'paid') {
-      @if (!drawerProgress || !delayed) {
+      @if (!drawerProgress || initialCheck) {
         <div class="loading-spinner" [class.drawer-spinner]="drawerProgress" aria-hidden="true"></div>
       }
-      <h2 class="success-title">{{ drawerProgress ? (delayed ? 'טרם התקבל אישור סופי' : 'בודקים את מצב העסקה...') : 'אנחנו מאמתים את התרומה שלך' }}</h2>
+      <h2 class="success-title" [class.drawer-pending]="drawerProgress && !initialCheck">{{ drawerProgress ? (initialCheck ? 'בודקים את מצב העסקה...' : 'טרם התקבל אישור תשלום') : 'אנחנו מאמתים את התרומה שלך' }}</h2>
       <p class="success-subtitle">{{ campaignTitle }}</p>
-      @if (delayed) {
+      @if (delayed && !drawerProgress) {
         <p class="delay-note">האישור מתעכב. נמשיך לבדוק גם אם תסגרו את הדף. לאחר אישור התרומה נשלח קבלה לדוא״ל שהזנתם. אין צורך לשלם שוב.</p>
       }
       <ham-payment-mark [method]="pendingMethod" [label]="true" />

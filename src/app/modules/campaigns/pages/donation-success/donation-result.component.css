@@ -190,6 +190,7 @@
 .success-title { line-height:1.3; color:#29233f; }
 .loading-spinner,.state-icon { margin:0 auto 20px; width:48px; height:48px; border-radius:50%; }
 .loading-spinner { border:4px solid #e6e1ff; border-top-color:#583cd6; }
+.success-title.drawer-pending { padding:14px; border-radius:8px; color:#354f65; background:#eff4f8; font-size:16px; }
 .loading-spinner.drawer-spinner { border-color:#c4e3d7; border-top-color:#206b54; border-right-color:#206b54; }
 .state-icon { background:#fff1ed; color:#ae3927; font-size:28px; font-weight:700; display:grid; place-items:center; }
 .delay-note { padding:16px; background:#f5f3ff; color:#463976; border-radius:14px; line-height:1.65; }

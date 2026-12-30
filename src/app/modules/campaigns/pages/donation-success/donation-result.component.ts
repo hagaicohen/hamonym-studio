@@ -17,6 +17,7 @@ export class DonationResultComponent {
   @Input() donation: DonationStatusResult | null = null;
   @Input() pendingMethod: string | null = null;
   @Input() drawerProgress = false;
+  @Input() initialCheck = false;
   @Input() delayed = false;
   @Input() cancelled = false;
   @Input() unavailable = false;

@@ -17,7 +17,7 @@ import { DonationPayload } from '../services/donation.service';
   template: `
     @if (submitted()) {
       <ham-donation-result [drawerProgress]="drawerProgress()" [donation]="result()" [pendingMethod]="session().paymentMethod || null"
-        [delayed]="state() === 'uncertain'" />
+        [delayed]="state() === 'uncertain'" [initialCheck]="initialCheck()" />
     } @else {
       <ham-payment-mark [method]="session().paymentMethod" [label]="true" />
         <app-openfields-form [lowProfileId]="session().lowProfileId || ''"
@@ -50,6 +50,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
   readonly state = signal<PaymentConfirmation['state']>('confirming');
   readonly mixed = input(false);
   readonly result = signal<DonationStatusResult | null>(null);
+  readonly initialCheck = signal(false);
   readonly submitted = signal(false);
 
   readonly busy = signal(false);
@@ -109,6 +110,7 @@ export class StudioEmbeddedPaymentComponent implements OnInit, OnDestroy {
     this.subscription = paymentConfirmation(this.api, this.session().donationId).subscribe(result => {
       if (result.result) this.api.clearPayment(this.session().campaignId, this.session().donationId);
       if (result.result || result.snapshot) this.result.set(result.result ?? result.snapshot ?? null);
+      this.initialCheck.set(result.initialCheck === true);
       this.state.set(result.state);
       this.locked.emit(false);
       this.changed.emit(result.state);

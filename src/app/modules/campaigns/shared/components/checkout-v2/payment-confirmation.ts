@@ -3,6 +3,8 @@ import { DonationService, DonationStatusResult } from '../../../services/donatio
 
 export interface PaymentConfirmation {
   state: 'confirming' | 'uncertain' | 'paid' | 'failed';
+  /** Only the first foreground read, never the interval between polls. */
+  initialCheck?: boolean;
   snapshot?: DonationStatusResult;
   unavailable?: boolean;
   result?: DonationStatusResult;
@@ -48,7 +50,7 @@ export function paymentConfirmation(api: DonationService, donationId: string): O
         }
       }));
     };
-    observer.next({ state: 'confirming' });
+    observer.next({ state: 'confirming', initialCheck: true });
     poll();
     return () => { clearTimeout(timer); requests.unsubscribe(); };
   });
